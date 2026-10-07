@@ -14,7 +14,7 @@ const Paragraph: React.FC<ParagraphProps> = ({ children, style, ...props }) => {
   const { articleLineHeight } = useGlobalSettings();
   return (
     <p 
-      className="text-base text-foreground mb-4 text-justify" 
+      className="text-base text-foreground mb-4 text-justify [text-justify:inter-word] [word-break:break-all]" 
       style={{ 
         ...style,
         lineHeight: `${articleLineHeight}px`

@@ -17,15 +17,12 @@ const Code: React.FC<CodeProps> = ({ children, ...props }) => {
       className="bg-pink-100 dark:bg-pink-950 dark:text-pink-300 mx-0.5 text-pink-600 px-1.5 rounded-sm !text-sm"
       style={{
         fontFamily: 'var(--guohub-code-font-family) !important',
-        // 不用 inline-block：原子盒放不下时整块掉行，配合段落 justify 会把前一行
-        // 拉出巨大字间距；inline 让代码随文字流折行。
-        // break-all：代码标识符/路径无自然断点，行尾任意字符处可断（长单词不留行尾空隙）
-        whiteSpace: 'break-spaces',
-        wordBreak: 'break-all',
-        // inline-block 的收缩防御：个别 Chromium 版本对 break-all 的
-        // min-content 贡献仍按整段算导致永不收缩，max-width 封顶强制可断
-        maxWidth: '100%',
+        // 像文字一样参与行内排版：随 justify 折行、不产生独立收缩盒
+        //（inline-block 会让整块成为 justify 的最小单元，换行后原行被撑散）
+        display: 'inline',
         lineHeight: `${articleLineHeight}px !important`,
+        // 长 token（URL/无空格命令）任意字符可断，行内盒子不溢出
+        overflowWrap: 'anywhere',
       }}
       {...props}
     >

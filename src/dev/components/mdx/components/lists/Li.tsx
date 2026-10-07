@@ -14,7 +14,7 @@ const Li: React.FC<LiProps> = ({ children, ...props }) => {
   const { articleLineHeight } = useGlobalSettings();
   return (
     <li
-      className="text-base text-foreground [&:not(:first-child)]:mt-[--li-spacing] [&>p]:mb-0 [&>p]:!inline text-justify"
+      className="text-base text-foreground [&:not(:first-child)]:mt-[--li-spacing] [&>p]:mb-0 [&>p]:!inline text-justify [text-justify:inter-word] [word-break:break-all]"
       style={{
         lineHeight: `${articleLineHeight}px`,
         '--li-spacing': `calc((${articleLineHeight}px - 1rem) * 0.5)`
