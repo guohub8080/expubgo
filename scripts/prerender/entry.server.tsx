@@ -14,6 +14,15 @@ import { renderToString } from 'react-dom/server'
 import { createStaticHandler, createStaticRouter, StaticRouterProvider, type StaticHandlerContext } from 'react-router'
 import { mainRoutes, listPrerenderPaths } from '@dev/router/routes'
 
+// 与浏览器构建 BASE_URL 同源的 basename（GH Pages 子路径 = /expubgo，根域 = ''）。
+// 运行时读环境变量而非构建期 define（define 在 SSR 库构建对裸标识符替换不稳定）；
+// 驱动方 prerender.mjs 与构建命令同环境注入 GITHUB_PAGES。
+// 已知边界：该 basename 使 StaticHandler 的匹配语义与客户端一致，但
+// StaticRouterProvider 渲染的 Link href 不拼前缀——GH Pages 变体下水合时
+// Link href 属性有前缀差异，React 19 以客户端值修补（功能无损，dev 警告）；
+// 根域镜像（basename=''）两侧完全一致零差异。深修需换路由层方案，暂记。
+const ssrBasename = process.env.GITHUB_PAGES === 'true' ? '/expubgo' : ''
+
 export { listPrerenderPaths }
 
 /**
@@ -22,8 +31,8 @@ export { listPrerenderPaths }
  * 调用方应跳过（该路径回落 SPA 壳）。
  */
 export async function renderPath(pathname: string): Promise<string | null> {
-    const { query, dataRoutes } = createStaticHandler(mainRoutes)
-    const request = new Request(`http://prerender.local${pathname}`)
+    const { query, dataRoutes } = createStaticHandler(mainRoutes, { basename: ssrBasename })
+    const request = new Request(`http://prerender.local${ssrBasename}${pathname}`)
     const context: StaticHandlerContext | Response = await query(request)
     if (context instanceof Response) return null
     const router = createStaticRouter(dataRoutes, context)

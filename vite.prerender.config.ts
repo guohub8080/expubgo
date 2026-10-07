@@ -20,7 +20,11 @@ delete ssrAliasMap.path
  * 不含：tailwind（SSR 不产 CSS，样式由浏览器 HTML 的 <link> 提供）、
  * terser/singlefile（仅浏览器产物）。
  */
+// base 与浏览器构建同源（GH Pages 子路径 / 根域）：否则静态资源前缀两侧不一致
+const isGitHubPages = process.env.GITHUB_PAGES === 'true'
+
 export default defineConfig({
+  base: isGitHubPages ? '/expubgo/' : '/',
   define: publisherDefines,
   plugins: [
     react(),
