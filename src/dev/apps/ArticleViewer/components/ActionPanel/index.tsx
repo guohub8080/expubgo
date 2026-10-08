@@ -1348,7 +1348,7 @@ export default function ActionPanel() {
                 <DialogHeader>
                   <DialogTitle>安装 ExPubGo微信助手插件</DialogTitle>
                 </DialogHeader>
-                <div className="space-y-2.5">
+                <div className="space-y-2.5 py-2">
                   {/* 三个安装入口，整行卡片可点。R2 直链带版本号（桶 guohub-assets 的
                       expubgo/ 前缀）——插件升级时同步换 */}
                   {[
@@ -1362,7 +1362,7 @@ export default function ActionPanel() {
                         </svg>
                       ),
                       name: 'Edge 插件商店',
-                      desc: '一键安装',
+                      desc: '官方商店安装，可自动更新',
                       href: 'https://microsoftedge.microsoft.com/addons/detail/nbpemcmeidndafddcdoajmdegjaemdef',
                     },
                     {
@@ -1374,7 +1374,7 @@ export default function ActionPanel() {
                     {
                       icon: <IoLogoGithub className="h-5 w-5 shrink-0" />,
                       name: '通过 GitHub 安装',
-                      desc: 'ExPubGo微信助手插件源码仓库与安装说明',
+                      desc: '源码仓库与安装说明',
                       href: 'https://github.com/guohub8080/expubgo-wechat-plugin',
                     },
                   ].map((opt) => (
@@ -1396,11 +1396,10 @@ export default function ActionPanel() {
                   <div className="rounded-lg bg-muted/50 p-3 space-y-1.5">
                     <p className="text-xs font-medium text-foreground">ZIP 安装步骤</p>
                     <ol className="text-xs text-muted-foreground leading-relaxed space-y-1">
-                      <li>① 解压下载的 ZIP</li>
-                      <li>② 打开扩展页 edge://extensions，开启「开发人员模式」</li>
-                      <li>③ 点「加载解压缩的扩展」，选中解压目录</li>
+                      <li>① 打开扩展页 edge://extensions，开启「开发人员模式」</li>
+                      <li>② 将 ZIP 拖入扩展页即可直接安装；也可解压后点「加载解压缩的扩展」</li>
+                      <li>③ 安装完成后请刷新页面重试</li>
                     </ol>
-                    <p className="text-xs text-muted-foreground">安装完成后请刷新页面重试。</p>
                   </div>
                   <p className="text-xs text-amber-600 dark:text-amber-400">
                     手机浏览器可能存在兼容性问题，推荐在电脑上使用。
