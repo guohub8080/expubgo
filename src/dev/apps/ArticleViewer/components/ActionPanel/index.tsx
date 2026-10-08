@@ -1348,8 +1348,29 @@ export default function ActionPanel() {
                   <DialogTitle>安装 ExPubGo微信助手插件</DialogTitle>
                 </DialogHeader>
                 <div className="space-y-2 text-sm text-muted-foreground leading-relaxed">
-                  <p>方式一 · Edge 扩展商店：打开 Edge 的「扩展」页（地址栏输入 edge://extensions），搜索「ExPubGo微信助手」安装。</p>
-                  <p>方式二 · GitHub：到插件的 GitHub 仓库下载 ZIP（Code → Download ZIP）并解压；在扩展页打开「开发人员模式」，点「加载解压缩的扩展」，选中解压后的目录。</p>
+                  <p>
+                    方式一 · Edge 扩展商店（推荐，已上架）：
+                    <a
+                      className="text-blue-600 dark:text-blue-400 underline underline-offset-2"
+                      href="https://microsoftedge.microsoft.com/addons/detail/nbpemcmeidndafddcdoajmdegjaemdef"
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      安装「ExPubGo微信助手」
+                    </a>
+                  </p>
+                  <p>
+                    方式二 · GitHub：从
+                    <a
+                      className="text-blue-600 dark:text-blue-400 underline underline-offset-2"
+                      href="https://github.com/guohub8080/expubgo-wechat-plugin"
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      插件仓库
+                    </a>
+                    下载 ZIP（Code → Download ZIP）并解压；在扩展页（edge://extensions 或 chrome://extensions）打开「开发人员模式」，点「加载解压缩的扩展」，选中解压后的目录。
+                  </p>
                   <p>安装后回到本页刷新（F5），按钮将自动变为「发送至ExPubGo微信助手插件」。</p>
                 </div>
               </DialogContent>
