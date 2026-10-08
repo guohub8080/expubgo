@@ -15,7 +15,10 @@ const basename = baseUrl !== '/' ? baseUrl.replace(/\/+$/, '') : undefined
 declare const __SINGLE_FILE__: boolean
 
 const future = {
-    v7_startTransition: true,
+    // 关闭 startTransition：开启时跳转懒加载路由会保留旧画面等 chunk（不显示
+    // Suspense fallback），移动端首访大 chunk 有数秒"像没点一样"。关闭后导航为
+    // 紧急更新，<Lazy> 的 LoadingFallback 立即上屏——先跳转再加载
+    v7_startTransition: false,
     v7_relativeSplatPath: true,
     v7_fetcherPersist: true,
     v7_normalizeFormMethod: true,
