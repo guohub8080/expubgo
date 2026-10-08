@@ -2,7 +2,7 @@
 import React, { useState, useEffect, useRef, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
 import { useLocation } from 'react-router';
-import { Copy, FileCode, Check, X, RefreshCw, RotateCcw, Shapes, Pause, Play, Type, Text, Scan, ChevronDown, ChevronRight, HelpCircle, Loader2, Send, PlugZap } from 'lucide-react';
+import { Copy, FileCode, Check, X, RefreshCw, RotateCcw, Shapes, Pause, Play, Type, Text, Scan, ChevronDown, ChevronRight, HelpCircle, Loader2, Send, PlugZap, Settings } from 'lucide-react';
 import { IoLogoGithub } from 'react-icons/io5';
 import { Button } from '@shadcn/components/ui/button.tsx';
 import { ButtonGroupItem, ButtonTable, ButtonTableRow } from '@shadcn/components/ui/button-group.tsx';
@@ -383,6 +383,8 @@ export default function ActionPanel() {
   const [copying, setCopying] = useState<'rich' | 'html' | null>(null);
   // 发送至 expub-wechat-plugin 中状态（postMessage 本身瞬时，网络文章取 HTML 要等 iframe 中继）
   const [sendToExPubWeChatPlugin, setSendToExPubWeChatPlugin] = useState(false);
+  // 封面图折叠区（占位，功能待实现）
+  const [coverCollapsed, setCoverCollapsed] = useState(true);
   // 插件探测三态：probing（灰+转圈）/ ok（正常发送按钮）/ missing（未检测到，点击出安装说明）
   const [pluginProbe, setPluginProbe] = useState<'probing' | 'ok' | 'missing'>('probing');
   const [showPluginInstallDialog, setShowPluginInstallDialog] = useState(false);
@@ -876,6 +878,38 @@ export default function ActionPanel() {
                     </PopoverContent>
                   </Popover>
                 </div>
+                )}
+              </div>
+              {/* 封面图（占位）：文章封面配置区，功能待实现——默认折叠只留区块头 */}
+              <div className="space-y-4 border-b px-6 pb-4">
+                <SectionHead
+                  title="封面图"
+                  value="未设置"
+                  collapsed={coverCollapsed}
+                  onToggle={() => setCoverCollapsed(v => !v)}
+                />
+                {coverCollapsed !== true && (
+                  <div className="space-y-3">
+                    {/* 主封面预览：微信封面比例 2.35:1，无封面时留空 */}
+                    <div
+                      className="w-full overflow-hidden rounded-md border bg-muted/40"
+                      style={{ aspectRatio: '2.35 / 1' }}
+                    />
+                    {/* 下排：左为 1:1 小图（微信分享小图），右为设置按钮 */}
+                    <div className="flex items-end justify-between">
+                      <div
+                        className="w-16 overflow-hidden rounded-md border bg-muted/40"
+                        style={{ aspectRatio: '1 / 1' }}
+                      />
+                      <button
+                        type="button"
+                        className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border px-3 py-1.5 text-xs text-muted-foreground transition-colors hover:bg-accent"
+                      >
+                        <Settings className="size-3.5" />
+                        设置
+                      </button>
+                    </div>
+                  </div>
                 )}
               </div>
               {/* 图片弹出模拟（任意文章可用）：模拟微信「点 <img> 弹查看器」行为
@@ -1381,7 +1415,7 @@ export default function ActionPanel() {
                       icon: <IoLogoGithub className="h-5 w-5 shrink-0" />,
                       name: '通过 GitHub 安装',
                       desc: '插件源码仓库与安装说明',
-                      href: 'https://github.com/guohub8080/expubgo-wechat-plugin',
+                      href: 'https://github.com/guohub8080/expubgo-browser-plugin',
                     },
                   ].map((opt) => (
                     <a
