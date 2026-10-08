@@ -15,6 +15,12 @@ export interface ArticleMeta {
   category?: string
   /** SVG 交互文章标记（默认 false）：true 时预览选项面板会出现 SVG 专属功能区 */
   isSvgArticle?: boolean
+  /** 文章封面（微信归一化裁剪模型，ActionPanel 封面区消费）：
+   *  crops 键对齐 picCrop_235_1 / picCrop_1_1（[x1,y1,x2,y2] 0–1 相对原图），缺省 = 官方居中裁剪 */
+  cover?: {
+    url: string
+    crops?: Partial<Record<'2.35_1' | '1_1', readonly [number, number, number, number]>>
+  }
 }
 
 export interface ArticleData extends ArticleMeta {
@@ -87,6 +93,7 @@ function validateArticleMeta(meta: Record<string, unknown>, filePath: string): A
     tag: Array.isArray(meta.tag) ? meta.tag as string[] : undefined,
     category: meta.category as string | undefined,
     isSvgArticle: meta.isSvgArticle === true,
+    cover: meta.cover as ArticleMeta['cover'],
   }
 }
 

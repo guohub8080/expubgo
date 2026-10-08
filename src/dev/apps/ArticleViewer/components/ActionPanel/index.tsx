@@ -166,7 +166,11 @@ function CoverCropEditor({ label, aspect, url, crop, onChange }: {
 }) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const [imgAR, setImgAR] = useState(0); // 原图宽高比（w/h）
+  const [imgError, setImgError] = useState(false);
   const gesture = useRef<{ mode: string; cx: number; cy: number; orig: CoverCropTuple } | null>(null);
+
+  // 换地址即重试：错误态只对当前 url 生效
+  useEffect(() => { setImgError(false); }, [url]);
   // 显示/手势基准：用户改过用显式坐标，否则现算官方默认居中框（不落值，保持「缺失 = 居中」语义）
   const effective: CoverCropTuple = isNotNil(crop) ? crop : (imgAR > 0 ? coverCenterCrop(aspect, imgAR) : [0, 0, 0, 0]);
 
@@ -184,6 +188,7 @@ function CoverCropEditor({ label, aspect, url, crop, onChange }: {
   const onImageLoad = (e: React.SyntheticEvent<HTMLImageElement>) => {
     const img = e.currentTarget;
     if (img.naturalWidth === 0 || img.naturalHeight === 0) return;
+    setImgError(false);
     setImgAR(img.naturalWidth / img.naturalHeight);
   };
 
@@ -234,11 +239,16 @@ function CoverCropEditor({ label, aspect, url, crop, onChange }: {
     <div className="space-y-1.5">
       <div className="flex justify-between text-xs text-muted-foreground">
         <span>{label}</span>
-        <span>{imgAR > 0 ? `${Math.round((effective[2] - effective[0]) * 100)}% × ${Math.round((effective[3] - effective[1]) * 100)}%` : '图片加载中…'}</span>
+        <span>{url === '' ? '—' : imgAR > 0 ? `${Math.round((effective[2] - effective[0]) * 100)}% × ${Math.round((effective[3] - effective[1]) * 100)}%` : imgError ? '加载失败' : '图片加载中…'}</span>
       </div>
+      {url === '' ? (
+        <div className="flex h-24 items-center justify-center rounded-md border border-dashed bg-muted/40 text-xs text-muted-foreground">
+          待输入图片地址
+        </div>
+      ) : (
       <div
         ref={wrapRef}
-        className="relative w-full touch-none select-none overflow-hidden rounded-md border bg-muted/40"
+        className="relative min-h-24 w-full touch-none select-none overflow-hidden rounded-md border bg-muted/40"
         onPointerDown={beginGesture}
         onPointerMove={moveGesture}
         onPointerUp={endGesture}
@@ -250,7 +260,13 @@ function CoverCropEditor({ label, aspect, url, crop, onChange }: {
           draggable={false}
           className="pointer-events-none block w-full"
           onLoad={onImageLoad}
+          onError={() => setImgError(true)}
         />
+        {imgAR === 0 && (
+          <div className="absolute inset-0 flex items-center justify-center text-xs text-muted-foreground">
+            {imgError ? '图片加载失败：地址需为微信图床可访问直链' : '图片加载中…'}
+          </div>
+        )}
         {imgAR > 0 && (
           <div
             data-handle="move"
@@ -272,6 +288,7 @@ function CoverCropEditor({ label, aspect, url, crop, onChange }: {
           </div>
         )}
       </div>
+      )}
     </div>
   );
 }
@@ -541,6 +558,7 @@ export default function ActionPanel() {
   const [copyRichTextSuccess, setCopyRichTextSuccess] = useState(false);
   const [copyTitleSuccess, setCopyTitleSuccess] = useState(false);
   const [copySubtitleSuccess, setCopySubtitleSuccess] = useState(false);
+  const [copyCoverSuccess, setCopyCoverSuccess] = useState(false);
   const [copyHTMLSuccess, setCopyHTMLSuccess] = useState(false);
   // 复制中状态:网络文章的复制要先经 postMessage 中继向 iframe 要渲染 DOM(源页未就绪时挂起,
   // 最长 15s),这段等待里按钮转加载态,且两个复制按钮互斥——双击会发出两个中继请求
@@ -553,8 +571,9 @@ export default function ActionPanel() {
   // 校验通过后预览才生效；裁剪点位 = 微信官方归一化模型（picCrop_235_1 / picCrop_1_1，
   // [x1,y1,x2,y2] 0–1 相对原图），键缺失 = 官方默认居中，可原样直通插件 mp_editor_change_cover
   const [showCoverSettings, setShowCoverSettings] = useState(false);
-  const [coverUrl, setCoverUrl] = useState('');
-  const [coverCrops, setCoverCrops] = useState<Partial<Record<CoverRatioKey, CoverCropTuple>>>({});
+  // 初始值来自文章 meta 声明的 cover 属性（同 title/subtitle 的携带方式），会话内可改
+  const [coverUrl, setCoverUrl] = useState(() => article?.cover?.url ?? '');
+  const [coverCrops, setCoverCrops] = useState<Partial<Record<CoverRatioKey, CoverCropTuple>>>(() => article?.cover?.crops ?? {});
   const coverBigCrop = coverCrops['2.35_1'];
   const coverSmallCrop = coverCrops['1_1'];
   const coverUrlValid = (() => {
@@ -1094,14 +1113,42 @@ export default function ActionPanel() {
                           ) : <img src={coverUrl} alt="封面小图" className="h-full w-full object-cover" />
                         ) : null}
                       </div>
-                      <button
-                        type="button"
-                        onClick={() => setShowCoverSettings(true)}
-                        className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border px-3 py-1.5 text-xs text-muted-foreground transition-colors hover:bg-accent"
-                      >
-                        <Settings className="size-3.5" />
-                        设置
-                      </button>
+                      <div className="flex items-center gap-2">
+                        {/* 复制封面信息：微信归一化模型 JSON（oriImgUrl + 已设置的 crops），与插件 mp_editor_change_cover 同构 */}
+                        <button
+                          type="button"
+                          disabled={!coverUrlValid}
+                          onClick={async () => {
+                            if (!coverUrlValid) return;
+                            const crops: Partial<Record<CoverRatioKey, CoverCropTuple>> = {};
+                            if (isNotNil(coverBigCrop)) crops['2.35_1'] = coverBigCrop;
+                            if (isNotNil(coverSmallCrop)) crops['1_1'] = coverSmallCrop;
+                            try {
+                              await navigator.clipboard.writeText(JSON.stringify(
+                                Object.keys(crops).length > 0 ? { oriImgUrl: coverUrl, crops } : { oriImgUrl: coverUrl },
+                                null, 2,
+                              ));
+                              setCopyCoverSuccess(true);
+                              setTimeout(() => setCopyCoverSuccess(false), 1000);
+                            } catch (error) {
+                              console.error('复制失败:', error);
+                            }
+                          }}
+                          className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border px-3 py-1.5 text-xs text-muted-foreground transition-colors hover:bg-accent disabled:pointer-events-none disabled:opacity-50"
+                        >
+                          {copyCoverSuccess
+                            ? <><Check className="size-3.5" />已复制</>
+                            : <><Copy className="size-3.5" />复制封面信息</>}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setShowCoverSettings(true)}
+                          className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border px-3 py-1.5 text-xs text-muted-foreground transition-colors hover:bg-accent"
+                        >
+                          <Settings className="size-3.5" />
+                          设置
+                        </button>
+                      </div>
                     </div>
                   </div>
                 )}
@@ -1471,6 +1518,14 @@ export default function ActionPanel() {
                             payload: {
                               title: article?.title ?? '',
                               subtitle: article?.subtitle ?? '',
+                              // 封面（有效时携带）：键名即 mp_editor_change_cover 的 picCrop 参数，插件侧可原样消费
+                              ...(coverUrlValid && {
+                                cover: {
+                                  oriImgUrl: coverUrl,
+                                  ...(isNotNil(coverBigCrop) && { picCrop_235_1: [...coverBigCrop] }),
+                                  ...(isNotNil(coverSmallCrop) && { picCrop_1_1: [...coverSmallCrop] }),
+                                },
+                              }),
                               html,
                               articleId: article?.id ?? '',
                               source: 'expubgo',
