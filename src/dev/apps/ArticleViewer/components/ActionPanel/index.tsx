@@ -2,7 +2,7 @@
 import React, { useState, useEffect, useRef, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
 import { useLocation } from 'react-router';
-import { Copy, FileCode, Check, X, RefreshCw, RotateCcw, Shapes, Pause, Play, Type, Text, Scan, ChevronDown, ChevronRight, HelpCircle, Loader2, Send, PlugZap } from 'lucide-react';
+import { Copy, FileCode, Check, X, RefreshCw, RotateCcw, Shapes, Pause, Play, Type, Text, Scan, ChevronDown, ChevronRight, HelpCircle, Loader2, Send, PlugZap, Store, Download, Github } from 'lucide-react';
 import { Button } from '@shadcn/components/ui/button.tsx';
 import { ButtonGroupItem, ButtonTable, ButtonTableRow } from '@shadcn/components/ui/button-group.tsx';
 import { Card } from '@shadcn/components/ui/card.tsx';
@@ -1347,31 +1347,50 @@ export default function ActionPanel() {
                 <DialogHeader>
                   <DialogTitle>安装 ExPubGo微信助手插件</DialogTitle>
                 </DialogHeader>
-                <div className="space-y-2 text-sm text-muted-foreground leading-relaxed">
-                  <p>
-                    方式一 · Edge 扩展商店（推荐，已上架）：
+                <div className="space-y-2.5">
+                  {/* 三个安装入口，整行卡片可点。R2 直链带版本号（桶 guohub-assets 的
+                      expubgo/ 前缀）——插件升级时同步换 */}
+                  {[
+                    {
+                      icon: <Store className="h-5 w-5 shrink-0 text-blue-600 dark:text-blue-400" />,
+                      name: 'Edge 扩展商店',
+                      desc: '已上架，一键安装',
+                      href: 'https://microsoftedge.microsoft.com/addons/detail/nbpemcmeidndafddcdoajmdegjaemdef',
+                    },
+                    {
+                      icon: <Download className="h-5 w-5 shrink-0 text-emerald-600 dark:text-emerald-400" />,
+                      name: '直接下载 ZIP',
+                      desc: 'v0.3.6 · 国内直链',
+                      href: 'https://assets.guohub.top/expubgo/expubgo-wechat-plugin-v0.3.6.zip',
+                    },
+                    {
+                      icon: <Github className="h-5 w-5 shrink-0" />,
+                      name: 'GitHub 仓库',
+                      desc: '源码与说明',
+                      href: 'https://github.com/guohub8080/expubgo-wechat-plugin',
+                    },
+                  ].map((opt) => (
                     <a
-                      className="text-blue-600 dark:text-blue-400 underline underline-offset-2"
-                      href="https://microsoftedge.microsoft.com/addons/detail/nbpemcmeidndafddcdoajmdegjaemdef"
+                      key={opt.name}
+                      href={opt.href}
                       target="_blank"
                       rel="noreferrer"
+                      className="flex items-center gap-3 rounded-lg border border-border p-3 no-underline transition-colors hover:bg-accent"
                     >
-                      安装「ExPubGo微信助手」
+                      {opt.icon}
+                      <span className="min-w-0">
+                        <span className="block text-sm font-medium text-foreground">{opt.name}</span>
+                        <span className="block text-xs text-muted-foreground">{opt.desc}</span>
+                      </span>
+                      <ChevronRight className="ml-auto h-4 w-4 shrink-0 text-muted-foreground" />
                     </a>
+                  ))}
+                  <p className="text-xs text-muted-foreground leading-relaxed pt-1">
+                    ZIP 安装：解压后打开扩展页 edge://extensions，开启「开发人员模式」，「加载解压缩的扩展」并选中解压目录。装好后刷新本页即可发送。
                   </p>
-                  <p>
-                    方式二 · GitHub：从
-                    <a
-                      className="text-blue-600 dark:text-blue-400 underline underline-offset-2"
-                      href="https://github.com/guohub8080/expubgo-wechat-plugin"
-                      target="_blank"
-                      rel="noreferrer"
-                    >
-                      插件仓库
-                    </a>
-                    下载 ZIP（Code → Download ZIP）并解压；在扩展页（edge://extensions 或 chrome://extensions）打开「开发人员模式」，点「加载解压缩的扩展」，选中解压后的目录。
+                  <p className="text-xs text-amber-600 dark:text-amber-400">
+                    手机浏览器无法安装扩展，请在电脑上使用。
                   </p>
-                  <p>安装后回到本页刷新（F5），按钮将自动变为「发送至ExPubGo微信助手插件」。</p>
                 </div>
               </DialogContent>
             </Dialog>
