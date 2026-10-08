@@ -236,7 +236,7 @@ function CoverCropEditor({ label, aspect, url, crop, onChange }: {
   const endGesture = () => { gesture.current = null; };
 
   return (
-    <div className="space-y-1.5">
+    <div className="space-y-2">
       <div className="flex justify-between text-xs text-muted-foreground">
         <span>{label}</span>
         <span>{url === '' ? '—' : imgAR > 0 ? `${Math.round((effective[2] - effective[0]) * 100)}% × ${Math.round((effective[3] - effective[1]) * 100)}%` : imgError ? '加载失败' : '图片加载中…'}</span>
@@ -1114,6 +1114,14 @@ export default function ActionPanel() {
                         ) : null}
                       </div>
                       <div className="flex min-w-0 flex-1 flex-col gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setShowCoverSettings(true)}
+                          className="inline-flex h-9 w-full cursor-pointer items-center justify-center gap-1.5 rounded-md border bg-background px-3 text-xs font-medium shadow-xs transition-colors hover:bg-accent hover:text-accent-foreground active:translate-y-[1px] dark:bg-input/30 dark:border-input dark:hover:bg-input/50"
+                        >
+                          <Crop className="size-3.5" />
+                          配置封面图
+                        </button>
                         {/* 复制封面信息：微信归一化模型 JSON（oriImgUrl + 已设置的 crops），与插件 mp_editor_change_cover 同构 */}
                         <button
                           type="button"
@@ -1139,14 +1147,6 @@ export default function ActionPanel() {
                           {copyCoverSuccess
                             ? <><Check className="size-3.5" />已复制</>
                             : <><Copy className="size-3.5" />复制封面信息</>}
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setShowCoverSettings(true)}
-                          className="inline-flex h-9 w-full cursor-pointer items-center justify-center gap-1.5 rounded-md border bg-background px-3 text-xs font-medium shadow-xs transition-colors hover:bg-accent hover:text-accent-foreground active:translate-y-[1px] dark:bg-input/30 dark:border-input dark:hover:bg-input/50"
-                        >
-                          <Crop className="size-3.5" />
-                          配置封面图
                         </button>
                       </div>
                     </div>
@@ -1699,11 +1699,11 @@ export default function ActionPanel() {
 
             {/* 封面图设置弹窗——图片地址 + 双比例归一化裁剪（picCrop 官方模型） */}
             <Dialog open={showCoverSettings} onOpenChange={setShowCoverSettings}>
-              <DialogContent aria-describedby={undefined} className="max-w-md">
+              <DialogContent aria-describedby={undefined} className="max-h-[85vh] max-w-lg overflow-y-auto">
                 <DialogHeader>
-                  <DialogTitle>封面图设置</DialogTitle>
+                  <DialogTitle>配置封面图</DialogTitle>
                 </DialogHeader>
-                <div className="space-y-4 py-2">
+                <div className="space-y-5">
                   <div className="space-y-2">
                     <Label htmlFor="cover-image-url" className="text-sm font-medium">图片地址</Label>
                     <Input
@@ -1722,20 +1722,24 @@ export default function ActionPanel() {
                     )}
                   </div>
                   {/* 裁剪（类 PS 8 手柄）：大图 2.35:1 + 小图 1:1，直接在图上拖框调整，实时联动预览 */}
-                  <CoverCropEditor
-                    label="大图 2.35:1"
-                    aspect={2.35}
-                    url={coverUrlValid ? coverUrl : ''}
-                    crop={coverBigCrop ?? null}
-                    onChange={(c) => setCoverCrops(prev => ({ ...prev, '2.35_1': c }))}
-                  />
-                  <CoverCropEditor
-                    label="小图 1:1"
-                    aspect={1}
-                    url={coverUrlValid ? coverUrl : ''}
-                    crop={coverSmallCrop ?? null}
-                    onChange={(c) => setCoverCrops(prev => ({ ...prev, '1_1': c }))}
-                  />
+                  <div className="rounded-lg border bg-muted/30 p-3">
+                    <CoverCropEditor
+                      label="大图 2.35:1"
+                      aspect={2.35}
+                      url={coverUrlValid ? coverUrl : ''}
+                      crop={coverBigCrop ?? null}
+                      onChange={(c) => setCoverCrops(prev => ({ ...prev, '2.35_1': c }))}
+                    />
+                  </div>
+                  <div className="rounded-lg border bg-muted/30 p-3">
+                    <CoverCropEditor
+                      label="小图 1:1"
+                      aspect={1}
+                      url={coverUrlValid ? coverUrl : ''}
+                      crop={coverSmallCrop ?? null}
+                      onChange={(c) => setCoverCrops(prev => ({ ...prev, '1_1': c }))}
+                    />
+                  </div>
                 </div>
               </DialogContent>
             </Dialog>
