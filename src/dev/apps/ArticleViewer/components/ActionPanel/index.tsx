@@ -129,6 +129,16 @@ function coverCenterCrop(aspect: number, imgAR: number): CoverCropTuple {
   return [0, (1 - h) / 2, 1, (1 + h) / 2];
 }
 
+/** 微信图床地址校验：只认 mmbiz.qpic.cn 域名（不限协议） */
+function isWechatImgUrl(u: string): boolean {
+  if (u === '') return false;
+  try {
+    return new URL(u).hostname === 'mmbiz.qpic.cn';
+  } catch {
+    return false;
+  }
+}
+
 /** 预览渲染（与微信像素级一致的官方公式）：容器即目标比例框，原图作 CSS 背景铺放；
  *  wFrac/hFrac 先钳回 (0,1]——任何陈旧/异常坐标都不允许在容器里留缝 */
 function coverPreviewStyle(url: string, crop: CoverCropTuple): React.CSSProperties {
@@ -143,20 +153,11 @@ function coverPreviewStyle(url: string, crop: CoverCropTuple): React.CSSProperti
   };
 }
 
-/** 8 手柄（四角四边）及其指针样式，定位相对裁剪框 */
-const COVER_CROP_HANDLES = [
-  { mode: 'nw', style: { left: -5, top: -5, cursor: 'nwse-resize' } },
-  { mode: 'n', style: { left: '50%', top: -5, transform: 'translateX(-50%)', cursor: 'ns-resize' } },
-  { mode: 'ne', style: { right: -5, top: -5, cursor: 'nesw-resize' } },
-  { mode: 'e', style: { right: -5, top: '50%', transform: 'translateY(-50%)', cursor: 'ew-resize' } },
-  { mode: 'se', style: { right: -5, bottom: -5, cursor: 'nwse-resize' } },
-  { mode: 's', style: { left: '50%', bottom: -5, transform: 'translateX(-50%)', cursor: 'ns-resize' } },
-  { mode: 'sw', style: { left: -5, bottom: -5, cursor: 'nesw-resize' } },
-  { mode: 'w', style: { left: -5, top: '50%', transform: 'translateY(-50%)', cursor: 'ew-resize' } },
-] as const
 
-/** 封面裁剪编辑器（类 PS）：原图铺满 + 固定目标比例的裁剪框，8 手柄调整、框内拖动移动；
- *  百分比体系下恒有 h = w · 图片宽高比 / 目标比例（屏幕比例即像素比例，缩放无关） */
+
+/** 视口即裁剪框（微信官方编辑器同款范式）：画布形状恒等于输出比例（大图 2.35:1 / 小图 1:1），
+ *  原图满铺视口（溢出裁掉），拖动平移图片取景；四个归一化坐标格可手动微调（改宽格→高随动锚 y1，改高格→宽随动锚 x1）；
+ *  归一化体系下恒有 (x2-x1)/(y2-y1) = 目标比例/图片宽高比；crop 为 null（未改过）= 官方默认居中 */
 function CoverCropEditor({ label, description, aspect, url, crop, onChange }: {
   label: string;
   description?: string;
@@ -168,18 +169,24 @@ function CoverCropEditor({ label, description, aspect, url, crop, onChange }: {
   const wrapRef = useRef<HTMLDivElement>(null);
   const [imgAR, setImgAR] = useState(0); // 原图宽高比（w/h）
   const [imgError, setImgError] = useState(false);
-  const gesture = useRef<{ mode: string; cx: number; cy: number; orig: CoverCropTuple } | null>(null);
+  const [cellFocus, setCellFocus] = useState<number | null>(null);
+  const [cellDraft, setCellDraft] = useState<string | null>(null);
+  const gesture = useRef<{ cx: number; cy: number; orig: CoverCropTuple } | null>(null);
 
   // 换地址即重试：错误态只对当前 url 生效
   useEffect(() => { setImgError(false); }, [url]);
   // 显示/手势基准：用户改过用显式坐标，否则现算官方默认居中框（不落值，保持「缺失 = 居中」语义）
   const effective: CoverCropTuple = isNotNil(crop) ? crop : (imgAR > 0 ? coverCenterCrop(aspect, imgAR) : [0, 0, 0, 0]);
 
-  /** 收敛到合法：保持目标比例、最小 5%、不越界；坐标舍入 6 位小数（微信样例精度） */
-  const normalize = (c: CoverCropTuple): CoverCropTuple => {
-    const maxW = Math.min(1, aspect / imgAR);
-    const w = Math.min(Math.max(0.05, c[2] - c[0]), maxW);
-    const h = (w * imgAR) / aspect;
+  /** 收敛到合法：保持目标比例、最小 5%、不越界；坐标舍入 6 位小数（微信样例精度）。
+   *  drive：'w' 宽驱动（高随动锚 y1，改宽格），'h' 高驱动（宽随动锚 x1，改高格） */
+  const normalize = (c: CoverCropTuple, drive: 'w' | 'h' = 'w'): CoverCropTuple => {
+    let w = Math.min(Math.max(0.05, c[2] - c[0]), Math.min(1, aspect / imgAR));
+    let h = (w * imgAR) / aspect;
+    if (drive === 'h') {
+      h = Math.min(Math.max(0.05, c[3] - c[1]), Math.min(1, imgAR / aspect));
+      w = (h * aspect) / imgAR;
+    }
     const x = Math.min(Math.max(0, c[0]), 1 - w);
     const y = Math.min(Math.max(0, c[1]), 1 - h);
     const r6 = (v: number) => Math.round(v * 1e6) / 1e6;
@@ -193,64 +200,48 @@ function CoverCropEditor({ label, description, aspect, url, crop, onChange }: {
     setImgAR(img.naturalWidth / img.naturalHeight);
   };
 
+  /** 手动改一格坐标：宽格宽驱动、高格高驱动；非法输入静默忽略 */
+  const commitCell = (i: number, raw: string) => {
+    if (imgAR === 0) return;
+    const v = Number(raw);
+    if (Number.isNaN(v)) return;
+    const c = [...effective] as [number, number, number, number];
+    c[i] = Math.min(Math.max(0, v), 1);
+    onChange(normalize(c, i === 1 || i === 3 ? 'h' : 'w'));
+  };
+
   const beginGesture = (e: React.PointerEvent<HTMLDivElement>) => {
-    const handle = (e.target as HTMLElement).closest('[data-handle]');
-    if (isNil(handle)) return;
-    gesture.current = {
-      mode: handle.getAttribute('data-handle') ?? 'move',
-      cx: e.clientX, cy: e.clientY, orig: effective,
-    };
+    gesture.current = { cx: e.clientX, cy: e.clientY, orig: effective };
     e.currentTarget.setPointerCapture(e.pointerId);
   };
   const moveGesture = (e: React.PointerEvent<HTMLDivElement>) => {
     const g = gesture.current;
     if (isNil(g) || isNil(wrapRef.current) || imgAR === 0) return;
     const rect = wrapRef.current.getBoundingClientRect();
-    const dx = (e.clientX - g.cx) / rect.width; // 归一化增量（0–1 坐标系）
-    const dy = (e.clientY - g.cy) / rect.height;
-    const { mode, orig } = g;
-    const [ox1, oy1, ox2, oy2] = orig;
-    const ow = ox2 - ox1, oh = oy2 - oy1;
-    if (mode === 'move') {
-      onChange(normalize([ox1 + dx, oy1 + dy, ox2 + dx, oy2 + dy]));
-      return;
-    }
-    const hasE = mode.includes('e'), hasW = mode.includes('w');
-    const hasN = mode.includes('n'), hasS = mode.includes('s');
-    let x = ox1, y = oy1, w = ow, h = oh;
-    if (hasE || hasW) {
-      // 横向驱动：宽变→高按比例随动；对侧边/角锚定
-      w = hasE ? ow + dx : ow - dx;
-      h = (w * imgAR) / aspect;
-      if (hasW) x = ox2 - w;
-      if (hasN) y = oy2 - h;
-      else if (!hasS) y = oy1 + (oh - h) / 2;
-    } else {
-      // 纵向驱动（纯 n/s）：高变→宽随动，水平居中
-      h = hasS ? oh + dy : oh - dy;
-      w = (h * aspect) / imgAR;
-      if (hasN) y = oy2 - h;
-      x = ox1 + (ow - w) / 2;
-    }
-    onChange(normalize([x, y, x + w, y + h]));
+    const xv = g.orig[2] - g.orig[0]; // 当前窗口宽（图内归一化）
+    const yv = g.orig[3] - g.orig[1];
+    const dxN = (e.clientX - g.cx) / rect.width / xv; // 视口位移 → 图内归一化（图宽 = 视口/xv）
+    const dyN = (e.clientY - g.cy) / rect.height / yv;
+    const nx = Math.min(Math.max(0, g.orig[0] - dxN), 1 - xv); // 拖图右移 = 窗口左移
+    const ny = Math.min(Math.max(0, g.orig[1] - dyN), 1 - yv);
+    onChange(normalize([nx, ny, nx + xv, ny + yv]));
   };
   const endGesture = () => { gesture.current = null; };
 
+  // 视口铺图（同预览公式）：图盒 = 视口/窗口，负偏移对准窗口左上角
+  const xv = effective[2] - effective[0];
+  const yv = effective[3] - effective[1];
+
   return (
     <div className="space-y-2">
-      <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
-          <span className="flex size-6 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary">
-            <Crop className="size-3.5" />
-          </span>
-          <div className="leading-tight">
-            <p className="text-xs font-medium">{label}</p>
-            {isNotNil(description) && <p className="text-[11px] text-muted-foreground">{description}</p>}
-          </div>
+      <div className="flex items-center gap-2">
+        <span className="flex size-6 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary">
+          <Crop className="size-3.5" />
+        </span>
+        <div className="leading-tight">
+          <p className="text-xs font-medium">{label}</p>
+          {isNotNil(description) && <p className="text-[11px] text-muted-foreground">{description}</p>}
         </div>
-        <Badge variant="secondary" className="text-[11px]" style={{ fontFamily: 'var(--guohub-code-font-family)' }}>
-          {url === '' ? '—' : imgAR > 0 ? `${Math.round((effective[2] - effective[0]) * 100)}% × ${Math.round((effective[3] - effective[1]) * 100)}%` : imgError ? '加载失败' : '加载中'}
-        </Badge>
       </div>
       {url === '' ? (
         <div className="flex h-24 flex-col items-center justify-center gap-1.5 rounded-md border border-dashed bg-muted/40 text-muted-foreground">
@@ -260,7 +251,8 @@ function CoverCropEditor({ label, description, aspect, url, crop, onChange }: {
       ) : (
       <div
         ref={wrapRef}
-        className="relative min-h-24 w-full touch-none select-none overflow-hidden rounded-md border bg-muted/40"
+        className="relative w-full cursor-grab touch-none select-none overflow-hidden rounded-md border bg-muted/40 active:cursor-grabbing"
+        style={{ aspectRatio: `${aspect} / 1` }}
         onPointerDown={beginGesture}
         onPointerMove={moveGesture}
         onPointerUp={endGesture}
@@ -270,7 +262,13 @@ function CoverCropEditor({ label, description, aspect, url, crop, onChange }: {
           src={url}
           alt="封面裁剪"
           draggable={false}
-          className="pointer-events-none block w-full"
+          className="pointer-events-none absolute"
+          style={{
+            width: `${100 / xv}%`,
+            height: `${100 / yv}%`,
+            left: `${-(effective[0] / xv) * 100}%`,
+            top: `${-(effective[1] / yv) * 100}%`,
+          }}
           onLoad={onImageLoad}
           onError={() => setImgError(true)}
         />
@@ -279,28 +277,31 @@ function CoverCropEditor({ label, description, aspect, url, crop, onChange }: {
             {imgError ? '图片加载失败：地址需为微信图床可访问直链' : '图片加载中…'}
           </div>
         )}
-        {imgAR > 0 && (
-          <div
-            data-handle="move"
-            className="absolute cursor-move border border-white/90"
-            style={{
-              left: `${effective[0] * 100}%`, top: `${effective[1] * 100}%`,
-              width: `${(effective[2] - effective[0]) * 100}%`, height: `${(effective[3] - effective[1]) * 100}%`,
-              boxShadow: '0 0 0 9999px rgba(0,0,0,0.7)',
-            }}
-          >
-            {COVER_CROP_HANDLES.map(h => (
-              <span
-                key={h.mode}
-                data-handle={h.mode}
-                className="absolute size-2.5 rounded-sm border border-white bg-white/40"
-                style={h.style}
-              />
-            ))}
-          </div>
-        )}
       </div>
       )}
+      {/* 归一化坐标四格（微信 picCrop 原样值，可直接手改） */}
+      <div className="grid grid-cols-4 gap-1">
+        {(['x1', 'y1', 'x2', 'y2'] as const).map((cellLab, i) => (
+          <label key={cellLab} className="block">
+            <span className="mb-0.5 block text-center font-mono text-[10px] text-muted-foreground">{cellLab}</span>
+            <input
+              type="text"
+              inputMode="decimal"
+              disabled={imgAR === 0}
+              value={cellFocus === i ? (cellDraft ?? '') : String(Number(effective[i].toFixed(4)))}
+              onFocus={() => { setCellFocus(i); setCellDraft(String(Number(effective[i].toFixed(4)))); }}
+              onChange={(e) => setCellDraft(e.target.value)}
+              onBlur={() => {
+                if (isNotNil(cellDraft) && cellDraft.trim() !== '') commitCell(i, cellDraft.trim());
+                setCellFocus(null);
+                setCellDraft(null);
+              }}
+              onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); }}
+              className="h-7 w-full rounded-md border bg-background text-center font-mono text-[11px] outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:opacity-50"
+            />
+          </label>
+        ))}
+      </div>
     </div>
   );
 }
@@ -588,15 +589,14 @@ export default function ActionPanel() {
   const [coverCrops, setCoverCrops] = useState<Partial<Record<CoverRatioKey, CoverCropTuple>>>(() => article?.cover?.crops ?? {});
   const coverBigCrop = coverCrops['2.35_1'];
   const coverSmallCrop = coverCrops['1_1'];
-  const coverUrlValid = (() => {
-    if (coverUrl === '') return false;
-    try {
-      return new URL(coverUrl).hostname === 'mmbiz.qpic.cn';
-    } catch {
-      return false;
-    }
-  })();
-  const coverUrlInvalid = coverUrl !== '' && !coverUrlValid;
+  // 弹窗草稿：打开时从正式值播种，点「确认」才提交，取消/直接关闭即丢弃
+  const [draftUrl, setDraftUrl] = useState('');
+  const [draftCrops, setDraftCrops] = useState<Partial<Record<CoverRatioKey, CoverCropTuple>>>({});
+  const draftBigCrop = draftCrops['2.35_1'];
+  const draftSmallCrop = draftCrops['1_1'];
+  const coverUrlValid = isWechatImgUrl(coverUrl);
+  const draftUrlValid = isWechatImgUrl(draftUrl);
+  const draftUrlInvalid = draftUrl !== '' && !draftUrlValid;
   // 插件探测三态：probing（灰+转圈）/ ok（正常发送按钮）/ missing（未检测到，点击出安装说明）
   const [pluginProbe, setPluginProbe] = useState<'probing' | 'ok' | 'missing'>('probing');
   const [showPluginInstallDialog, setShowPluginInstallDialog] = useState(false);
@@ -1129,7 +1129,11 @@ export default function ActionPanel() {
                       <div className="flex h-20 min-w-0 flex-1 flex-col overflow-hidden rounded-md border border-input bg-background shadow-xs dark:bg-input/30">
                         <button
                           type="button"
-                          onClick={() => setShowCoverSettings(true)}
+                          onClick={() => {
+                            setDraftUrl(coverUrl);
+                            setDraftCrops({ ...coverCrops });
+                            setShowCoverSettings(true);
+                          }}
                           className="flex flex-1 cursor-pointer items-center justify-center gap-1.5 text-xs font-medium transition-colors outline-none hover:bg-accent hover:text-accent-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 dark:hover:bg-input/50"
                         >
                           <Crop className="size-3.5" />
@@ -1711,7 +1715,7 @@ export default function ActionPanel() {
 
             {/* 封面图设置弹窗——图片地址 + 双比例归一化裁剪（picCrop 官方模型） */}
             <Dialog open={showCoverSettings} onOpenChange={setShowCoverSettings}>
-              <DialogContent aria-describedby={undefined} className="max-h-[85vh] max-w-lg overflow-y-auto">
+              <DialogContent aria-describedby={undefined} className="max-h-[85vh] max-w-2xl overflow-y-auto">
                 <DialogHeader>
                   <DialogTitle>配置封面图</DialogTitle>
                 </DialogHeader>
@@ -1720,43 +1724,68 @@ export default function ActionPanel() {
                     <Label htmlFor="cover-image-url" className="text-sm font-medium">图片地址</Label>
                     <Input
                       id="cover-image-url"
-                      value={coverUrl}
+                      value={draftUrl}
                       onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
-                        setCoverUrl(e.target.value);
-                        setCoverCrops({}); // 换图 = 旧坐标对新图失效，回落官方默认居中
+                        setDraftUrl(e.target.value);
+                        setDraftCrops({}); // 换图 = 旧坐标对新图失效，回落官方默认居中
                       }}
                       placeholder="https://mmbiz.qpic.cn/mmbiz_png/…"
-                      aria-invalid={coverUrlInvalid}
-                      className={`font-mono text-sm ${coverUrlInvalid ? 'border-destructive focus-visible:ring-destructive' : ''}`}
+                      aria-invalid={draftUrlInvalid}
+                      className={`font-mono text-sm ${draftUrlInvalid ? 'border-destructive focus-visible:ring-destructive' : ''}`}
                     />
-                    {coverUrlInvalid && (
+                    {draftUrlInvalid && (
                       <p className="text-xs text-destructive">仅支持微信图片地址：域名需为 mmbiz.qpic.cn。</p>
                     )}
                   </div>
-                  {/* 裁剪（类 PS 8 手柄）：大图 2.35:1 + 小图 1:1，直接在图上拖框调整，实时联动预览 */}
-                  <div className="rounded-lg border bg-muted/30 p-3">
-                    <CoverCropEditor
-                      label="大图 2.35:1"
-                      description="公众号文章头图 · 900 × 383"
-                      aspect={2.35}
-                      url={coverUrlValid ? coverUrl : ''}
-                      crop={coverBigCrop ?? null}
-                      onChange={(c) => setCoverCrops(prev => ({ ...prev, '2.35_1': c }))}
-                    />
-                  </div>
-                  <div className="rounded-lg border bg-muted/30 p-3">
-                    <CoverCropEditor
-                      label="小图 1:1"
-                      description="分享卡片缩略图 · 383 × 383"
-                      aspect={1}
-                      url={coverUrlValid ? coverUrl : ''}
-                      crop={coverSmallCrop ?? null}
-                      onChange={(c) => setCoverCrops(prev => ({ ...prev, '1_1': c }))}
-                    />
+                  {/* 裁剪（视口即裁剪框，微信官方编辑器同款）：左大图 2.35:1 / 右小图 1:1（画布恒为方形），
+                      图满铺视口拖动取景，四格归一化坐标可手改，确认后联动预览 */}
+                  <div className="grid grid-cols-[6fr_5fr] items-start gap-3">
+                    <div className="rounded-lg border bg-muted/30 p-3">
+                      <CoverCropEditor
+                        label="大图 2.35:1"
+                        description="公众号文章头图 · 900 × 383"
+                        aspect={2.35}
+                        url={draftUrlValid ? draftUrl : ''}
+                        crop={draftBigCrop ?? null}
+                        onChange={(c) => setDraftCrops(prev => ({ ...prev, '2.35_1': c }))}
+                      />
+                    </div>
+                    <div className="rounded-lg border bg-muted/30 p-3">
+                      <CoverCropEditor
+                        label="小图 1:1"
+                        description="分享卡片缩略图 · 383 × 383"
+                        aspect={1}
+                        url={draftUrlValid ? draftUrl : ''}
+                        crop={draftSmallCrop ?? null}
+                        onChange={(c) => setDraftCrops(prev => ({ ...prev, '1_1': c }))}
+                      />
+                    </div>
                   </div>
                   <div className="flex items-start gap-2 rounded-lg bg-muted/50 p-3 text-[11px] leading-relaxed text-muted-foreground">
                     <Info className="mt-0.5 size-3.5 shrink-0" />
                     <p>裁剪坐标为微信官方归一化模型（picCrop_235_1 / picCrop_1_1），未调整的比例按官方规则居中裁剪；「复制封面信息」导出的 JSON 可直通插件一键设封面。</p>
+                  </div>
+                  {/* 会话式确认/取消：草稿仅在确认时提交到正式值 */}
+                  <div className="flex justify-end gap-2 pt-1">
+                    <button
+                      type="button"
+                      onClick={() => setShowCoverSettings(false)}
+                      className="inline-flex h-9 cursor-pointer items-center justify-center rounded-md border bg-background px-4 text-xs font-medium shadow-xs transition-colors hover:bg-accent hover:text-accent-foreground dark:bg-input/30 dark:border-input dark:hover:bg-input/50"
+                    >
+                      取消
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setCoverUrl(draftUrl);
+                        setCoverCrops(draftCrops);
+                        setShowCoverSettings(false);
+                      }}
+                      className="inline-flex h-9 cursor-pointer items-center justify-center gap-1.5 rounded-md bg-primary px-4 text-xs font-medium text-primary-foreground transition-colors hover:bg-primary/90"
+                    >
+                      <Check className="size-3.5" />
+                      确认
+                    </button>
                   </div>
                 </div>
               </DialogContent>
