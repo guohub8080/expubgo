@@ -1361,8 +1361,8 @@ export default function ActionPanel() {
                           <path d="M649.548237 15.12179s372.638514 385.154434-48.544174 593.246592c0 0-27.231122 45.225256 102.846471 68.61763 0 0 215.489747 46.824734 302.461393-142.513538 17.51429-59.380641 33.109206-151.390644-13.195698-253.797259a427.860511 427.860511 0 0 0-76.974905-113.682937 546.381871 546.381871 0 0 0-113.083134-94.68913c-68.457682-34.988593-153.509953-57.181358-153.509953-57.181358z" fill="#49D668" />
                         </svg>
                       ),
-                      name: 'Edge 扩展商店',
-                      desc: '从 Edge 插件商店安装',
+                      name: 'Edge 插件商店',
+                      desc: '一键安装',
                       href: 'https://microsoftedge.microsoft.com/addons/detail/nbpemcmeidndafddcdoajmdegjaemdef',
                     },
                     {
@@ -1387,8 +1387,8 @@ export default function ActionPanel() {
                     >
                       {opt.icon}
                       <span className="min-w-0">
-                        <span className="block text-sm font-medium text-foreground">{opt.name}</span>
-                        <span className="block text-xs text-muted-foreground">{opt.desc}</span>
+                        <span className="block text-sm font-medium leading-tight text-foreground">{opt.name}</span>
+                        <span className="block text-xs leading-tight mt-1 text-muted-foreground">{opt.desc}</span>
                       </span>
                       <ChevronRight className="ml-auto h-4 w-4 shrink-0 text-muted-foreground" />
                     </a>
