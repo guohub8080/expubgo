@@ -383,8 +383,11 @@ export default function ActionPanel() {
   const [copying, setCopying] = useState<'rich' | 'html' | null>(null);
   // 发送至 expub-wechat-plugin 中状态（postMessage 本身瞬时，网络文章取 HTML 要等 iframe 中继）
   const [sendToExPubWeChatPlugin, setSendToExPubWeChatPlugin] = useState(false);
-  // 封面图折叠区（占位，功能待实现）
+  // 封面图折叠区（占位，功能待实现）——默认折叠只留区块头
   const [coverCollapsed, setCoverCollapsed] = useState(true);
+  // 封面图设置弹窗与图片地址：地址填入后预览区实时显示（占位接线，后续接裁剪/选图）
+  const [showCoverSettings, setShowCoverSettings] = useState(false);
+  const [coverUrl, setCoverUrl] = useState('');
   // 插件探测三态：probing（灰+转圈）/ ok（正常发送按钮）/ missing（未检测到，点击出安装说明）
   const [pluginProbe, setPluginProbe] = useState<'probing' | 'ok' | 'missing'>('probing');
   const [showPluginInstallDialog, setShowPluginInstallDialog] = useState(false);
@@ -884,7 +887,7 @@ export default function ActionPanel() {
               <div className="space-y-4 border-b px-6 pb-4">
                 <SectionHead
                   title="封面图"
-                  value="未设置"
+                  value={coverUrl ? '已设置' : '未设置'}
                   collapsed={coverCollapsed}
                   onToggle={() => setCoverCollapsed(v => !v)}
                 />
@@ -894,15 +897,20 @@ export default function ActionPanel() {
                     <div
                       className="w-full overflow-hidden rounded-md border bg-muted/40"
                       style={{ aspectRatio: '2.35 / 1' }}
-                    />
+                    >
+                      {coverUrl ? <img src={coverUrl} alt="封面预览" className="h-full w-full object-cover" /> : null}
+                    </div>
                     {/* 下排：左为 1:1 小图（微信分享小图），右为设置按钮 */}
                     <div className="flex items-end justify-between">
                       <div
                         className="w-16 overflow-hidden rounded-md border bg-muted/40"
                         style={{ aspectRatio: '1 / 1' }}
-                      />
+                      >
+                        {coverUrl ? <img src={coverUrl} alt="封面小图" className="h-full w-full object-cover" /> : null}
+                      </div>
                       <button
                         type="button"
+                        onClick={() => setShowCoverSettings(true)}
                         className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border px-3 py-1.5 text-xs text-muted-foreground transition-colors hover:bg-accent"
                       >
                         <Settings className="size-3.5" />
@@ -1444,6 +1452,26 @@ export default function ActionPanel() {
                   <p className="text-xs text-amber-600 dark:text-amber-400">
                     手机浏览器可能存在兼容性问题，推荐在电脑上使用。
                   </p>
+                </div>
+              </DialogContent>
+            </Dialog>
+
+            {/* 封面图设置弹窗——图片地址输入（占位接线，后续接裁剪/选图） */}
+            <Dialog open={showCoverSettings} onOpenChange={setShowCoverSettings}>
+              <DialogContent aria-describedby={undefined} className="max-w-md">
+                <DialogHeader>
+                  <DialogTitle>封面图设置</DialogTitle>
+                </DialogHeader>
+                <div className="space-y-2 py-2">
+                  <Label htmlFor="cover-image-url" className="text-sm font-medium">图片地址</Label>
+                  <Input
+                    id="cover-image-url"
+                    value={coverUrl}
+                    onChange={(e: React.ChangeEvent<HTMLInputElement>) => setCoverUrl(e.target.value)}
+                    placeholder="输入封面图片地址"
+                    className="font-mono text-sm"
+                  />
+                  <p className="text-xs text-muted-foreground">填入地址后，封面图折叠区内的预览将实时显示。</p>
                 </div>
               </DialogContent>
             </Dialog>
