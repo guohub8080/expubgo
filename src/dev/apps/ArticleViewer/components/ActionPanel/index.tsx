@@ -1362,7 +1362,7 @@ export default function ActionPanel() {
                         </svg>
                       ),
                       name: 'Edge 扩展商店',
-                      desc: '已上架，一键安装',
+                      desc: '从 Edge 插件商店安装',
                       href: 'https://microsoftedge.microsoft.com/addons/detail/nbpemcmeidndafddcdoajmdegjaemdef',
                     },
                     {
