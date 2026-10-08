@@ -2,7 +2,8 @@
 import React, { useState, useEffect, useRef, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
 import { useLocation } from 'react-router';
-import { Copy, FileCode, Check, X, RefreshCw, RotateCcw, Shapes, Pause, Play, Type, Text, Scan, ChevronDown, ChevronRight, HelpCircle, Loader2, Send, PlugZap, Store, Download, Github } from 'lucide-react';
+import { Copy, FileCode, Check, X, RefreshCw, RotateCcw, Shapes, Pause, Play, Type, Text, Scan, ChevronDown, ChevronRight, HelpCircle, Loader2, Send, PlugZap, Store, Download } from 'lucide-react';
+import { IoLogoGithub } from 'react-icons/io5';
 import { Button } from '@shadcn/components/ui/button.tsx';
 import { ButtonGroupItem, ButtonTable, ButtonTableRow } from '@shadcn/components/ui/button-group.tsx';
 import { Card } from '@shadcn/components/ui/card.tsx';
@@ -1360,12 +1361,12 @@ export default function ActionPanel() {
                     {
                       icon: <Download className="h-5 w-5 shrink-0 text-emerald-600 dark:text-emerald-400" />,
                       name: '直接下载 ZIP',
-                      desc: 'v0.3.6 · 国内直链',
+                      desc: 'v0.3.6',
                       href: 'https://assets.guohub.top/expubgo/expubgo-wechat-plugin-v0.3.6.zip',
                     },
                     {
-                      icon: <Github className="h-5 w-5 shrink-0" />,
-                      name: 'GitHub 仓库',
+                      icon: <IoLogoGithub className="h-5 w-5 shrink-0" />,
+                      name: '去 GitHub 安装',
                       desc: '源码与说明',
                       href: 'https://github.com/guohub8080/expubgo-wechat-plugin',
                     },
@@ -1385,9 +1386,15 @@ export default function ActionPanel() {
                       <ChevronRight className="ml-auto h-4 w-4 shrink-0 text-muted-foreground" />
                     </a>
                   ))}
-                  <p className="text-xs text-muted-foreground leading-relaxed pt-1">
-                    ZIP 安装：解压后打开扩展页 edge://extensions，开启「开发人员模式」，「加载解压缩的扩展」并选中解压目录。装好后刷新本页即可发送。
-                  </p>
+                  <div className="rounded-lg bg-muted/50 p-3 space-y-1.5">
+                    <p className="text-xs font-medium text-foreground">ZIP 安装三步</p>
+                    <ol className="text-xs text-muted-foreground leading-relaxed space-y-1">
+                      <li>① 解压下载的 ZIP</li>
+                      <li>② 打开扩展页 edge://extensions，开启「开发人员模式」</li>
+                      <li>③ 点「加载解压缩的扩展」，选中解压目录</li>
+                    </ol>
+                    <p className="text-xs text-muted-foreground">装好后刷新本页即可发送。</p>
+                  </div>
                   <p className="text-xs text-amber-600 dark:text-amber-400">
                     手机浏览器无法安装扩展，请在电脑上使用。
                   </p>
