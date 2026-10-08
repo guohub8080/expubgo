@@ -1402,9 +1402,9 @@ export default function ActionPanel() {
                   <div className="rounded-lg bg-muted/50 p-3 space-y-1.5">
                     <p className="text-xs font-medium text-foreground">ZIP 安装步骤</p>
                     <ol className="text-xs text-muted-foreground leading-relaxed space-y-1">
-                      <li>① 打开扩展页 edge://extensions，开启「开发人员模式」</li>
-                      <li>② 将 ZIP 拖入扩展页即可直接安装；也可解压后点「加载解压缩的扩展」</li>
-                      <li>③ 安装完成后请刷新页面重试</li>
+                      <li>① 打开扩展管理页 edge://extensions 或 chrome://extensions，开启「开发者模式」。</li>
+                      <li>② 将 ZIP 拖入扩展页即可直接安装；也可解压后点「加载解压缩的扩展」。</li>
+                      <li>③ 安装完成后请刷新页面重试。</li>
                     </ol>
                   </div>
                   <p className="text-xs text-amber-600 dark:text-amber-400">
