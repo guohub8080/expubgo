@@ -1134,7 +1134,7 @@ export default function ActionPanel() {
                               console.error('复制失败:', error);
                             }
                           }}
-                          className="inline-flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-md border px-3 py-2 text-xs text-muted-foreground transition-colors hover:bg-accent disabled:pointer-events-none disabled:opacity-50"
+                          className="inline-flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-md bg-secondary px-3 py-2 text-xs font-medium text-secondary-foreground transition-colors hover:bg-secondary/80 active:translate-y-[1px] disabled:pointer-events-none disabled:opacity-50"
                         >
                           {copyCoverSuccess
                             ? <><Check className="size-3.5" />已复制</>
@@ -1143,10 +1143,10 @@ export default function ActionPanel() {
                         <button
                           type="button"
                           onClick={() => setShowCoverSettings(true)}
-                          className="inline-flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-md border px-3 py-2 text-xs text-muted-foreground transition-colors hover:bg-accent"
+                          className="inline-flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-md bg-secondary px-3 py-2 text-xs font-medium text-secondary-foreground transition-colors hover:bg-secondary/80 active:translate-y-[1px]"
                         >
                           <Settings className="size-3.5" />
-                          设置
+                          配置封面图
                         </button>
                       </div>
                     </div>
