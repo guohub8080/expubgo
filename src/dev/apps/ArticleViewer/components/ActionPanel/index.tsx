@@ -112,11 +112,36 @@ function SectionHead({ title, value, collapsed, onToggle }: { title: string; val
   );
 }
 
-/** 封面裁剪矩形：图片百分比坐标系（x/y 为左上角，w/h 为宽高），由 8 手柄裁剪框产出 */
-interface CoverCropRect { x: number; y: number; w: number; h: number }
+/** 微信封面裁剪框：归一化 [x1, y1, x2, y2]，0–1 相对原图——同微信 picCrop_235_1 / picCrop_1_1
+ *  官方语义（将来「发送至插件」mp_editor_change_cover 可原样直通）；坐标缺失 = 默认居中裁剪 */
+type CoverCropTuple = readonly [number, number, number, number]
 
-/** w=0 表示未初始化——图片就绪后取居中最大适配框 */
-const COVER_CROP_DEFAULT: CoverCropRect = { x: 50, y: 50, w: 0, h: 0 }
+/** 封面比例键：与微信 picCrop_<key> 下划线键名一一对应，后续加 16_9 / 3_4 比例只需添字面量 */
+type CoverRatioKey = '2.35_1' | '1_1'
+
+/** 官方默认居中裁剪：图比目标比例宽 → 高度占满、宽取 aspect/imgAR 居中；反之宽度占满 */
+function coverCenterCrop(aspect: number, imgAR: number): CoverCropTuple {
+  if (imgAR >= aspect) {
+    const w = aspect / imgAR;
+    return [(1 - w) / 2, 0, (1 + w) / 2, 1];
+  }
+  const h = imgAR / aspect;
+  return [0, (1 - h) / 2, 1, (1 + h) / 2];
+}
+
+/** 预览渲染（与微信像素级一致的官方公式）：容器即目标比例框，原图作 CSS 背景铺放；
+ *  wFrac/hFrac 先钳回 (0,1]——任何陈旧/异常坐标都不允许在容器里留缝 */
+function coverPreviewStyle(url: string, crop: CoverCropTuple): React.CSSProperties {
+  const wFrac = Math.min(Math.max(crop[2] - crop[0], 0.05), 1);
+  const hFrac = Math.min(Math.max(crop[3] - crop[1], 0.05), 1);
+  const px = wFrac >= 1 ? 0 : crop[0] / (1 - wFrac);
+  const py = hFrac >= 1 ? 0 : crop[1] / (1 - hFrac);
+  return {
+    backgroundImage: `url("${url}")`,
+    backgroundSize: `${100 / wFrac}% ${100 / hFrac}%`,
+    backgroundPosition: `${px * 100}% ${py * 100}%`,
+  };
+}
 
 /** 8 手柄（四角四边）及其指针样式，定位相对裁剪框 */
 const COVER_CROP_HANDLES = [
@@ -136,36 +161,30 @@ function CoverCropEditor({ label, aspect, url, crop, onChange }: {
   label: string;
   aspect: number;
   url: string;
-  crop: CoverCropRect;
-  onChange: (c: CoverCropRect) => void;
+  crop: CoverCropTuple | null;
+  onChange: (c: CoverCropTuple) => void;
 }) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const [imgAR, setImgAR] = useState(0); // 原图宽高比（w/h）
-  const gesture = useRef<{ mode: string; cx: number; cy: number; orig: CoverCropRect } | null>(null);
+  const gesture = useRef<{ mode: string; cx: number; cy: number; orig: CoverCropTuple } | null>(null);
+  // 显示/手势基准：用户改过用显式坐标，否则现算官方默认居中框（不落值，保持「缺失 = 居中」语义）
+  const effective: CoverCropTuple = isNotNil(crop) ? crop : (imgAR > 0 ? coverCenterCrop(aspect, imgAR) : [0, 0, 0, 0]);
 
-  /** 收敛到合法：保持目标比例、最小 5%、不越界 */
-  const normalize = (c: CoverCropRect): CoverCropRect => {
-    const maxW = Math.min(100, (100 * aspect) / imgAR);
-    const w = Math.min(Math.max(5, c.w), maxW);
+  /** 收敛到合法：保持目标比例、最小 5%、不越界；坐标舍入 6 位小数（微信样例精度） */
+  const normalize = (c: CoverCropTuple): CoverCropTuple => {
+    const maxW = Math.min(1, aspect / imgAR);
+    const w = Math.min(Math.max(0.05, c[2] - c[0]), maxW);
     const h = (w * imgAR) / aspect;
-    return {
-      w, h,
-      x: Math.min(Math.max(0, c.x), 100 - w),
-      y: Math.min(Math.max(0, c.y), 100 - h),
-    };
+    const x = Math.min(Math.max(0, c[0]), 1 - w);
+    const y = Math.min(Math.max(0, c[1]), 1 - h);
+    const r6 = (v: number) => Math.round(v * 1e6) / 1e6;
+    return [r6(x), r6(y), r6(x + w), r6(y + h)];
   };
 
   const onImageLoad = (e: React.SyntheticEvent<HTMLImageElement>) => {
     const img = e.currentTarget;
     if (img.naturalWidth === 0 || img.naturalHeight === 0) return;
-    const ar = img.naturalWidth / img.naturalHeight;
-    setImgAR(ar);
-    if (crop.w === 0) {
-      // 首次就绪：居中最大适配框
-      const w = Math.min(100, (100 * aspect) / ar);
-      const h = (w * ar) / aspect;
-      onChange({ x: (100 - w) / 2, y: (100 - h) / 2, w, h });
-    }
+    setImgAR(img.naturalWidth / img.naturalHeight);
   };
 
   const beginGesture = (e: React.PointerEvent<HTMLDivElement>) => {
@@ -173,7 +192,7 @@ function CoverCropEditor({ label, aspect, url, crop, onChange }: {
     if (isNil(handle)) return;
     gesture.current = {
       mode: handle.getAttribute('data-handle') ?? 'move',
-      cx: e.clientX, cy: e.clientY, orig: crop,
+      cx: e.clientX, cy: e.clientY, orig: effective,
     };
     e.currentTarget.setPointerCapture(e.pointerId);
   };
@@ -181,32 +200,33 @@ function CoverCropEditor({ label, aspect, url, crop, onChange }: {
     const g = gesture.current;
     if (isNil(g) || isNil(wrapRef.current) || imgAR === 0) return;
     const rect = wrapRef.current.getBoundingClientRect();
-    const dx = ((e.clientX - g.cx) / rect.width) * 100;
-    const dy = ((e.clientY - g.cy) / rect.height) * 100;
+    const dx = (e.clientX - g.cx) / rect.width; // 归一化增量（0–1 坐标系）
+    const dy = (e.clientY - g.cy) / rect.height;
     const { mode, orig } = g;
+    const [ox1, oy1, ox2, oy2] = orig;
+    const ow = ox2 - ox1, oh = oy2 - oy1;
     if (mode === 'move') {
-      onChange(normalize({ ...orig, x: orig.x + dx, y: orig.y + dy }));
+      onChange(normalize([ox1 + dx, oy1 + dy, ox2 + dx, oy2 + dy]));
       return;
     }
     const hasE = mode.includes('e'), hasW = mode.includes('w');
     const hasN = mode.includes('n'), hasS = mode.includes('s');
-    let { x, y } = orig;
-    let w = orig.w, h = orig.h;
+    let x = ox1, y = oy1, w = ow, h = oh;
     if (hasE || hasW) {
       // 横向驱动：宽变→高按比例随动；对侧边/角锚定
-      w = hasE ? orig.w + dx : orig.w - dx;
+      w = hasE ? ow + dx : ow - dx;
       h = (w * imgAR) / aspect;
-      if (hasW) x = orig.x + (orig.w - w);
-      if (hasN) y = orig.y + (orig.h - h);
-      else if (!hasS) y = orig.y + (orig.h - h) / 2;
+      if (hasW) x = ox2 - w;
+      if (hasN) y = oy2 - h;
+      else if (!hasS) y = oy1 + (oh - h) / 2;
     } else {
       // 纵向驱动（纯 n/s）：高变→宽随动，水平居中
-      h = hasS ? orig.h + dy : orig.h - dy;
+      h = hasS ? oh + dy : oh - dy;
       w = (h * aspect) / imgAR;
-      if (hasN) y = orig.y + (orig.h - h);
-      x = orig.x + (orig.w - w) / 2;
+      if (hasN) y = oy2 - h;
+      x = ox1 + (ow - w) / 2;
     }
-    onChange(normalize({ x, y, w, h }));
+    onChange(normalize([x, y, x + w, y + h]));
   };
   const endGesture = () => { gesture.current = null; };
 
@@ -214,7 +234,7 @@ function CoverCropEditor({ label, aspect, url, crop, onChange }: {
     <div className="space-y-1.5">
       <div className="flex justify-between text-xs text-muted-foreground">
         <span>{label}</span>
-        <span>{Math.round(crop.w)}% × {Math.round(crop.h)}%</span>
+        <span>{imgAR > 0 ? `${Math.round((effective[2] - effective[0]) * 100)}% × ${Math.round((effective[3] - effective[1]) * 100)}%` : '图片加载中…'}</span>
       </div>
       <div
         ref={wrapRef}
@@ -231,14 +251,14 @@ function CoverCropEditor({ label, aspect, url, crop, onChange }: {
           className="pointer-events-none block w-full"
           onLoad={onImageLoad}
         />
-        {imgAR > 0 && crop.w > 0 && (
+        {imgAR > 0 && (
           <div
             data-handle="move"
             className="absolute cursor-move border border-white/90"
             style={{
-              left: `${crop.x}%`, top: `${crop.y}%`,
-              width: `${crop.w}%`, height: `${crop.h}%`,
-              boxShadow: '0 0 0 9999px rgba(0,0,0,0.45)',
+              left: `${effective[0] * 100}%`, top: `${effective[1] * 100}%`,
+              width: `${(effective[2] - effective[0]) * 100}%`, height: `${(effective[3] - effective[1]) * 100}%`,
+              boxShadow: '0 0 0 9999px rgba(0,0,0,0.7)',
             }}
           >
             {COVER_CROP_HANDLES.map(h => (
@@ -530,11 +550,13 @@ export default function ActionPanel() {
   // 封面图折叠区（占位，功能待实现）——默认折叠只留区块头
   const [coverCollapsed, setCoverCollapsed] = useState(true);
   // 封面图设置弹窗与图片地址：域名必须是微信图床（mmbiz.qpic.cn，不限协议），
-  // 校验通过后预览才生效；大图/小图裁剪点位在弹窗内调节（object-position 百分比）
+  // 校验通过后预览才生效；裁剪点位 = 微信官方归一化模型（picCrop_235_1 / picCrop_1_1，
+  // [x1,y1,x2,y2] 0–1 相对原图），键缺失 = 官方默认居中，可原样直通插件 mp_editor_change_cover
   const [showCoverSettings, setShowCoverSettings] = useState(false);
   const [coverUrl, setCoverUrl] = useState('');
-  const [coverBigCrop, setCoverBigCrop] = useState<CoverCropRect>({ ...COVER_CROP_DEFAULT });
-  const [coverSmallCrop, setCoverSmallCrop] = useState<CoverCropRect>({ ...COVER_CROP_DEFAULT });
+  const [coverCrops, setCoverCrops] = useState<Partial<Record<CoverRatioKey, CoverCropTuple>>>({});
+  const coverBigCrop = coverCrops['2.35_1'];
+  const coverSmallCrop = coverCrops['1_1'];
   const coverUrlValid = (() => {
     if (coverUrl === '') return false;
     try {
@@ -1055,20 +1077,8 @@ export default function ActionPanel() {
                       style={{ aspectRatio: '2.35 / 1' }}
                     >
                       {coverUrlValid ? (
-                        coverBigCrop.w > 0 ? (
-                          <div className="relative h-full w-full">
-                            <img
-                              src={coverUrl}
-                              alt="封面预览"
-                              className="absolute"
-                              style={{
-                                width: `${(100 / coverBigCrop.w) * 100}%`,
-                                height: `${(100 / coverBigCrop.h) * 100}%`,
-                                left: `${-(coverBigCrop.x / coverBigCrop.w) * 100}%`,
-                                top: `${-(coverBigCrop.y / coverBigCrop.h) * 100}%`,
-                              }}
-                            />
-                          </div>
+                        isNotNil(coverBigCrop) ? (
+                          <div className="h-full w-full" style={coverPreviewStyle(coverUrl, coverBigCrop)} />
                         ) : <img src={coverUrl} alt="封面预览" className="h-full w-full object-cover" />
                       ) : null}
                     </div>
@@ -1079,20 +1089,8 @@ export default function ActionPanel() {
                         style={{ aspectRatio: '1 / 1' }}
                       >
                         {coverUrlValid ? (
-                          coverSmallCrop.w > 0 ? (
-                            <div className="relative h-full w-full">
-                              <img
-                                src={coverUrl}
-                                alt="封面小图"
-                                className="absolute"
-                                style={{
-                                  width: `${(100 / coverSmallCrop.w) * 100}%`,
-                                  height: `${(100 / coverSmallCrop.h) * 100}%`,
-                                  left: `${-(coverSmallCrop.x / coverSmallCrop.w) * 100}%`,
-                                  top: `${-(coverSmallCrop.y / coverSmallCrop.h) * 100}%`,
-                                }}
-                              />
-                            </div>
+                          isNotNil(coverSmallCrop) ? (
+                            <div className="h-full w-full" style={coverPreviewStyle(coverUrl, coverSmallCrop)} />
                           ) : <img src={coverUrl} alt="封面小图" className="h-full w-full object-cover" />
                         ) : null}
                       </div>
@@ -1644,7 +1642,7 @@ export default function ActionPanel() {
               </DialogContent>
             </Dialog>
 
-            {/* 封面图设置弹窗——图片地址输入（占位接线，后续接裁剪/选图） */}
+            {/* 封面图设置弹窗——图片地址 + 双比例归一化裁剪（picCrop 官方模型） */}
             <Dialog open={showCoverSettings} onOpenChange={setShowCoverSettings}>
               <DialogContent aria-describedby={undefined} className="max-w-md">
                 <DialogHeader>
@@ -1656,7 +1654,10 @@ export default function ActionPanel() {
                     <Input
                       id="cover-image-url"
                       value={coverUrl}
-                      onChange={(e: React.ChangeEvent<HTMLInputElement>) => setCoverUrl(e.target.value)}
+                      onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
+                        setCoverUrl(e.target.value);
+                        setCoverCrops({}); // 换图 = 旧坐标对新图失效，回落官方默认居中
+                      }}
                       placeholder="https://mmbiz.qpic.cn/mmbiz_png/…"
                       aria-invalid={coverUrlInvalid}
                       className={`font-mono text-sm ${coverUrlInvalid ? 'border-destructive focus-visible:ring-destructive' : ''}`}
@@ -1670,15 +1671,15 @@ export default function ActionPanel() {
                     label="大图 2.35:1"
                     aspect={2.35}
                     url={coverUrlValid ? coverUrl : ''}
-                    crop={coverBigCrop}
-                    onChange={setCoverBigCrop}
+                    crop={coverBigCrop ?? null}
+                    onChange={(c) => setCoverCrops(prev => ({ ...prev, '2.35_1': c }))}
                   />
                   <CoverCropEditor
                     label="小图 1:1"
                     aspect={1}
                     url={coverUrlValid ? coverUrl : ''}
-                    crop={coverSmallCrop}
-                    onChange={setCoverSmallCrop}
+                    crop={coverSmallCrop ?? null}
+                    onChange={(c) => setCoverCrops(prev => ({ ...prev, '1_1': c }))}
                   />
                 </div>
               </DialogContent>
