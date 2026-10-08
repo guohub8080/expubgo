@@ -1373,8 +1373,8 @@ export default function ActionPanel() {
                     },
                     {
                       icon: <IoLogoGithub className="h-5 w-5 shrink-0" />,
-                      name: '去 GitHub 安装',
-                      desc: '源码与说明',
+                      name: '通过 GitHub 安装',
+                      desc: 'ExPubGo微信助手插件源码仓库与安装说明',
                       href: 'https://github.com/guohub8080/expubgo-wechat-plugin',
                     },
                   ].map((opt) => (
@@ -1403,7 +1403,7 @@ export default function ActionPanel() {
                     <p className="text-xs text-muted-foreground">安装完成后请刷新页面重试。</p>
                   </div>
                   <p className="text-xs text-amber-600 dark:text-amber-400">
-                    手机浏览器无法安装扩展，请在电脑上使用。
+                    手机浏览器可能存在兼容性问题，推荐在电脑上使用。
                   </p>
                 </div>
               </DialogContent>
