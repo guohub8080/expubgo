@@ -16,7 +16,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@shadcn/components/ui/p
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@shadcn/components/ui/dialog.tsx';
 import { HexColorPicker } from 'react-colorful';
 import toast from 'react-hot-toast';
-import { isNotNil } from 'es-toolkit/predicate';
+import { isNotNil, isNil } from 'es-toolkit/predicate';
 import { useArticleViewerStore, ARTICLE_VIEWER_LAYOUT } from '@apps/ArticleViewer/store/useArticleViewerStore';
 import { getArticleById } from '@dev/articles/articlesLoader';
 import { useNetworkSources } from '@dev/articles/networkSources';
@@ -109,6 +109,150 @@ function SectionHead({ title, value, collapsed, onToggle }: { title: string; val
           : <ChevronDown className="size-4 text-muted-foreground" />}
       </div>
     </button>
+  );
+}
+
+/** 封面裁剪矩形：图片百分比坐标系（x/y 为左上角，w/h 为宽高），由 8 手柄裁剪框产出 */
+interface CoverCropRect { x: number; y: number; w: number; h: number }
+
+/** w=0 表示未初始化——图片就绪后取居中最大适配框 */
+const COVER_CROP_DEFAULT: CoverCropRect = { x: 50, y: 50, w: 0, h: 0 }
+
+/** 8 手柄（四角四边）及其指针样式，定位相对裁剪框 */
+const COVER_CROP_HANDLES = [
+  { mode: 'nw', style: { left: -5, top: -5, cursor: 'nwse-resize' } },
+  { mode: 'n', style: { left: '50%', top: -5, transform: 'translateX(-50%)', cursor: 'ns-resize' } },
+  { mode: 'ne', style: { right: -5, top: -5, cursor: 'nesw-resize' } },
+  { mode: 'e', style: { right: -5, top: '50%', transform: 'translateY(-50%)', cursor: 'ew-resize' } },
+  { mode: 'se', style: { right: -5, bottom: -5, cursor: 'nwse-resize' } },
+  { mode: 's', style: { left: '50%', bottom: -5, transform: 'translateX(-50%)', cursor: 'ns-resize' } },
+  { mode: 'sw', style: { left: -5, bottom: -5, cursor: 'nesw-resize' } },
+  { mode: 'w', style: { left: -5, top: '50%', transform: 'translateY(-50%)', cursor: 'ew-resize' } },
+] as const
+
+/** 封面裁剪编辑器（类 PS）：原图铺满 + 固定目标比例的裁剪框，8 手柄调整、框内拖动移动；
+ *  百分比体系下恒有 h = w · 图片宽高比 / 目标比例（屏幕比例即像素比例，缩放无关） */
+function CoverCropEditor({ label, aspect, url, crop, onChange }: {
+  label: string;
+  aspect: number;
+  url: string;
+  crop: CoverCropRect;
+  onChange: (c: CoverCropRect) => void;
+}) {
+  const wrapRef = useRef<HTMLDivElement>(null);
+  const [imgAR, setImgAR] = useState(0); // 原图宽高比（w/h）
+  const gesture = useRef<{ mode: string; cx: number; cy: number; orig: CoverCropRect } | null>(null);
+
+  /** 收敛到合法：保持目标比例、最小 5%、不越界 */
+  const normalize = (c: CoverCropRect): CoverCropRect => {
+    const maxW = Math.min(100, (100 * aspect) / imgAR);
+    const w = Math.min(Math.max(5, c.w), maxW);
+    const h = (w * imgAR) / aspect;
+    return {
+      w, h,
+      x: Math.min(Math.max(0, c.x), 100 - w),
+      y: Math.min(Math.max(0, c.y), 100 - h),
+    };
+  };
+
+  const onImageLoad = (e: React.SyntheticEvent<HTMLImageElement>) => {
+    const img = e.currentTarget;
+    if (img.naturalWidth === 0 || img.naturalHeight === 0) return;
+    const ar = img.naturalWidth / img.naturalHeight;
+    setImgAR(ar);
+    if (crop.w === 0) {
+      // 首次就绪：居中最大适配框
+      const w = Math.min(100, (100 * aspect) / ar);
+      const h = (w * ar) / aspect;
+      onChange({ x: (100 - w) / 2, y: (100 - h) / 2, w, h });
+    }
+  };
+
+  const beginGesture = (e: React.PointerEvent<HTMLDivElement>) => {
+    const handle = (e.target as HTMLElement).closest('[data-handle]');
+    if (isNil(handle)) return;
+    gesture.current = {
+      mode: handle.getAttribute('data-handle') ?? 'move',
+      cx: e.clientX, cy: e.clientY, orig: crop,
+    };
+    e.currentTarget.setPointerCapture(e.pointerId);
+  };
+  const moveGesture = (e: React.PointerEvent<HTMLDivElement>) => {
+    const g = gesture.current;
+    if (isNil(g) || isNil(wrapRef.current) || imgAR === 0) return;
+    const rect = wrapRef.current.getBoundingClientRect();
+    const dx = ((e.clientX - g.cx) / rect.width) * 100;
+    const dy = ((e.clientY - g.cy) / rect.height) * 100;
+    const { mode, orig } = g;
+    if (mode === 'move') {
+      onChange(normalize({ ...orig, x: orig.x + dx, y: orig.y + dy }));
+      return;
+    }
+    const hasE = mode.includes('e'), hasW = mode.includes('w');
+    const hasN = mode.includes('n'), hasS = mode.includes('s');
+    let { x, y } = orig;
+    let w = orig.w, h = orig.h;
+    if (hasE || hasW) {
+      // 横向驱动：宽变→高按比例随动；对侧边/角锚定
+      w = hasE ? orig.w + dx : orig.w - dx;
+      h = (w * imgAR) / aspect;
+      if (hasW) x = orig.x + (orig.w - w);
+      if (hasN) y = orig.y + (orig.h - h);
+      else if (!hasS) y = orig.y + (orig.h - h) / 2;
+    } else {
+      // 纵向驱动（纯 n/s）：高变→宽随动，水平居中
+      h = hasS ? orig.h + dy : orig.h - dy;
+      w = (h * aspect) / imgAR;
+      if (hasN) y = orig.y + (orig.h - h);
+      x = orig.x + (orig.w - w) / 2;
+    }
+    onChange(normalize({ x, y, w, h }));
+  };
+  const endGesture = () => { gesture.current = null; };
+
+  return (
+    <div className="space-y-1.5">
+      <div className="flex justify-between text-xs text-muted-foreground">
+        <span>{label}</span>
+        <span>{Math.round(crop.w)}% × {Math.round(crop.h)}%</span>
+      </div>
+      <div
+        ref={wrapRef}
+        className="relative w-full touch-none select-none overflow-hidden rounded-md border bg-muted/40"
+        onPointerDown={beginGesture}
+        onPointerMove={moveGesture}
+        onPointerUp={endGesture}
+        onPointerCancel={endGesture}
+      >
+        <img
+          src={url}
+          alt="封面裁剪"
+          draggable={false}
+          className="pointer-events-none block w-full"
+          onLoad={onImageLoad}
+        />
+        {imgAR > 0 && crop.w > 0 && (
+          <div
+            data-handle="move"
+            className="absolute cursor-move border border-white/90"
+            style={{
+              left: `${crop.x}%`, top: `${crop.y}%`,
+              width: `${crop.w}%`, height: `${crop.h}%`,
+              boxShadow: '0 0 0 9999px rgba(0,0,0,0.45)',
+            }}
+          >
+            {COVER_CROP_HANDLES.map(h => (
+              <span
+                key={h.mode}
+                data-handle={h.mode}
+                className="absolute size-2.5 rounded-sm border border-white bg-white/40"
+                style={h.style}
+              />
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
   );
 }
 
@@ -389,8 +533,8 @@ export default function ActionPanel() {
   // 校验通过后预览才生效；大图/小图裁剪点位在弹窗内调节（object-position 百分比）
   const [showCoverSettings, setShowCoverSettings] = useState(false);
   const [coverUrl, setCoverUrl] = useState('');
-  const [coverBigPos, setCoverBigPos] = useState({ x: 50, y: 50 });
-  const [coverSmallPos, setCoverSmallPos] = useState({ x: 50, y: 50 });
+  const [coverBigCrop, setCoverBigCrop] = useState<CoverCropRect>({ ...COVER_CROP_DEFAULT });
+  const [coverSmallCrop, setCoverSmallCrop] = useState<CoverCropRect>({ ...COVER_CROP_DEFAULT });
   const coverUrlValid = (() => {
     if (coverUrl === '') return false;
     try {
@@ -910,7 +1054,23 @@ export default function ActionPanel() {
                       className="w-full overflow-hidden rounded-md border bg-muted/40"
                       style={{ aspectRatio: '2.35 / 1' }}
                     >
-                      {coverUrlValid ? <img src={coverUrl} alt="封面预览" className="h-full w-full object-cover" style={{ objectPosition: `${coverBigPos.x}% ${coverBigPos.y}%` }} /> : null}
+                      {coverUrlValid ? (
+                        coverBigCrop.w > 0 ? (
+                          <div className="relative h-full w-full">
+                            <img
+                              src={coverUrl}
+                              alt="封面预览"
+                              className="absolute"
+                              style={{
+                                width: `${(100 / coverBigCrop.w) * 100}%`,
+                                height: `${(100 / coverBigCrop.h) * 100}%`,
+                                left: `${-(coverBigCrop.x / coverBigCrop.w) * 100}%`,
+                                top: `${-(coverBigCrop.y / coverBigCrop.h) * 100}%`,
+                              }}
+                            />
+                          </div>
+                        ) : <img src={coverUrl} alt="封面预览" className="h-full w-full object-cover" />
+                      ) : null}
                     </div>
                     {/* 下排：左为 1:1 小图（微信分享小图），右为设置按钮 */}
                     <div className="flex items-end justify-between">
@@ -918,7 +1078,23 @@ export default function ActionPanel() {
                         className="w-16 overflow-hidden rounded-md border bg-muted/40"
                         style={{ aspectRatio: '1 / 1' }}
                       >
-                        {coverUrlValid ? <img src={coverUrl} alt="封面小图" className="h-full w-full object-cover" style={{ objectPosition: `${coverSmallPos.x}% ${coverSmallPos.y}%` }} /> : null}
+                        {coverUrlValid ? (
+                          coverSmallCrop.w > 0 ? (
+                            <div className="relative h-full w-full">
+                              <img
+                                src={coverUrl}
+                                alt="封面小图"
+                                className="absolute"
+                                style={{
+                                  width: `${(100 / coverSmallCrop.w) * 100}%`,
+                                  height: `${(100 / coverSmallCrop.h) * 100}%`,
+                                  left: `${-(coverSmallCrop.x / coverSmallCrop.w) * 100}%`,
+                                  top: `${-(coverSmallCrop.y / coverSmallCrop.h) * 100}%`,
+                                }}
+                              />
+                            </div>
+                          ) : <img src={coverUrl} alt="封面小图" className="h-full w-full object-cover" />
+                        ) : null}
                       </div>
                       <button
                         type="button"
@@ -1489,50 +1665,21 @@ export default function ActionPanel() {
                       <p className="text-xs text-destructive">仅支持微信图片地址：域名需为 mmbiz.qpic.cn。</p>
                     )}
                   </div>
-                  {/* 大图（2.35:1）裁剪点位 */}
-                  <div className="space-y-3">
-                    <p className="text-sm font-medium">大图裁剪点位</p>
-                    <div className="space-y-1.5">
-                      <div className="flex justify-between text-xs text-muted-foreground"><span>水平</span><span>{coverBigPos.x}%</span></div>
-                      <Slider
-                        value={[coverBigPos.x]}
-                        onValueChange={(v) => setCoverBigPos(p => ({ ...p, x: v[0] ?? p.x }))}
-                        max={100}
-                        step={1}
-                      />
-                    </div>
-                    <div className="space-y-1.5">
-                      <div className="flex justify-between text-xs text-muted-foreground"><span>垂直</span><span>{coverBigPos.y}%</span></div>
-                      <Slider
-                        value={[coverBigPos.y]}
-                        onValueChange={(v) => setCoverBigPos(p => ({ ...p, y: v[0] ?? p.y }))}
-                        max={100}
-                        step={1}
-                      />
-                    </div>
-                  </div>
-                  {/* 小图（1:1）裁剪点位 */}
-                  <div className="space-y-3">
-                    <p className="text-sm font-medium">小图裁剪点位</p>
-                    <div className="space-y-1.5">
-                      <div className="flex justify-between text-xs text-muted-foreground"><span>水平</span><span>{coverSmallPos.x}%</span></div>
-                      <Slider
-                        value={[coverSmallPos.x]}
-                        onValueChange={(v) => setCoverSmallPos(p => ({ ...p, x: v[0] ?? p.x }))}
-                        max={100}
-                        step={1}
-                      />
-                    </div>
-                    <div className="space-y-1.5">
-                      <div className="flex justify-between text-xs text-muted-foreground"><span>垂直</span><span>{coverSmallPos.y}%</span></div>
-                      <Slider
-                        value={[coverSmallPos.y]}
-                        onValueChange={(v) => setCoverSmallPos(p => ({ ...p, y: v[0] ?? p.y }))}
-                        max={100}
-                        step={1}
-                      />
-                    </div>
-                  </div>
+                  {/* 裁剪（类 PS 8 手柄）：大图 2.35:1 + 小图 1:1，直接在图上拖框调整，实时联动预览 */}
+                  <CoverCropEditor
+                    label="大图 2.35:1"
+                    aspect={2.35}
+                    url={coverUrlValid ? coverUrl : ''}
+                    crop={coverBigCrop}
+                    onChange={setCoverBigCrop}
+                  />
+                  <CoverCropEditor
+                    label="小图 1:1"
+                    aspect={1}
+                    url={coverUrlValid ? coverUrl : ''}
+                    crop={coverSmallCrop}
+                    onChange={setCoverSmallCrop}
+                  />
                 </div>
               </DialogContent>
             </Dialog>
