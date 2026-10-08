@@ -2,7 +2,7 @@
 import React, { useState, useEffect, useRef, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
 import { useLocation } from 'react-router';
-import { Copy, FileCode, Check, X, RefreshCw, RotateCcw, Shapes, Pause, Play, Type, Text, Scan, ChevronDown, ChevronRight, HelpCircle, Loader2, Send, PlugZap, Settings } from 'lucide-react';
+import { Copy, FileCode, Check, X, RefreshCw, RotateCcw, Shapes, Pause, Play, Type, Text, Scan, ChevronDown, ChevronRight, HelpCircle, Loader2, Send, PlugZap, Crop } from 'lucide-react';
 import { IoLogoGithub } from 'react-icons/io5';
 import { Button } from '@shadcn/components/ui/button.tsx';
 import { ButtonGroupItem, ButtonTable, ButtonTableRow } from '@shadcn/components/ui/button-group.tsx';
@@ -1134,7 +1134,7 @@ export default function ActionPanel() {
                               console.error('复制失败:', error);
                             }
                           }}
-                          className="inline-flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-md bg-secondary px-3 py-2 text-xs font-medium text-secondary-foreground transition-colors hover:bg-secondary/80 active:translate-y-[1px] disabled:pointer-events-none disabled:opacity-50"
+                          className="inline-flex h-9 w-full cursor-pointer items-center justify-center gap-1.5 rounded-md border bg-background px-3 text-xs font-medium shadow-xs transition-colors hover:bg-accent hover:text-accent-foreground active:translate-y-[1px] disabled:pointer-events-none disabled:opacity-50 dark:bg-input/30 dark:border-input dark:hover:bg-input/50"
                         >
                           {copyCoverSuccess
                             ? <><Check className="size-3.5" />已复制</>
@@ -1143,9 +1143,9 @@ export default function ActionPanel() {
                         <button
                           type="button"
                           onClick={() => setShowCoverSettings(true)}
-                          className="inline-flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-md bg-secondary px-3 py-2 text-xs font-medium text-secondary-foreground transition-colors hover:bg-secondary/80 active:translate-y-[1px]"
+                          className="inline-flex h-9 w-full cursor-pointer items-center justify-center gap-1.5 rounded-md border bg-background px-3 text-xs font-medium shadow-xs transition-colors hover:bg-accent hover:text-accent-foreground active:translate-y-[1px] dark:bg-input/30 dark:border-input dark:hover:bg-input/50"
                         >
-                          <Settings className="size-3.5" />
+                          <Crop className="size-3.5" />
                           配置封面图
                         </button>
                       </div>
