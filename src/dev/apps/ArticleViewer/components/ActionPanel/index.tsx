@@ -385,9 +385,21 @@ export default function ActionPanel() {
   const [sendToExPubWeChatPlugin, setSendToExPubWeChatPlugin] = useState(false);
   // 封面图折叠区（占位，功能待实现）——默认折叠只留区块头
   const [coverCollapsed, setCoverCollapsed] = useState(true);
-  // 封面图设置弹窗与图片地址：地址填入后预览区实时显示（占位接线，后续接裁剪/选图）
+  // 封面图设置弹窗与图片地址：域名必须是微信图床（mmbiz.qpic.cn，不限协议），
+  // 校验通过后预览才生效；大图/小图裁剪点位在弹窗内调节（object-position 百分比）
   const [showCoverSettings, setShowCoverSettings] = useState(false);
   const [coverUrl, setCoverUrl] = useState('');
+  const [coverBigPos, setCoverBigPos] = useState({ x: 50, y: 50 });
+  const [coverSmallPos, setCoverSmallPos] = useState({ x: 50, y: 50 });
+  const coverUrlValid = (() => {
+    if (coverUrl === '') return false;
+    try {
+      return new URL(coverUrl).hostname === 'mmbiz.qpic.cn';
+    } catch {
+      return false;
+    }
+  })();
+  const coverUrlInvalid = coverUrl !== '' && !coverUrlValid;
   // 插件探测三态：probing（灰+转圈）/ ok（正常发送按钮）/ missing（未检测到，点击出安装说明）
   const [pluginProbe, setPluginProbe] = useState<'probing' | 'ok' | 'missing'>('probing');
   const [showPluginInstallDialog, setShowPluginInstallDialog] = useState(false);
@@ -887,7 +899,7 @@ export default function ActionPanel() {
               <div className="space-y-4 border-b px-6 pb-4">
                 <SectionHead
                   title="封面图"
-                  value={coverUrl ? '已设置' : '未设置'}
+                  value={coverUrlValid ? '已设置' : '未设置'}
                   collapsed={coverCollapsed}
                   onToggle={() => setCoverCollapsed(v => !v)}
                 />
@@ -898,7 +910,7 @@ export default function ActionPanel() {
                       className="w-full overflow-hidden rounded-md border bg-muted/40"
                       style={{ aspectRatio: '2.35 / 1' }}
                     >
-                      {coverUrl ? <img src={coverUrl} alt="封面预览" className="h-full w-full object-cover" /> : null}
+                      {coverUrlValid ? <img src={coverUrl} alt="封面预览" className="h-full w-full object-cover" style={{ objectPosition: `${coverBigPos.x}% ${coverBigPos.y}%` }} /> : null}
                     </div>
                     {/* 下排：左为 1:1 小图（微信分享小图），右为设置按钮 */}
                     <div className="flex items-end justify-between">
@@ -906,7 +918,7 @@ export default function ActionPanel() {
                         className="w-16 overflow-hidden rounded-md border bg-muted/40"
                         style={{ aspectRatio: '1 / 1' }}
                       >
-                        {coverUrl ? <img src={coverUrl} alt="封面小图" className="h-full w-full object-cover" /> : null}
+                        {coverUrlValid ? <img src={coverUrl} alt="封面小图" className="h-full w-full object-cover" style={{ objectPosition: `${coverSmallPos.x}% ${coverSmallPos.y}%` }} /> : null}
                       </div>
                       <button
                         type="button"
@@ -1462,16 +1474,65 @@ export default function ActionPanel() {
                 <DialogHeader>
                   <DialogTitle>封面图设置</DialogTitle>
                 </DialogHeader>
-                <div className="space-y-2 py-2">
-                  <Label htmlFor="cover-image-url" className="text-sm font-medium">图片地址</Label>
-                  <Input
-                    id="cover-image-url"
-                    value={coverUrl}
-                    onChange={(e: React.ChangeEvent<HTMLInputElement>) => setCoverUrl(e.target.value)}
-                    placeholder="输入封面图片地址"
-                    className="font-mono text-sm"
-                  />
-                  <p className="text-xs text-muted-foreground">填入地址后，封面图折叠区内的预览将实时显示。</p>
+                <div className="space-y-4 py-2">
+                  <div className="space-y-2">
+                    <Label htmlFor="cover-image-url" className="text-sm font-medium">图片地址</Label>
+                    <Input
+                      id="cover-image-url"
+                      value={coverUrl}
+                      onChange={(e: React.ChangeEvent<HTMLInputElement>) => setCoverUrl(e.target.value)}
+                      placeholder="https://mmbiz.qpic.cn/mmbiz_png/…"
+                      aria-invalid={coverUrlInvalid}
+                      className={`font-mono text-sm ${coverUrlInvalid ? 'border-destructive focus-visible:ring-destructive' : ''}`}
+                    />
+                    {coverUrlInvalid && (
+                      <p className="text-xs text-destructive">仅支持微信图片地址：域名需为 mmbiz.qpic.cn。</p>
+                    )}
+                  </div>
+                  {/* 大图（2.35:1）裁剪点位 */}
+                  <div className="space-y-3">
+                    <p className="text-sm font-medium">大图裁剪点位</p>
+                    <div className="space-y-1.5">
+                      <div className="flex justify-between text-xs text-muted-foreground"><span>水平</span><span>{coverBigPos.x}%</span></div>
+                      <Slider
+                        value={[coverBigPos.x]}
+                        onValueChange={(v) => setCoverBigPos(p => ({ ...p, x: v[0] ?? p.x }))}
+                        max={100}
+                        step={1}
+                      />
+                    </div>
+                    <div className="space-y-1.5">
+                      <div className="flex justify-between text-xs text-muted-foreground"><span>垂直</span><span>{coverBigPos.y}%</span></div>
+                      <Slider
+                        value={[coverBigPos.y]}
+                        onValueChange={(v) => setCoverBigPos(p => ({ ...p, y: v[0] ?? p.y }))}
+                        max={100}
+                        step={1}
+                      />
+                    </div>
+                  </div>
+                  {/* 小图（1:1）裁剪点位 */}
+                  <div className="space-y-3">
+                    <p className="text-sm font-medium">小图裁剪点位</p>
+                    <div className="space-y-1.5">
+                      <div className="flex justify-between text-xs text-muted-foreground"><span>水平</span><span>{coverSmallPos.x}%</span></div>
+                      <Slider
+                        value={[coverSmallPos.x]}
+                        onValueChange={(v) => setCoverSmallPos(p => ({ ...p, x: v[0] ?? p.x }))}
+                        max={100}
+                        step={1}
+                      />
+                    </div>
+                    <div className="space-y-1.5">
+                      <div className="flex justify-between text-xs text-muted-foreground"><span>垂直</span><span>{coverSmallPos.y}%</span></div>
+                      <Slider
+                        value={[coverSmallPos.y]}
+                        onValueChange={(v) => setCoverSmallPos(p => ({ ...p, y: v[0] ?? p.y }))}
+                        max={100}
+                        step={1}
+                      />
+                    </div>
+                  </div>
                 </div>
               </DialogContent>
             </Dialog>
