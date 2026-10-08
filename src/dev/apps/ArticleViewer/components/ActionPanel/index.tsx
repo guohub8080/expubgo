@@ -1101,10 +1101,10 @@ export default function ActionPanel() {
                         ) : <img src={coverUrl} alt="封面预览" className="h-full w-full object-cover" />
                       ) : null}
                     </div>
-                    {/* 下排：左为 1:1 小图（微信分享小图），右为设置按钮 */}
-                    <div className="flex items-end justify-between">
+                    {/* 下排：左为 1:1 小图（微信分享小图，定宽方块），右侧按钮纵排与方块齐高合作 */}
+                    <div className="flex items-center gap-3">
                       <div
-                        className="w-16 overflow-hidden rounded-md border bg-muted/40"
+                        className="w-20 shrink-0 overflow-hidden rounded-md border bg-muted/40"
                         style={{ aspectRatio: '1 / 1' }}
                       >
                         {coverUrlValid ? (
@@ -1113,7 +1113,7 @@ export default function ActionPanel() {
                           ) : <img src={coverUrl} alt="封面小图" className="h-full w-full object-cover" />
                         ) : null}
                       </div>
-                      <div className="flex items-center gap-2">
+                      <div className="flex min-w-0 flex-1 flex-col gap-2">
                         {/* 复制封面信息：微信归一化模型 JSON（oriImgUrl + 已设置的 crops），与插件 mp_editor_change_cover 同构 */}
                         <button
                           type="button"
@@ -1134,7 +1134,7 @@ export default function ActionPanel() {
                               console.error('复制失败:', error);
                             }
                           }}
-                          className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border px-3 py-1.5 text-xs text-muted-foreground transition-colors hover:bg-accent disabled:pointer-events-none disabled:opacity-50"
+                          className="inline-flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-md border px-3 py-2 text-xs text-muted-foreground transition-colors hover:bg-accent disabled:pointer-events-none disabled:opacity-50"
                         >
                           {copyCoverSuccess
                             ? <><Check className="size-3.5" />已复制</>
@@ -1143,7 +1143,7 @@ export default function ActionPanel() {
                         <button
                           type="button"
                           onClick={() => setShowCoverSettings(true)}
-                          className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border px-3 py-1.5 text-xs text-muted-foreground transition-colors hover:bg-accent"
+                          className="inline-flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-md border px-3 py-2 text-xs text-muted-foreground transition-colors hover:bg-accent"
                         >
                           <Settings className="size-3.5" />
                           设置
