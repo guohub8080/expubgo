@@ -2,7 +2,7 @@
 import React, { useState, useEffect, useRef, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
 import { useLocation } from 'react-router';
-import { Copy, FileCode, Check, X, RefreshCw, RotateCcw, Shapes, Pause, Play, Type, Text, Scan, ChevronDown, ChevronRight, HelpCircle, Loader2, Send, PlugZap, Crop } from 'lucide-react';
+import { Copy, FileCode, Check, X, RefreshCw, RotateCcw, Shapes, Pause, Play, Type, Text, Scan, ChevronDown, ChevronRight, HelpCircle, Loader2, Send, PlugZap, Crop, Info, Image as ImageIcon } from 'lucide-react';
 import { IoLogoGithub } from 'react-icons/io5';
 import { Button } from '@shadcn/components/ui/button.tsx';
 import { ButtonGroupItem, ButtonTable, ButtonTableRow } from '@shadcn/components/ui/button-group.tsx';
@@ -157,8 +157,9 @@ const COVER_CROP_HANDLES = [
 
 /** 封面裁剪编辑器（类 PS）：原图铺满 + 固定目标比例的裁剪框，8 手柄调整、框内拖动移动；
  *  百分比体系下恒有 h = w · 图片宽高比 / 目标比例（屏幕比例即像素比例，缩放无关） */
-function CoverCropEditor({ label, aspect, url, crop, onChange }: {
+function CoverCropEditor({ label, description, aspect, url, crop, onChange }: {
   label: string;
+  description?: string;
   aspect: number;
   url: string;
   crop: CoverCropTuple | null;
@@ -237,13 +238,24 @@ function CoverCropEditor({ label, aspect, url, crop, onChange }: {
 
   return (
     <div className="space-y-2">
-      <div className="flex justify-between text-xs text-muted-foreground">
-        <span>{label}</span>
-        <span>{url === '' ? '—' : imgAR > 0 ? `${Math.round((effective[2] - effective[0]) * 100)}% × ${Math.round((effective[3] - effective[1]) * 100)}%` : imgError ? '加载失败' : '图片加载中…'}</span>
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2">
+          <span className="flex size-6 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary">
+            <Crop className="size-3.5" />
+          </span>
+          <div className="leading-tight">
+            <p className="text-xs font-medium">{label}</p>
+            {isNotNil(description) && <p className="text-[11px] text-muted-foreground">{description}</p>}
+          </div>
+        </div>
+        <Badge variant="secondary" className="text-[11px]" style={{ fontFamily: 'var(--guohub-code-font-family)' }}>
+          {url === '' ? '—' : imgAR > 0 ? `${Math.round((effective[2] - effective[0]) * 100)}% × ${Math.round((effective[3] - effective[1]) * 100)}%` : imgError ? '加载失败' : '加载中'}
+        </Badge>
       </div>
       {url === '' ? (
-        <div className="flex h-24 items-center justify-center rounded-md border border-dashed bg-muted/40 text-xs text-muted-foreground">
-          待输入图片地址
+        <div className="flex h-24 flex-col items-center justify-center gap-1.5 rounded-md border border-dashed bg-muted/40 text-muted-foreground">
+          <ImageIcon className="size-5 opacity-60" />
+          <span className="text-xs">待输入图片地址</span>
         </div>
       ) : (
       <div
@@ -1113,16 +1125,16 @@ export default function ActionPanel() {
                           ) : <img src={coverUrl} alt="封面小图" className="h-full w-full object-cover" />
                         ) : null}
                       </div>
-                      <div className="flex min-w-0 flex-1 flex-col gap-2">
+                      {/* 连体按钮组（竖向两段）：容器描边圆角与 1:1 方块同款，h-20 锁定与方块齐高，段间横线分隔 */}
+                      <div className="flex h-20 min-w-0 flex-1 flex-col overflow-hidden rounded-md border border-input bg-background shadow-xs dark:bg-input/30">
                         <button
                           type="button"
                           onClick={() => setShowCoverSettings(true)}
-                          className="inline-flex h-9 w-full cursor-pointer items-center justify-center gap-1.5 rounded-md border bg-background px-3 text-xs font-medium shadow-xs transition-colors hover:bg-accent hover:text-accent-foreground active:translate-y-[1px] dark:bg-input/30 dark:border-input dark:hover:bg-input/50"
+                          className="flex flex-1 cursor-pointer items-center justify-center gap-1.5 text-xs font-medium transition-colors outline-none hover:bg-accent hover:text-accent-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 dark:hover:bg-input/50"
                         >
                           <Crop className="size-3.5" />
                           配置封面图
                         </button>
-                        {/* 复制封面信息：微信归一化模型 JSON（oriImgUrl + 已设置的 crops），与插件 mp_editor_change_cover 同构 */}
                         <button
                           type="button"
                           disabled={!coverUrlValid}
@@ -1142,7 +1154,7 @@ export default function ActionPanel() {
                               console.error('复制失败:', error);
                             }
                           }}
-                          className="inline-flex h-9 w-full cursor-pointer items-center justify-center gap-1.5 rounded-md border bg-background px-3 text-xs font-medium shadow-xs transition-colors hover:bg-accent hover:text-accent-foreground active:translate-y-[1px] disabled:pointer-events-none disabled:opacity-50 dark:bg-input/30 dark:border-input dark:hover:bg-input/50"
+                          className="flex flex-1 cursor-pointer items-center justify-center gap-1.5 border-t border-border text-xs font-medium transition-colors outline-none hover:bg-accent hover:text-accent-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50 dark:hover:bg-input/50"
                         >
                           {copyCoverSuccess
                             ? <><Check className="size-3.5" />已复制</>
@@ -1725,6 +1737,7 @@ export default function ActionPanel() {
                   <div className="rounded-lg border bg-muted/30 p-3">
                     <CoverCropEditor
                       label="大图 2.35:1"
+                      description="公众号文章头图 · 900 × 383"
                       aspect={2.35}
                       url={coverUrlValid ? coverUrl : ''}
                       crop={coverBigCrop ?? null}
@@ -1734,11 +1747,16 @@ export default function ActionPanel() {
                   <div className="rounded-lg border bg-muted/30 p-3">
                     <CoverCropEditor
                       label="小图 1:1"
+                      description="分享卡片缩略图 · 383 × 383"
                       aspect={1}
                       url={coverUrlValid ? coverUrl : ''}
                       crop={coverSmallCrop ?? null}
                       onChange={(c) => setCoverCrops(prev => ({ ...prev, '1_1': c }))}
                     />
+                  </div>
+                  <div className="flex items-start gap-2 rounded-lg bg-muted/50 p-3 text-[11px] leading-relaxed text-muted-foreground">
+                    <Info className="mt-0.5 size-3.5 shrink-0" />
+                    <p>裁剪坐标为微信官方归一化模型（picCrop_235_1 / picCrop_1_1），未调整的比例按官方规则居中裁剪；「复制封面信息」导出的 JSON 可直通插件一键设封面。</p>
                   </div>
                 </div>
               </DialogContent>
