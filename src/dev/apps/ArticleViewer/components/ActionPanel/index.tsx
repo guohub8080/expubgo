@@ -344,40 +344,48 @@ function CoverCropEditor({ label, description, aspect, url, crop, onChange, onIm
         )}
       </div>
       )}
-      {/* 归一化坐标四连格（微信 picCrop 原样值，可直接手改）：上输入下标签条，聚焦列标签点亮 */}
-      <div className="w-full overflow-hidden rounded-md border border-input bg-background shadow-xs dark:bg-input/30">
-        <div className="flex items-stretch">
-          {(['x1', 'y1', 'x2', 'y2'] as const).map((cellLab, i) => (
-            <input
-              key={cellLab}
-              type="text"
-              inputMode="decimal"
-              disabled={imgAR === 0}
-              value={cellFocus === i ? (cellDraft ?? '') : String(Number(effective[i].toFixed(4)))}
-              onFocus={() => { setCellFocus(i); setCellDraft(String(Number(effective[i].toFixed(4)))); }}
-              onChange={(e) => setCellDraft(e.target.value)}
-              onBlur={() => {
-                if (isNotNil(cellDraft) && cellDraft.trim() !== '') commitCell(i, cellDraft.trim());
-                setCellFocus(null);
-                setCellDraft(null);
-              }}
-              onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); }}
-              className="h-8 w-full min-w-0 flex-1 bg-transparent text-center text-xs outline-none focus-visible:bg-accent/50 disabled:opacity-50 not-first:border-l not-first:border-border"
-              style={{ fontFamily: 'var(--guohub-code-font-family)' }}
-            />
-          ))}
-        </div>
-        <div className="flex border-t border-border bg-muted/40">
-          {(['X1', 'Y1', 'X2', 'Y2'] as const).map((cellLab, i) => (
-            <span
-              key={cellLab}
-              className={`flex h-5 flex-1 items-center justify-center text-[11px] not-first:border-l not-first:border-border ${cellFocus === i ? 'text-primary' : 'text-foreground/75'}`}
-              style={{ fontFamily: 'var(--guohub-code-font-family)' }}
-            >
-              {cellLab}
-            </span>
-          ))}
-        </div>
+      {/* 归一化坐标四格（微信 picCrop 原样值，可直接手改）：x1/y1（左上角）与 x2/y2（右下角）两组，
+          中间断开各自连体；上输入下标签条，聚焦列标签点亮 */}
+      <div className="flex gap-2">
+        {[0, 1].map(gi => (
+          <div key={gi} className="min-w-0 flex-1 overflow-hidden rounded-md border border-input bg-background shadow-xs dark:bg-input/30">
+            <div className="flex items-stretch">
+              {(gi === 0 ? (['x1', 'y1'] as const) : (['x2', 'y2'] as const)).map((cellLab, k) => {
+                const i = gi * 2 + k;
+                return (
+                  <input
+                    key={cellLab}
+                    type="text"
+                    inputMode="decimal"
+                    disabled={imgAR === 0}
+                    value={cellFocus === i ? (cellDraft ?? '') : String(Number(effective[i].toFixed(4)))}
+                    onFocus={() => { setCellFocus(i); setCellDraft(String(Number(effective[i].toFixed(4)))); }}
+                    onChange={(e) => setCellDraft(e.target.value)}
+                    onBlur={() => {
+                      if (isNotNil(cellDraft) && cellDraft.trim() !== '') commitCell(i, cellDraft.trim());
+                      setCellFocus(null);
+                      setCellDraft(null);
+                    }}
+                    onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); }}
+                    className="h-8 w-full min-w-0 flex-1 bg-transparent text-center text-xs outline-none focus-visible:bg-accent/50 disabled:opacity-50 not-first:border-l not-first:border-border"
+                    style={{ fontFamily: 'var(--guohub-code-font-family)' }}
+                  />
+                );
+              })}
+            </div>
+            <div className="flex border-t border-border bg-muted/40">
+              {(gi === 0 ? (['X1', 'Y1'] as const) : (['X2', 'Y2'] as const)).map((lab, k) => (
+                <span
+                  key={lab}
+                  className={`flex h-5 flex-1 items-center justify-center text-[11px] not-first:border-l not-first:border-border ${cellFocus === gi * 2 + k ? 'text-primary' : 'text-foreground/75'}`}
+                  style={{ fontFamily: 'var(--guohub-code-font-family)' }}
+                >
+                  {lab}
+                </span>
+              ))}
+            </div>
+          </div>
+        ))}
       </div>
     </div>
   );
@@ -1823,7 +1831,7 @@ export default function ActionPanel() {
                       ) : coverImgStatus.state === 'loading' ? (
                         <><Loader2 className="size-3.5 animate-spin" /><span className="text-xs">验证中</span></>
                       ) : coverImgStatus.state === 'ok' ? (
-                        <><Check className="size-3.5 text-primary" /><span className="font-mono text-xs text-foreground" style={{ fontFamily: 'var(--guohub-code-font-family)' }}>{coverImgStatus.w} × {coverImgStatus.h}</span></>
+                        <><Check className="size-3.5 text-primary" /><span className="rounded-full bg-primary/10 px-2 py-0.5 font-mono text-[11px] text-primary" style={{ fontFamily: 'var(--guohub-code-font-family)' }}>{coverImgStatus.w} × {coverImgStatus.h}</span></>
                       ) : coverImgStatus.state === 'error' ? (
                         <><X className="size-3.5 text-destructive" /><span className="text-xs text-destructive">加载失败</span></>
                       ) : null}
