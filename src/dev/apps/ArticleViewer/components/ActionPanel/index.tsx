@@ -362,14 +362,14 @@ function CoverCropEditor({ label, description, aspect, url, crop, onChange, onIm
                 setCellDraft(null);
               }}
               onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); }}
-              className="h-full w-full min-w-0 flex-1 bg-transparent text-center text-[11px] outline-none focus-visible:bg-accent/50 disabled:opacity-50 not-first:border-l not-first:border-border"
+              className="h-full w-full min-w-0 flex-1 bg-transparent text-center text-xs outline-none focus-visible:bg-accent/50 disabled:opacity-50 not-first:border-l not-first:border-border"
               style={{ fontFamily: 'var(--guohub-code-font-family)' }}
             />
           ))}
         </div>
         <div className="mt-1 grid grid-cols-4">
-          {(['x1', 'y1', 'x2', 'y2'] as const).map(cellLab => (
-            <span key={cellLab} className="text-center text-[10px] text-muted-foreground" style={{ fontFamily: 'var(--guohub-code-font-family)' }}>
+          {(['X1', 'Y1', 'X2', 'Y2'] as const).map(cellLab => (
+            <span key={cellLab} className="text-center text-[11px] text-muted-foreground" style={{ fontFamily: 'var(--guohub-code-font-family)' }}>
               {cellLab}
             </span>
           ))}
