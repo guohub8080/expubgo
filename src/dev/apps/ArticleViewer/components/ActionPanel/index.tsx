@@ -746,6 +746,89 @@ export default function ActionPanel() {
   // 折叠区预览图加载失败标记（coverUrl 变更即重置）——失败时用占位图标，不显示裂图
   const [coverPreviewImgError, setCoverPreviewImgError] = useState(false);
   useEffect(() => { setCoverPreviewImgError(false); }, [coverUrl]);
+  // 发送前封面一致性：面板配置 vs 文章声明（meta 自带）。未配封面视为一致；
+  // 配了但文章未声明 / 与声明不符 = 仅前端调整（会话级，刷新即失），发送前需确认
+  const [showCoverMismatch, setShowCoverMismatch] = useState(false);
+  const coverMatchesArticle = (() => {
+    if (!coverUrlValid) return true;
+    const declared = article?.cover;
+    if (isNil(declared) || declared.url === '') return false;
+    if (tryWechatImgUrl(declared.url) !== tryWechatImgUrl(coverUrl)) return false;
+    const cropSame = (key: CoverRatioKey) => {
+      const a = coverCrops[key];
+      const b = declared.crops?.[key];
+      if (isNil(a) && isNil(b)) return true;
+      if (isNil(a) || isNil(b)) return false;
+      return a.every((v, i) => Math.abs(v - b[i]) < 1e-6);
+    };
+    return cropSame('2.35_1') && cropSame('1_1');
+  })();
+
+  /** 发送至插件：正文 HTML 与「复制富文本」同源（网络文章走 iframe 中继，本地走预览容器）；
+   *  封面有效时随载荷携带——键名即 mp_editor_change_cover 的 picCrop 参数，插件侧原样消费 */
+  const sendToPlugin = async () => {
+    if (pluginProbe !== 'ok' || sendToExPubWeChatPlugin) return;
+    setSendToExPubWeChatPlugin(true);
+    try {
+      const networkHtml = article?._network ? await requestIframeArticleHtml() : null;
+      const html = networkHtml ?? previewContentRef.current?.innerHTML;
+      if (!html) {
+        toast.error('未取得正文 HTML（预览未就绪？）');
+        return;
+      }
+      const reqId = `expub-plugin-${Date.now()}`;
+      // 等 content script 回执：确认扩展收到并写入 storage。
+      // 超时 = 扩展未安装/未注入；ok:false = 旧实例失联（重载扩展后需刷新页面）
+      const ack = await new Promise<{ ok: boolean; error?: string } | null>((resolve) => {
+        const onMsg = (e: MessageEvent) => {
+          const data = e.data as Record<string, unknown> | null;
+          if (!data || data.type !== 'expubgo-plugin-inject-ack' || data.reqId !== reqId) return;
+          clearTimeout(timer);
+          window.removeEventListener('message', onMsg);
+          resolve({ ok: data.ok === true, error: typeof data.error === 'string' ? data.error : void 0 });
+        };
+        const timer = setTimeout(() => {
+          window.removeEventListener('message', onMsg);
+          resolve(null);
+        }, 2000);
+        window.addEventListener('message', onMsg);
+        window.postMessage(
+          {
+            type: 'expubgo-plugin-inject',
+            reqId,
+            payload: {
+              title: article?.title ?? '',
+              subtitle: article?.subtitle ?? '',
+              ...(coverUrlValid && {
+                cover: {
+                  oriImgUrl: coverUrl,
+                  ...(isNotNil(coverBigCrop) && { picCrop_235_1: [...coverBigCrop] }),
+                  ...(isNotNil(coverSmallCrop) && { picCrop_1_1: [...coverSmallCrop] }),
+                },
+              }),
+              html,
+              articleId: article?.id ?? '',
+              source: 'expubgo',
+              timestamp: Date.now(),
+            },
+          },
+          window.location.origin,
+        );
+      });
+      if (ack === null) {
+        toast.error('插件未响应：请确认扩展已启用');
+      } else if (!ack.ok) {
+        toast.error(`插件接收失败：${ack.error ?? '未知错误'}`);
+      } else {
+        toast.success('已发送至插件');
+      }
+    } catch (error) {
+      console.error('发送至插件失败:', error);
+      toast.error(`发送失败：${(error as Error).message}`);
+    } finally {
+      setSendToExPubWeChatPlugin(false);
+    }
+  };
   // 插件探测三态：probing（灰+转圈）/ ok（正常发送按钮）/ missing（未检测到，点击出安装说明）
   const [pluginProbe, setPluginProbe] = useState<'probing' | 'ok' | 'missing'>('probing');
   const [showPluginInstallDialog, setShowPluginInstallDialog] = useState(false);
@@ -1666,71 +1749,11 @@ export default function ActionPanel() {
                 <ButtonGroupItem
                   className="h-11"
                   disabled={sendToExPubWeChatPlugin || pluginProbe === 'probing'}
-                  onClick={async () => {
+                  onClick={() => {
                     if (pluginProbe === 'missing') { setShowPluginInstallDialog(true); return; }
-                    if (pluginProbe !== 'ok' || sendToExPubWeChatPlugin) return;
-                    setSendToExPubWeChatPlugin(true);
-                    try {
-                      // 正文 HTML 与「复制富文本」同源：网络文章走 iframe 中继，本地走预览容器
-                      const networkHtml = article?._network ? await requestIframeArticleHtml() : null;
-                      const html = networkHtml ?? previewContentRef.current?.innerHTML;
-                      if (!html) {
-                        toast.error('未取得正文 HTML（预览未就绪？）');
-                        return;
-                      }
-                      const reqId = `expub-plugin-${Date.now()}`;
-                      // 等 content script 回执：确认扩展收到并写入 storage。
-                      // 超时 = 扩展未安装/未注入；ok:false = 旧实例失联（重载扩展后需刷新页面）
-                      const ack = await new Promise<{ ok: boolean; error?: string } | null>((resolve) => {
-                        const onMsg = (e: MessageEvent) => {
-                          const data = e.data as Record<string, unknown> | null;
-                          if (!data || data.type !== 'expubgo-plugin-inject-ack' || data.reqId !== reqId) return;
-                          clearTimeout(timer);
-                          window.removeEventListener('message', onMsg);
-                          resolve({ ok: data.ok === true, error: typeof data.error === 'string' ? data.error : void 0 });
-                        };
-                        const timer = setTimeout(() => {
-                          window.removeEventListener('message', onMsg);
-                          resolve(null);
-                        }, 2000);
-                        window.addEventListener('message', onMsg);
-                        window.postMessage(
-                          {
-                            type: 'expubgo-plugin-inject',
-                            reqId,
-                            payload: {
-                              title: article?.title ?? '',
-                              subtitle: article?.subtitle ?? '',
-                              // 封面（有效时携带）：键名即 mp_editor_change_cover 的 picCrop 参数，插件侧可原样消费
-                              ...(coverUrlValid && {
-                                cover: {
-                                  oriImgUrl: coverUrl,
-                                  ...(isNotNil(coverBigCrop) && { picCrop_235_1: [...coverBigCrop] }),
-                                  ...(isNotNil(coverSmallCrop) && { picCrop_1_1: [...coverSmallCrop] }),
-                                },
-                              }),
-                              html,
-                              articleId: article?.id ?? '',
-                              source: 'expubgo',
-                              timestamp: Date.now(),
-                            },
-                          },
-                          window.location.origin,
-                        );
-                      });
-                      if (ack === null) {
-                        toast.error('插件未响应：请确认扩展已启用');
-                      } else if (!ack.ok) {
-                        toast.error(`插件接收失败：${ack.error ?? '未知错误'}`);
-                      } else {
-                        toast.success('已发送至插件');
-                      }
-                    } catch (error) {
-                      console.error('发送至插件失败:', error);
-                      toast.error(`发送失败：${(error as Error).message}`);
-                    } finally {
-                      setSendToExPubWeChatPlugin(false);
-                    }
+                    // 封面仅为前端调整（与文章声明不一致 / 文章未声明）→ 先确认再发
+                    if (!coverMatchesArticle) { setShowCoverMismatch(true); return; }
+                    void sendToPlugin();
                   }}
                 >
                   {pluginProbe === 'probing' ? (
@@ -1876,6 +1899,31 @@ export default function ActionPanel() {
                   <p className="text-xs text-amber-600 dark:text-amber-400">
                     手机浏览器可能存在兼容性问题，推荐在电脑上使用。
                   </p>
+                </div>
+              </DialogContent>
+            </Dialog>
+
+            {/* 封面一致性确认：面板封面为前端调整（与文章声明不一致 / 文章未声明）时，发送前确认 */}
+            <Dialog open={showCoverMismatch} onOpenChange={setShowCoverMismatch}>
+              <DialogContent aria-describedby={undefined} className="max-w-md">
+                <DialogHeader>
+                  <DialogTitle>封面信息未保存</DialogTitle>
+                </DialogHeader>
+                <div className="space-y-3 py-2">
+                  <p className="text-sm leading-relaxed text-muted-foreground">
+                    当前的封面配置来自面板内的前端调整，与文章自带数据不一致（或文章未声明封面），刷新后会丢失。
+                  </p>
+                  <p className="text-sm leading-relaxed text-muted-foreground">
+                    发送将按<b className="text-foreground">当前面板配置</b>携带封面信息。
+                  </p>
+                </div>
+                <div className="flex justify-end gap-2 pt-1">
+                  <Button variant="outline" className="min-w-20" onClick={() => setShowCoverMismatch(false)}>
+                    取消
+                  </Button>
+                  <Button className="min-w-20" onClick={() => { setShowCoverMismatch(false); void sendToPlugin(); }}>
+                    仍要发送
+                  </Button>
                 </div>
               </DialogContent>
             </Dialog>
