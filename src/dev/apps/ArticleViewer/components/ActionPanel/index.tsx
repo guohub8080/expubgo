@@ -129,6 +129,19 @@ function coverCenterCrop(aspect: number, imgAR: number): CoverCropTuple {
   return [0, (1 - h) / 2, 1, (1 + h) / 2];
 }
 
+/** 组合封面图宽高比：主图(2.35:1)与次图(1:1)横向合并共用高度 → 2.35 + 1 = 3.35 */
+const COVER_COMBINED_AR = 2.35 + 1;
+
+/** 默认裁法：组合图（AR≈3.35）主图裁最左段、次图裁最右段（宽度比 2.35 : 1）；其余按官方居中 */
+function coverDefaultCrop(aspect: number, imgAR: number): CoverCropTuple {
+  if (Math.abs(imgAR - COVER_COMBINED_AR) < 0.03) {
+    const mainFrac = 2.35 / COVER_COMBINED_AR;
+    // 主图 aspect=2.35 取左段 [0, mainFrac]；次图 aspect=1 取右段 [mainFrac, 1]
+    return aspect === 2.35 ? [0, 0, mainFrac, 1] : [mainFrac, 0, 1, 1];
+  }
+  return coverCenterCrop(aspect, imgAR);
+}
+
 /** 微信图床地址校验：只认 mmbiz.qpic.cn 域名，协议可省略（http/https/无协议皆可） */
 function isWechatImgUrl(u: string): boolean {
   return tryWechatImgUrl(u) !== null;
@@ -206,8 +219,8 @@ function CoverCropEditor({ label, description, aspect, url, crop, onChange, onIm
 
   // 换地址即重试：错误态只对当前 url 生效
   useEffect(() => { setImgError(false); }, [url]);
-  // 显示/手势基准：用户改过用显式坐标，否则现算官方默认居中框（不落值，保持「缺失 = 居中」语义）
-  const effective: CoverCropTuple = isNotNil(crop) ? crop : (imgAR > 0 ? coverCenterCrop(aspect, imgAR) : [0, 0, 0, 0]);
+  // 显示/手势基准：用户改过用显式坐标，否则现算默认裁法（普通图官方居中；组合图左/右段）
+  const effective: CoverCropTuple = isNotNil(crop) ? crop : (imgAR > 0 ? coverDefaultCrop(aspect, imgAR) : [0, 0, 0, 0]);
 
   // 原图在 2.35 窗格内的 contain 盒（窗格百分比，居中）——取景框与手势增量的换算基准
   const imgW = imgAR >= COVER_PANE_AR ? 100 : (imgAR / COVER_PANE_AR) * 100;
@@ -234,7 +247,13 @@ function CoverCropEditor({ label, description, aspect, url, crop, onChange, onIm
     const img = e.currentTarget;
     if (img.naturalWidth === 0 || img.naturalHeight === 0) return;
     setImgError(false);
-    setImgAR(img.naturalWidth / img.naturalHeight);
+    const ar = img.naturalWidth / img.naturalHeight;
+    setImgAR(ar);
+    // 组合封面图（AR≈3.35）：左/右段裁法落成显式坐标——官方居中默认对组合图是错的，
+    // 且导出 JSON 需携带（缺失 = 插件侧会按官方居中裁）
+    if (isNil(crop) && Math.abs(ar - COVER_COMBINED_AR) < 0.03) {
+      onChange(coverDefaultCrop(aspect, ar));
+    }
     onImgStatus?.(true, img.naturalWidth, img.naturalHeight);
   };
 
