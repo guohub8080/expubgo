@@ -344,9 +344,9 @@ function CoverCropEditor({ label, description, aspect, url, crop, onChange, onIm
         )}
       </div>
       )}
-      {/* 归一化坐标四连格（微信 picCrop 原样值，可直接手改）；标签在格下、代码字体 */}
-      <div>
-        <div className="flex h-8 items-stretch overflow-hidden rounded-md border border-input bg-background shadow-xs dark:bg-input/30">
+      {/* 归一化坐标四连格（微信 picCrop 原样值，可直接手改）：上输入下标签条，聚焦列标签点亮 */}
+      <div className="w-full overflow-hidden rounded-md border border-input bg-background shadow-xs dark:bg-input/30">
+        <div className="flex items-stretch">
           {(['x1', 'y1', 'x2', 'y2'] as const).map((cellLab, i) => (
             <input
               key={cellLab}
@@ -362,14 +362,18 @@ function CoverCropEditor({ label, description, aspect, url, crop, onChange, onIm
                 setCellDraft(null);
               }}
               onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); }}
-              className="h-full w-full min-w-0 flex-1 bg-transparent text-center text-xs outline-none focus-visible:bg-accent/50 disabled:opacity-50 not-first:border-l not-first:border-border"
+              className="h-8 w-full min-w-0 flex-1 bg-transparent text-center text-xs outline-none focus-visible:bg-accent/50 disabled:opacity-50 not-first:border-l not-first:border-border"
               style={{ fontFamily: 'var(--guohub-code-font-family)' }}
             />
           ))}
         </div>
-        <div className="mt-1 grid grid-cols-4">
-          {(['X1', 'Y1', 'X2', 'Y2'] as const).map(cellLab => (
-            <span key={cellLab} className="text-center text-[11px] text-muted-foreground" style={{ fontFamily: 'var(--guohub-code-font-family)' }}>
+        <div className="flex border-t border-border bg-muted/40">
+          {(['X1', 'Y1', 'X2', 'Y2'] as const).map((cellLab, i) => (
+            <span
+              key={cellLab}
+              className={`flex h-5 flex-1 items-center justify-center text-[11px] not-first:border-l not-first:border-border ${cellFocus === i ? 'text-primary' : 'text-foreground/75'}`}
+              style={{ fontFamily: 'var(--guohub-code-font-family)' }}
+            >
               {cellLab}
             </span>
           ))}
@@ -1819,7 +1823,7 @@ export default function ActionPanel() {
                       ) : coverImgStatus.state === 'loading' ? (
                         <><Loader2 className="size-3.5 animate-spin" /><span className="text-xs">验证中</span></>
                       ) : coverImgStatus.state === 'ok' ? (
-                        <><Check className="size-3.5 text-primary" /><span className="font-mono text-xs">{coverImgStatus.w} × {coverImgStatus.h}</span></>
+                        <><Check className="size-3.5 text-primary" /><span className="font-mono text-xs text-foreground" style={{ fontFamily: 'var(--guohub-code-font-family)' }}>{coverImgStatus.w} × {coverImgStatus.h}</span></>
                       ) : coverImgStatus.state === 'error' ? (
                         <><X className="size-3.5 text-destructive" /><span className="text-xs text-destructive">加载失败</span></>
                       ) : null}
