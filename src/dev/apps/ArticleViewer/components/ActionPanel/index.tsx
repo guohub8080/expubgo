@@ -1999,7 +1999,7 @@ export default function ActionPanel() {
                     ) : (
                       <div className="space-y-2">
                         {articleCoverImages.usable.length > 0 && (
-                          <div className="grid grid-cols-6 items-start gap-2">
+                          <div className="columns-3 gap-2 lg:columns-6">
                             {articleCoverImages.usable.map(u => (
                               <button
                                 key={u}
@@ -2011,7 +2011,7 @@ export default function ActionPanel() {
                                   setCoverImgStatus({ state: 'loading' });
                                   setShowArticleImages(false);
                                 }}
-                                className="cursor-pointer self-start overflow-hidden rounded-md border transition-shadow hover:ring-2 hover:ring-primary"
+                                className="mb-2 block w-full cursor-pointer break-inside-avoid overflow-hidden rounded-md border transition-shadow hover:ring-2 hover:ring-primary"
                               >
                                 <img src={u} alt="本文图片" draggable={false} className="h-auto max-h-60 w-full object-contain" />
                               </button>
@@ -2023,9 +2023,9 @@ export default function ActionPanel() {
                             <p className="text-[11px] leading-relaxed text-muted-foreground">
                               另有 {articleCoverImages.blocked.length} 张非微信图床图片（本地/外链）不能用作封面——封面必须是已上传到微信图床（mmbiz.qpic.cn）的图片，请先在公众号素材库上传。
                             </p>
-                            <div className="grid grid-cols-6 items-start gap-2">
+                            <div className="columns-3 gap-2 lg:columns-6">
                               {articleCoverImages.blocked.map(u => (
-                                <div key={u} title="非微信图床图片，不能用作封面" className="self-start overflow-hidden rounded-md border opacity-40 grayscale">
+                                <div key={u} title="非微信图床图片，不能用作封面" className="mb-2 w-full break-inside-avoid overflow-hidden rounded-md border opacity-40 grayscale">
                                   <img src={u} alt="不可用图片" draggable={false} className="h-auto max-h-60 w-full object-contain" />
                                 </div>
                               ))}
