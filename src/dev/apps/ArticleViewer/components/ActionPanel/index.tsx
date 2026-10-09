@@ -1264,7 +1264,13 @@ export default function ActionPanel() {
                             <ImageIcon className="size-5 opacity-60" />
                           </div>
                         ) : <img src={coverUrl} alt="封面预览" className="h-full w-full object-cover" onError={() => setCoverPreviewImgError(true)} />
-                      ) : null}
+                      ) : (
+                        <div className="flex h-full w-full flex-col items-center justify-center gap-1 text-muted-foreground">
+                          <ImageIcon className="size-5 opacity-50" />
+                          <span className="text-xs">未设置封面</span>
+                          <span className="text-[11px] opacity-70">配置后在此预览主图与次图</span>
+                        </div>
+                      )}
                     </div>
                     {/* 下排：左为 1:1 次图（微信分享缩略图，定宽方块），右侧按钮纵排与方块齐高合作 */}
                     <div className="flex items-center gap-3">
@@ -1280,7 +1286,11 @@ export default function ActionPanel() {
                               <ImageIcon className="size-5 opacity-60" />
                             </div>
                           ) : <img src={coverUrl} alt="封面次图" className="h-full w-full object-cover" onError={() => setCoverPreviewImgError(true)} />
-                        ) : null}
+                        ) : (
+                          <div className="flex h-full w-full items-center justify-center text-muted-foreground">
+                            <ImageIcon className="size-4 opacity-50" />
+                          </div>
+                        )}
                       </div>
                       {/* 连体按钮组（竖向两段）：容器描边圆角与 1:1 方块同款，h-20 锁定与方块齐高，段间横线分隔 */}
                       <div className="flex h-20 min-w-0 flex-1 flex-col overflow-hidden rounded-md border border-input bg-background shadow-xs dark:bg-input/30">
