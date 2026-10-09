@@ -1863,31 +1863,31 @@ export default function ActionPanel() {
                     <span className="flex w-20 shrink-0 items-center justify-center border-r border-input bg-muted text-xs text-muted-foreground select-none">
                       图片地址
                     </span>
-                    <div className="relative min-w-0 flex-1">
-                      <input
-                        id="cover-image-url"
-                        value={draftUrl}
-                        onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
-                          setDraftUrl(e.target.value);
-                          setDraftCrops({}); // 换图 = 旧坐标对新图失效，回落官方默认居中
-                          setCoverImgStatus({ state: isWechatImgUrl(e.target.value) ? 'loading' : 'idle' });
-                        }}
-                        placeholder="https://mmbiz.qpic.cn/mmbiz_png/…"
-                        aria-invalid={draftUrlInvalid}
-                        className="h-full w-full border-0 bg-transparent pl-2.5 pr-36 font-mono text-xs outline-none"
-                      />
-                      {/* 验证状态：固定预留区（pr-36），出现/消失不挤压输入框，长地址也不会钻到状态下方 */}
-                      <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-2.5">
-                        {draftUrlInvalid ? (
-                          <><X className="size-3.5 text-destructive" /><span className="text-xs text-destructive">仅支持 mmbiz.qpic.cn</span></>
-                        ) : coverImgStatus.state === 'loading' ? (
-                          <><Loader2 className="size-3.5 animate-spin" /><span className="text-xs">验证中</span></>
-                        ) : coverImgStatus.state === 'ok' ? (
-                          <><Check className="size-3.5 text-primary" /><span className="rounded-full bg-primary/10 px-2 py-0.5 font-mono text-[11px] text-primary" style={{ fontFamily: 'var(--guohub-code-font-family)' }}>{coverImgStatus.w} × {coverImgStatus.h}</span></>
-                        ) : coverImgStatus.state === 'error' ? (
-                          <><X className="size-3.5 text-destructive" /><span className="text-xs text-destructive">加载失败</span></>
-                        ) : null}
-                      </div>
+                    <input
+                      id="cover-image-url"
+                      value={draftUrl}
+                      onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
+                        setDraftUrl(e.target.value);
+                        setDraftCrops({}); // 换图 = 旧坐标对新图失效，回落官方默认居中
+                        setCoverImgStatus({ state: isWechatImgUrl(e.target.value) ? 'loading' : 'idle' });
+                      }}
+                      placeholder="https://mmbiz.qpic.cn/mmbiz_png/…"
+                      aria-invalid={draftUrlInvalid}
+                      className="h-full min-w-0 flex-1 border-0 bg-transparent pl-2.5 pr-2 font-mono text-xs outline-none"
+                    />
+                    {/* 验证状态（addonAfter，与左标签块镜像对称）：空闲态以 — × — 幽微占位，输入区两端皆有锚定 */}
+                    <div className="flex shrink-0 select-none items-center gap-1 border-l border-input bg-muted px-2.5 text-xs">
+                      {draftUrlInvalid ? (
+                        <><X className="size-3.5 text-destructive" /><span className="text-destructive">仅支持 mmbiz.qpic.cn</span></>
+                      ) : coverImgStatus.state === 'loading' ? (
+                        <><Loader2 className="size-3.5 animate-spin" /><span className="text-muted-foreground">验证中</span></>
+                      ) : coverImgStatus.state === 'ok' ? (
+                        <><Check className="size-3.5 text-primary" /><span className="font-mono text-[11px] text-primary" style={{ fontFamily: 'var(--guohub-code-font-family)' }}>{coverImgStatus.w} × {coverImgStatus.h}</span></>
+                      ) : coverImgStatus.state === 'error' ? (
+                        <><X className="size-3.5 text-destructive" /><span className="text-destructive">加载失败</span></>
+                      ) : (
+                        <span className="font-mono text-[11px] text-muted-foreground/50" style={{ fontFamily: 'var(--guohub-code-font-family)' }}>— × —</span>
+                      )}
                     </div>
                   </div>
                   {/* 裁剪（通用规范）：两窗格统一 2.35:1、原图 contain 不拉伸，
