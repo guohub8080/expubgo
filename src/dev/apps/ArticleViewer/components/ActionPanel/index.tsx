@@ -294,7 +294,7 @@ function CoverCropEditor({ label, description, aspect, url, crop, onChange, onIm
 
   return (
     <div className="space-y-2">
-      <div className="flex items-center justify-between gap-2 border-b border-border/70 pb-2">
+      <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <span className="flex size-7 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary">
             <Crop className="size-4" />
