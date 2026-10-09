@@ -1691,7 +1691,7 @@ export default function ActionPanel() {
                   ) : pluginProbe === 'missing' ? (
                     <>
                       <PlugZap className="h-4 w-4" />
-                      <span className="text-sm font-medium">未检测到ExPubGo微信助手插件</span>
+                      <span className="text-sm font-medium">未检测到ExPubGo助手插件</span>
                     </>
                   ) : sendToExPubWeChatPlugin ? (
                     <>
@@ -1701,7 +1701,7 @@ export default function ActionPanel() {
                   ) : (
                     <>
                       <Send className="h-4 w-4" />
-                      <span className="text-sm font-medium">发送至ExPubGo微信助手插件</span>
+                      <span className="text-sm font-medium">发送至ExPubGo助手插件</span>
                     </>
                   )}
                 </ButtonGroupItem>
@@ -1762,7 +1762,7 @@ export default function ActionPanel() {
             <Dialog open={showPluginInstallDialog} onOpenChange={setShowPluginInstallDialog}>
               <DialogContent aria-describedby={undefined} className="max-w-md">
                 <DialogHeader>
-                  <DialogTitle>安装 ExPubGo微信助手插件</DialogTitle>
+                  <DialogTitle>安装 ExPubGo助手插件</DialogTitle>
                 </DialogHeader>
                 <div className="space-y-2.5 py-2">
                   {/* 三个安装入口，整行卡片可点。R2 直链带版本号（桶 guohub-assets 的
