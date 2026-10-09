@@ -379,7 +379,7 @@ function CoverCropEditor({ label, description, aspect, url, crop, onChange, onIm
                 <span
                   key={h.mode}
                   data-handle={h.mode}
-                  className="pointer-events-auto absolute size-2.5 rounded-full bg-white shadow-[0_0_0_2.5px_rgba(15,23,42,0.5)]"
+                  className="pointer-events-auto absolute size-2.5 rounded-full bg-white shadow-[0_0_0_2.5px_#0f172a]"
                   style={h.style}
                 />
               ))}
