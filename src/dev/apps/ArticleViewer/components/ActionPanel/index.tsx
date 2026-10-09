@@ -389,7 +389,7 @@ function CoverCropEditor({ label, description, aspect, url, crop, onChange, onIm
       </div>
       )}
       {/* 归一化坐标（微信 picCrop 原样值，可直接手改）：左上 (X1, Y1) / 右下 (X2, Y2) 两组，中间断开 */}
-      <div className="mt-2 flex gap-4">
+      <div className="mt-4 flex gap-4">
         {[0, 1].map(gi => (
           <div key={gi} className="min-w-0 flex-1">
             <div className="flex h-8 items-stretch overflow-hidden rounded-md border border-input bg-background shadow-xs focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/50 dark:bg-input/30">
