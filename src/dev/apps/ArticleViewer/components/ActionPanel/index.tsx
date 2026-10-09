@@ -2,7 +2,8 @@
 import React, { useState, useEffect, useRef, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
 import { useLocation } from 'react-router';
-import { Copy, FileCode, Check, X, RefreshCw, RotateCcw, Shapes, Pause, Play, Type, Text, Scan, ChevronDown, ChevronRight, HelpCircle, Loader2, Send, PlugZap, Crop, Info, Image as ImageIcon } from 'lucide-react';
+import { Copy, FileCode, Check, X, RefreshCw, RotateCcw, Shapes, Pause, Play, Type, Text, Scan, ChevronDown, ChevronRight, HelpCircle, Loader2, Send, PlugZap, Crop, Info, Image as ImageIcon, Link2 } from 'lucide-react';
+import { InputGroup, InputGroupAddon, InputGroupInput } from '@shadcn/components/ui/input-group.tsx';
 import { IoLogoGithub } from 'react-icons/io5';
 import { Button } from '@shadcn/components/ui/button.tsx';
 import { ButtonGroupItem, ButtonTable, ButtonTableRow } from '@shadcn/components/ui/button-group.tsx';
@@ -174,13 +175,14 @@ const COVER_PANE_AR = 2.35
  *  取景框按目标比例（大图 2.35:1 / 小图 1:1）叠在图上——8 手柄调整、框内拖动移动、框外暗色遮罩；
  *  四个归一化坐标格可手改（改宽格→高随动锚 y1，改高格→宽随动锚 x1）；
  *  归一化体系下恒有 (x2-x1)/(y2-y1) = 目标比例/图片宽高比；crop 为 null（未改过）= 官方默认居中 */
-function CoverCropEditor({ label, description, aspect, url, crop, onChange }: {
+function CoverCropEditor({ label, description, aspect, url, crop, onChange, onImgStatus }: {
   label: string;
   description?: string;
   aspect: number;
   url: string;
   crop: CoverCropTuple | null;
   onChange: (c: CoverCropTuple) => void;
+  onImgStatus?: (ok: boolean, w?: number, h?: number) => void;
 }) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const [imgAR, setImgAR] = useState(0); // 原图宽高比（w/h）
@@ -220,6 +222,7 @@ function CoverCropEditor({ label, description, aspect, url, crop, onChange }: {
     if (img.naturalWidth === 0 || img.naturalHeight === 0) return;
     setImgError(false);
     setImgAR(img.naturalWidth / img.naturalHeight);
+    onImgStatus?.(true, img.naturalWidth, img.naturalHeight);
   };
 
   /** 手动改一格坐标：宽格宽驱动、高格高驱动；非法输入静默忽略 */
@@ -312,7 +315,7 @@ function CoverCropEditor({ label, description, aspect, url, crop, onChange }: {
             width: `${imgW}%`, height: `${imgH}%`,
           }}
           onLoad={onImageLoad}
-          onError={() => setImgError(true)}
+          onError={() => { setImgError(true); onImgStatus?.(false); }}
         />
         {imgAR === 0 && (
           <div className="absolute inset-0 flex items-center justify-center text-xs text-muted-foreground">
@@ -341,11 +344,11 @@ function CoverCropEditor({ label, description, aspect, url, crop, onChange }: {
         )}
       </div>
       )}
-      {/* 归一化坐标四格（微信 picCrop 原样值，可直接手改） */}
-      <div className="grid grid-cols-4 gap-1">
+      {/* 归一化坐标四连格（微信 picCrop 原样值，可直接手改） */}
+      <div className="flex h-8 items-stretch overflow-hidden rounded-md border border-input bg-background shadow-xs dark:bg-input/30">
         {(['x1', 'y1', 'x2', 'y2'] as const).map((cellLab, i) => (
-          <label key={cellLab} className="block">
-            <span className="mb-0.5 block text-center font-mono text-[10px] text-muted-foreground">{cellLab}</span>
+          <label key={cellLab} className="flex min-w-0 flex-1 items-center gap-1 not-first:border-l not-first:border-border">
+            <span className="shrink-0 pl-2 font-mono text-[10px] text-muted-foreground">{cellLab}</span>
             <input
               type="text"
               inputMode="decimal"
@@ -359,7 +362,7 @@ function CoverCropEditor({ label, description, aspect, url, crop, onChange }: {
                 setCellDraft(null);
               }}
               onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); }}
-              className="h-7 w-full rounded-md border bg-background text-center font-mono text-[11px] outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:opacity-50"
+              className="h-full w-full min-w-0 bg-transparent text-center font-mono text-[11px] outline-none focus-visible:bg-accent/50 disabled:opacity-50"
             />
           </label>
         ))}
@@ -656,6 +659,8 @@ export default function ActionPanel() {
   const [draftCrops, setDraftCrops] = useState<Partial<Record<CoverRatioKey, CoverCropTuple>>>({});
   const draftBigCrop = draftCrops['2.35_1'];
   const draftSmallCrop = draftCrops['1_1'];
+  // 图片验证反馈：地址变更即转「验证中」，编辑器图加载回执后落到 ok（带原图尺寸）/error
+  const [coverImgStatus, setCoverImgStatus] = useState<{ state: 'idle' | 'loading' | 'ok' | 'error'; w?: number; h?: number }>({ state: 'idle' });
   const coverUrlValid = isWechatImgUrl(coverUrl);
   const draftUrlValid = isWechatImgUrl(draftUrl);
   const draftUrlInvalid = draftUrl !== '' && !draftUrlValid;
@@ -1782,23 +1787,36 @@ export default function ActionPanel() {
                   <DialogTitle>配置封面图</DialogTitle>
                 </DialogHeader>
                 <div className="space-y-5">
-                  <div className="space-y-2">
-                    <Label htmlFor="cover-image-url" className="text-sm font-medium">图片地址</Label>
-                    <Input
+                  {/* 地址行（工具栏式）：前缀图标+标签 · 输入框 · 尾部验证状态（aria-invalid 带动整组红框） */}
+                  <InputGroup>
+                    <InputGroupAddon>
+                      <Link2 className="size-3.5" />
+                      <span className="text-xs font-medium text-foreground">图片地址</span>
+                    </InputGroupAddon>
+                    <InputGroupInput
                       id="cover-image-url"
                       value={draftUrl}
                       onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
                         setDraftUrl(e.target.value);
                         setDraftCrops({}); // 换图 = 旧坐标对新图失效，回落官方默认居中
+                        setCoverImgStatus({ state: isWechatImgUrl(e.target.value) ? 'loading' : 'idle' });
                       }}
                       placeholder="https://mmbiz.qpic.cn/mmbiz_png/…"
                       aria-invalid={draftUrlInvalid}
-                      className={`font-mono text-sm ${draftUrlInvalid ? 'border-destructive focus-visible:ring-destructive' : ''}`}
+                      className="font-mono text-xs"
                     />
-                    {draftUrlInvalid && (
-                      <p className="text-xs text-destructive">仅支持微信图片地址：域名需为 mmbiz.qpic.cn。</p>
-                    )}
-                  </div>
+                    <InputGroupAddon align="inline-end">
+                      {draftUrlInvalid ? (
+                        <><X className="size-3.5 text-destructive" /><span className="text-xs text-destructive">仅支持 mmbiz.qpic.cn</span></>
+                      ) : coverImgStatus.state === 'loading' ? (
+                        <><Loader2 className="size-3.5 animate-spin" /><span className="text-xs">验证中</span></>
+                      ) : coverImgStatus.state === 'ok' ? (
+                        <><Check className="size-3.5 text-primary" /><span className="font-mono text-xs">{coverImgStatus.w} × {coverImgStatus.h}</span></>
+                      ) : coverImgStatus.state === 'error' ? (
+                        <><X className="size-3.5 text-destructive" /><span className="text-xs text-destructive">加载失败</span></>
+                      ) : null}
+                    </InputGroupAddon>
+                  </InputGroup>
                   {/* 裁剪（通用规范）：两窗格统一 2.35:1、原图 contain 不拉伸，
                       取景框大图 2.35:1 / 小图 1:1 叠图八手柄调整，四格坐标可手改，确认后联动预览 */}
                   <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
@@ -1810,6 +1828,7 @@ export default function ActionPanel() {
                         url={draftUrlValid ? draftUrl : ''}
                         crop={draftBigCrop ?? null}
                         onChange={(c) => setDraftCrops(prev => ({ ...prev, '2.35_1': c }))}
+                        onImgStatus={(ok, w, h) => setCoverImgStatus(ok ? { state: 'ok', w, h } : { state: 'error' })}
                       />
                     </div>
                     <div className="rounded-lg border bg-muted/30 p-3">
@@ -1820,6 +1839,7 @@ export default function ActionPanel() {
                         url={draftUrlValid ? draftUrl : ''}
                         crop={draftSmallCrop ?? null}
                         onChange={(c) => setDraftCrops(prev => ({ ...prev, '1_1': c }))}
+                        onImgStatus={(ok, w, h) => setCoverImgStatus(ok ? { state: 'ok', w, h } : { state: 'error' })}
                       />
                     </div>
                   </div>
