@@ -294,14 +294,19 @@ function CoverCropEditor({ label, description, aspect, url, crop, onChange, onIm
 
   return (
     <div className="space-y-2">
-      <div className="flex items-center gap-2">
-        <span className="flex size-6 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary">
-          <Crop className="size-3.5" />
-        </span>
-        <div className="leading-tight">
-          <p className="text-xs font-medium">{label}</p>
-          {isNotNil(description) && <p className="text-[11px] text-muted-foreground">{description}</p>}
+      <div className="flex items-center justify-between gap-2 border-b border-border/70 pb-2">
+        <div className="flex items-center gap-2">
+          <span className="flex size-7 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary">
+            <Crop className="size-4" />
+          </span>
+          <div className="leading-tight">
+            <p className="text-xs font-semibold">{label}</p>
+            {isNotNil(description) && <p className="text-[11px] text-muted-foreground">{description}</p>}
+          </div>
         </div>
+        <span className="shrink-0 rounded-md bg-muted px-2 py-0.5 text-[11px] text-muted-foreground" style={{ fontFamily: 'var(--guohub-code-font-family)' }}>
+          {aspect} : 1
+        </span>
       </div>
       {url === '' ? (
         <div
@@ -1858,28 +1863,31 @@ export default function ActionPanel() {
                     <span className="flex w-20 shrink-0 items-center justify-center border-r border-input bg-muted text-xs text-muted-foreground select-none">
                       图片地址
                     </span>
-                    <input
-                      id="cover-image-url"
-                      value={draftUrl}
-                      onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
-                        setDraftUrl(e.target.value);
-                        setDraftCrops({}); // 换图 = 旧坐标对新图失效，回落官方默认居中
-                        setCoverImgStatus({ state: isWechatImgUrl(e.target.value) ? 'loading' : 'idle' });
-                      }}
-                      placeholder="https://mmbiz.qpic.cn/mmbiz_png/…"
-                      aria-invalid={draftUrlInvalid}
-                      className="h-full min-w-0 flex-1 border-0 bg-transparent pl-2.5 font-mono text-xs outline-none"
-                    />
-                    <div className="flex shrink-0 items-center pr-2.5">
-                      {draftUrlInvalid ? (
-                        <><X className="size-3.5 text-destructive" /><span className="text-xs text-destructive">仅支持 mmbiz.qpic.cn</span></>
-                      ) : coverImgStatus.state === 'loading' ? (
-                        <><Loader2 className="size-3.5 animate-spin" /><span className="text-xs">验证中</span></>
-                      ) : coverImgStatus.state === 'ok' ? (
-                        <><Check className="size-3.5 text-primary" /><span className="rounded-full bg-primary/10 px-2 py-0.5 font-mono text-[11px] text-primary" style={{ fontFamily: 'var(--guohub-code-font-family)' }}>{coverImgStatus.w} × {coverImgStatus.h}</span></>
-                      ) : coverImgStatus.state === 'error' ? (
-                        <><X className="size-3.5 text-destructive" /><span className="text-xs text-destructive">加载失败</span></>
-                      ) : null}
+                    <div className="relative min-w-0 flex-1">
+                      <input
+                        id="cover-image-url"
+                        value={draftUrl}
+                        onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
+                          setDraftUrl(e.target.value);
+                          setDraftCrops({}); // 换图 = 旧坐标对新图失效，回落官方默认居中
+                          setCoverImgStatus({ state: isWechatImgUrl(e.target.value) ? 'loading' : 'idle' });
+                        }}
+                        placeholder="https://mmbiz.qpic.cn/mmbiz_png/…"
+                        aria-invalid={draftUrlInvalid}
+                        className="h-full w-full border-0 bg-transparent pl-2.5 pr-36 font-mono text-xs outline-none"
+                      />
+                      {/* 验证状态：固定预留区（pr-36），出现/消失不挤压输入框，长地址也不会钻到状态下方 */}
+                      <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-2.5">
+                        {draftUrlInvalid ? (
+                          <><X className="size-3.5 text-destructive" /><span className="text-xs text-destructive">仅支持 mmbiz.qpic.cn</span></>
+                        ) : coverImgStatus.state === 'loading' ? (
+                          <><Loader2 className="size-3.5 animate-spin" /><span className="text-xs">验证中</span></>
+                        ) : coverImgStatus.state === 'ok' ? (
+                          <><Check className="size-3.5 text-primary" /><span className="rounded-full bg-primary/10 px-2 py-0.5 font-mono text-[11px] text-primary" style={{ fontFamily: 'var(--guohub-code-font-family)' }}>{coverImgStatus.w} × {coverImgStatus.h}</span></>
+                        ) : coverImgStatus.state === 'error' ? (
+                          <><X className="size-3.5 text-destructive" /><span className="text-xs text-destructive">加载失败</span></>
+                        ) : null}
+                      </div>
                     </div>
                   </div>
                   {/* 裁剪（通用规范）：两窗格统一 2.35:1、原图 contain 不拉伸，
@@ -1887,7 +1895,7 @@ export default function ActionPanel() {
                   <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                     <div className="rounded-lg border bg-muted/30 p-3">
                       <CoverCropEditor
-                        label="主图 2.35:1"
+                        label="主图"
                         description="公众号文章头图 · 900 × 383"
                         aspect={2.35}
                         url={draftUrlValid ? normalizeWechatImgUrl(draftUrl) : ''}
@@ -1898,7 +1906,7 @@ export default function ActionPanel() {
                     </div>
                     <div className="rounded-lg border bg-muted/30 p-3">
                       <CoverCropEditor
-                        label="次图 1:1"
+                        label="次图"
                         description="分享卡片缩略图 · 383 × 383"
                         aspect={1}
                         url={draftUrlValid ? normalizeWechatImgUrl(draftUrl) : ''}
