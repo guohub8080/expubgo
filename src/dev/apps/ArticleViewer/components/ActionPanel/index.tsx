@@ -305,22 +305,32 @@ function CoverCropEditor({ label, description, aspect, url, crop, onChange, onIm
         onPointerUp={endGesture}
         onPointerCancel={endGesture}
       >
-        <img
-          src={url}
-          alt="封面裁剪"
-          draggable={false}
-          className="pointer-events-none absolute"
-          style={{
-            left: `${imgX}%`, top: `${imgY}%`,
-            width: `${imgW}%`, height: `${imgH}%`,
-          }}
-          onLoad={onImageLoad}
-          onError={() => { setImgError(true); onImgStatus?.(false); }}
-        />
-        {imgAR === 0 && (
-          <div className="absolute inset-0 flex items-center justify-center text-xs text-muted-foreground">
-            {imgError ? '图片加载失败：地址需为微信图床可访问直链' : '图片加载中…'}
+        {imgError ? (
+          <div className="absolute inset-0 flex flex-col items-center justify-center gap-1.5 text-muted-foreground">
+            <ImageIcon className="size-6 text-destructive/70" />
+            <span className="text-xs">图片加载失败</span>
+            <span className="text-[11px] opacity-80">请检查地址是否为可访问的微信图直链</span>
           </div>
+        ) : (
+          <>
+            <img
+              src={url}
+              alt="封面裁剪"
+              draggable={false}
+              className="pointer-events-none absolute"
+              style={{
+                left: `${imgX}%`, top: `${imgY}%`,
+                width: `${imgW}%`, height: `${imgH}%`,
+              }}
+              onLoad={onImageLoad}
+              onError={() => { setImgError(true); onImgStatus?.(false); }}
+            />
+            {imgAR === 0 && (
+              <div className="absolute inset-0 flex items-center justify-center text-xs text-muted-foreground">
+                图片加载中…
+              </div>
+            )}
+          </>
         )}
         {imgAR > 0 && (
           <div
@@ -684,6 +694,9 @@ export default function ActionPanel() {
   const coverUrlValid = isWechatImgUrl(coverUrl);
   const draftUrlValid = isWechatImgUrl(draftUrl);
   const draftUrlInvalid = draftUrl !== '' && !draftUrlValid;
+  // 折叠区预览图加载失败标记（coverUrl 变更即重置）——失败时用占位图标，不显示裂图
+  const [coverPreviewImgError, setCoverPreviewImgError] = useState(false);
+  useEffect(() => { setCoverPreviewImgError(false); }, [coverUrl]);
   // 插件探测三态：probing（灰+转圈）/ ok（正常发送按钮）/ missing（未检测到，点击出安装说明）
   const [pluginProbe, setPluginProbe] = useState<'probing' | 'ok' | 'missing'>('probing');
   const [showPluginInstallDialog, setShowPluginInstallDialog] = useState(false);
@@ -1197,7 +1210,11 @@ export default function ActionPanel() {
                       {coverUrlValid ? (
                         isNotNil(coverBigCrop) ? (
                           <div className="h-full w-full" style={coverPreviewStyle(coverUrl, coverBigCrop)} />
-                        ) : <img src={coverUrl} alt="封面预览" className="h-full w-full object-cover" />
+                        ) : coverPreviewImgError ? (
+                          <div className="flex h-full w-full items-center justify-center text-muted-foreground">
+                            <ImageIcon className="size-5 opacity-60" />
+                          </div>
+                        ) : <img src={coverUrl} alt="封面预览" className="h-full w-full object-cover" onError={() => setCoverPreviewImgError(true)} />
                       ) : null}
                     </div>
                     {/* 下排：左为 1:1 小图（微信分享小图，定宽方块），右侧按钮纵排与方块齐高合作 */}
@@ -1209,7 +1226,11 @@ export default function ActionPanel() {
                         {coverUrlValid ? (
                           isNotNil(coverSmallCrop) ? (
                             <div className="h-full w-full" style={coverPreviewStyle(coverUrl, coverSmallCrop)} />
-                          ) : <img src={coverUrl} alt="封面小图" className="h-full w-full object-cover" />
+                          ) : coverPreviewImgError ? (
+                            <div className="flex h-full w-full items-center justify-center text-muted-foreground">
+                              <ImageIcon className="size-5 opacity-60" />
+                            </div>
+                          ) : <img src={coverUrl} alt="封面小图" className="h-full w-full object-cover" onError={() => setCoverPreviewImgError(true)} />
                         ) : null}
                       </div>
                       {/* 连体按钮组（竖向两段）：容器描边圆角与 1:1 方块同款，h-20 锁定与方块齐高，段间横线分隔 */}
