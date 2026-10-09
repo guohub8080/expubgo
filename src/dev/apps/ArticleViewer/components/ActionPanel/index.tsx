@@ -364,10 +364,10 @@ function CoverCropEditor({ label, description, aspect, url, crop, onChange, onIm
             />
           )}
         </div>
-        {/* 手柄层：窗格之上的独立图层（不受 overflow/圆角裁切），同几何定位——纯位置指示，
-            框贴边时手柄可完整悬于窗格圆角之外 */}
+        {/* 手柄层：窗格之上的独立图层（不受 overflow/圆角裁切）——inset 对齐窗格 padding box，
+            与取景框同坐标系，圆心精确落在框缘/框角 */}
         {imgAR > 0 && (
-          <div className="pointer-events-none absolute inset-0">
+          <div className="pointer-events-none absolute inset-[1px]">
             <div
               className="absolute"
               style={{
@@ -379,7 +379,7 @@ function CoverCropEditor({ label, description, aspect, url, crop, onChange, onIm
                 <span
                   key={h.mode}
                   data-handle={h.mode}
-                  className="pointer-events-auto absolute size-2.5 rounded-full bg-white shadow-[0_0_0_2.5px_#0f172a]"
+                  className="pointer-events-auto absolute size-2.5 rounded-full bg-primary shadow-[0_0_0_2.5px_#0f172a]"
                   style={h.style}
                 />
               ))}
@@ -389,7 +389,7 @@ function CoverCropEditor({ label, description, aspect, url, crop, onChange, onIm
       </div>
       )}
       {/* 归一化坐标（微信 picCrop 原样值，可直接手改）：左上 (X1, Y1) / 右下 (X2, Y2) 两组，中间断开 */}
-      <div className="flex gap-4">
+      <div className="mt-2 flex gap-4">
         {[0, 1].map(gi => (
           <div key={gi} className="min-w-0 flex-1">
             <div className="flex h-8 items-stretch overflow-hidden rounded-md border border-input bg-background shadow-xs focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/50 dark:bg-input/30">
