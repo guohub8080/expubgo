@@ -746,11 +746,10 @@ export default function ActionPanel() {
   // 折叠区预览图加载失败标记（coverUrl 变更即重置）——失败时用占位图标，不显示裂图
   const [coverPreviewImgError, setCoverPreviewImgError] = useState(false);
   useEffect(() => { setCoverPreviewImgError(false); }, [coverUrl]);
-  // 发送前封面一致性：面板配置 vs 文章声明（meta 自带）。未配封面视为一致；
-  // 配了但文章未声明 / 与声明不符 = 仅前端调整（会话级，刷新即失），发送前需确认
-  const [showCoverMismatch, setShowCoverMismatch] = useState(false);
+  // 发送前封面提示（非阻塞）：未配置封面 / 配置与文章声明不一致（或文章未声明）→ toast 提醒，流程照常
+  const coverMissing = !coverUrlValid;
   const coverMatchesArticle = (() => {
-    if (!coverUrlValid) return true;
+    if (coverMissing) return true;
     const declared = article?.cover;
     if (isNil(declared) || declared.url === '') return false;
     if (tryWechatImgUrl(declared.url) !== tryWechatImgUrl(coverUrl)) return false;
@@ -1751,8 +1750,12 @@ export default function ActionPanel() {
                   disabled={sendToExPubWeChatPlugin || pluginProbe === 'probing'}
                   onClick={() => {
                     if (pluginProbe === 'missing') { setShowPluginInstallDialog(true); return; }
-                    // 封面仅为前端调整（与文章声明不一致 / 文章未声明）→ 先确认再发
-                    if (!coverMatchesArticle) { setShowCoverMismatch(true); return; }
+                    // 封面提示（不阻塞发送）：未配置 / 仅为前端调整（与文章声明不一致或文章未声明）
+                    if (coverMissing) {
+                      toast('未配置封面图：本次发送不携带封面，微信端需手动设置', { icon: '⚠️' });
+                    } else if (!coverMatchesArticle) {
+                      toast('封面为面板内前端调整（与文章声明不一致，刷新即失），已按当前配置携带', { icon: '⚠️' });
+                    }
                     void sendToPlugin();
                   }}
                 >
@@ -1899,31 +1902,6 @@ export default function ActionPanel() {
                   <p className="text-xs text-amber-600 dark:text-amber-400">
                     手机浏览器可能存在兼容性问题，推荐在电脑上使用。
                   </p>
-                </div>
-              </DialogContent>
-            </Dialog>
-
-            {/* 封面一致性确认：面板封面为前端调整（与文章声明不一致 / 文章未声明）时，发送前确认 */}
-            <Dialog open={showCoverMismatch} onOpenChange={setShowCoverMismatch}>
-              <DialogContent aria-describedby={undefined} className="max-w-md">
-                <DialogHeader>
-                  <DialogTitle>封面信息未保存</DialogTitle>
-                </DialogHeader>
-                <div className="space-y-3 py-2">
-                  <p className="text-sm leading-relaxed text-muted-foreground">
-                    当前的封面配置来自面板内的前端调整，与文章自带数据不一致（或文章未声明封面），刷新后会丢失。
-                  </p>
-                  <p className="text-sm leading-relaxed text-muted-foreground">
-                    发送将按<b className="text-foreground">当前面板配置</b>携带封面信息。
-                  </p>
-                </div>
-                <div className="flex justify-end gap-2 pt-1">
-                  <Button variant="outline" className="min-w-20" onClick={() => setShowCoverMismatch(false)}>
-                    取消
-                  </Button>
-                  <Button className="min-w-20" onClick={() => { setShowCoverMismatch(false); void sendToPlugin(); }}>
-                    仍要发送
-                  </Button>
                 </div>
               </DialogContent>
             </Dialog>
