@@ -2,7 +2,7 @@
 import React, { useState, useEffect, useRef, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
 import { useLocation } from 'react-router';
-import { Copy, FileCode, Check, X, RefreshCw, RotateCcw, Shapes, Pause, Play, Type, Text, Scan, ChevronDown, ChevronRight, HelpCircle, Loader2, Send, PlugZap, Crop, Info, Image as ImageIcon, Link2 } from 'lucide-react';
+import { Copy, FileCode, Check, X, RefreshCw, RotateCcw, Shapes, Pause, Play, Type, Text, Scan, ChevronDown, ChevronRight, HelpCircle, Loader2, Send, PlugZap, Crop, Image as ImageIcon, Link2, ArrowUpLeft, ArrowDownRight } from 'lucide-react';
 import { InputGroup, InputGroupAddon, InputGroupInput } from '@shadcn/components/ui/input-group.tsx';
 import { IoLogoGithub } from 'react-icons/io5';
 import { Button } from '@shadcn/components/ui/button.tsx';
@@ -130,14 +130,28 @@ function coverCenterCrop(aspect: number, imgAR: number): CoverCropTuple {
   return [0, (1 - h) / 2, 1, (1 + h) / 2];
 }
 
-/** 微信图床地址校验：只认 mmbiz.qpic.cn 域名（不限协议） */
+/** 微信图床地址校验：只认 mmbiz.qpic.cn 域名，协议可省略（http/https/无协议皆可） */
 function isWechatImgUrl(u: string): boolean {
-  if (u === '') return false;
+  return tryWechatImgUrl(u) !== null;
+}
+
+/** 归一为浏览器可用的绝对地址（无协议补 https:、协议相对补 https:）；非微信图床返回 null */
+function tryWechatImgUrl(u: string): string | null {
+  const raw = u.trim();
+  if (raw === '') return null;
+  const withScheme = raw.startsWith('//')
+    ? `https:${raw}`
+    : /^[a-z][a-z0-9+.-]*:/i.test(raw) ? raw : `https://${raw}`;
   try {
-    return new URL(u).hostname === 'mmbiz.qpic.cn';
+    return new URL(withScheme).hostname === 'mmbiz.qpic.cn' ? new URL(withScheme).toString() : null;
   } catch {
-    return false;
+    return null;
   }
+}
+
+/** 消费用途的微信图地址（img src / 背景图 / 复制导出）：已通过校验时把协议补全 */
+function normalizeWechatImgUrl(u: string): string {
+  return tryWechatImgUrl(u) ?? u;
 }
 
 /** 预览渲染（与微信像素级一致的官方公式）：容器即目标比例框，原图作 CSS 背景铺放；
@@ -354,12 +368,11 @@ function CoverCropEditor({ label, description, aspect, url, crop, onChange, onIm
         )}
       </div>
       )}
-      {/* 归一化坐标四格（微信 picCrop 原样值，可直接手改）：x1/y1（左上角）与 x2/y2（右下角）两组，
-          中间断开各自连体；上输入下标签条，聚焦列标签点亮 */}
+      {/* 归一化坐标（微信 picCrop 原样值，可直接手改）：左上 (X1, Y1) / 右下 (X2, Y2) 两组，中间断开 */}
       <div className="flex gap-2">
         {[0, 1].map(gi => (
-          <div key={gi} className="min-w-0 flex-1 overflow-hidden rounded-md border border-input bg-background shadow-xs dark:bg-input/30">
-            <div className="flex items-stretch">
+          <div key={gi} className="min-w-0 flex-1">
+            <div className="flex h-8 items-stretch overflow-hidden rounded-md border border-input bg-background shadow-xs focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/50 dark:bg-input/30">
               {(gi === 0 ? (['x1', 'y1'] as const) : (['x2', 'y2'] as const)).map((cellLab, k) => {
                 const i = gi * 2 + k;
                 return (
@@ -377,22 +390,15 @@ function CoverCropEditor({ label, description, aspect, url, crop, onChange, onIm
                       setCellDraft(null);
                     }}
                     onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); }}
-                    className="h-8 w-full min-w-0 flex-1 bg-transparent text-center text-xs outline-none focus-visible:bg-accent/50 disabled:opacity-50 not-first:border-l not-first:border-border"
+                    className="h-full w-full min-w-0 flex-1 bg-transparent text-center text-xs outline-none focus-visible:bg-accent/50 disabled:opacity-50 not-first:border-l not-first:border-border"
                     style={{ fontFamily: 'var(--guohub-code-font-family)' }}
                   />
                 );
               })}
             </div>
-            <div className="flex border-t border-border bg-muted/40">
-              {(gi === 0 ? (['X1', 'Y1'] as const) : (['X2', 'Y2'] as const)).map((lab, k) => (
-                <span
-                  key={lab}
-                  className={`flex h-5 flex-1 items-center justify-center text-[11px] not-first:border-l not-first:border-border ${cellFocus === gi * 2 + k ? 'text-primary' : 'text-foreground/75'}`}
-                  style={{ fontFamily: 'var(--guohub-code-font-family)' }}
-                >
-                  {lab}
-                </span>
-              ))}
+            <div className="mt-1 flex items-center justify-center gap-1 text-[11px] text-foreground/70">
+              {gi === 0 ? <ArrowUpLeft className="size-3" /> : <ArrowDownRight className="size-3" />}
+              <span style={{ fontFamily: 'var(--guohub-code-font-family)' }}>{gi === 0 ? '左上 (X1, Y1)' : '右下 (X2, Y2)'}</span>
             </div>
           </div>
         ))}
@@ -1866,7 +1872,7 @@ export default function ActionPanel() {
                         label="大图 2.35:1"
                         description="公众号文章头图 · 900 × 383"
                         aspect={2.35}
-                        url={draftUrlValid ? draftUrl : ''}
+                        url={draftUrlValid ? normalizeWechatImgUrl(draftUrl) : ''}
                         crop={draftBigCrop ?? null}
                         onChange={(c) => setDraftCrops(prev => ({ ...prev, '2.35_1': c }))}
                         onImgStatus={(ok, w, h) => setCoverImgStatus(ok ? { state: 'ok', w, h } : { state: 'error' })}
@@ -1877,16 +1883,12 @@ export default function ActionPanel() {
                         label="小图 1:1"
                         description="分享卡片缩略图 · 383 × 383"
                         aspect={1}
-                        url={draftUrlValid ? draftUrl : ''}
+                        url={draftUrlValid ? normalizeWechatImgUrl(draftUrl) : ''}
                         crop={draftSmallCrop ?? null}
                         onChange={(c) => setDraftCrops(prev => ({ ...prev, '1_1': c }))}
                         onImgStatus={(ok, w, h) => setCoverImgStatus(ok ? { state: 'ok', w, h } : { state: 'error' })}
                       />
                     </div>
-                  </div>
-                  <div className="flex items-start gap-2 rounded-lg bg-muted/50 p-3 text-[11px] leading-relaxed text-muted-foreground">
-                    <Info className="mt-0.5 size-3.5 shrink-0" />
-                    <p>裁剪坐标为微信官方归一化模型（picCrop_235_1 / picCrop_1_1），未调整的比例按官方规则居中裁剪；「复制封面信息」导出的 JSON 可直通插件一键设封面。</p>
                   </div>
                   {/* 会话式确认/取消：草稿仅在确认时提交到正式值 */}
                   <div className="flex justify-end gap-2 pt-1">
@@ -1900,7 +1902,8 @@ export default function ActionPanel() {
                     <button
                       type="button"
                       onClick={() => {
-                        setCoverUrl(draftUrl);
+                        // 提交时归一为带协议的绝对地址（无协议输入自动补 https:）
+                        setCoverUrl(draftUrlValid ? normalizeWechatImgUrl(draftUrl) : draftUrl);
                         setCoverCrops(draftCrops);
                         setShowCoverSettings(false);
                       }}
