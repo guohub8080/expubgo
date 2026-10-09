@@ -170,7 +170,7 @@ function coverPreviewStyle(url: string, crop: CoverCropTuple): React.CSSProperti
 
 
 
-/** 8 手柄（四角四边）及其指针样式，定位相对取景框 */
+/** 8 手柄（四角四边）及其指针样式——居中外挂于取景框缘 */
 const COVER_CROP_HANDLES = [
   { mode: 'nw', style: { left: -5, top: -5, cursor: 'nwse-resize' } },
   { mode: 'n', style: { left: '50%', top: -5, transform: 'translateX(-50%)', cursor: 'ns-resize' } },
@@ -363,7 +363,7 @@ function CoverCropEditor({ label, description, aspect, url, crop, onChange, onIm
               <span
                 key={h.mode}
                 data-handle={h.mode}
-                className="absolute size-2.5 rounded-sm border border-white bg-white/40"
+                className="absolute size-2.5 rounded-sm bg-white shadow-[0_0_0_1.5px_rgba(0,0,0,0.6)]"
                 style={h.style}
               />
             ))}
