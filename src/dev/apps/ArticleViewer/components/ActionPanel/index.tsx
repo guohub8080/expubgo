@@ -1868,7 +1868,7 @@ export default function ActionPanel() {
                     </InputGroupAddon>
                   </InputGroup>
                   {/* 裁剪（通用规范）：两窗格统一 2.35:1、原图 contain 不拉伸，
-                      取景框大图 2.35:1 / 小图 1:1 叠图八手柄调整，四格坐标可手改，确认后联动预览 */}
+                      取景框主图 2.35:1 / 次图 1:1 叠图八手柄调整，四格坐标可手改，确认后联动预览 */}
                   <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                     <div className="rounded-lg border bg-muted/30 p-3">
                       <CoverCropEditor
