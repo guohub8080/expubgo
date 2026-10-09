@@ -4,9 +4,10 @@
 	<meta charset="UTF-8"/>
 	<link rel="icon" type="image/svg+xml" href="/src/dev/assets/svgs/logoSvg/favicon.svg"/>
 	<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"/>
-	<!-- ══ 【临时注释 2026-10-06】referrer 策略——插件判别测试：让页面真正发送 Referer，看完还原 ══
-	     还原：删除本注释块，恢复 <meta name="referrer" content="no-referrer"> -->
-	<!-- <meta name="referrer" content="no-referrer"> -->
+	<!-- 防盗链（微信图床 Referer）完全由浏览器插件 expubgo-browser-plugin 处理：
+	     其 content script 在 document_start 注入 no-referrer meta，background 的
+	     DNR 规则再注入合法 Referer。本页面不声明任何 referrer 策略（2026-10-09
+	     定则：页面零配置，勿加 meta——页面自带的 Referer 会让 DNR 改写失效、全图裂） -->
 	<title>ExPubGo</title>
 	<style>
 		.tmp-loading-wrapper {
