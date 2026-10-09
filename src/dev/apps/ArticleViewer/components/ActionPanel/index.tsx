@@ -314,59 +314,76 @@ function CoverCropEditor({ label, description, aspect, url, crop, onChange, onIm
         </div>
       ) : (
       <div
-        ref={wrapRef}
-        className="relative w-full touch-none select-none overflow-hidden rounded-md border bg-muted/40"
-        style={{ aspectRatio: `${COVER_PANE_AR} / 1` }}
+        className="relative w-full touch-none select-none"
         onPointerDown={beginGesture}
         onPointerMove={moveGesture}
         onPointerUp={endGesture}
         onPointerCancel={endGesture}
       >
-        {imgError ? (
-          <div className="absolute inset-0 flex flex-col items-center justify-center gap-1.5 text-muted-foreground">
-            <ImageIcon className="size-6 text-destructive/70" />
-            <span className="text-xs">图片加载失败</span>
-            <span className="text-[11px] opacity-80">请检查地址是否为可访问的微信图直链</span>
-          </div>
-        ) : (
-          <>
-            <img
-              src={url}
-              alt="封面裁剪"
-              draggable={false}
-              className="pointer-events-none absolute"
-              style={{
-                left: `${imgX}%`, top: `${imgY}%`,
-                width: `${imgW}%`, height: `${imgH}%`,
-              }}
-              onLoad={onImageLoad}
-              onError={() => { setImgError(true); onImgStatus?.(false); }}
-            />
-            {imgAR === 0 && (
-              <div className="absolute inset-0 flex items-center justify-center text-xs text-muted-foreground">
-                图片加载中…
-              </div>
-            )}
-          </>
-        )}
-        {imgAR > 0 && (
-          <div
-            data-handle="move"
-            className="absolute cursor-move border border-white/90"
-            style={{
-              left: `${imgX + effective[0] * imgW}%`, top: `${imgY + effective[1] * imgH}%`,
-              width: `${(effective[2] - effective[0]) * imgW}%`, height: `${(effective[3] - effective[1]) * imgH}%`,
-              boxShadow: '0 0 0 9999px rgba(0,0,0,0.7)',
-            }}
-          >
-            {COVER_CROP_HANDLES.map(h => (
-              <span
-                key={h.mode}
-                data-handle={h.mode}
-                className="absolute size-2.5 rounded-sm bg-white shadow-[0_0_0_1.5px_rgba(0,0,0,0.6)]"
-                style={h.style}
+        <div
+          ref={wrapRef}
+          className="relative w-full overflow-hidden rounded-md border bg-muted/40"
+          style={{ aspectRatio: `${COVER_PANE_AR} / 1` }}
+        >
+          {imgError ? (
+            <div className="absolute inset-0 flex flex-col items-center justify-center gap-1.5 text-muted-foreground">
+              <ImageIcon className="size-6 text-destructive/70" />
+              <span className="text-xs">图片加载失败</span>
+              <span className="text-[11px] opacity-80">请检查地址是否为可访问的微信图直链</span>
+            </div>
+          ) : (
+            <>
+              <img
+                src={url}
+                alt="封面裁剪"
+                draggable={false}
+                className="pointer-events-none absolute"
+                style={{
+                  left: `${imgX}%`, top: `${imgY}%`,
+                  width: `${imgW}%`, height: `${imgH}%`,
+                }}
+                onLoad={onImageLoad}
+                onError={() => { setImgError(true); onImgStatus?.(false); }}
               />
-            ))}
+              {imgAR === 0 && (
+                <div className="absolute inset-0 flex items-center justify-center text-xs text-muted-foreground">
+                  图片加载中…
+                </div>
+              )}
+            </>
+          )}
+          {imgAR > 0 && (
+            <div
+              data-handle="move"
+              className="absolute cursor-move border border-white/90"
+              style={{
+                left: `${imgX + effective[0] * imgW}%`, top: `${imgY + effective[1] * imgH}%`,
+                width: `${(effective[2] - effective[0]) * imgW}%`, height: `${(effective[3] - effective[1]) * imgH}%`,
+                boxShadow: '0 0 0 9999px rgba(0,0,0,0.7)',
+              }}
+            />
+          )}
+        </div>
+        {/* 手柄层：窗格之上的独立图层（不受 overflow/圆角裁切），同几何定位——纯位置指示，
+            框贴边时手柄可完整悬于窗格圆角之外 */}
+        {imgAR > 0 && (
+          <div className="pointer-events-none absolute inset-0">
+            <div
+              className="absolute"
+              style={{
+                left: `${imgX + effective[0] * imgW}%`, top: `${imgY + effective[1] * imgH}%`,
+                width: `${(effective[2] - effective[0]) * imgW}%`, height: `${(effective[3] - effective[1]) * imgH}%`,
+              }}
+            >
+              {COVER_CROP_HANDLES.map(h => (
+                <span
+                  key={h.mode}
+                  data-handle={h.mode}
+                  className="pointer-events-auto absolute size-2.5 rounded-sm bg-white shadow-[0_0_0_1.5px_rgba(0,0,0,0.6)]"
+                  style={h.style}
+                />
+              ))}
+            </div>
           </div>
         )}
       </div>
