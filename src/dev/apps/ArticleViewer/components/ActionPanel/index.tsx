@@ -2,7 +2,7 @@
 import React, { useState, useEffect, useRef, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
 import { useLocation } from 'react-router';
-import { Copy, FileCode, Check, X, RefreshCw, RotateCcw, Shapes, Pause, Play, Type, Text, Scan, ChevronDown, ChevronRight, HelpCircle, Loader2, Send, PlugZap, Crop, Image as ImageIcon, ArrowUpLeft, ArrowDownRight } from 'lucide-react';
+import { Copy, FileCode, Check, X, RefreshCw, RotateCcw, Shapes, Pause, Play, Type, Text, Scan, ChevronDown, ChevronRight, HelpCircle, Loader2, Send, PlugZap, Crop, Image as ImageIcon, ArrowUpLeft, ArrowDownRight, Images } from 'lucide-react';
 import { IoLogoGithub } from 'react-icons/io5';
 import { Button } from '@shadcn/components/ui/button.tsx';
 import { ButtonGroupItem, ButtonTable, ButtonTableRow } from '@shadcn/components/ui/button-group.tsx';
@@ -748,6 +748,43 @@ export default function ActionPanel() {
   useEffect(() => { setCoverPreviewImgError(false); }, [coverUrl]);
   // 发送前封面提示（非阻塞）：未配置封面 / 配置与文章声明不一致（或文章未声明）→ toast 提醒，流程照常
   const coverMissing = !coverUrlValid;
+  // 从本文图片选择：展开时扫描正文（本地容器；网络文章另扫 iframe HTML），
+  // 微信图床图可选，非微信图床（本地/外链）置灰说明——封面必须已上传微信图床
+  const [showArticleImages, setShowArticleImages] = useState(false);
+  const [articleCoverImages, setArticleCoverImages] = useState<{ usable: string[]; blocked: string[] } | null>(null);
+  const toggleArticleImages = async () => {
+    const next = !showArticleImages;
+    setShowArticleImages(next);
+    if (!next) return;
+    setArticleCoverImages(null);
+    const raws = new Set<string>();
+    const collect = (scope: ParentNode | null) => {
+      if (isNil(scope)) return;
+      scope.querySelectorAll('img, image').forEach(el => {
+        const v = el.getAttribute('src') ?? el.getAttribute('href') ?? el.getAttribute('xlink:href');
+        if (isNotNil(v) && v !== '') raws.add(v);
+      });
+      scope.querySelectorAll<HTMLElement>('[style*="background"]').forEach(el => {
+        const m = /url\(["']?([^"')]+)["']?\)/.exec(el.getAttribute('style') ?? '');
+        if (isNotNil(m) && isNotNil(m[1])) raws.add(m[1]);
+      });
+    };
+    collect(previewContentRef.current);
+    if (isNotNil(article?._network)) {
+      try {
+        const html = await requestIframeArticleHtml();
+        if (isNotNil(html)) collect(new DOMParser().parseFromString(html, 'text/html'));
+      } catch { /* iframe 未就绪则只用本地容器 */ }
+    }
+    const usable: string[] = [];
+    const blocked: string[] = [];
+    raws.forEach(raw => {
+      const u = tryWechatImgUrl(raw);
+      if (isNotNil(u)) usable.push(u);
+      else blocked.push(raw);
+    });
+    setArticleCoverImages({ usable, blocked });
+  };
   const coverMatchesArticle = (() => {
     if (coverMissing) return true;
     const declared = article?.cover;
@@ -1944,6 +1981,59 @@ export default function ActionPanel() {
                         <span className="font-mono text-[11px] text-muted-foreground/50" style={{ fontFamily: 'var(--guohub-code-font-family)' }}>— × —</span>
                       )}
                     </div>
+                  </div>
+                  {/* 从本文图片选择：正文里的微信图床图一键填入；非微信图床图置灰展示并说明 */}
+                  <div className="space-y-2">
+                    <button
+                      type="button"
+                      onClick={() => void toggleArticleImages()}
+                      className="inline-flex cursor-pointer items-center gap-1.5 text-xs text-muted-foreground transition-colors hover:text-foreground"
+                    >
+                      <Images className="size-3.5" />
+                      {showArticleImages ? '收起本文图片' : '从本文图片选择'}
+                    </button>
+                    {showArticleImages && (isNil(articleCoverImages) ? (
+                      <p className="text-xs text-muted-foreground">正在扫描本文图片…</p>
+                    ) : articleCoverImages.usable.length === 0 && articleCoverImages.blocked.length === 0 ? (
+                      <p className="text-xs text-muted-foreground">本文中没有找到图片。</p>
+                    ) : (
+                      <div className="space-y-2">
+                        {articleCoverImages.usable.length > 0 && (
+                          <div className="grid grid-cols-6 gap-2">
+                            {articleCoverImages.usable.map(u => (
+                              <button
+                                key={u}
+                                type="button"
+                                title={u}
+                                onClick={() => {
+                                  setDraftUrl(u);
+                                  setDraftCrops({}); // 换图 = 旧坐标作废
+                                  setCoverImgStatus({ state: 'loading' });
+                                  setShowArticleImages(false);
+                                }}
+                                className="cursor-pointer overflow-hidden rounded-md border transition-shadow hover:ring-2 hover:ring-primary"
+                              >
+                                <img src={u} alt="本文图片" draggable={false} className="h-16 w-full object-cover" />
+                              </button>
+                            ))}
+                          </div>
+                        )}
+                        {articleCoverImages.blocked.length > 0 && (
+                          <div className="space-y-1">
+                            <p className="text-[11px] leading-relaxed text-muted-foreground">
+                              另有 {articleCoverImages.blocked.length} 张非微信图床图片（本地/外链）不能用作封面——封面必须是已上传到微信图床（mmbiz.qpic.cn）的图片，请先在公众号素材库上传。
+                            </p>
+                            <div className="grid grid-cols-6 gap-2">
+                              {articleCoverImages.blocked.map(u => (
+                                <div key={u} title="非微信图床图片，不能用作封面" className="overflow-hidden rounded-md border opacity-40 grayscale">
+                                  <img src={u} alt="不可用图片" draggable={false} className="h-16 w-full object-cover" />
+                                </div>
+                              ))}
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    ))}
                   </div>
                   {/* 裁剪（通用规范）：两窗格统一 2.35:1、原图 contain 不拉伸，
                       取景框主图 2.35:1 / 次图 1:1 叠图八手柄调整，四格坐标可手改，确认后联动预览 */}
