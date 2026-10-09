@@ -355,7 +355,7 @@ function CoverCropEditor({ label, description, aspect, url, crop, onChange, onIm
           {imgAR > 0 && (
             <div
               data-handle="move"
-              className="absolute cursor-move border border-white/90"
+              className="absolute cursor-move"
               style={{
                 left: `${imgX + effective[0] * imgW}%`, top: `${imgY + effective[1] * imgH}%`,
                 width: `${(effective[2] - effective[0]) * imgW}%`, height: `${(effective[3] - effective[1]) * imgH}%`,
