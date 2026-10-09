@@ -4,7 +4,6 @@ import { createPortal } from 'react-dom';
 import { useLocation } from 'react-router';
 import { Copy, FileCode, Check, X, RefreshCw, RotateCcw, Shapes, Pause, Play, Type, Text, Scan, ChevronDown, ChevronRight, HelpCircle, Loader2, Send, PlugZap, Crop, Image as ImageIcon, Link2, ArrowUpLeft, ArrowDownRight } from 'lucide-react';
 import { InputGroup, InputGroupAddon, InputGroupInput } from '@shadcn/components/ui/input-group.tsx';
-import { Button } from '@shadcn/components/ui/button.tsx';
 import { IoLogoGithub } from 'react-icons/io5';
 import { Button } from '@shadcn/components/ui/button.tsx';
 import { ButtonGroupItem, ButtonTable, ButtonTableRow } from '@shadcn/components/ui/button-group.tsx';
