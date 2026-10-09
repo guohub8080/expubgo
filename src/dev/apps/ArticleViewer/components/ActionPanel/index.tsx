@@ -2,8 +2,7 @@
 import React, { useState, useEffect, useRef, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
 import { useLocation } from 'react-router';
-import { Copy, FileCode, Check, X, RefreshCw, RotateCcw, Shapes, Pause, Play, Type, Text, Scan, ChevronDown, ChevronRight, HelpCircle, Loader2, Send, PlugZap, Crop, Image as ImageIcon, Link2, ArrowUpLeft, ArrowDownRight } from 'lucide-react';
-import { InputGroup, InputGroupAddon, InputGroupInput } from '@shadcn/components/ui/input-group.tsx';
+import { Copy, FileCode, Check, X, RefreshCw, RotateCcw, Shapes, Pause, Play, Type, Text, Scan, ChevronDown, ChevronRight, HelpCircle, Loader2, Send, PlugZap, Crop, Image as ImageIcon, ArrowUpLeft, ArrowDownRight } from 'lucide-react';
 import { IoLogoGithub } from 'react-icons/io5';
 import { Button } from '@shadcn/components/ui/button.tsx';
 import { ButtonGroupItem, ButtonTable, ButtonTableRow } from '@shadcn/components/ui/button-group.tsx';
@@ -1854,13 +1853,12 @@ export default function ActionPanel() {
                   <DialogTitle>配置封面图</DialogTitle>
                 </DialogHeader>
                 <div className="space-y-5">
-                  {/* 地址行（工具栏式）：前缀图标+标签 · 输入框 · 尾部验证状态（aria-invalid 带动整组红框） */}
-                  <InputGroup>
-                    <InputGroupAddon>
-                      <Link2 className="size-3.5" />
-                      <span className="text-xs font-medium text-foreground">图片地址</span>
-                    </InputGroupAddon>
-                    <InputGroupInput
+                  {/* 地址行（addonBefore 形态，同 XRay 检查器）：左 muted 标签块 + 无边框输入 + 右侧验证状态 */}
+                  <div className={`flex h-8 items-stretch overflow-hidden rounded-md border bg-background shadow-xs transition-[color,box-shadow] focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/50 dark:bg-input/30 ${draftUrlInvalid ? 'border-destructive' : 'border-input'}`}>
+                    <span className="flex w-20 shrink-0 items-center justify-center border-r border-input bg-muted text-xs text-muted-foreground select-none">
+                      图片地址
+                    </span>
+                    <input
                       id="cover-image-url"
                       value={draftUrl}
                       onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
@@ -1870,9 +1868,9 @@ export default function ActionPanel() {
                       }}
                       placeholder="https://mmbiz.qpic.cn/mmbiz_png/…"
                       aria-invalid={draftUrlInvalid}
-                      className="font-mono text-xs"
+                      className="h-full min-w-0 flex-1 border-0 bg-transparent pl-2.5 font-mono text-xs outline-none"
                     />
-                    <InputGroupAddon align="inline-end">
+                    <div className="flex shrink-0 items-center pr-2.5">
                       {draftUrlInvalid ? (
                         <><X className="size-3.5 text-destructive" /><span className="text-xs text-destructive">仅支持 mmbiz.qpic.cn</span></>
                       ) : coverImgStatus.state === 'loading' ? (
@@ -1882,8 +1880,8 @@ export default function ActionPanel() {
                       ) : coverImgStatus.state === 'error' ? (
                         <><X className="size-3.5 text-destructive" /><span className="text-xs text-destructive">加载失败</span></>
                       ) : null}
-                    </InputGroupAddon>
-                  </InputGroup>
+                    </div>
+                  </div>
                   {/* 裁剪（通用规范）：两窗格统一 2.35:1、原图 contain 不拉伸，
                       取景框主图 2.35:1 / 次图 1:1 叠图八手柄调整，四格坐标可手改，确认后联动预览 */}
                   <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
