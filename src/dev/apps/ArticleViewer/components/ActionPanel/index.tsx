@@ -185,8 +185,8 @@ const COVER_CROP_HANDLES = [
 /** 裁剪窗格比例：两个窗格统一为微信封面 2.35:1，原图 contain 居中不拉伸 */
 const COVER_PANE_AR = 2.35
 
-/** 封面裁剪编辑器（通用裁图规范）：窗格固定 2.35:1，原图 contain 居中（绝不拉伸），
- *  取景框按目标比例（大图 2.35:1 / 小图 1:1）叠在图上——8 手柄调整、框内拖动移动、框外暗色遮罩；
+/** 封面裁剪编辑器（通用裁图规范）：窗格固定 2.35:1，原图 contain 居中（绝不拉伸，占位态同比例防突变），
+ *  取景框按目标比例（主图 2.35:1 / 次图 1:1）叠在图上——8 手柄调整、框内拖动移动、框外暗色遮罩；
  *  四个归一化坐标格可手改（改宽格→高随动锚 y1，改高格→宽随动锚 x1）；
  *  归一化体系下恒有 (x2-x1)/(y2-y1) = 目标比例/图片宽高比；crop 为 null（未改过）= 官方默认居中 */
 function CoverCropEditor({ label, description, aspect, url, crop, onChange, onImgStatus }: {
@@ -305,7 +305,10 @@ function CoverCropEditor({ label, description, aspect, url, crop, onChange, onIm
         </div>
       </div>
       {url === '' ? (
-        <div className="flex h-24 flex-col items-center justify-center gap-1.5 rounded-md border border-dashed bg-muted/40 text-muted-foreground">
+        <div
+          className="flex w-full flex-col items-center justify-center gap-1.5 rounded-md border border-dashed bg-muted/40 text-muted-foreground"
+          style={{ aspectRatio: `${COVER_PANE_AR} / 1` }}
+        >
           <ImageIcon className="size-5 opacity-60" />
           <span className="text-xs">待输入图片地址</span>
         </div>
@@ -1223,7 +1226,7 @@ export default function ActionPanel() {
                         ) : <img src={coverUrl} alt="封面预览" className="h-full w-full object-cover" onError={() => setCoverPreviewImgError(true)} />
                       ) : null}
                     </div>
-                    {/* 下排：左为 1:1 小图（微信分享小图，定宽方块），右侧按钮纵排与方块齐高合作 */}
+                    {/* 下排：左为 1:1 次图（微信分享缩略图，定宽方块），右侧按钮纵排与方块齐高合作 */}
                     <div className="flex items-center gap-3">
                       <div
                         className="w-20 shrink-0 overflow-hidden rounded-md border bg-muted/40"
@@ -1236,7 +1239,7 @@ export default function ActionPanel() {
                             <div className="flex h-full w-full items-center justify-center text-muted-foreground">
                               <ImageIcon className="size-5 opacity-60" />
                             </div>
-                          ) : <img src={coverUrl} alt="封面小图" className="h-full w-full object-cover" onError={() => setCoverPreviewImgError(true)} />
+                          ) : <img src={coverUrl} alt="封面次图" className="h-full w-full object-cover" onError={() => setCoverPreviewImgError(true)} />
                         ) : null}
                       </div>
                       {/* 连体按钮组（竖向两段）：容器描边圆角与 1:1 方块同款，h-20 锁定与方块齐高，段间横线分隔 */}
@@ -1869,7 +1872,7 @@ export default function ActionPanel() {
                   <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                     <div className="rounded-lg border bg-muted/30 p-3">
                       <CoverCropEditor
-                        label="大图 2.35:1"
+                        label="主图 2.35:1"
                         description="公众号文章头图 · 900 × 383"
                         aspect={2.35}
                         url={draftUrlValid ? normalizeWechatImgUrl(draftUrl) : ''}
@@ -1880,7 +1883,7 @@ export default function ActionPanel() {
                     </div>
                     <div className="rounded-lg border bg-muted/30 p-3">
                       <CoverCropEditor
-                        label="小图 1:1"
+                        label="次图 1:1"
                         description="分享卡片缩略图 · 383 × 383"
                         aspect={1}
                         url={draftUrlValid ? normalizeWechatImgUrl(draftUrl) : ''}
