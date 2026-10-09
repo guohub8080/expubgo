@@ -4,6 +4,7 @@ import { createPortal } from 'react-dom';
 import { useLocation } from 'react-router';
 import { Copy, FileCode, Check, X, RefreshCw, RotateCcw, Shapes, Pause, Play, Type, Text, Scan, ChevronDown, ChevronRight, HelpCircle, Loader2, Send, PlugZap, Crop, Image as ImageIcon, Link2, ArrowUpLeft, ArrowDownRight } from 'lucide-react';
 import { InputGroup, InputGroupAddon, InputGroupInput } from '@shadcn/components/ui/input-group.tsx';
+import { Button } from '@shadcn/components/ui/button.tsx';
 import { IoLogoGithub } from 'react-icons/io5';
 import { Button } from '@shadcn/components/ui/button.tsx';
 import { ButtonGroupItem, ButtonTable, ButtonTableRow } from '@shadcn/components/ui/button-group.tsx';
@@ -1890,27 +1891,26 @@ export default function ActionPanel() {
                       />
                     </div>
                   </div>
-                  {/* 会话式确认/取消：草稿仅在确认时提交到正式值 */}
+                  {/* 会话式确认/取消：草稿仅在确认时提交到正式值（全局 Button 组件，等宽 min-w-20） */}
                   <div className="flex justify-end gap-2 pt-1">
-                    <button
-                      type="button"
+                    <Button
+                      variant="outline"
+                      className="min-w-20"
                       onClick={() => setShowCoverSettings(false)}
-                      className="inline-flex h-9 cursor-pointer items-center justify-center rounded-md border bg-background px-4 text-xs font-medium shadow-xs transition-colors hover:bg-accent hover:text-accent-foreground dark:bg-input/30 dark:border-input dark:hover:bg-input/50"
                     >
                       取消
-                    </button>
-                    <button
-                      type="button"
+                    </Button>
+                    <Button
+                      className="min-w-20"
                       onClick={() => {
                         // 提交时归一为带协议的绝对地址（无协议输入自动补 https:）
                         setCoverUrl(draftUrlValid ? normalizeWechatImgUrl(draftUrl) : draftUrl);
                         setCoverCrops(draftCrops);
                         setShowCoverSettings(false);
                       }}
-                      className="inline-flex h-9 cursor-pointer items-center justify-center rounded-md bg-primary px-4 text-xs font-medium text-primary-foreground transition-colors hover:bg-primary/90"
                     >
                       确认
-                    </button>
+                    </Button>
                   </div>
                 </div>
               </DialogContent>
