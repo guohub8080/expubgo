@@ -1,6 +1,6 @@
 import path from "path"
 import fs from "fs"
-import { defineConfig, Plugin } from 'vite'
+import { defineConfig, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import terser from '@rollup/plugin-terser'

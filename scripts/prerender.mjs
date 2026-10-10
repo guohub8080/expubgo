@@ -64,7 +64,8 @@ async function main() {
 
   log('SSR 构建预渲染入口 …')
   const { build } = await import('vite')
-  await build({ configFile: path.join(ROOT, 'vite.prerender.config.ts') })
+  // configLoader native：与 CLI 侧一致，提前适配未来默认（配置导入链已全部带扩展名）
+  await build({ configFile: path.join(ROOT, 'vite.prerender.config.ts'), configLoader: 'native' })
   const entry = await import(
     pathToFileURL(path.join(ROOT, 'node_modules/.prerender/entry.server.mjs')).href
   )
