@@ -185,7 +185,7 @@ const ArticleContent = ({ children, loader }: ArticleContentProps) => {
         */}
         <div
           style={{ paddingLeft: bookContentPadding, paddingRight: bookContentPadding, paddingBottom: bookContentPadding, paddingTop: bookContentPadding }}
-          className="flex flex-col sm:flex-row items-stretch sm:items-start justify-between gap-4 sm:gap-6 mt-16 border-t-2">
+          className="flex flex-col sm:flex-row items-stretch sm:items-stretch justify-between gap-4 sm:gap-6 mt-16 border-t-2">
           {/* 
                 上一篇导航卡片
                 - 有上一篇：显示可点击的卡片，带 hover 效果
