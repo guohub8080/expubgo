@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<svg id="_图层_1" data-name="图层_1" xmlns="http://www.w3.org/2000/svg" xmlns:serif="http://www.serif.com/" version="1.1" viewBox="0 0 595.3 596.1">
-  <!-- Generator: Adobe Illustrator 29.0.1, SVG Export Plug-In . SVG Version: 2.1.0 Build 192)  -->
+<svg id="_图层_1" data-name="图层_1" xmlns="http://www.w3.org/2000/svg" xmlns:serif="http://www.serif.com/" version="1.1" viewBox="0 0 595.3 596.1" width="596" height="596">
+  <!-- 2026-10-10：补 width/height——Chromium 家族的 favicon 管线只认带固有尺寸的
+       SVG（只有 viewBox 会被静默拒渲染，Edge/Chrome 全灭、Firefox 宽容），与浏览器
+       状态无关；尺寸值任意，浏览器会自行缩到 16×16。 -->
   <defs>
     <style>
       .st0 {
