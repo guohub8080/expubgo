@@ -5,7 +5,7 @@ import { useLocation } from 'react-router';
 import { Copy, FileCode, Check, X, RefreshCw, RotateCcw, Pause, Play, Type, Text, Scan, ChevronDown, ChevronRight, HelpCircle, Loader2, Send, PlugZap, Crop, Image as ImageIcon, ArrowUpLeft, ArrowDownRight, Images } from 'lucide-react';
 import { IoLogoGithub } from 'react-icons/io5';
 import { Button } from '@shadcn/components/ui/button.tsx';
-import { ButtonGroupItem, ButtonTable, ButtonTableRow } from '@shadcn/components/ui/button-group.tsx';
+import { ButtonGroup, ButtonGroupItem, ButtonTable, ButtonTableRow } from '@shadcn/components/ui/button-group.tsx';
 import { Slider } from '@shadcn/components/ui/slider.tsx';
 import { Label } from '@shadcn/components/ui/label.tsx';
 import { Switch } from '@shadcn/components/ui/switch.tsx';
@@ -1104,8 +1104,9 @@ export default function ActionPanel() {
         {/* 内容区域 */}
         <div className="flex-1 min-h-0 overflow-y-auto pt-4 pb-0">
           <div className="space-y-3">
-          {/* 预览设置区域（Tab=preview 渲染：尺寸/颜色调节 + 图片弹出模拟） */}
-          <section className="space-y-4">
+          {/* 预览设置区域（Tab=preview 渲染：尺寸/颜色调节 + 图片弹出模拟）。
+              space-y-3：区块间隔 12px，与区块自带 pb-3 对称——分隔线居中在上下两块内容之间 */}
+          <section className="space-y-3">
             {actionPanelTab === 'preview' && (<>
             {/* 内容宽度控制  border-b px-6 pb-2 不允许修改*/}
               <div className="space-y-4 border-b px-6 pb-3">
@@ -1369,9 +1370,8 @@ export default function ActionPanel() {
             </>)}
             {/* Tab=article 渲染：封面图 + SVG 专属配置 + XRay 透视拖拽 */}
             {actionPanelTab === 'article' && (<>
-              {/* 封面图：文章封面配置区（微信归一化裁剪模型），默认折叠只留区块头。
-                  pb-4（非标准 12px 档）：收尾是 96px 高的方块+按钮组重元素，多 4px 底距成 16-12-16 节奏 */}
-              <div className="space-y-4 border-b px-6 pb-4">
+              {/* 封面图：文章封面配置区（微信归一化裁剪模型），默认折叠只留区块头 */}
+              <div className="space-y-4 border-b px-6 pb-3">
                 <SectionHead
                   title="封面图"
                   value={
@@ -1391,31 +1391,30 @@ export default function ActionPanel() {
                 />
                 {coverCollapsed !== true && (
                   <div className="space-y-3">
-                    {/* 主封面预览：微信封面比例 2.35:1，无封面时留空 */}
-                    <div
-                      className="w-full overflow-hidden rounded-md border bg-muted/40"
-                      style={{ aspectRatio: '2.35 / 1' }}
-                    >
-                      {coverUrlValid ? (
-                        isNotNil(coverBigCrop) ? (
-                          <div className="h-full w-full" style={coverPreviewStyle(coverUrl, coverBigCrop)} />
-                        ) : coverPreviewImgError ? (
-                          <div className="flex h-full w-full items-center justify-center text-muted-foreground">
-                            <ImageIcon className="size-5 opacity-60" />
-                          </div>
-                        ) : <img src={coverUrl} alt="封面预览" className="h-full w-full object-cover" onError={() => setCoverPreviewImgError(true)} />
-                      ) : (
-                        <div className="flex h-full w-full flex-col items-center justify-center gap-1 text-muted-foreground">
-                          <ImageIcon className="size-5 opacity-50" />
-                          <span className="text-xs">未设置封面</span>
-                          <span className="text-[11px] opacity-70">配置后在此预览主图与次图</span>
-                        </div>
-                      )}
-                    </div>
-                    {/* 下排：左为 1:1 次图（微信分享缩略图，定宽方块），右侧按钮纵排与方块齐高合作 */}
-                    <div className="flex items-stretch gap-3">
+                    {/* 预览行：2.35:1 主图与 1:1 次图同排等高——宽按 2.35:1 分配则高度天然相等，随面板宽自适应 */}
+                    <div className="flex gap-3">
                       <div
-                        className="w-24 shrink-0 overflow-hidden rounded-md border bg-muted/40"
+                        className="flex-[2.35_1_0%] overflow-hidden rounded-md border bg-muted/40"
+                        style={{ aspectRatio: '2.35 / 1' }}
+                      >
+                        {coverUrlValid ? (
+                          isNotNil(coverBigCrop) ? (
+                            <div className="h-full w-full" style={coverPreviewStyle(coverUrl, coverBigCrop)} />
+                          ) : coverPreviewImgError ? (
+                            <div className="flex h-full w-full items-center justify-center text-muted-foreground">
+                              <ImageIcon className="size-5 opacity-60" />
+                            </div>
+                          ) : <img src={coverUrl} alt="封面预览" className="h-full w-full object-cover" onError={() => setCoverPreviewImgError(true)} />
+                        ) : (
+                          <div className="flex h-full w-full flex-col items-center justify-center gap-1 text-muted-foreground">
+                            <ImageIcon className="size-5 opacity-50" />
+                            <span className="text-xs">未设置封面</span>
+                            <span className="text-[11px] opacity-70">配置后在此预览主图与次图</span>
+                          </div>
+                        )}
+                      </div>
+                      <div
+                        className="flex-1 overflow-hidden rounded-md border bg-muted/40"
                         style={{ aspectRatio: '1 / 1' }}
                       >
                         {coverUrlValid ? (
@@ -1432,47 +1431,45 @@ export default function ActionPanel() {
                           </div>
                         )}
                       </div>
-                      {/* 连体按钮组（竖向两段）：容器描边圆角与 1:1 方块同款，h-24 锁定与方块齐高，段间横线分隔 */}
-                      <div className="flex h-24 min-w-0 flex-1 flex-col overflow-hidden rounded-md border border-input bg-background shadow-xs dark:bg-input/30">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setDraftUrl(coverUrl);
-                            setDraftCrops({ ...coverCrops });
-                            setShowCoverSettings(true);
-                          }}
-                          className="flex flex-1 cursor-pointer items-center justify-center gap-1.5 border-b border-border text-sm font-medium transition-colors outline-none hover:bg-accent hover:text-accent-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 dark:hover:bg-input/50"
-                        >
-                          <Crop className="size-4" />
-                          配置封面图
-                        </button>
-                        <button
-                          type="button"
-                          disabled={!coverUrlValid}
-                          onClick={async () => {
-                            if (!coverUrlValid) return;
-                            const crops: Partial<Record<CoverRatioKey, CoverCropTuple>> = {};
-                            if (isNotNil(coverBigCrop)) crops['2.35_1'] = coverBigCrop;
-                            if (isNotNil(coverSmallCrop)) crops['1_1'] = coverSmallCrop;
-                            try {
-                              await navigator.clipboard.writeText(JSON.stringify(
-                                Object.keys(crops).length > 0 ? { oriImgUrl: coverUrl, crops } : { oriImgUrl: coverUrl },
-                                null, 2,
-                              ));
-                              setCopyCoverSuccess(true);
-                              setTimeout(() => setCopyCoverSuccess(false), 1000);
-                            } catch (error) {
-                              console.error('复制失败:', error);
-                            }
-                          }}
-                          className="flex flex-1 cursor-pointer items-center justify-center gap-1.5 text-sm font-medium transition-colors outline-none hover:bg-accent hover:text-accent-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50 dark:hover:bg-input/50"
-                        >
-                          {copyCoverSuccess
-                            ? <><Check className="size-4" />已复制</>
-                            : <><Copy className="size-4" />复制封面信息</>}
-                        </button>
-                      </div>
                     </div>
+                    {/* 按钮行：连体横排，高度对齐全局面板按钮档 */}
+                    <ButtonGroup>
+                      <ButtonGroupItem
+                        className="h-11"
+                        onClick={() => {
+                          setDraftUrl(coverUrl);
+                          setDraftCrops({ ...coverCrops });
+                          setShowCoverSettings(true);
+                        }}
+                      >
+                        <Crop className="size-4" />
+                        配置封面图
+                      </ButtonGroupItem>
+                      <ButtonGroupItem
+                        className="h-11"
+                        disabled={!coverUrlValid}
+                        onClick={async () => {
+                          if (!coverUrlValid) return;
+                          const crops: Partial<Record<CoverRatioKey, CoverCropTuple>> = {};
+                          if (isNotNil(coverBigCrop)) crops['2.35_1'] = coverBigCrop;
+                          if (isNotNil(coverSmallCrop)) crops['1_1'] = coverSmallCrop;
+                          try {
+                            await navigator.clipboard.writeText(JSON.stringify(
+                              Object.keys(crops).length > 0 ? { oriImgUrl: coverUrl, crops } : { oriImgUrl: coverUrl },
+                              null, 2,
+                            ));
+                            setCopyCoverSuccess(true);
+                            setTimeout(() => setCopyCoverSuccess(false), 1000);
+                          } catch (error) {
+                            console.error('复制失败:', error);
+                          }
+                        }}
+                      >
+                        {copyCoverSuccess
+                          ? <><Check className="size-4" />已复制</>
+                          : <><Copy className="size-4" />复制封面信息</>}
+                      </ButtonGroupItem>
+                    </ButtonGroup>
                   </div>
                 )}
               </div>
