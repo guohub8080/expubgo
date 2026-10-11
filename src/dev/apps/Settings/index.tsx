@@ -100,16 +100,10 @@ const Settings: React.FC = () => {
           </CardContent>
         </Card>
 
-        {/* 主题设置——单行（主题配色 + 背景样式横向铺开） */}
+        {/* 主题设置——单行卡片：主题配色 / 背景样式两个小节，各配小标题 */}
         <Card className="lg:col-span-2 pb-6">
-          <CardHeader>
-            <CardTitle className="text-xl">主题设置</CardTitle>
-            <CardDescription>
-              选择你喜欢的配色主题
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-6">
-            {/* 主题色选择 */}
+          <CardContent className="grid grid-cols-1 gap-8 px-6 pt-6 lg:grid-cols-2">
+            {/* 主题配色——占满整列宽，色块弹性伸展 */}
             <div className="space-y-3">
               <label className="text-sm font-medium">主题配色</label>
               <div className="flex flex-wrap gap-3">
@@ -128,7 +122,7 @@ const Settings: React.FC = () => {
                     type="button"
                     onClick={() => setTheme(item.value as ThemeMode)}
                     className={cn(
-                      'group relative w-20 h-14 rounded-xl border-2 transition-all duration-200 overflow-hidden flex-shrink-0',
+                      'group relative h-14 flex-1 basis-16 min-w-0 rounded-xl border-2 transition-all duration-200 overflow-hidden',
                       theme === item.value
                         ? 'border-primary ring-2 ring-primary/20 scale-[1.02]'
                         : 'border-transparent hover:border-border hover:-translate-y-0.5'
@@ -150,7 +144,7 @@ const Settings: React.FC = () => {
               </div>
             </div>
 
-            {/* 背景样式选择 */}
+            {/* 背景样式——两行铺开 */}
             <div className="space-y-3">
               <label className="text-sm font-medium">背景样式</label>
               <div className="flex flex-wrap gap-2">
