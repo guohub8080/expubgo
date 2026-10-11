@@ -18,7 +18,7 @@ import {
   resolveNetworkArticleUrl,
   refreshNetworkSources,
 } from '@dev/articles/networkSources'
-import { patchNetworkArticle } from '@dev/articles/articlesLoader'
+import { patchNetworkArticle, ArticleData } from '@dev/articles/articlesLoader'
 
 export default function NetworkArticlePage() {
   const { netPublisher, netArticle } = useParams()
@@ -82,7 +82,8 @@ export default function NetworkArticlePage() {
       if (isPlainObject(data) && data.type === 'expub-article-meta' && isPlainObject(data.meta)) {
         const meta = data.meta as Record<string, unknown>
         patchNetworkArticle(netArticle, {
-          ...(isPlainObject(meta.cover) ? { cover: meta.cover as { url: string } } : {}),
+          // cover 完整透传（url + 可选 crops——源 frontmatter 两种形态都兼容，结构由 ArticleMeta 声明）
+          ...(isPlainObject(meta.cover) ? { cover: meta.cover as ArticleData['cover'] } : {}),
           ...(isString(meta.subtitle) ? { subtitle: meta.subtitle } : {}),
           ...(isString(meta.title) ? { title: meta.title } : {}),
           ...(Array.isArray(meta.tag) ? { tag: meta.tag as string[] } : {}),

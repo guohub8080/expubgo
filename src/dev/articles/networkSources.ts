@@ -69,8 +69,12 @@ export interface NetworkManifestArticle {
   author?: string
   /** 副标题（微信摘要），可选；操作面板「复制副标题」用 */
   subtitle?: string
-  /** 封面图（源 frontmatter cover.url），可选；数据对齐用，壳子按需消费 */
-  cover?: { url: string }
+  /** 封面图（源 frontmatter cover：url 必填，crops 可选——微信归一化裁剪，
+   *  键对齐 picCrop_235_1 / picCrop_1_1，[x1,y1,x2,y2] 0–1 相对原图），可选；壳子按需消费 */
+  cover?: {
+    url: string
+    crops?: Partial<Record<'2.35_1' | '1_1', readonly [number, number, number, number]>>
+  }
   category?: string
   tag?: string[]
   /** SVG 交互文章标记：源 frontmatter 写 isSvgArticle: true，注册进 articleMap 后预览面板出现 SVG 专属功能区 */
