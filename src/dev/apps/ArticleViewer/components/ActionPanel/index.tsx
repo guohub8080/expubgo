@@ -1419,9 +1419,9 @@ export default function ActionPanel() {
                             setDraftCrops({ ...coverCrops });
                             setShowCoverSettings(true);
                           }}
-                          className="flex flex-1 cursor-pointer items-center justify-center gap-1.5 text-xs font-medium transition-colors outline-none hover:bg-accent hover:text-accent-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 dark:hover:bg-input/50"
+                          className="flex flex-1 cursor-pointer items-center justify-center gap-1.5 text-sm font-medium transition-colors outline-none hover:bg-accent hover:text-accent-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 dark:hover:bg-input/50"
                         >
-                          <Crop className="size-3.5" />
+                          <Crop className="size-4" />
                           配置封面图
                         </button>
                         <button
@@ -1443,11 +1443,11 @@ export default function ActionPanel() {
                               console.error('复制失败:', error);
                             }
                           }}
-                          className="flex flex-1 cursor-pointer items-center justify-center gap-1.5 border-t border-border text-xs font-medium transition-colors outline-none hover:bg-accent hover:text-accent-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50 dark:hover:bg-input/50"
+                          className="flex flex-1 cursor-pointer items-center justify-center gap-1.5 border-t border-border text-sm font-medium transition-colors outline-none hover:bg-accent hover:text-accent-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50 dark:hover:bg-input/50"
                         >
                           {copyCoverSuccess
-                            ? <><Check className="size-3.5" />已复制</>
-                            : <><Copy className="size-3.5" />复制封面信息</>}
+                            ? <><Check className="size-4" />已复制</>
+                            : <><Copy className="size-4" />复制封面信息</>}
                         </button>
                       </div>
                     </div>
