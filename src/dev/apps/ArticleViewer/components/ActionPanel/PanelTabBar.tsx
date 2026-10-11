@@ -18,10 +18,32 @@ const ACTION_PANEL_TABS = [
 
 export type ActionPanelTabKey = (typeof ACTION_PANEL_TABS)[number][0];
 
+/** 激活态 Tab 左侧图标：固定 20px 方盒内居中缩放；未激活时方盒（连同右边距）过渡为 0 收起，
+ *  overflow-hidden 裁切固定尺寸的 svg（图标不 squish，只被收拢），文字两种态都保持居中 */
+function TabLeadingIcon({ active }: { active: boolean }) {
+  return (
+    <span
+      aria-hidden="true"
+      className={`overflow-hidden transition-all duration-200 ${active ? 'mr-2 h-5 w-5' : 'mr-0 h-0 w-0'}`}
+    >
+      <svg viewBox="0 0 1365 1024" className="h-5 w-5" fill="none">
+        <path
+          d="M682.666667 0A732.728889 732.728889 0 0 0 1.024 464.782222 732.956444 732.956444 0 0 0 682.666667 929.564444a732.956444 732.956444 0 0 0 681.642666-464.782222A732.728889 732.728889 0 0 0 682.666667 0z m0 774.712889a309.930667 309.930667 0 0 1 0-619.747556 309.930667 309.930667 0 0 1 0 619.747556zM682.666667 278.755556c-102.855111 0-185.912889 83.057778-185.912889 185.912888 0 102.855111 83.057778 185.912889 185.912889 185.912889 102.855111 0 185.912889-83.057778 185.912889-185.912889 0-102.855111-83.057778-185.912889-185.912889-185.912888z"
+          fill="#FFFFFF"
+        />
+        <path
+          d="M682.666667 0A732.728889 732.728889 0 0 0 1.024 464.782222 732.956444 732.956444 0 0 0 682.666667 929.564444a732.956444 732.956444 0 0 0 681.642666-464.782222A732.728889 732.728889 0 0 0 682.666667 0z m0 774.712889a309.930667 309.930667 0 0 1 0-619.747556 309.930667 309.930667 0 0 1 0 619.747556zM682.666667 278.755556c-102.855111 0-185.912889 83.057778-185.912889 185.912888 0 102.855111 83.057778 185.912889 185.912889 185.912889 102.855111 0 185.912889-83.057778 185.912889-185.912889 0-102.855111-83.057778-185.912889-185.912889-185.912888z"
+          fill="#2C9CFA"
+        />
+      </svg>
+    </span>
+  );
+}
+
 /** 宽屏 Tab（竖边 + 顶部圆角的文件夹样式）：
  *  - 宽度权重选中态更高（flex-[1.2] vs flex-1），flex 互补分宽总和恒定，右缘钉在卡片边框上；
  *    flex-grow 可动画，切换时宽窄与高矮同时渐变
- *  - 选中态白芯（bg-card）盖线与卡片连体；未选态深灰芯（muted-foreground/20，比 accent 深）
+ *  - 选中态白芯（bg-card）盖线与卡片连体 + 左侧图标展开；未选态蓝灰芯 + 图标收拢为 0
  *  - -mb-px 底边压过卡片顶线 1px；首 Tab 不带 -ml-px（对齐卡片左边框），其后 Tab -ml-px 共享分隔线 */
 function ShapedTab({ active, onClick, joined, children }: {
   active: boolean;
@@ -40,7 +62,8 @@ function ShapedTab({ active, onClick, joined, children }: {
           : 'h-8 flex-1 rounded-t-md border-border bg-slate-200/70 px-4 text-[13px] font-normal text-slate-600 hover:bg-slate-300/70 hover:text-slate-800'
       }`}
     >
-      {children}
+      <TabLeadingIcon active={active} />
+      <span className="relative">{children}</span>
     </button>
   );
 }
