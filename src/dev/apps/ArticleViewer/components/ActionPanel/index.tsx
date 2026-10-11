@@ -1102,7 +1102,7 @@ export default function ActionPanel() {
             移动端抽屉 Sheet 已有底色，卡片退化为无 chrome 容器 */}
         <PanelCard className={isMobileDrawer ? 'rounded-none border-0 bg-transparent' : undefined}>
         {/* 内容区域 */}
-        <div className="flex-1 min-h-0 overflow-y-auto pt-[13px] pb-0">
+        <div className="flex-1 min-h-0 overflow-y-auto pt-3 pb-0">
           <div className="space-y-6">
           {/* 预览设置区域（Tab=preview 渲染：尺寸/颜色调节 + 图片弹出模拟） */}
           <section className="space-y-4">
@@ -1735,7 +1735,7 @@ export default function ActionPanel() {
             {/* 功能按钮区——ButtonTable 表格化：行间横线、格间竖线；占满面板宽度贴底。
                 （-mt-6 抵消上区块 24px 底距贴上；-mb-2 贴底。表自身不画 border-b——
                 贴底后由 Card 外框自带的底边框收尾，天然跟随圆角，宽窄屏一致） */}
-            <section className="p-0 -mt-6 -mb-2">
+            <section className="p-0 -mt-6">
               <ButtonTable className="rounded-none border-0 border-b lg:border-b-0">
               {/* 第一行：刷新预览 + 刷新页面 */}
               <ButtonTableRow>
