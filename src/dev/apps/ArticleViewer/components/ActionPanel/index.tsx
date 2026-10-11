@@ -1107,25 +1107,6 @@ export default function ActionPanel() {
           {/* 预览设置区域（Tab=preview 渲染：尺寸/颜色调节 + 图片弹出模拟） */}
           <section className="space-y-4">
             {actionPanelTab === 'preview' && (<>
-            {/* 记住浏览位置：开启时滚动持续写入持久化存储，刷新后自动跳回（钳到当时最底）；关闭即清位 */}
-            <div className="border-b px-6 pb-2">
-              <div className="flex items-center justify-between gap-2">
-                <Label htmlFor="remember-scroll" className="text-xs text-muted-foreground cursor-pointer">
-                  {rememberScroll ? '已开启浏览位置记忆' : '未开启浏览位置记忆'}
-                  <span className="block text-[11px] text-muted-foreground/70">
-                    {rememberScroll ? '刷新后自动回到当前阅读处' : '刷新后回到页面顶部'}
-                  </span>
-                </Label>
-                <Switch
-                  id="remember-scroll"
-                  checked={rememberScroll}
-                  onCheckedChange={(v) => {
-                    setRememberScroll(v); // 开关本体必须先写，否则写位 atom 的守卫直接 return
-                    if (!v) setRememberedScrollPos(0); // 关闭即清掉已存滚动位
-                    else setRememberedScrollPos(document.documentElement.scrollHeight - window.innerHeight);
-                  }}
-                />
-              </div>
             </div>
             {/* 内容宽度控制  border-b px-6 pb-2 不允许修改*/}
               <div className="space-y-4 border-b px-6 pb-2">
@@ -1730,6 +1711,26 @@ export default function ActionPanel() {
                 </div>
               </div>
             </>)}
+            {/* 记住浏览位置：开启时滚动持续写入持久化存储，刷新后自动跳回（钳到当时最底）；关闭即清位 */}
+            <div className="border-b px-6 pb-2">
+              <div className="flex items-center justify-between gap-2">
+                <Label htmlFor="remember-scroll" className="text-xs text-muted-foreground cursor-pointer">
+                  {rememberScroll ? '已开启浏览位置记忆' : '未开启浏览位置记忆'}
+                  <span className="block text-[11px] text-muted-foreground/70">
+                    {rememberScroll ? '刷新后自动回到当前阅读处' : '刷新后回到页面顶部'}
+                  </span>
+                </Label>
+                <Switch
+                  id="remember-scroll"
+                  checked={rememberScroll}
+                  onCheckedChange={(v) => {
+                    setRememberScroll(v); // 开关本体必须先写，否则写位 atom 的守卫直接 return
+                    if (!v) setRememberedScrollPos(0); // 关闭即清掉已存滚动位
+                    else setRememberedScrollPos(document.documentElement.scrollHeight - window.innerHeight);
+                  }}
+                />
+              </div>
+
             </section>
 
             {/* 功能按钮区——ButtonTable 表格化：行间横线、格间竖线；占满面板宽度贴底。
