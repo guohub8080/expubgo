@@ -103,9 +103,9 @@ PUBLISHERS_MODE=include|exclude
 - **公共代码零目录名（隐私约定）**：`vite.config.ts` 的 `ALL_PUBLISHERS` 由扫描 `publishers/` 动态得出；按名字拆分的 `import.meta.glob` 分支（含 `__PUB_<NAME>__` 守卫）全部在 **生成文件** `src/dev/articles/publisherBranches.generated.tsx`（gitignore，由 `pnpm gen:pub` / 构建链现场生成，publishers 为空时生成空对象版本）。`articlesLoader` / `SideList` / `PublisherAccountManager` / `publisherToolsLoader` 只 import 生成文件的导出。**任何公共文件都不得出现 publisher 真实目录名**（文档示例用 `<name>`、`@demo` 占位）。
 - 新增 publisher 的完整流程：建 `publishers/<name>/` 目录 + `publisher.config.ts`，然后跑 `pnpm sync:paths && pnpm gen:pub`（dev/build 链会自动跑）——无需改任何公共代码。工具卡片专属图标：放 `publishers/<name>/toolIcon.tsx`（default 导出 ReactNode），壳子经通配 glob 自动发现。
 
-### 网络连接制度（内容源协议 —— 已定架构，待实施）
+### 网络连接制度（内容源协议 —— 已实施）
 
-> 本节是后续开发的**架构依据**（设想已确定，实现尚未开始）。与插件制度**并行**而非替代。
+> 与插件制度**并行**而非替代。三条数据通道 + iframe 协议族均已落地，字段契约以载荷形态陈述（不绑定上游实现）。
 
 **核心**：壳子与内容彻底分离。expubgo 公开部署后是**纯引擎壳子**——部署的是渲染能力而非内容，部署后终身无需为内容重新构建；任何人在部署后的网页上配置自己的内容源，即可让它渲染自己的内容（数据留在各自本地，不进壳子仓库/服务器）。内容在源端更新，壳子刷新即得。
 
@@ -115,21 +115,41 @@ PUBLISHERS_MODE=include|exclude
 2. **插件制度**（`publishers/`，本地）——本地开发/私用模式照旧，产物编译进本地构建
 3. **网络制度**（运行时）——壳子动态接收任意 HTTP 内容源，渲染已编译好的文章
 
-**协议要点（已敲定）**：
+**文章元数据契约（实现无关）**——壳子只认字段名和形状，不关心上游是 MDX/SPA/手写常量：
 
-- **连接方向**：壳子永远是 HTTP 客户端，主动 fetch/加载源（浏览器安全模型，不存在"源推送壳子"）。体验上支持本地一键发起：`pub:push` 打开 `壳子地址/#/connect?source=<源地址>`，壳子解析参数后自动连接。
-- **产物形态**：编译好的**完整 HTML**（全 inline style，与"复制 HTML 发公众号"产物同构）。**不做**浏览器端 MDX 编译，**不做**远程 ESM 模块加载——用户端自己决定怎么写、怎么编译，壳子零内容格式知识。
-- **manifest**：内容源根下 `manifest.json` —— 源信息 + 作者数组 `publishers`（一源多账号，每作者独立 `/view/<id>` 子页面；含 id/name/avatar/theme/weight）+ 每作者的 `articles`（id/title/date/author?/category?/tag? + 每篇的 HTML 地址，author 缺省回落发布者名）。schema 见 `src/dev/articles/networkSources.ts`。
-- **渲染方式**：iframe 直接指向文章 HTML 的 URL（样式完全隔离，SVG 动画照常播放）；壳子侧文章列表/分类/搜索复用现有 ArticleViewer UI，数据来源多一条"运行时 fetch"。
-- **工具（tools）继续走插件制度**，网络制度只覆盖文章（React 应用无法 HTML 化）。
-- **浏览器策略约束（必须遵守）**：本机源必须用 `localhost` / `127.0.0.1`（https 壳子连 http://localhost 享受 mixed-content 豁免；局域网 IP 会被拦）；本地源 server 必须带 `Access-Control-Allow-Origin: *` 与 `Access-Control-Allow-Private-Network: true` 响应头。
-- **源配置存储**：各用户浏览器的 localStorage（atomWithStorage），互不可见。
+- **本地文章（编译进壳子）**：`export default { ...meta, jsx }`，meta 字段 = title/stamp(精确到秒)/id/subtitle?/author?/tag?/category?/isSvgArticle?/**cover?**。MDX 文章的 frontmatter 由 loader 提取后走同一契约
+- **cover 双形态全兼容**：`{ url }` 或 `{ url, crops? }`——crops 键对齐微信 `picCrop_235_1`/`picCrop_1_1`（[x1,y1,x2,y2] 0–1 相对原图），缺 = 官方居中。`ArticleMeta.cover` 是壳内事实源
+- **网络文章双通道**：manifest（列表级快照，刷新前可用）+ iframe 元数据上报（源页一手声明，进文章后补齐），字段同上、白名单校验
+- **发送至插件的封面契约**：`pendingInject.cover = { oriImgUrl, picCrop_235_1?, picCrop_1_1? }`——oriImgUrl 必须 mmbiz 域（发送侧校验），crops 条件携带（缺则不发）。单一事实源 = 插件仓 `lib/messages.ts` 的 `InjectCover`，四种组合（双缺/只大图/只小图/双全）插件各有消化路径
 
-**实施分三步（每步独立可验证）**：
+**iframe 协议族**（postMessage，origin 校验文章源域）：
 
-1. 协议格式定稿（manifest schema + HTML 产物约定）
-2. 壳子侧：设置页"内容源"管理 UI + `/#/connect` 路由解析 + 动态文章列表 + iframe 渲染
-3. 源侧：`pnpm pub:serve` —— 把本地 publishers 文章静态化为 HTML + 生成 manifest + 起带 CORS 头的本地 server。**编译器用 headless 浏览器快照（playwright 挂载组件 → effects 真实执行 → 序列化最终 DOM），不用 renderToStaticMarkup**（后者跳过 useEffect，setProperty/动画首帧类逻辑会丢失；站长明确不改存量组件代码）。产物仍是纯静态 HTML，壳子协议零感知。交互梯度：静态快照（本路线）→ SVG 动画（产物内原生活）→ 完整交互（单文件构建 pnpm pkg 产物当文章，iframe 完整运行）。**不做浏览器端 JSX/MDX 编译**（eval 破坏隔离、远程依赖复辟 ESM 路线、编译器体积）。pub:serve 双模式：`--dev` = vite dev server + CORS 头 + 动态 manifest 路由 + 每篇文章独立 HTML 入口（effects/交互/HMR 全活，"React 服务器"即 vite 本身，不做实时 renderToStaticMarkup——同样跳过 effects，无意义）；默认 = headless 快照静态产物 + 零逻辑静态 server（可托管任意静态空间）
+| 消息 | 方向 | 用途 |
+|---|---|---|
+| `expub-article-height` | 源页→壳 | 内容高度上报（等高渲染，无内部滚动条） |
+| `expub-article-img-click` | 源页→壳 | 图片点击上报（壳子弹全屏查看器） |
+| `expub-article-get-html` → `expub-article-html` | 壳↔源 | 复制富文本/HTML 源码取渲染 DOM（reqId 对应） |
+| `expub-article-meta` | 源页→壳 | 文章元数据一手上报（cover/subtitle/title/tag 白名单打进 articleMap） |
+| `expubgo-plugin-hello` → `-ack` | 壳↔插件 content script | 插件存在探测（带 protocolVersion/extVersion） |
+| `expubgo-plugin-inject` → `-ack` | 壳↔插件 | 发送文章载荷（title/subtitle/html/cover/articleId） |
+
+**源页侧上报示例**（任何方案，只要按形状发消息即可）：
+
+```ts
+// 元数据（bundle 就绪后发一次）
+window.parent.postMessage({ type: 'expub-article-meta', meta: { title, subtitle, cover, tag } }, '*')
+```
+
+**协议要点**：
+
+- **连接方向**：壳子永远是 HTTP 客户端。`pub:push` 打开 `壳子地址/#/connect?source=<源地址>` 自动连接
+- **产物形态**：编译好的**完整 HTML**（全 inline style）。**不做**浏览器端编译/远程 ESM——用户端自己决定怎么写怎么编译，壳子零内容格式知识
+- **manifest**：源根 `manifest.json`，schema 见 `src/dev/articles/networkSources.ts`（stamp 精确到秒、cover 带 crops）
+- **渲染方式**：iframe 直指文章 HTML URL（样式隔离、SVG 动画照常）
+- **工具（tools）继续走插件制度**，网络制度只覆盖文章
+- **浏览器约束**：本机源用 `localhost`/`127.0.0.1`；本地源 server 带 `Access-Control-Allow-Origin: *` + `Access-Control-Allow-Private-Network: true`
+- **源配置存储**：localStorage（atomWithStorage），互不可见
+- **源侧工具**：`pnpm pub:serve`——`--dev` = vite dev + CORS + 动态 manifest；默认 = headless 快照静态产物 + 零逻辑 server。**编译器用 playwright 快照**（effects 真实执行），不用 renderToStaticMarkup（跳过 effects）
 
 ### 状态管理：统一 Jotai（禁止 Zustand）
 
