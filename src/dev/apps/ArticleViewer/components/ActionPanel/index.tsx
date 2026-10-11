@@ -93,8 +93,9 @@ const BORDER_PRESET_COLORS = [
   { value: '#3b82f6', label: '蓝色', display: '#3b82f6' },
 ] as const;
 
-/** 预览选项可折叠区块头：整行即折叠触发区（含标题/结果值/箭头），折叠后仅保留本行 */
-function SectionHead({ title, value, collapsed, onToggle }: { title: string; value: string | number; collapsed: boolean; onToggle: () => void }) {
+/** 预览选项可折叠区块头：整行即折叠触发区（含标题/结果值/箭头），折叠后仅保留本行。
+ *  valueClassName 可覆盖结果徽章配色（如封面区改动的橙色警示态） */
+function SectionHead({ title, value, collapsed, onToggle, valueClassName }: { title: string; value: string | number; collapsed: boolean; onToggle: () => void; valueClassName?: string }) {
   return (
     <button
       type="button"
@@ -104,7 +105,7 @@ function SectionHead({ title, value, collapsed, onToggle }: { title: string; val
     >
       <Label className="text-sm font-medium">{title}</Label>
       <div className="flex items-center gap-1">
-        <Badge className="text-xs bg-primary text-primary-foreground" style={{ fontFamily: 'var(--guohub-code-font-family)' }}>
+        <Badge className={cn('text-xs bg-primary text-primary-foreground', valueClassName)} style={{ fontFamily: 'var(--guohub-code-font-family)' }}>
           {value}
         </Badge>
         {collapsed
@@ -1363,7 +1364,16 @@ export default function ActionPanel() {
               <div className="space-y-4 border-b px-6 pb-4">
                 <SectionHead
                   title="封面图"
-                  value={coverUrlValid ? '已设置' : '未设置'}
+                  value={
+                    coverMissing ? '未设置'
+                      : coverMatchesArticle ? '已设置'
+                        : (isNil(article?.cover) || article?.cover?.url === '') ? '未保存' : '与已有不一致'
+                  }
+                  valueClassName={
+                    coverMissing || coverMatchesArticle
+                      ? undefined
+                      : 'bg-orange-500 text-white hover:bg-orange-500'
+                  }
                   collapsed={coverCollapsed}
                   onToggle={() => setCoverCollapsed(v => !v)}
                 />
