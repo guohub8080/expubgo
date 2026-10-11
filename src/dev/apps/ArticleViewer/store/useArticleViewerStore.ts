@@ -53,6 +53,12 @@ export const xrayFrameColorAtom = st<string>('xrayFrameColor', '#1976D2');
 export const xraySelectedColorAtom = st<string>('xraySelectedColor', '#DC2626');
 export const xrayFillColorAtom = st<string>('xrayFillColor', '#DC2626');
 export const xrayFillOpacityAtom = st<number>('xrayFillOpacity', 70);
+// 文章列表（SideList）显示开关（Settings「文章列表」卡片；默认全开保持现状）
+export const sideListShowCoverAtom = st<boolean>('sideListShowCover', true);
+export const sideListShowTagAtom = st<boolean>('sideListShowTag', true);
+export const sideListShowStampAtom = st<boolean>('sideListShowStamp', true);
+export const sideListShowAuthorAtom = st<boolean>('sideListShowAuthor', true);
+export const sideListShowSubtitleAtom = st<boolean>('sideListShowSubtitle', true);
 
 // ────── 纯内存字段 ──────
 export const mobileShowSideListAtom = atom<boolean>(false);
