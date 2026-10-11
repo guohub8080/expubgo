@@ -1413,7 +1413,6 @@ export default function ActionPanel() {
                           <div className="flex h-full w-full flex-col items-center justify-center gap-1 text-muted-foreground">
                             <ImageIcon className="size-5 opacity-50" />
                             <span className="text-xs">未设置封面</span>
-                            <span className="text-[11px] opacity-70">配置后在此预览主图与次图</span>
                           </div>
                         )}
                       </div>
