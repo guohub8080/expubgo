@@ -68,6 +68,8 @@ export interface NetworkManifestArticle {
   author?: string
   /** 副标题（微信摘要），可选；操作面板「复制副标题」用 */
   subtitle?: string
+  /** 封面图（源 frontmatter cover.url），可选；数据对齐用，壳子按需消费 */
+  cover?: { url: string }
   category?: string
   tag?: string[]
   /** SVG 交互文章标记：源 frontmatter 写 isSvgArticle: true，注册进 articleMap 后预览面板出现 SVG 专属功能区 */
