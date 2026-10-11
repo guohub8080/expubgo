@@ -1248,7 +1248,7 @@ export default function ActionPanel() {
                           />
                         </div>
                       </div>
-                    </PopoverTrigger>
+                    </PopoverContent>
                   </Popover>
                 </div>
                 {/* 展开态撑高占位：透明横条，让展开时的底部留白与整体节奏一致 */}
@@ -1362,9 +1362,9 @@ export default function ActionPanel() {
                     </PopoverContent>
                   </Popover>
                 </div>
+                )}
                 {/* 展开态撑高占位：透明横条，让展开时的底部留白与整体节奏一致 */}
                 <div className="h-3" aria-hidden="true" />
-                )}
               </div>
             </>)}
             {/* Tab=article 渲染：封面图 + SVG 专属配置 + XRay 透视拖拽 */}
@@ -1736,14 +1736,15 @@ export default function ActionPanel() {
             </section>
 
             {/* 功能按钮区——ButtonTable 表格化：行间横线、格间竖线；占满面板宽度贴底。
-                （-mt-6 抵消上区块 24px 底距贴上；-mb-2 贴底。表自身不画 border-b——
+                （-mt-3 只抵消外层 space-y-3 的 12px 间隔贴上——按钮表上缘的细线=上一区块
+                自带的 border-b，负 margin 多吃 12px 会把线骑盖掉；表自身不画 border-b——
                 贴底后由 Card 外框自带的底边框收尾，天然跟随圆角，宽窄屏一致） */}
-            <section className="p-0 -mt-6">
+            <section className="p-0 -mt-3">
               <ButtonTable className="rounded-none border-0 border-b lg:border-b-0">
               {/* 第一行：刷新预览 + 刷新页面 */}
               <ButtonTableRow>
                 <ButtonGroupItem
-                  className="h-9"
+                  className="h-11"
                   onClick={() => {
                     // nonce+1 令文章容器按 React key 正规重挂载：全新 DOM，SVG/SMIL/HTML 状态全部归零。
                     // 先存当前阅读位(PreviewArea 等内容长回后跳回)——重挂载瞬间高度塌陷会把滚动钳到顶;
@@ -1756,7 +1757,7 @@ export default function ActionPanel() {
                   <span className="text-sm font-medium">刷新预览</span>
                 </ButtonGroupItem>
                 <ButtonGroupItem
-                  className="h-9"
+                  className="h-11"
                   onClick={() => window.location.reload()}
                 >
                   <RefreshCw className="h-4 w-4" />
@@ -1768,7 +1769,7 @@ export default function ActionPanel() {
               <ButtonTableRow>
                 {/* 复制标题：粘贴到微信编辑器的文章标题栏 */}
                 <ButtonGroupItem
-                  className="h-9"
+                  className="h-11"
                   onClick={async () => {
                       if (!article?.title) return;
                       try {
@@ -1795,7 +1796,7 @@ export default function ActionPanel() {
 
                 {/* 复制副标题：粘贴到微信编辑器的摘要栏（文章 meta.subtitle，缺副标题时禁用） */}
                 <ButtonGroupItem
-                  className="h-9"
+                  className="h-11"
                   disabled={!article?.subtitle}
                   onClick={async () => {
                     if (!article?.subtitle) return;
@@ -1827,7 +1828,7 @@ export default function ActionPanel() {
                   三态：探测中（灰+转圈）/ 未检测到（点击出安装说明）/ 正常发送 */}
               <ButtonTableRow>
                 <ButtonGroupItem
-                  className="h-9"
+                  className="h-11"
                   disabled={sendToExPubWeChatPlugin || pluginProbe === 'probing'}
                   onClick={() => {
                     if (pluginProbe === 'missing') { setShowPluginInstallDialog(true); return; }
@@ -1867,7 +1868,7 @@ export default function ActionPanel() {
               {/* 第三行：复制富文本 + 复制HTML源码——竖排大格：icon 在上、文字在下可换行 */}
               <ButtonTableRow>
                 <ButtonGroupItem
-                  className="h-[64px] flex-col gap-1 px-2 whitespace-normal"
+                  className="h-[76px] flex-col gap-1 px-2 whitespace-normal"
                   onClick={handleCopyRichText}
                   disabled={isNotNil(copying)}
                 >
@@ -1890,7 +1891,7 @@ export default function ActionPanel() {
                 </ButtonGroupItem>
 
                 <ButtonGroupItem
-                  className="h-[64px] flex-col gap-1 px-2 whitespace-normal"
+                  className="h-[76px] flex-col gap-1 px-2 whitespace-normal"
                   onClick={handleCopyHTML}
                   disabled={isNotNil(copying)}
                 >
