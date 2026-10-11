@@ -1146,8 +1146,8 @@ export default function ActionPanel() {
                 </>)}
               </div>
 
-              {/* 画布颜色 */}
-              <div className="space-y-4 border-b px-5 pb-3">
+              {/* 画布颜色（展开态 pb-4：色板收尾多 4px 呼吸，折叠回标准 12px 档） */}
+              <div className={cn('space-y-4 border-b px-5', panelSectionCollapsed.canvas === false ? 'pb-4' : 'pb-3')}>
                 <SectionHead title="画布颜色" value={colorBadgeValue(previewBackgroundColor)} collapsed={panelSectionCollapsed.canvas !== false} onToggle={() => togglePanelSection('canvas')} />
 
                 {/* 预设颜色选项（折叠时隐藏） */}
@@ -1255,8 +1255,8 @@ export default function ActionPanel() {
                 )}
               </div>
 
-              {/* 边框颜色 */}
-              <div className="space-y-4 border-b px-5 pb-3">
+              {/* 边框颜色（展开态 pb-4：色板收尾多 4px 呼吸，折叠回标准 12px 档） */}
+              <div className={cn('space-y-4 border-b px-5', panelSectionCollapsed.border === false ? 'pb-4' : 'pb-3')}>
                 <SectionHead title="边框颜色" value={colorBadgeValue(previewBorderColor)} collapsed={panelSectionCollapsed.border !== false} onToggle={() => togglePanelSection('border')} />
 
                 {/* 预设颜色选项（折叠时隐藏） */}
