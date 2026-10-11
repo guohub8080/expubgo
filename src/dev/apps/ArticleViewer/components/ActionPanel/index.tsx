@@ -81,6 +81,9 @@ const CANVAS_PRESET_COLORS = [
   { value: '#3b82f6', label: '蓝色', display: '#3b82f6' },
 ] as const;
 
+/** SectionHead 徽章取值：透明显示「无」，其余颜色大写 */
+const colorBadgeValue = (color: string) => (color.toLowerCase() === 'transparent' ? '无' : color.toUpperCase());
+
 // 预设边框颜色
 const BORDER_PRESET_COLORS = [
   { value: 'transparent', label: '透明', display: '#ffffff' },
@@ -1080,7 +1083,7 @@ export default function ActionPanel() {
     {/* <div className="h-full flex flex-col pt-0 pr-1 overflow-y-auto"> */}
       {/* 整个 ActionPanel 作为一张完整的卡片， pt-0不允许修改 */}
       {/* <Card className="bg-card pt-0 rounded-lg"> */}
-        {/* Header = Tab 栏（预览选项 / 文章配置）：形态与视觉集中在 PanelTabBar.tsx，单独演化不动面板主体。
+        {/* Header = Tab 栏（预览配置 / 文章配置）：形态与视觉集中在 PanelTabBar.tsx，单独演化不动面板主体。
             Tab 栏骑在下方卡片之上——卡片不封顶（无 head），Tab 即自定义 head */}
         <PanelTabBar
           activeTab={actionPanelTab}
@@ -1138,7 +1141,7 @@ export default function ActionPanel() {
 
               {/* 画布颜色 */}
               <div className="space-y-4 border-b px-6 pb-4">
-                <SectionHead title="画布颜色" value={previewBackgroundColor.toUpperCase()} collapsed={panelSectionCollapsed.canvas !== false} onToggle={() => togglePanelSection('canvas')} />
+                <SectionHead title="画布颜色" value={colorBadgeValue(previewBackgroundColor)} collapsed={panelSectionCollapsed.canvas !== false} onToggle={() => togglePanelSection('canvas')} />
 
                 {/* 预设颜色选项（折叠时隐藏） */}
                 {panelSectionCollapsed.canvas === false && (
@@ -1247,7 +1250,7 @@ export default function ActionPanel() {
 
               {/* 边框颜色 */}
               <div className="space-y-4 border-b px-6 pb-4">
-                <SectionHead title="边框颜色" value={previewBorderColor.toUpperCase()} collapsed={panelSectionCollapsed.border !== false} onToggle={() => togglePanelSection('border')} />
+                <SectionHead title="边框颜色" value={colorBadgeValue(previewBorderColor)} collapsed={panelSectionCollapsed.border !== false} onToggle={() => togglePanelSection('border')} />
 
                 {/* 预设颜色选项（折叠时隐藏） */}
                 {panelSectionCollapsed.border === false && (
