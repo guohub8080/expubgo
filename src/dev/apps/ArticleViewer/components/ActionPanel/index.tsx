@@ -16,6 +16,7 @@ import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, Di
 import { HexColorPicker } from 'react-colorful';
 import toast from 'react-hot-toast';
 import { isNotNil, isNil, isString } from 'es-toolkit/predicate';
+import { cn } from '@shadcn/lib/utils.ts';
 import { useArticleViewerStore, ARTICLE_VIEWER_LAYOUT } from '@apps/ArticleViewer/store/useArticleViewerStore';
 import { getArticleById } from '@dev/articles/articlesLoader';
 import { useNetworkSources } from '@dev/articles/networkSources';
@@ -1429,7 +1430,7 @@ export default function ActionPanel() {
                             setDraftCrops({ ...coverCrops });
                             setShowCoverSettings(true);
                           }}
-                          className="flex flex-1 cursor-pointer items-center justify-center gap-1.5 text-sm font-medium transition-colors outline-none hover:bg-accent hover:text-accent-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 dark:hover:bg-input/50"
+                          className="flex flex-1 cursor-pointer items-center justify-center gap-1.5 border-b border-border text-sm font-medium transition-colors outline-none hover:bg-accent hover:text-accent-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 dark:hover:bg-input/50"
                         >
                           <Crop className="size-4" />
                           配置封面图
