@@ -18,6 +18,7 @@ import {
   resolveNetworkArticleUrl,
   refreshNetworkSources,
 } from '@dev/articles/networkSources'
+import { patchNetworkArticle } from '@dev/articles/articlesLoader'
 
 export default function NetworkArticlePage() {
   const { netPublisher, netArticle } = useParams()
@@ -62,6 +63,35 @@ export default function NetworkArticlePage() {
     window.addEventListener('message', onMessage)
     return () => window.removeEventListener('message', onMessage)
   }, [url])
+
+  // 源端元数据上报（协议：postMessage { type: 'expub-article-meta', meta }，origin 须为文章源）：
+  // 源页（iframe 里的 MDX 页面）把 frontmatter 的一手数据报上来（cover/subtitle 等），
+  // 补齐 manifest 通道没覆盖的字段——manifest 是列表级快照，这里的数据由源页自己声明。
+  // 仅接受 plain object 的 meta，打进 articleMap 该网络文章（本地文章不受影响）
+  useEffect(() => {
+    if (!url || isNil(netArticle)) return
+    let sourceOrigin: string
+    try {
+      sourceOrigin = new URL(url).origin
+    } catch {
+      return
+    }
+    const onMessage = (event: MessageEvent) => {
+      if (event.origin !== sourceOrigin) return
+      const data = event.data
+      if (isPlainObject(data) && data.type === 'expub-article-meta' && isPlainObject(data.meta)) {
+        const meta = data.meta as Record<string, unknown>
+        patchNetworkArticle(netArticle, {
+          ...(isPlainObject(meta.cover) ? { cover: meta.cover as { url: string } } : {}),
+          ...(typeof meta.subtitle === 'string' ? { subtitle: meta.subtitle } : {}),
+          ...(typeof meta.title === 'string' ? { title: meta.title } : {}),
+          ...(Array.isArray(meta.tag) ? { tag: meta.tag as string[] } : {}),
+        })
+      }
+    }
+    window.addEventListener('message', onMessage)
+    return () => window.removeEventListener('message', onMessage)
+  }, [url, netArticle])
 
   // 换文章时清掉旧高度（等新源页重新上报）
   useEffect(() => { setReportedHeight(null) }, [url])

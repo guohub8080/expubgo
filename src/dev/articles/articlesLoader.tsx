@@ -142,6 +142,21 @@ export function registerNetworkArticle(data: ArticleData): void {
   articleMap.set(data.id, data)
 }
 
+/**
+ * 网络文章元数据补丁（iframe 元数据上报协议消费端）：源页渲染时把自己 frontmatter
+ * 的一手数据（cover 等）经 postMessage 报给壳子，NetworkArticlePage 收到后打进来——
+ * manifest 通道只带列表级字段，这里补齐 manifest 生成端没覆盖的字段。
+ * 仅网络文章可打（本地文章不受影响）；patch 里的 undefined 值不覆盖已有值。
+ */
+export function patchNetworkArticle(id: string, patch: Partial<ArticleData>): void {
+  const existing = articleMap.get(id)
+  if (!existing || !existing._network) return
+  for (const [key, value] of Object.entries(patch)) {
+    if (value === void 0) continue
+    ;(existing as Record<string, unknown>)[key] = value
+  }
+}
+
 /** 本地 publisher id 注册表（含系统默认 expubgo），loadAllArticles 装载时收集。
  *  供网络源做撞车检测：网络 manifest 的 publisher id 不得与本地重名（重名会在
  *  articleMap/publisher 路由层合并错乱，实测踩坑：Home 点进后中栏空白）。 */
