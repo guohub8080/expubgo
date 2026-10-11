@@ -1150,7 +1150,7 @@ export default function ActionPanel() {
                 <SectionHead title="画布颜色" value={colorBadgeValue(previewBackgroundColor)} collapsed={panelSectionCollapsed.canvas !== false} onToggle={() => togglePanelSection('canvas')} />
 
                 {/* 预设颜色选项（折叠时隐藏） */}
-                {panelSectionCollapsed.canvas === false && (
+                {panelSectionCollapsed.canvas === false && (<>
                 <div className="grid grid-cols-6 gap-2">
                   {CANVAS_PRESET_COLORS.map((color) => (
                     <button
@@ -1253,7 +1253,7 @@ export default function ActionPanel() {
                 </div>
                 {/* 展开态撑高占位：透明横条，让展开时的底部留白与整体节奏一致 */}
                 <div className="h-3" aria-hidden="true" />
-                )}
+                </>)}
               </div>
 
               {/* 边框颜色 */}
@@ -1261,7 +1261,7 @@ export default function ActionPanel() {
                 <SectionHead title="边框颜色" value={colorBadgeValue(previewBorderColor)} collapsed={panelSectionCollapsed.border !== false} onToggle={() => togglePanelSection('border')} />
 
                 {/* 预设颜色选项（折叠时隐藏） */}
-                {panelSectionCollapsed.border === false && (
+                {panelSectionCollapsed.border === false && (<>
                 <div className="grid grid-cols-6 gap-2">
                   {BORDER_PRESET_COLORS.map((color) => (
                     <button
@@ -1362,9 +1362,9 @@ export default function ActionPanel() {
                     </PopoverContent>
                   </Popover>
                 </div>
-                )}
                 {/* 展开态撑高占位：透明横条，让展开时的底部留白与整体节奏一致 */}
                 <div className="h-3" aria-hidden="true" />
+                </>)}
               </div>
             </>)}
             {/* Tab=article 渲染：封面图 + SVG 专属配置 + XRay 透视拖拽 */}
