@@ -1368,7 +1368,7 @@ export default function ActionPanel() {
                   value={
                     coverMissing ? '未设置'
                       : coverMatchesArticle ? '已设置'
-                        : (isNil(article?.cover) || article?.cover?.url === '') ? '未保存' : '与已有不一致'
+                        : (isNil(article?.cover) || article?.cover?.url === '') ? '未保存' : '留意修改'
                   }
                   valueClassName={
                     coverMissing || coverMatchesArticle
