@@ -1369,8 +1369,9 @@ export default function ActionPanel() {
             </>)}
             {/* Tab=article 渲染：封面图 + SVG 专属配置 + XRay 透视拖拽 */}
             {actionPanelTab === 'article' && (<>
-              {/* 封面图：文章封面配置区（微信归一化裁剪模型），默认折叠只留区块头 */}
-              <div className="space-y-4 border-b px-6 pb-3">
+              {/* 封面图：文章封面配置区（微信归一化裁剪模型），默认折叠只留区块头。
+                  pb-4（非标准 12px 档）：收尾是 96px 高的方块+按钮组重元素，多 4px 底距成 16-12-16 节奏 */}
+              <div className="space-y-4 border-b px-6 pb-4">
                 <SectionHead
                   title="封面图"
                   value={
@@ -1412,9 +1413,9 @@ export default function ActionPanel() {
                       )}
                     </div>
                     {/* 下排：左为 1:1 次图（微信分享缩略图，定宽方块），右侧按钮纵排与方块齐高合作 */}
-                    <div className="flex items-stretch gap-2">
+                    <div className="flex items-stretch gap-3">
                       <div
-                        className="w-20 shrink-0 overflow-hidden rounded-md border bg-muted/40"
+                        className="w-24 shrink-0 overflow-hidden rounded-md border bg-muted/40"
                         style={{ aspectRatio: '1 / 1' }}
                       >
                         {coverUrlValid ? (
@@ -1431,8 +1432,8 @@ export default function ActionPanel() {
                           </div>
                         )}
                       </div>
-                      {/* 连体按钮组（竖向两段）：容器描边圆角与 1:1 方块同款，段间横线分隔 */}
-                      <div className="flex h-20 min-w-0 flex-1 flex-col overflow-hidden rounded-md border border-input bg-background shadow-xs dark:bg-input/30">
+                      {/* 连体按钮组（竖向两段）：容器描边圆角与 1:1 方块同款，h-24 锁定与方块齐高，段间横线分隔 */}
+                      <div className="flex h-24 min-w-0 flex-1 flex-col overflow-hidden rounded-md border border-input bg-background shadow-xs dark:bg-input/30">
                         <button
                           type="button"
                           onClick={() => {
