@@ -1691,8 +1691,9 @@ export default function ActionPanel() {
                 {/* XRay 面板宿主：XRayLayoutLayer Portal 的注入目标（setXrayPanelHost 响应式
                     写入，挂载/卸载即时换向，缺省回落 document.body）。挂载条件=透视开启：
                     active 时 Portal 总有内容（空状态红字提示或操作面板）；关闭时 Portal
-                    不渲染，留 0 高占位只会白吃 space-y 的 16px 间距 */}
-                {svgXRay && (<div ref={setXrayPanelHost} />)}
+                    不渲染，留 0 高占位只会白吃 space-y 的 16px 间距。
+                    -mt-1：注入内容与上方间距收 16→12px，与线下 pb-3 对称 */}
+                {svgXRay && (<div ref={setXrayPanelHost} className="-mt-1" />)}
               </div>
               )}
             </>)}
