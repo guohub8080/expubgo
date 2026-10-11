@@ -143,13 +143,13 @@ const Settings: React.FC = () => {
           </CardContent>
         </Card>
 
-        {/* 背景样式——独立卡（右）：一行 8 列，「跟随主题」占两格宽 */}
+        {/* 背景样式——独立卡（右）：约三行（5 列，「跟随主题」占两格），三行+gap 总高对齐左侧主题配色两行 h-14 */}
         <Card>
           <CardHeader>
             <CardTitle className="text-xl">背景样式</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="grid grid-cols-8 gap-2">
+            <div className="grid grid-cols-5 gap-2">
               {[
                 { value: 'theme', label: '跟随主题', preview: 'from-slate-300 via-indigo-200 to-rose-200', span: true },
                 { value: 'aurora', label: '极光', preview: 'from-emerald-400 via-cyan-400 to-blue-400' },
@@ -166,7 +166,7 @@ const Settings: React.FC = () => {
                   type="button"
                   onClick={() => setMainDynamicBackround(item.value as BackgroundMode)}
                   className={cn(
-                    'group relative h-10 w-full rounded-xl transition-all duration-200 overflow-hidden',
+                    'group relative h-14 w-full rounded-xl transition-all duration-200 overflow-hidden',
                     item.span === true && 'col-span-2',
                     mainDynamicBackround === item.value
                       ? 'ring-2 ring-primary ring-offset-2'
@@ -192,7 +192,7 @@ const Settings: React.FC = () => {
                   type="button"
                   onClick={() => setMainDynamicBackround(item.value as BackgroundMode)}
                   className={cn(
-                    'group relative h-10 w-full rounded-xl transition-all duration-200 overflow-hidden',
+                    'group relative h-14 w-full rounded-xl transition-all duration-200 overflow-hidden',
                     mainDynamicBackround === item.value
                       ? 'ring-2 ring-primary ring-offset-2'
                       : 'hover:-translate-y-0.5'
