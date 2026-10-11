@@ -3,7 +3,6 @@ import { Button } from '@shadcn/components/ui/button.tsx'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardAction } from '@shadcn/components/ui/card.tsx'
 import { Switch } from '@shadcn/components/ui/switch.tsx'
 import { Label } from '@shadcn/components/ui/label.tsx'
-import { Switch } from '@shadcn/components/ui/switch.tsx'
 import {
   sideListShowCoverAtom,
   sideListShowTagAtom,
