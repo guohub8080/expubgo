@@ -59,6 +59,8 @@ export const sideListShowTagAtom = st<boolean>('sideListShowTag', true);
 export const sideListShowStampAtom = st<boolean>('sideListShowStamp', true);
 export const sideListShowAuthorAtom = st<boolean>('sideListShowAuthor', true);
 export const sideListShowSubtitleAtom = st<boolean>('sideListShowSubtitle', true);
+/** 时间展示样式（仅在显示时间开启时有意义）：false=仅日期，true=详细到秒 */
+export const sideListStampDetailAtom = st<boolean>('sideListStampDetail', true);
 
 // ────── 纯内存字段 ──────
 export const mobileShowSideListAtom = atom<boolean>(false);
@@ -115,6 +117,7 @@ export function useArticleViewerStore() {
   const sideListShowStamp = useAtomValue(sideListShowStampAtom);
   const sideListShowAuthor = useAtomValue(sideListShowAuthorAtom);
   const sideListShowSubtitle = useAtomValue(sideListShowSubtitleAtom);
+  const sideListStampDetail = useAtomValue(sideListStampDetailAtom);
 
   const toggleSideList = useSetAtom(toggleSideListAtom);
   const toggleActionPanel = useSetAtom(toggleActionPanelAtom);
@@ -146,6 +149,7 @@ export function useArticleViewerStore() {
   const setSideListShowStamp = useSetAtom(sideListShowStampAtom);
   const setSideListShowAuthor = useSetAtom(sideListShowAuthorAtom);
   const setSideListShowSubtitle = useSetAtom(sideListShowSubtitleAtom);
+  const setSideListStampDetail = useSetAtom(sideListStampDetailAtom);
   const refreshPreview = useSetAtom(bumpPreviewRefreshAtom);
   const previewScrollRestore = useAtomValue(previewScrollRestoreAtom);
   const setPreviewScrollRestore = useSetAtom(previewScrollRestoreAtom);
@@ -179,6 +183,7 @@ export function useArticleViewerStore() {
     sideListShowStamp,
     sideListShowAuthor,
     sideListShowSubtitle,
+    sideListStampDetail,
     previewScrollRestore,
     setPreviewScrollRestore,
     refreshPreview,
@@ -212,6 +217,7 @@ export function useArticleViewerStore() {
     setSideListShowStamp,
     setSideListShowAuthor,
     setSideListShowSubtitle,
+    setSideListStampDetail,
     togglePanelSection: (key: string) => setPanelSectionCollapsed(prev => ({ ...prev, [key]: !(prev[key] ?? true) })),
     setActionPanelTab,
     setPreviewContentRef: (ref: HTMLDivElement | null) => { previewContentRefBox.current = ref; },

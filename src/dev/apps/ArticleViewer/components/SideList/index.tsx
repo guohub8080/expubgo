@@ -498,7 +498,7 @@ function ArticleItem({
   onClick: () => void;
 }) {
   // 显示开关（Settings「文章列表」卡片，pub-editor.sideList* 持久化）
-  const { sideListShowCover, sideListShowTag, sideListShowStamp, sideListShowAuthor, sideListShowSubtitle } = useArticleViewerStore();
+  const { sideListShowCover, sideListShowTag, sideListShowStamp, sideListShowAuthor, sideListShowSubtitle, sideListStampDetail } = useArticleViewerStore();
   return (
     <div
       data-article-id={article.id}
@@ -575,7 +575,7 @@ function ArticleItem({
 
         {/* 日期和作者 */}
         <div className="space-y-1 text-xs">
-          {/* 日期 */}
+          {/* 日期（sideListShowStamp=显示与否；sideListStampDetail=true 详细到秒 / false 仅日期；星期恒显） */}
           {sideListShowStamp && article.stamp && (
             <div className={cn(
               'flex items-center gap-1',
@@ -583,7 +583,7 @@ function ArticleItem({
             )}>
               <Calendar className="h-3 w-3" />
               <span>
-                {getDayjs(article.stamp).format('YYYY-MM-DD HH:mm:ss')}
+                {getDayjs(article.stamp).format(sideListStampDetail ? 'YYYY-MM-DD HH:mm:ss' : 'YYYY-MM-DD')}
                 <span className="ml-2">{['周日', '周一', '周二', '周三', '周四', '周五', '周六'][getDayjs(article.stamp).day()]}</span>
               </span>
             </div>
