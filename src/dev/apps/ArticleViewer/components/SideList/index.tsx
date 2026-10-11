@@ -5,7 +5,7 @@ import { useNavigate, useLocation } from 'react-router';
 import { Card } from '@shadcn/components/ui/card.tsx';
 import { Dialog, DialogContent, DialogTitle } from '@shadcn/components/ui/dialog.tsx';
 import { cn } from '@shadcn/lib/utils.ts';
-import { isString } from 'es-toolkit/predicate';
+import { isString, isNotNil } from 'es-toolkit/predicate';
 import { BookCard } from '@apps/Home/PublisherAccountManager/index.tsx';
 import { getArticleListItems, ArticleListItem, getPublisherLatestArticleId } from '@dev/articles/articlesLoader';
 import { getDayjs } from '@dev/utils/utDateTime/exDayjs';
@@ -510,15 +510,26 @@ function ArticleItem({
       <div className="flex-1 min-w-0 space-y-2">
         {/* 封面缩略图（文章携带 cover 时显示）：主图 2.35:1 + 次图 1:1 等高一行——
             行容器 3.35:1（微信组合封面比），flex 权重 2.35:1 分宽天然等高，两图恒在；
-            中缝 gap-1 透出底色即组合封面的分隔设计；裁切走微信归一化公式
-            （coverCrop 共享模块），缺省坐标 = 官方居中裁剪。两图各自 rounded-md 全圆角 */}
+            只声明了其中一个裁剪（picCrop_*）时，另一格显示「无主图/无次图」占位；
+            都没声明 = 官方居中裁剪两格全出。中缝 gap-1 透出底色即组合封面的分隔设计；
+            裁切走微信归一化公式（coverCrop 共享模块）。两图各自 rounded-md 全圆角 */}
         {article.cover?.url && (() => {
-          const big = coverListItemStyle(article.cover, '2.35_1');
-          const small = coverListItemStyle(article.cover, '1_1');
+          const has235 = isNotNil(article.cover.crops?.['2.35_1'])
+          const has11 = isNotNil(article.cover.crops?.['1_1'])
+          const declared = has235 || has11
+          const placeholder = (text: string) => (
+            <div className="flex h-full w-full items-center justify-center text-[11px] text-muted-foreground/70">
+              {text}
+            </div>
+          )
           return (
-            <div className="flex gap-1" style={{ aspectRatio: '3.35 / 1' }}>
-              <div className="min-w-0 flex-[2.35] overflow-hidden rounded-md bg-muted" style={big} />
-              <div className="min-w-0 flex-1 overflow-hidden rounded-md bg-muted" style={small} />
+            <div className="flex gap-3" style={{ aspectRatio: '3.35 / 1' }}>
+              <div className="min-w-0 flex-[2.35] overflow-hidden rounded-l-md bg-muted" style={declared && !has235 ? undefined : coverListItemStyle(article.cover, '2.35_1')}>
+                {declared && !has235 && placeholder('无主图')}
+              </div>
+              <div className="min-w-0 flex-1 overflow-hidden rounded-r-md bg-muted" style={declared && !has11 ? undefined : coverListItemStyle(article.cover, '1_1')}>
+                {declared && !has11 && placeholder('无次图')}
+              </div>
             </div>
           );
         })()}
