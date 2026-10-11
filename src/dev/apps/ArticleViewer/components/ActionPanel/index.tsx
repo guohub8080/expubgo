@@ -1408,7 +1408,7 @@ export default function ActionPanel() {
                       )}
                     </div>
                     {/* 下排：左为 1:1 次图（微信分享缩略图，定宽方块），右侧按钮纵排与方块齐高合作 */}
-                    <div className="flex items-center gap-3">
+                    <div className="flex items-stretch gap-2">
                       <div
                         className="w-20 shrink-0 overflow-hidden rounded-md border bg-muted/40"
                         style={{ aspectRatio: '1 / 1' }}
@@ -1427,7 +1427,7 @@ export default function ActionPanel() {
                           </div>
                         )}
                       </div>
-                      {/* 连体按钮组（竖向两段）：容器描边圆角与 1:1 方块同款，h-20 锁定与方块齐高，段间横线分隔 */}
+                      {/* 连体按钮组（竖向两段）：容器描边圆角与 1:1 方块同款，段间横线分隔 */}
                       <div className="flex h-20 min-w-0 flex-1 flex-col overflow-hidden rounded-md border border-input bg-background shadow-xs dark:bg-input/30">
                         <button
                           type="button"
@@ -1739,7 +1739,7 @@ export default function ActionPanel() {
               {/* 第一行：刷新预览 + 刷新页面 */}
               <ButtonTableRow>
                 <ButtonGroupItem
-                  className="h-11"
+                  className="h-9"
                   onClick={() => {
                     // nonce+1 令文章容器按 React key 正规重挂载：全新 DOM，SVG/SMIL/HTML 状态全部归零。
                     // 先存当前阅读位(PreviewArea 等内容长回后跳回)——重挂载瞬间高度塌陷会把滚动钳到顶;
@@ -1752,7 +1752,7 @@ export default function ActionPanel() {
                   <span className="text-sm font-medium">刷新预览</span>
                 </ButtonGroupItem>
                 <ButtonGroupItem
-                  className="h-11"
+                  className="h-9"
                   onClick={() => window.location.reload()}
                 >
                   <RefreshCw className="h-4 w-4" />
@@ -1764,7 +1764,7 @@ export default function ActionPanel() {
               <ButtonTableRow>
                 {/* 复制标题：粘贴到微信编辑器的文章标题栏 */}
                 <ButtonGroupItem
-                  className="h-11"
+                  className="h-9"
                   onClick={async () => {
                       if (!article?.title) return;
                       try {
@@ -1791,7 +1791,7 @@ export default function ActionPanel() {
 
                 {/* 复制副标题：粘贴到微信编辑器的摘要栏（文章 meta.subtitle，缺副标题时禁用） */}
                 <ButtonGroupItem
-                  className="h-11"
+                  className="h-9"
                   disabled={!article?.subtitle}
                   onClick={async () => {
                     if (!article?.subtitle) return;
@@ -1823,7 +1823,7 @@ export default function ActionPanel() {
                   三态：探测中（灰+转圈）/ 未检测到（点击出安装说明）/ 正常发送 */}
               <ButtonTableRow>
                 <ButtonGroupItem
-                  className="h-11"
+                  className="h-9"
                   disabled={sendToExPubWeChatPlugin || pluginProbe === 'probing'}
                   onClick={() => {
                     if (pluginProbe === 'missing') { setShowPluginInstallDialog(true); return; }
@@ -1863,7 +1863,7 @@ export default function ActionPanel() {
               {/* 第三行：复制富文本 + 复制HTML源码——竖排大格：icon 在上、文字在下可换行 */}
               <ButtonTableRow>
                 <ButtonGroupItem
-                  className="h-[76px] flex-col gap-1 px-2 whitespace-normal"
+                  className="h-[64px] flex-col gap-1 px-2 whitespace-normal"
                   onClick={handleCopyRichText}
                   disabled={isNotNil(copying)}
                 >
@@ -1886,7 +1886,7 @@ export default function ActionPanel() {
                 </ButtonGroupItem>
 
                 <ButtonGroupItem
-                  className="h-[76px] flex-col gap-1 px-2 whitespace-normal"
+                  className="h-[64px] flex-col gap-1 px-2 whitespace-normal"
                   onClick={handleCopyHTML}
                   disabled={isNotNil(copying)}
                 >
