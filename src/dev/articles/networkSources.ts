@@ -164,7 +164,15 @@ export async function fetchNetworkManifest(sourceUrl: string): Promise<NetworkMa
   } catch {
     throw new NetworkSourceError('无法连接源（网络不可达或源未开 CORS）——本机源请用 http://localhost:<端口>')
   }
-  if (!resp.ok) throw new NetworkSourceError(`源返回 HTTP ${resp.status}（manifest.json 不存在？）`)
+  if (!resp.ok) {
+    // 按状态码给人话：404 = 源根没有 manifest.json；5xx = 源服务器内部错误（看源端终端/日志）
+    const hint = resp.status === 404
+      ? '源根下没有 manifest.json'
+      : resp.status >= 500
+        ? '源服务器内部错误（看源端终端日志）'
+        : '检查源地址与访问权限'
+    throw new NetworkSourceError(`源返回 HTTP ${resp.status}：${hint}`)
+  }
   let data: unknown
   try {
     data = await resp.json()
