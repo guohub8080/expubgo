@@ -21,7 +21,7 @@ import { useArticleViewerStore, ARTICLE_VIEWER_LAYOUT } from '@apps/ArticleViewe
 import { getArticleById } from '@dev/articles/articlesLoader';
 import { useNetworkSources } from '@dev/articles/networkSources';
 import { devLayoutStore } from '@pub-utils/devLayout';
-import { xrayPanelHost } from '../XRayLayoutLayer';
+import { setXrayPanelHost } from '../XRayLayoutLayer';
 import PanelTabBar from './PanelTabBar';
 import PanelCard from './PanelCard';
 import { NumberField, NumberFieldGroup, NumberFieldDecrement, NumberFieldIncrement, NumberFieldInput } from '@shadcn/components/ui/number-field.tsx';
@@ -1688,10 +1688,11 @@ export default function ActionPanel() {
                   onOpacityChange={setXrayFillOpacity}
                 />
                 </>)}
-                {/* XRay 面板宿主：XRayLayoutLayer 渲染时读 xrayPanelHost.current 注入操作面板
-                    （缺省回落 document.body）。条件挂载：空状态下不渲染——0 高占位也会吃掉
-                    space-y-4 的 16px，让头行到分隔线的底距多出 4px（标准是 pb-3 的 12px） */}
-                {hasXrayEntries && (<div ref={el => { xrayPanelHost.current = el }} />)}
+                {/* XRay 面板宿主：XRayLayoutLayer Portal 的注入目标（setXrayPanelHost 响应式
+                    写入，挂载/卸载即时换向，缺省回落 document.body）。挂载条件=透视开启：
+                    active 时 Portal 总有内容（空状态红字提示或操作面板）；关闭时 Portal
+                    不渲染，留 0 高占位只会白吃 space-y 的 16px 间距 */}
+                {svgXRay && (<div ref={setXrayPanelHost} />)}
               </div>
               )}
             </>)}

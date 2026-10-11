@@ -469,8 +469,28 @@ function KeySplinesCard({ fieldLabel, field, onFieldReplace, onPointChange }: {
   )
 }
 
-/** 面板宿主：ActionPanel 的 XRay 区注入的占位 div（Portal 目标；null 时兜底挂 body） */
+/** 面板宿主：ActionPanel 的 XRay 区注入的占位 div（Portal 目标；null 时兜底挂 body）。
+    响应式订阅：宿主随面板挂载/卸载（空状态、抽屉收起），Portal 目标跟着重渲染换向——
+    裸读 .current 只在当次渲染有效，首渲染 ref 未挂会永久落在 body
+    （红字「未发现透视元素」散落到页面最底部的根因） */
 export const xrayPanelHost: { current: HTMLDivElement | null } = { current: null }
+const hostListeners = new Set<() => void>()
+let hostVersion = 0
+export function setXrayPanelHost(el: HTMLDivElement | null) {
+  xrayPanelHost.current = el
+  hostVersion += 1
+  hostListeners.forEach((listener) => listener())
+}
+function useXrayPanelHost() {
+  useSyncExternalStore(
+    (onStoreChange) => {
+      hostListeners.add(onStoreChange)
+      return () => { hostListeners.delete(onStoreChange) }
+    },
+    () => hostVersion,
+  )
+  return xrayPanelHost.current
+}
 
 export default function XRayLayoutLayer({
   active,
@@ -486,6 +506,8 @@ export default function XRayLayoutLayer({
   const boxRef = useRef<HTMLDivElement>(null)
   /** 选择行元素：作为下拉弹层的锚——弹层宽=整行宽（面板内宽），而非仅触发器宽 */
   const selectionRowRef = useRef<HTMLDivElement>(null)
+  /** 面板宿主（响应式）：宿主挂载/卸载即时触发本组件重渲染，Portal 随之换向 */
+  const panelHost = useXrayPanelHost()
   const frameRefs = useRef<Map<string, HTMLDivElement>>(new Map())
   const dragRef = useRef<{ key: string; startClientX: number; startClientY: number; originX: number; originY: number; unitsPerPixel: number } | null>(null)
   const { xrayFrameColor, xraySelectedColor, xrayFillColor, xrayFillOpacity } = useArticleViewerStore()
@@ -661,7 +683,7 @@ export default function XRayLayoutLayer({
               宿主不存在（如移动端抽屉收起）时兜底挂 body 临时可用。
               空状态只有红字提示（不带「图层选择与属性」标题）；使用说明在区头部 ? 弹窗 */}
           {entries.length === 0 ? (
-            <div className="pb-4" style={{ color: googleColors.red800 }}>未发现透视元素</div>
+            <div style={{ color: googleColors.red800 }}>未发现透视元素</div>
           ) : (
           <>
             <div className="text-sm font-medium select-none">图层选择与属性</div>
@@ -860,7 +882,7 @@ export default function XRayLayoutLayer({
           </>
           )}
         </div>,
-        defaultTo(xrayPanelHost.current, document.body),
+        defaultTo(panelHost, document.body),
       )}
     </div>
   )
