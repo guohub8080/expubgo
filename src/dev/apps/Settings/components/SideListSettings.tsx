@@ -15,9 +15,10 @@ import {
 /** 重置默认值（全 true），与 defaultValues 模式一致——单一出处 */
 const SIDE_LIST_DEFAULTS = {
   cover: true,
-  tag: true,
+  tag: false,
   stamp: true,
-  author: true,
+  stampDetail: false,
+  author: false,
   subtitle: true,
 }
 
@@ -55,6 +56,7 @@ export default function SideListSettings() {
     setShowStamp(SIDE_LIST_DEFAULTS.stamp)
     setShowAuthor(SIDE_LIST_DEFAULTS.author)
     setShowSubtitle(SIDE_LIST_DEFAULTS.subtitle)
+    setStampDetail(SIDE_LIST_DEFAULTS.stampDetail)
   }
 
   return (
