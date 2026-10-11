@@ -100,113 +100,110 @@ const Settings: React.FC = () => {
           </CardContent>
         </Card>
 
-        {/* 主题设置——左「主题配色」/ 右「背景样式」两小节；Card 基类 py-6 收窄 pt-1，
-            间距全放底部（小节与卡片底缘的呼吸），小节标题与内容 space-y-3 */}
-        <Card className="lg:col-span-2 pt-1 pb-5">
+        {/* 主题配色——独立卡（左）：一行四个 × 两行；色块不带自身边框避免双层描边裁切 */}
+        <Card>
           <CardHeader>
-            <CardTitle className="text-xl">主题设置</CardTitle>
+            <CardTitle className="text-xl">主题配色</CardTitle>
           </CardHeader>
-          <CardContent className="grid grid-cols-1 items-start gap-x-8 gap-y-4 px-6 lg:grid-cols-2">
-            {/* 主题配色——正好 8 个，一行四个 × 两行，格宽 1/4 列 */}
-            <div className="space-y-3">
-              <label className="text-sm font-medium">主题配色</label>
-              <div className="grid grid-cols-4 gap-3">
-                {[
-                  { value: 'light', label: '默认', colorClass: 'bg-white border-gray-200' },
-                  { value: 'dark', label: '暗色', colorClass: 'bg-gray-900 border-gray-700' },
-                  { value: 'retro', label: '复古', colorClass: 'bg-[#8B7355] border-[#6B5344]' },
-                  { value: 'midnight', label: '午夜', colorClass: 'bg-[#1a1a2e] border-[#16213e]' },
-                  { value: 'forest', label: '森林', colorClass: 'bg-[#2d4a3e] border-[#3d6b54]' },
-                  { value: 'caramel', label: '焦糖', colorClass: 'bg-[#a67c52] border-[#8b6239]' },
-                  { value: 'mist', label: '薄雾', colorClass: 'bg-[#94a3b8] border-[#64748b]' },
-                  { value: 'ocean', label: '深海', colorClass: 'bg-[#2563eb] border-[#1d4ed8]' },
-                ].map((item) => (
-                  <button
-                    key={item.value}
-                    type="button"
-                    onClick={() => setTheme(item.value as ThemeMode)}
-                    className={cn(
-                      'group relative h-14 w-full rounded-xl border-2 transition-all duration-200 overflow-hidden',
-                      theme === item.value
-                        ? 'border-primary ring-2 ring-primary/20 scale-[1.02]'
-                        : 'border-transparent hover:border-border hover:-translate-y-0.5'
-                    )}
-                  >
-                    {/* 色块背景 */}
-                    <div className={cn('absolute inset-0 border', item.colorClass)} />
-                    {/* 文字标签 */}
-                    <span className={cn(
-                      'relative z-10 text-xs font-semibold px-2 py-1 rounded-md',
-                      ['dark', 'retro', 'midnight', 'forest', 'caramel', 'mist', 'ocean'].includes(item.value)
-                        ? 'bg-black/30 text-white'
-                        : 'bg-white/70 text-gray-800'
-                    )}>
-                      {item.label}
-                    </span>
-                  </button>
-                ))}
-              </div>
+          <CardContent>
+            <div className="grid grid-cols-4 gap-3">
+              {[
+                { value: 'light', label: '默认', colorClass: 'bg-white' },
+                { value: 'dark', label: '暗色', colorClass: 'bg-gray-900' },
+                { value: 'retro', label: '复古', colorClass: 'bg-[#8B7355]' },
+                { value: 'midnight', label: '午夜', colorClass: 'bg-[#1a1a2e]' },
+                { value: 'forest', label: '森林', colorClass: 'bg-[#2d4a3e]' },
+                { value: 'caramel', label: '焦糖', colorClass: 'bg-[#a67c52]' },
+                { value: 'mist', label: '薄雾', colorClass: 'bg-[#94a3b8]' },
+                { value: 'ocean', label: '深海', colorClass: 'bg-[#2563eb]' },
+              ].map((item) => (
+                <button
+                  key={item.value}
+                  type="button"
+                  onClick={() => setTheme(item.value as ThemeMode)}
+                  className={cn(
+                    'group relative h-14 w-full rounded-xl transition-all duration-200 overflow-hidden',
+                    theme === item.value
+                      ? 'ring-2 ring-primary ring-offset-2'
+                      : 'hover:-translate-y-0.5'
+                  )}
+                >
+                  <div className={cn('absolute inset-0', item.colorClass)} />
+                  <span className={cn(
+                    'relative z-10 text-xs font-semibold px-2 py-1 rounded-md',
+                    ['dark', 'retro', 'midnight', 'forest', 'caramel', 'mist', 'ocean'].includes(item.value)
+                      ? 'bg-black/30 text-white'
+                      : 'bg-white/70 text-gray-800'
+                  )}>
+                    {item.label}
+                  </span>
+                </button>
+              ))}
             </div>
+          </CardContent>
+        </Card>
 
-            {/* 背景样式——一行 8 列：「跟随主题」占两格宽，其余各一格 */}
-            <div className="space-y-3">
-              <label className="text-sm font-medium">背景样式</label>
-              <div className="grid grid-cols-8 gap-2">
-                {[
-                  { value: 'theme', label: '跟随主题', preview: 'from-slate-300 via-indigo-200 to-rose-200', span: true },
-                  { value: 'aurora', label: '极光', preview: 'from-emerald-400 via-cyan-400 to-blue-400' },
-                  { value: 'gradient-ocean', label: '海洋', preview: 'from-sky-300 via-teal-200 to-emerald-200' },
-                  { value: 'gradient-forest', label: '森林', preview: 'from-emerald-300 via-lime-200 to-teal-200' },
-                  { value: 'gradient-dusk', label: '黄昏', preview: 'from-violet-300 via-fuchsia-200 to-rose-200' },
-                  { value: 'gradient-midnight', label: '午夜', preview: 'from-slate-800 via-indigo-900 to-slate-900' },
-                  { value: 'gradient-ember', label: '余烬', preview: 'from-red-900 via-orange-900 to-amber-900' },
-                  { value: 'gradient-nebula', label: '星云', preview: 'from-purple-900 via-fuchsia-900 to-pink-900' },
-                  { value: 'gradient-abyss', label: '深渊', preview: 'from-slate-950 via-cyan-950 to-slate-900' },
-                ].map((item) => (
-                  <button
-                    key={item.value}
-                    type="button"
-                    onClick={() => setMainDynamicBackround(item.value as BackgroundMode)}
-                    className={cn(
-                      'group relative h-10 w-full rounded-xl border-2 transition-all duration-200 overflow-hidden',
-                      item.span === true && 'col-span-2',
-                      mainDynamicBackround === item.value
-                        ? 'border-primary ring-2 ring-primary/20 scale-[1.02]'
-                        : 'border-transparent hover:border-border hover:-translate-y-0.5'
-                    )}
-                  >
-                    <div className={cn('absolute inset-0 bg-gradient-to-br', item.preview)} />
-                    <span className="relative z-10 text-[10px] font-semibold px-1.5 py-0.5 rounded bg-black/30 text-white">
-                      {item.label}
-                    </span>
-                  </button>
-                ))}
-                {[
-                  { value: 'solid-forest', label: '墨绿', color: '#064e3b' },
-                  { value: 'solid-wine', label: '酒红', color: '#4c0519' },
-                  { value: 'solid-warmWhite', label: '米白', color: '#FAFAF7' },
-                  { value: 'solid-lightGray', label: '浅灰', color: '#F4F4F5' },
-                  { value: 'solid-coolBlue', label: '浅蓝', color: '#EDF2F7' },
-                  { value: 'solid-rose', label: '玫瑰', color: '#FFF1F2' },
-                ].map((item) => (
-                  <button
-                    key={item.value}
-                    type="button"
-                    onClick={() => setMainDynamicBackround(item.value as BackgroundMode)}
-                    className={cn(
-                      'group relative h-10 w-full rounded-xl border-2 transition-all duration-200 overflow-hidden',
-                      mainDynamicBackround === item.value
-                        ? 'border-primary ring-2 ring-primary/20 scale-[1.02]'
-                        : 'border-transparent hover:border-border hover:-translate-y-0.5'
-                    )}
-                  >
-                    <div className="absolute inset-0" style={{ backgroundColor: item.color }} />
-                    <span className="relative z-10 text-[10px] font-semibold px-1.5 py-0.5 rounded bg-black/20 text-white">
-                      {item.label}
-                    </span>
-                  </button>
-                ))}
-              </div>
+        {/* 背景样式——独立卡（右）：一行 8 列，「跟随主题」占两格宽 */}
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-xl">背景样式</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="grid grid-cols-8 gap-2">
+              {[
+                { value: 'theme', label: '跟随主题', preview: 'from-slate-300 via-indigo-200 to-rose-200', span: true },
+                { value: 'aurora', label: '极光', preview: 'from-emerald-400 via-cyan-400 to-blue-400' },
+                { value: 'gradient-ocean', label: '海洋', preview: 'from-sky-300 via-teal-200 to-emerald-200' },
+                { value: 'gradient-forest', label: '森林', preview: 'from-emerald-300 via-lime-200 to-teal-200' },
+                { value: 'gradient-dusk', label: '黄昏', preview: 'from-violet-300 via-fuchsia-200 to-rose-200' },
+                { value: 'gradient-midnight', label: '午夜', preview: 'from-slate-800 via-indigo-900 to-slate-900' },
+                { value: 'gradient-ember', label: '余烬', preview: 'from-red-900 via-orange-900 to-amber-900' },
+                { value: 'gradient-nebula', label: '星云', preview: 'from-purple-900 via-fuchsia-900 to-pink-900' },
+                { value: 'gradient-abyss', label: '深渊', preview: 'from-slate-950 via-cyan-950 to-slate-900' },
+              ].map((item) => (
+                <button
+                  key={item.value}
+                  type="button"
+                  onClick={() => setMainDynamicBackround(item.value as BackgroundMode)}
+                  className={cn(
+                    'group relative h-10 w-full rounded-xl transition-all duration-200 overflow-hidden',
+                    item.span === true && 'col-span-2',
+                    mainDynamicBackround === item.value
+                      ? 'ring-2 ring-primary ring-offset-2'
+                      : 'hover:-translate-y-0.5'
+                  )}
+                >
+                  <div className={cn('absolute inset-0 bg-gradient-to-br', item.preview)} />
+                  <span className="relative z-10 text-[10px] font-semibold px-1.5 py-0.5 rounded bg-black/30 text-white">
+                    {item.label}
+                  </span>
+                </button>
+              ))}
+              {[
+                { value: 'solid-forest', label: '墨绿', color: '#064e3b' },
+                { value: 'solid-wine', label: '酒红', color: '#4c0519' },
+                { value: 'solid-warmWhite', label: '米白', color: '#FAFAF7' },
+                { value: 'solid-lightGray', label: '浅灰', color: '#F4F4F5' },
+                { value: 'solid-coolBlue', label: '浅蓝', color: '#EDF2F7' },
+                { value: 'solid-rose', label: '玫瑰', color: '#FFF1F2' },
+              ].map((item) => (
+                <button
+                  key={item.value}
+                  type="button"
+                  onClick={() => setMainDynamicBackround(item.value as BackgroundMode)}
+                  className={cn(
+                    'group relative h-10 w-full rounded-xl transition-all duration-200 overflow-hidden',
+                    mainDynamicBackround === item.value
+                      ? 'ring-2 ring-primary ring-offset-2'
+                      : 'hover:-translate-y-0.5'
+                  )}
+                >
+                  <div className="absolute inset-0" style={{ backgroundColor: item.color }} />
+                  <span className="relative z-10 text-[10px] font-semibold px-1.5 py-0.5 rounded bg-black/20 text-white">
+                    {item.label}
+                  </span>
+                </button>
+              ))}
             </div>
           </CardContent>
         </Card>
