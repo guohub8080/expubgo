@@ -100,12 +100,13 @@ const Settings: React.FC = () => {
           </CardContent>
         </Card>
 
-        {/* 主题设置——单行卡片：左「主题配色」/ 右「背景样式」，两小节自然高度、随内容换行 */}
-        <Card className="lg:col-span-2">
+        {/* 主题设置——左「主题配色」/ 右「背景样式」两小节；Card 基类 py-6 收窄 pt-1，
+            间距全放底部（小节与卡片底缘的呼吸），小节标题与内容 space-y-3 */}
+        <Card className="lg:col-span-2 pt-1 pb-5">
           <CardHeader>
             <CardTitle className="text-xl">主题设置</CardTitle>
           </CardHeader>
-          <CardContent className="grid grid-cols-1 items-start gap-x-8 gap-y-6 px-6 pb-6 lg:grid-cols-2">
+          <CardContent className="grid grid-cols-1 items-start gap-x-8 gap-y-4 px-6 lg:grid-cols-2">
             {/* 主题配色——正好 8 个，一行四个 × 两行，格宽 1/4 列 */}
             <div className="space-y-3">
               <label className="text-sm font-medium">主题配色</label>
@@ -147,12 +148,12 @@ const Settings: React.FC = () => {
               </div>
             </div>
 
-            {/* 背景样式——固定两行：每行 8 个，格宽 1/8 列 */}
+            {/* 背景样式——一行 8 列：「跟随主题」占两格宽，其余各一格 */}
             <div className="space-y-3">
               <label className="text-sm font-medium">背景样式</label>
               <div className="grid grid-cols-8 gap-2">
                 {[
-                  { value: 'theme', label: '跟随主题', preview: 'from-slate-300 via-indigo-200 to-rose-200' },
+                  { value: 'theme', label: '跟随主题', preview: 'from-slate-300 via-indigo-200 to-rose-200', span: true },
                   { value: 'aurora', label: '极光', preview: 'from-emerald-400 via-cyan-400 to-blue-400' },
                   { value: 'gradient-ocean', label: '海洋', preview: 'from-sky-300 via-teal-200 to-emerald-200' },
                   { value: 'gradient-forest', label: '森林', preview: 'from-emerald-300 via-lime-200 to-teal-200' },
@@ -167,7 +168,8 @@ const Settings: React.FC = () => {
                     type="button"
                     onClick={() => setMainDynamicBackround(item.value as BackgroundMode)}
                     className={cn(
-                      'group relative w-16 h-10 rounded-xl border-2 transition-all duration-200 overflow-hidden',
+                      'group relative h-10 w-full rounded-xl border-2 transition-all duration-200 overflow-hidden',
+                      item.span === true && 'col-span-2',
                       mainDynamicBackround === item.value
                         ? 'border-primary ring-2 ring-primary/20 scale-[1.02]'
                         : 'border-transparent hover:border-border hover:-translate-y-0.5'
@@ -192,7 +194,7 @@ const Settings: React.FC = () => {
                     type="button"
                     onClick={() => setMainDynamicBackround(item.value as BackgroundMode)}
                     className={cn(
-                      'group relative w-16 h-10 rounded-xl border-2 transition-all duration-200 overflow-hidden',
+                      'group relative h-10 w-full rounded-xl border-2 transition-all duration-200 overflow-hidden',
                       mainDynamicBackround === item.value
                         ? 'border-primary ring-2 ring-primary/20 scale-[1.02]'
                         : 'border-transparent hover:border-border hover:-translate-y-0.5'
