@@ -2,7 +2,7 @@
 import React, { useState, useEffect, useRef, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
 import { useLocation } from 'react-router';
-import { Copy, FileCode, Check, X, RefreshCw, RotateCcw, Pause, Play, Type, Text, Scan, ChevronDown, ChevronRight, HelpCircle, Loader2, Send, PlugZap, Crop, Image as ImageIcon, ArrowUpLeft, ArrowDownRight, Images } from 'lucide-react';
+import { Copy, FileCode, Check, X, RefreshCw, RotateCcw, Pause, Play, Type, Text, Scan, Shapes, ChevronDown, ChevronRight, HelpCircle, Loader2, Send, PlugZap, Crop, Image as ImageIcon, ArrowUpLeft, ArrowDownRight, Images } from 'lucide-react';
 import { IoLogoGithub } from 'react-icons/io5';
 import { Button } from '@shadcn/components/ui/button.tsx';
 import { ButtonGroup, ButtonGroupItem, ButtonTable, ButtonTableRow } from '@shadcn/components/ui/button-group.tsx';
@@ -96,7 +96,7 @@ const BORDER_PRESET_COLORS = [
 
 /** 预览选项可折叠区块头：整行即折叠触发区（含标题/结果值/箭头），折叠后仅保留本行。
  *  valueClassName 可覆盖结果徽章配色（如封面区改动的橙色警示态） */
-function SectionHead({ title, value, collapsed, onToggle, valueClassName }: { title: string; value: string | number; collapsed: boolean; onToggle: () => void; valueClassName?: string }) {
+function SectionHead({ title, value, collapsed, onToggle, valueClassName, icon }: { title: string; value: string | number; collapsed: boolean; onToggle: () => void; valueClassName?: string; icon?: React.ReactNode }) {
   return (
     <button
       type="button"
@@ -104,7 +104,7 @@ function SectionHead({ title, value, collapsed, onToggle, valueClassName }: { ti
       aria-label={collapsed ? `展开${title}` : `折叠${title}`}
       className="flex w-full cursor-pointer select-none items-center justify-between"
     >
-      <Label className="text-sm font-medium">{title}</Label>
+      <Label className="text-sm font-medium flex items-center gap-1.5">{icon}{title}</Label>
       <div className="flex items-center gap-1">
         <Badge className={cn('text-xs bg-primary text-primary-foreground', valueClassName)} style={{ fontFamily: 'var(--guohub-code-font-family)' }}>
           {value}
@@ -1108,8 +1108,8 @@ export default function ActionPanel() {
               space-y-3：区块间隔 12px，与区块自带 pb-3 对称——分隔线居中在上下两块内容之间 */}
           <section className="space-y-3">
             {actionPanelTab === 'preview' && (<>
-            {/* 内容宽度控制  border-b px-6 pb-2 不允许修改*/}
-              <div className="space-y-4 border-b px-6 pb-3">
+            {/* 内容宽度控制  border-b px-5 pb-2 不允许修改*/}
+              <div className="space-y-4 border-b px-5 pb-3">
                 <SectionHead title="内容宽度" value={previewWidth} collapsed={panelSectionCollapsed.width !== false} onToggle={() => togglePanelSection('width')} />
                 {panelSectionCollapsed.width === false && (<>
                   <Slider
@@ -1127,8 +1127,8 @@ export default function ActionPanel() {
                 </>)}
               </div>
 
-              {/* 内边距控制 border-b px-6 pb-2 不允许修改 */}
-              <div className="space-y-4 border-b px-6 pb-3">
+              {/* 内边距控制 border-b px-5 pb-2 不允许修改 */}
+              <div className="space-y-4 border-b px-5 pb-3">
                 <SectionHead title="内边距" value={previewPadding} collapsed={panelSectionCollapsed.padding !== false} onToggle={() => togglePanelSection('padding')} />
                 {panelSectionCollapsed.padding === false && (<>
                   <Slider
@@ -1147,7 +1147,7 @@ export default function ActionPanel() {
               </div>
 
               {/* 画布颜色 */}
-              <div className="space-y-4 border-b px-6 pb-3">
+              <div className="space-y-4 border-b px-5 pb-3">
                 <SectionHead title="画布颜色" value={colorBadgeValue(previewBackgroundColor)} collapsed={panelSectionCollapsed.canvas !== false} onToggle={() => togglePanelSection('canvas')} />
 
                 {/* 预设颜色选项（折叠时隐藏） */}
@@ -1258,7 +1258,7 @@ export default function ActionPanel() {
               </div>
 
               {/* 边框颜色 */}
-              <div className="space-y-4 border-b px-6 pb-3">
+              <div className="space-y-4 border-b px-5 pb-3">
                 <SectionHead title="边框颜色" value={colorBadgeValue(previewBorderColor)} collapsed={panelSectionCollapsed.border !== false} onToggle={() => togglePanelSection('border')} />
 
                 {/* 预设颜色选项（折叠时隐藏） */}
@@ -1371,7 +1371,7 @@ export default function ActionPanel() {
             {/* Tab=article 渲染：封面图 + SVG 专属配置 + XRay 透视拖拽 */}
             {actionPanelTab === 'article' && (<>
               {/* 封面图：文章封面配置区（微信归一化裁剪模型），默认折叠只留区块头 */}
-              <div className="space-y-4 border-b px-6 pb-3">
+              <div className="space-y-4 border-b px-5 pb-3">
                 <SectionHead
                   title="封面图"
                   value={
@@ -1475,9 +1475,10 @@ export default function ActionPanel() {
               </div>
               {/* SVG 交互文章专属功能区（isSvgArticle=true 才显示） */}
               {isSvgArticle && (
-              <div className="space-y-4 border-b px-6 pb-3">
+              <div className="space-y-4 border-b px-5 pb-3">
                 <SectionHead
                   title="SVG 专属配置"
+                  icon={<Shapes className="size-4 text-primary" />}
                   value={`${(svgMouseBridge ? 1 : 0) + (svgTimeFreeze ? 1 : 0)}/2`}
                   collapsed={panelSectionCollapsed.svg !== false}
                   onToggle={() => togglePanelSection('svg')}
@@ -1568,7 +1569,7 @@ export default function ActionPanel() {
                   开启后其操作面板（列表/精调/还原/复制）经 Portal 注入下方占位 div，随本栏滚动。
                   pb-3 与其他区块同款：底距 12px，分隔线居中在上下内容之间 */}
               {isSvgArticle && (
-              <div className="space-y-4 border-b px-6 pb-3">
+              <div className="space-y-4 border-b px-5 pb-3">
                 <div className="flex items-center justify-between">
                   <Label className="text-sm font-medium flex items-center gap-1.5">
                     <Scan className="size-4 text-primary" />
@@ -1698,7 +1699,7 @@ export default function ActionPanel() {
             {actionPanelTab === 'preview' && (<>
               {/* 图片弹出模拟（任意文章可用）：模拟微信「点 <img> 弹查看器」行为
                   （svg 背景图天然不弹），用于本地验证防误弹/强弹出策略 */}
-              <div className="space-y-4 border-b px-6 pb-3">
+              <div className="space-y-4 border-b px-5 pb-3">
                 <div className="flex items-center justify-between gap-2">
                   <Label htmlFor="svg-img-pop-sim" className="text-xs text-muted-foreground cursor-pointer">
                     {imgPopSim ? '已开启图片弹出模拟' : '未开启图片弹出功能'}
