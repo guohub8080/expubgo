@@ -80,6 +80,18 @@ export const bumpPreviewRefreshAtom = atom(null, (_get, set) => set(previewRefre
 // 跳回原阅读处并清空（一次性消费）。重挂载瞬间内容高度塌陷，滚动会被钳到顶，所以要还原。
 export const previewScrollRestoreAtom = atom<number | null>(null);
 
+// 「记住浏览位置」开关（预览配置）：开启时滚动位置持续写入 localStorage（钳到内容底部），
+// 下次刷新自动跳回；关闭即清掉已存的滚动位。maxScroll 是滚动时的钳制上限（文档高-视口高）
+export const rememberScrollAtom = st<boolean>('rememberScroll', false);
+export const rememberedScrollPosAtom = st<number>('rememberedScrollPos', 0);
+export const setRememberedScrollPosAtom = atom(
+  null,
+  (get, set, maxScroll: number) => {
+    if (!get(rememberScrollAtom)) return;
+    set(rememberedScrollPosAtom, Math.min(Math.round(window.scrollY), Math.max(0, maxScroll)));
+  },
+);
+
 // ────── write atoms（toggle 语义）──────
 export const toggleSideListAtom = atom(null, (get, set) => set(showSideListAtom, !get(showSideListAtom)));
 export const toggleActionPanelAtom = atom(null, (get, set) => set(showActionPanelAtom, !get(showActionPanelAtom)));
@@ -153,6 +165,9 @@ export function useArticleViewerStore() {
   const refreshPreview = useSetAtom(bumpPreviewRefreshAtom);
   const previewScrollRestore = useAtomValue(previewScrollRestoreAtom);
   const setPreviewScrollRestore = useSetAtom(previewScrollRestoreAtom);
+  const rememberScroll = useAtomValue(rememberScrollAtom);
+  const rememberedScrollPos = useAtomValue(rememberedScrollPosAtom);
+  const setRememberedScrollPos = useSetAtom(setRememberedScrollPosAtom);
 
   return {
     showSideList,
@@ -186,6 +201,9 @@ export function useArticleViewerStore() {
     sideListStampDetail,
     previewScrollRestore,
     setPreviewScrollRestore,
+    rememberScroll,
+    rememberedScrollPos,
+    setRememberedScrollPos,
     refreshPreview,
     previewContentRef: previewContentRefBox,
 

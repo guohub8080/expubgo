@@ -567,6 +567,9 @@ export default function ActionPanel() {
     mobileShowActionPanel,
     svgMouseBridge,
     setSvgMouseBridge,
+    rememberScroll,
+    rememberedScrollPos,
+    setRememberedScrollPos,
     svgTimeFreeze,
     svgXRay,
     imgPopSim,
@@ -586,7 +589,10 @@ export default function ActionPanel() {
     xrayFillOpacity,
     setXrayFillOpacity,
     refreshPreview,
-    setPreviewScrollRestore
+    setPreviewScrollRestore,
+    rememberScroll,
+    rememberedScrollPos,
+    setRememberedScrollPos
   } = useArticleViewerStore();
 
   // 当前文章的 SVG 交互标记（从 hash 解析 /view/:publisher/:id → 文章数据；
@@ -1103,6 +1109,25 @@ export default function ActionPanel() {
           {/* 预览设置区域（Tab=preview 渲染：尺寸/颜色调节 + 图片弹出模拟） */}
           <section className="space-y-4">
             {actionPanelTab === 'preview' && (<>
+            {/* 记住浏览位置：开启时滚动持续写入持久化存储，刷新后自动跳回（钳到当时最底）；关闭即清位 */}
+            <div className="border-b px-6 pb-4">
+              <div className="flex items-center justify-between gap-2">
+                <Label htmlFor="remember-scroll" className="text-xs text-muted-foreground cursor-pointer">
+                  {rememberScroll ? '已开启浏览位置记忆' : '浏览位置记忆关闭'}
+                  <span className="block text-[11px] text-muted-foreground/70">
+                    {rememberScroll ? '刷新后自动回到当前阅读处' : '刷新后回到页面顶部'}
+                  </span>
+                </Label>
+                <Switch
+                  id="remember-scroll"
+                  checked={rememberScroll}
+                  onCheckedChange={(v) => {
+                    if (!v) setRememberedScrollPos(0); // 关闭即清掉已存滚动位
+                    else setRememberedScrollPos(document.documentElement.scrollHeight - window.innerHeight);
+                  }}
+                />
+              </div>
+            </div>
             {/* 内容宽度控制  border-b px-6 pb-4 不允许修改*/}
               <div className="space-y-4 border-b px-6 pb-4">
                 <SectionHead title="内容宽度" value={previewWidth} collapsed={panelSectionCollapsed.width !== false} onToggle={() => togglePanelSection('width')} />

@@ -11,7 +11,7 @@ import XRayLayoutLayer from '../XRayLayoutLayer';
  */
 
 export default function PreviewArea() {
-  const { previewWidth, previewPadding, previewBorderColor, previewBackgroundColor, setPreviewContentRef, previewRefreshNonce, svgXRay, previewScrollRestore, setPreviewScrollRestore } = useArticleViewerStore();
+  const { previewWidth, previewPadding, previewBorderColor, previewBackgroundColor, setPreviewContentRef, previewRefreshNonce, svgXRay, previewScrollRestore, setPreviewScrollRestore, rememberScroll, rememberedScrollPos, setRememberedScrollPos } = useArticleViewerStore();
   const contentRef = useRef<HTMLDivElement>(null);
   const location = useLocation();
   // 当前文章的 SVG 标记（与 ActionPanel 同逻辑：hash 解析 /view/:publisher/:id）
@@ -41,6 +41,43 @@ export default function PreviewArea() {
     // previewScrollRestore 刻意不入 deps：只在 nonce 变化那一拍消费，平时变更不触发
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [previewRefreshNonce]);
+
+  // 「记住浏览位置」：开启时滚动持续写入持久化 atom（钳到当前文档最底——内容高度动态变化，
+  // 旧的过深位置刷新后跳不回去，钳到当时最底即可）；关闭时由开关回调清位。
+  // 节流 300ms：scroll 事件高频触发，逐条写 localStorage 没必要
+  const lastSaveRef = useRef(0);
+  useEffect(() => {
+    if (!rememberScroll) return;
+    const onScroll = () => {
+      const now = Date.now();
+      if (now - lastSaveRef.current < 300) return;
+      lastSaveRef.current = now;
+      setRememberedScrollPos(document.documentElement.scrollHeight - window.innerHeight);
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, [rememberScroll, setRememberedScrollPos]);
+
+  // 挂载恢复：开关开启且有已存位置 → 等内容长到位置可达（或 3s 兜底钳到当时最底）后跳回。
+  // 消费后不清存储——同一位置在下次刷新继续生效，直到用户关闭开关或继续滚动更新它。
+  const restoredRef = useRef(false);
+  useEffect(() => {
+    if (!rememberScroll || restoredRef.current) return;
+    const target = rememberedScrollPos;
+    if (target <= 0) return;
+    restoredRef.current = true;
+    const started = Date.now();
+    const tryScroll = () => {
+      const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
+      const reachable = maxScroll >= target;
+      const timeout = Date.now() - started > 3000;
+      window.scrollTo({ top: reachable ? target : maxScroll });
+      if (!reachable && !timeout) {
+        requestAnimationFrame(tryScroll);
+      }
+    };
+    requestAnimationFrame(tryScroll);
+  }, [rememberScroll, rememberedScrollPos]);
 
   // 将 ref 设置到 store 中，供 ActionPanel 使用（nonce 变化=重挂载后重新绑定新 DOM）
   useEffect(() => {
