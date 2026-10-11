@@ -169,7 +169,7 @@ export async function fetchNetworkManifest(sourceUrl: string): Promise<NetworkMa
     const hint = resp.status === 404
       ? '源根下没有 manifest.json'
       : resp.status >= 500
-        ? '源服务器内部错误（看源端终端日志）'
+        ? '源服务器内部错误（请检查源端终端日志）'
         : '检查源地址与访问权限'
     throw new NetworkSourceError(`源返回 HTTP ${resp.status}：${hint}`)
   }
