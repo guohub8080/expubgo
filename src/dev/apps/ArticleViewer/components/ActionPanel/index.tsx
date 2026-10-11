@@ -1102,7 +1102,7 @@ export default function ActionPanel() {
             移动端抽屉 Sheet 已有底色，卡片退化为无 chrome 容器 */}
         <PanelCard className={isMobileDrawer ? 'rounded-none border-0 bg-transparent' : undefined}>
         {/* 内容区域 */}
-        <div className="flex-1 min-h-0 overflow-y-auto pt-3 pb-0">
+        <div className="flex-1 min-h-0 overflow-y-auto pt-4 pb-0">
           <div className="space-y-3">
           {/* 预览设置区域（Tab=preview 渲染：尺寸/颜色调节 + 图片弹出模拟） */}
           <section className="space-y-4">
