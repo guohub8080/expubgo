@@ -187,11 +187,12 @@ PUBLISHERS_MODE=include|exclude
 **所有源码一律用 [es-toolkit](https://es-toolkit.slash.me/)，禁止 lodash**（依赖已移除）。
 
 - **isXxx 谓词**统一从 `es-toolkit/predicate` 导入（isNil、isNotNil、isUndefined、isString、isNumber、isFunction、isDate、isPlainObject 等）
+- **禁止手写 typeof/全等判型判空**：`typeof x === 'string'` → `isString(x)`、`typeof x === 'number'` → `isNumber(x)`、`x === void 0` / `x === undefined` 判空 → `isNil(x)`（同时覆盖 null，patch 场景语义更安全）——新代码出现手写 typeof 判型即违规（实测反复违犯，写代码前先想 es-toolkit）
 - **仅 predicate 没有的**才用 `/compat`：`defaultTo`、`isArray`、`isEmpty`、`isInteger`、`isObject`，以及 lodash 兼容函数 `range/max/round/random/chunk`
 - 一个文件同时用到两类时分两行写（predicate 一行、compat 一行）
 - 非空判断用 `isNotNil`（类型守卫），判断为空仍用 `isNil`
 - 空值默认用 `defaultTo(x, fallback)`，禁止 `??`
-- 主动赋空值用 `void 0`，禁止直接写 `undefined`
+- 主动赋空值用 `void 0`，禁止直接写 `undefined`（注意区分：**赋**空值用 void 0，**判**空值用 isNil）
 
 ### 路径导入规范
 

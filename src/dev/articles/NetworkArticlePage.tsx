@@ -11,7 +11,7 @@
 import React, { useEffect, useMemo, useState } from 'react'
 import { useParams, Link } from 'react-router'
 import { Loader2, Unplug, Settings, RefreshCw } from 'lucide-react'
-import { isNotNil, isNumber, isPlainObject } from 'es-toolkit/predicate'
+import { isNotNil, isNil, isNumber, isPlainObject, isString } from 'es-toolkit/predicate'
 import {
   useNetworkManifests,
   useNetworkSources,
@@ -83,8 +83,8 @@ export default function NetworkArticlePage() {
         const meta = data.meta as Record<string, unknown>
         patchNetworkArticle(netArticle, {
           ...(isPlainObject(meta.cover) ? { cover: meta.cover as { url: string } } : {}),
-          ...(typeof meta.subtitle === 'string' ? { subtitle: meta.subtitle } : {}),
-          ...(typeof meta.title === 'string' ? { title: meta.title } : {}),
+          ...(isString(meta.subtitle) ? { subtitle: meta.subtitle } : {}),
+          ...(isString(meta.title) ? { title: meta.title } : {}),
           ...(Array.isArray(meta.tag) ? { tag: meta.tag as string[] } : {}),
         })
       }

@@ -16,7 +16,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@shadcn/components/ui/p
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@shadcn/components/ui/dialog.tsx';
 import { HexColorPicker } from 'react-colorful';
 import toast from 'react-hot-toast';
-import { isNotNil, isNil } from 'es-toolkit/predicate';
+import { isNotNil, isNil, isString } from 'es-toolkit/predicate';
 import { useArticleViewerStore, ARTICLE_VIEWER_LAYOUT } from '@apps/ArticleViewer/store/useArticleViewerStore';
 import { getArticleById } from '@dev/articles/articlesLoader';
 import { useNetworkSources } from '@dev/articles/networkSources';
@@ -823,7 +823,7 @@ export default function ActionPanel() {
           if (!data || data.type !== 'expubgo-plugin-inject-ack' || data.reqId !== reqId) return;
           clearTimeout(timer);
           window.removeEventListener('message', onMsg);
-          resolve({ ok: data.ok === true, error: typeof data.error === 'string' ? data.error : void 0 });
+          resolve({ ok: data.ok === true, error: isString(data.error) ? data.error : void 0 });
         };
         const timer = setTimeout(() => {
           window.removeEventListener('message', onMsg);
@@ -928,7 +928,7 @@ export default function ActionPanel() {
         if (!data || data.type !== 'expub-article-html' || data.reqId !== reqId) return;
         clearTimeout(timer);
         window.removeEventListener('message', onMsg);
-        resolve(typeof data.html === 'string' ? data.html : null);
+        resolve(isString(data.html) ? data.html : null);
       };
       const timer = setTimeout(() => {
         window.removeEventListener('message', onMsg);

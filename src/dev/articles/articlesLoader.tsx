@@ -1,6 +1,6 @@
 import { Dayjs } from 'dayjs'
 import { ReactNode, ComponentType } from 'react'
-import { isString, isFunction } from 'es-toolkit/predicate'
+import { isString, isFunction, isNil } from 'es-toolkit/predicate'
 import { publisherConfigModules, publisherArticleModules } from './publisherBranches.generated'
 
 // ============================================ 类型定义 ============================================
@@ -152,7 +152,7 @@ export function patchNetworkArticle(id: string, patch: Partial<ArticleData>): vo
   const existing = articleMap.get(id)
   if (!existing || !existing._network) return
   for (const [key, value] of Object.entries(patch)) {
-    if (value === void 0) continue
+    if (isNil(value)) continue
     ;(existing as Record<string, unknown>)[key] = value
   }
 }
