@@ -18,13 +18,13 @@ const ACTION_PANEL_TABS = [
 
 export type ActionPanelTabKey = (typeof ACTION_PANEL_TABS)[number][0];
 
-/** 激活态 Tab 左侧图标容器：固定 20px 方盒，svg 百分比尺寸随容器缩放（居中 meet 保持比例）；
+/** 激活态 Tab 左侧图标容器：固定 20px 方盒，flex 居中（内容始终中心缩放）；svg 百分比尺寸随容器缩放；
  *  未激活时方盒（连同右边距）过渡为 0，图标随容器等比收拢，文字两种态都保持居中 */
 function TabLeadingIcon({ active, children }: { active: boolean; children: ReactNode }) {
   return (
     <span
       aria-hidden="true"
-      className={`transition-all duration-200 ${active ? 'mr-2 h-5 w-5' : 'mr-0 h-0 w-0'}`}
+      className={`flex items-center justify-center transition-all duration-200 ${active ? 'mr-2 h-5 w-5' : 'mr-0 h-0 w-0'}`}
     >
       {children}
     </span>
