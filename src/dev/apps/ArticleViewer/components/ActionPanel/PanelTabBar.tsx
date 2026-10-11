@@ -1,12 +1,15 @@
 import type { ReactNode } from 'react';
 import { X } from 'lucide-react';
+import faviconSvg from '@dev/assets/svgs/logoSvg/favicon.svg';
 
 /**
  * ActionPanel 的 Tab 栏（head）——独立成件，视觉设计只改本文件，不动面板主体。
  *
  * 两套形态：
  * - 移动端（<lg）：等宽下划线 Tab + 独立窄占位关闭钮（48px 参与 flex 布局，不悬浮压 Tab，避免点击冲突）
- * - 宽屏（lg+）：head 整体隐形（透明无分隔线），画面只剩异形 Tab 本体——选中态更大，未选小一号
+ * - 宽屏（lg+）：head 整体隐形（透明无分隔线）。左端 ExPubGo 图标位（非交互），
+ *   预览选项 / 文章配置 两 Tab 平分剩余宽度填满 head；竖直边 + 顶部小圆角（经典文件夹 Tab），
+ *   -mb-px 压过卡片顶线：选中态 bg-card 盖线与卡片连成一体，未选态透明压线
  */
 
 /** Tab 定义：key 即 actionPanelTabAtom 取值 */
@@ -17,17 +20,9 @@ const ACTION_PANEL_TABS = [
 
 export type ActionPanelTabKey = (typeof ACTION_PANEL_TABS)[number][0];
 
-/** 弧肩椭圆角：水平半径小、竖直半径大 → 外倾弧线肩（Tailwind 任意值不支持二值半径，inline style 直写） */
-const SHOULDER_RADIUS = {
-  active: { borderTopLeftRadius: '14px 30px', borderTopRightRadius: '14px 30px' },
-  inactive: { borderTopLeftRadius: '10px 22px', borderTopRightRadius: '10px 22px' },
-} as const;
-
-/** 宽屏异形 Tab（文件夹样式）——纯 div/CSS 实现：
- *  - 弧肩 = 椭圆角（见 SHOULDER_RADIUS），选中态更高更宽、未选小一号
- *  - 描边 = 原生 border（主题色，浏览器矢量渲染，无 SVG 光栅化伪影）
- *  - -mb-px 让底边压过卡片顶线 1px：选中态 bg-card 盖线与卡片连成一体；未选态透明压线，
- *    侧边线干净穿过线行（border-b-0 底边开放） */
+/** 宽屏 Tab（文件夹样式）——竖直边 + 顶部小圆角，flex-1 平分 head 剩余宽度；
+ *  -ml-px 与左邻 Tab 共享分隔线（无缝相接），-mb-px 底边压过卡片顶线 1px：
+ *  选中态 bg-card 盖线与卡片连成一体；未选态透明压线（无 border-b，底边开放） */
 function ShapedTab({ active, onClick, children }: {
   active: boolean;
   onClick: () => void;
@@ -38,11 +33,10 @@ function ShapedTab({ active, onClick, children }: {
       type="button"
       onClick={onClick}
       aria-pressed={active}
-      style={active ? SHOULDER_RADIUS.active : SHOULDER_RADIUS.inactive}
-      className={`-mb-px cursor-pointer border border-b-0 transition-all duration-200 ${
+      className={`-mb-px -ml-px flex min-w-0 flex-1 cursor-pointer items-center justify-center truncate border-x border-t transition-all duration-200 ${
         active
-          ? 'h-9 border-border bg-card px-6 text-sm font-medium text-foreground'
-          : 'h-7 border-border/70 bg-transparent px-4 text-[13px] font-normal text-muted-foreground hover:bg-accent/60 hover:text-foreground'
+          ? 'h-9 rounded-t-lg border-border bg-card text-sm font-medium text-foreground'
+          : 'h-7 rounded-t-md border-border/70 bg-transparent text-[13px] font-normal text-muted-foreground hover:bg-accent/60 hover:text-foreground'
       }`}
     >
       {children}
@@ -94,9 +88,16 @@ export default function PanelTabBar({ activeTab, onTabChange, isMobileDrawer, on
         )}
       </div>
 
-      {/* 宽屏异形 Tab：行高定死 h-9（选中态高度）——切换时长短线高度变化不影响行盒，head 不起伏；
-          items-end 底部对齐，选中态更大，未选小一号，肩线直接从顶部长出 */}
-      <div className="hidden h-9 items-end gap-1.5 px-4 lg:flex">
+      {/* 宽屏 head：三个 Tab 无缝相接（共享分隔线）整体骑在卡片上——首位 ExPubGo 图标 Tab
+          （非交互、与卡片连体的常驻位），预览选项 / 文章配置 平分剩余宽度；
+          行高定死 h-9（选中态高度），切换时高低变化不影响行盒，head 不起伏 */}
+      <div className="hidden h-9 items-end lg:flex">
+        <div
+          className="-mb-px flex h-9 w-11 select-none items-center justify-center rounded-t-lg border-x border-t border-border bg-card"
+          aria-hidden="true"
+        >
+          <img src={faviconSvg} alt="" className="size-5" draggable={false} />
+        </div>
         {ACTION_PANEL_TABS.map(([key, label]) => (
           <ShapedTab key={key} active={activeTab === key} onClick={() => onTabChange(key)}>
             {label}

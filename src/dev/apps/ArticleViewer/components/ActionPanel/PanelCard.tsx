@@ -1,0 +1,23 @@
+import { cn } from '@shadcn/lib/utils';
+import type { ComponentProps } from 'react';
+
+/**
+ * ActionPanel 专属卡片——从 shadcn Card 复制出来的独立分叉，只服务本面板，
+ * 怎么改都不影响其他组件对共享 Card 的使用。
+ *
+ * 关键差异：**无圆角 head**——顶部圆角全部去掉（rounded-t-none），顶边保持直线。
+ * 面板的 head 由 PanelTabBar 的三个 Tab 充当：Tab 骑在本卡片顶边上，
+ * 顶边线即 Tab 落座基线（选中/图标 Tab 的 bg-card 下压 1px 盖线连体）。
+ * 只有底部保留圆角（rounded-b-lg），左右边框向上直通顶边与首个 Tab 的侧线对齐。
+ */
+export default function PanelCard({ className, ...props }: ComponentProps<'div'>) {
+  return (
+    <div
+      className={cn(
+        'flex min-h-0 flex-col overflow-hidden rounded-t-none rounded-b-lg border bg-card',
+        className,
+      )}
+      {...props}
+    />
+  );
+}

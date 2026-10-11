@@ -6,7 +6,6 @@ import { Copy, FileCode, Check, X, RefreshCw, RotateCcw, Pause, Play, Type, Text
 import { IoLogoGithub } from 'react-icons/io5';
 import { Button } from '@shadcn/components/ui/button.tsx';
 import { ButtonGroupItem, ButtonTable, ButtonTableRow } from '@shadcn/components/ui/button-group.tsx';
-import { Card } from '@shadcn/components/ui/card.tsx';
 import { Slider } from '@shadcn/components/ui/slider.tsx';
 import { Label } from '@shadcn/components/ui/label.tsx';
 import { Switch } from '@shadcn/components/ui/switch.tsx';
@@ -23,6 +22,7 @@ import { useNetworkSources } from '@dev/articles/networkSources';
 import { devLayoutStore } from '@pub-utils/devLayout';
 import { xrayPanelHost } from '../XRayLayoutLayer';
 import PanelTabBar from './PanelTabBar';
+import PanelCard from './PanelCard';
 import { NumberField, NumberFieldGroup, NumberFieldDecrement, NumberFieldIncrement, NumberFieldInput } from '@shadcn/components/ui/number-field.tsx';
 
 /**
@@ -1089,13 +1089,9 @@ export default function ActionPanel() {
           onClose={() => setMobileActionPanel(false)}
         />
 
-        {/* 无 head 卡片（Card 自持，原在 ArticleViewer 外层）：宽屏顶边线降级为 Tab 基线，
-            选中 Tab 下探 1px 盖线与卡片连体；移动端抽屉 Sheet 已有底色，卡片退化为无 chrome 容器 */}
-        <Card
-          className={`min-h-0 flex flex-col gap-0 overflow-hidden pt-0 pb-0 ${
-            isMobileDrawer ? 'rounded-none border-0 bg-transparent' : 'rounded-lg bg-card'
-          }`}
-        >
+        {/* 无 head 卡片（PanelCard 独立分叉，勿动共享 Card）：顶部无圆角，顶边线即 Tab 基线；
+            移动端抽屉 Sheet 已有底色，卡片退化为无 chrome 容器 */}
+        <PanelCard className={isMobileDrawer ? 'rounded-none border-0 bg-transparent' : undefined}>
         {/* 内容区域 */}
         <div className="flex-1 min-h-0 overflow-y-auto pt-4 pb-2">
           <div className="space-y-6">
@@ -2092,7 +2088,7 @@ export default function ActionPanel() {
             </Dialog>
           </div>
           </div>
-        </Card>
+        </PanelCard>
     </div>
  </> );
 }
