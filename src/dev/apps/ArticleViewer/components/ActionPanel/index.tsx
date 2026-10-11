@@ -588,6 +588,7 @@ export default function ActionPanel() {
     refreshPreview,
     setPreviewScrollRestore,
     rememberScroll,
+    setRememberScroll,
     rememberedScrollPos,
     setRememberedScrollPos
   } = useArticleViewerStore();
@@ -1119,6 +1120,7 @@ export default function ActionPanel() {
                   id="remember-scroll"
                   checked={rememberScroll}
                   onCheckedChange={(v) => {
+                    setRememberScroll(v); // 开关本体必须先写，否则写位 atom 的守卫直接 return
                     if (!v) setRememberedScrollPos(0); // 关闭即清掉已存滚动位
                     else setRememberedScrollPos(document.documentElement.scrollHeight - window.innerHeight);
                   }}

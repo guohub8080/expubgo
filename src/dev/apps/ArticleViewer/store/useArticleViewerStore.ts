@@ -166,6 +166,7 @@ export function useArticleViewerStore() {
   const previewScrollRestore = useAtomValue(previewScrollRestoreAtom);
   const setPreviewScrollRestore = useSetAtom(previewScrollRestoreAtom);
   const rememberScroll = useAtomValue(rememberScrollAtom);
+  const setRememberScroll = useSetAtom(rememberScrollAtom);
   const rememberedScrollPos = useAtomValue(rememberedScrollPosAtom);
   const setRememberedScrollPos = useSetAtom(setRememberedScrollPosAtom);
 
@@ -202,6 +203,7 @@ export function useArticleViewerStore() {
     previewScrollRestore,
     setPreviewScrollRestore,
     rememberScroll,
+    setRememberScroll,
     rememberedScrollPos,
     setRememberedScrollPos,
     refreshPreview,
