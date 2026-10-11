@@ -42,7 +42,7 @@ export default function SideListSettings() {
     { id: 'side-list-show-tag', label: '显示标签', desc: 'SVG / 微信 / 教程 等标签徽章', value: showTag, set: setShowTag },
     { id: 'side-list-show-stamp', label: '显示具体时间', desc: '发布时间（精确到秒）与星期', value: showStamp, set: setShowStamp },
     { id: 'side-list-show-author', label: '显示作者', desc: '文章作者一行', value: showAuthor, set: setShowAuthor },
-    { id: 'side-list-show-subtitle', label: '显示副标题', desc: '标题下方的一句话摘要', value: showSubtitle, set: setShowSubtitle },
+    { id: 'side-list-show-subtitle', label: '显示副标题', desc: '标题下方的一句话摘要（仅「浏览文章」界面）', value: showSubtitle, set: setShowSubtitle },
   ]
 
   const resetAll = () => {
@@ -58,7 +58,7 @@ export default function SideListSettings() {
       <CardHeader>
         <CardTitle className="text-xl">文章列表</CardTitle>
         <CardDescription>
-          左侧文章列表卡片各元素的显示开关
+          控制「浏览文章」列表卡片的元素显示
         </CardDescription>
         <CardAction>
           <Button
@@ -73,10 +73,10 @@ export default function SideListSettings() {
       <CardContent>
         <div className="space-y-6">
           {rows.map((row) => (
-            <div key={row.id} className="flex items-center justify-between gap-2">
-              <Label htmlFor={row.id} className="cursor-pointer">
+            <div key={row.id} className="flex items-start justify-between gap-4">
+              <Label htmlFor={row.id} className="cursor-pointer leading-snug">
                 {row.label}
-                <span className="block text-[11px] font-normal text-muted-foreground/70">{row.desc}</span>
+                <span className="mt-1 block text-[11px] font-normal leading-relaxed text-muted-foreground/70">{row.desc}</span>
               </Label>
               <Switch id={row.id} checked={row.value} onCheckedChange={(v) => row.set(v)} />
             </div>
