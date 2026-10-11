@@ -1102,16 +1102,16 @@ export default function ActionPanel() {
             移动端抽屉 Sheet 已有底色，卡片退化为无 chrome 容器 */}
         <PanelCard className={isMobileDrawer ? 'rounded-none border-0 bg-transparent' : undefined}>
         {/* 内容区域 */}
-        <div className="flex-1 min-h-0 overflow-y-auto pt-4 pb-2">
+        <div className="flex-1 min-h-0 overflow-y-auto pt-[13px] pb-[5px]">
           <div className="space-y-6">
           {/* 预览设置区域（Tab=preview 渲染：尺寸/颜色调节 + 图片弹出模拟） */}
           <section className="space-y-4">
             {actionPanelTab === 'preview' && (<>
             {/* 记住浏览位置：开启时滚动持续写入持久化存储，刷新后自动跳回（钳到当时最底）；关闭即清位 */}
-            <div className="border-b px-6 pb-4">
+            <div className="border-b px-6 pb-[13px]">
               <div className="flex items-center justify-between gap-2">
                 <Label htmlFor="remember-scroll" className="text-xs text-muted-foreground cursor-pointer">
-                  {rememberScroll ? '已开启浏览位置记忆' : '浏览位置记忆关闭'}
+                  {rememberScroll ? '已开启浏览位置记忆' : '未开启浏览位置记忆'}
                   <span className="block text-[11px] text-muted-foreground/70">
                     {rememberScroll ? '刷新后自动回到当前阅读处' : '刷新后回到页面顶部'}
                   </span>
@@ -1127,8 +1127,8 @@ export default function ActionPanel() {
                 />
               </div>
             </div>
-            {/* 内容宽度控制  border-b px-6 pb-4 不允许修改*/}
-              <div className="space-y-4 border-b px-6 pb-4">
+            {/* 内容宽度控制  border-b px-6 pb-[13px] 不允许修改*/}
+              <div className="space-y-4 border-b px-6 pb-[13px]">
                 <SectionHead title="内容宽度" value={previewWidth} collapsed={panelSectionCollapsed.width !== false} onToggle={() => togglePanelSection('width')} />
                 {panelSectionCollapsed.width === false && (<>
                   <Slider
@@ -1146,8 +1146,8 @@ export default function ActionPanel() {
                 </>)}
               </div>
 
-              {/* 内边距控制 border-b px-6 pb-4 不允许修改 */}
-              <div className="space-y-4 border-b px-6 pb-4">
+              {/* 内边距控制 border-b px-6 pb-[13px] 不允许修改 */}
+              <div className="space-y-4 border-b px-6 pb-[13px]">
                 <SectionHead title="内边距" value={previewPadding} collapsed={panelSectionCollapsed.padding !== false} onToggle={() => togglePanelSection('padding')} />
                 {panelSectionCollapsed.padding === false && (<>
                   <Slider
@@ -1166,7 +1166,7 @@ export default function ActionPanel() {
               </div>
 
               {/* 画布颜色 */}
-              <div className="space-y-4 border-b px-6 pb-4">
+              <div className="space-y-4 border-b px-6 pb-[13px]">
                 <SectionHead title="画布颜色" value={colorBadgeValue(previewBackgroundColor)} collapsed={panelSectionCollapsed.canvas !== false} onToggle={() => togglePanelSection('canvas')} />
 
                 {/* 预设颜色选项（折叠时隐藏） */}
@@ -1275,7 +1275,7 @@ export default function ActionPanel() {
               </div>
 
               {/* 边框颜色 */}
-              <div className="space-y-4 border-b px-6 pb-4">
+              <div className="space-y-4 border-b px-6 pb-[13px]">
                 <SectionHead title="边框颜色" value={colorBadgeValue(previewBorderColor)} collapsed={panelSectionCollapsed.border !== false} onToggle={() => togglePanelSection('border')} />
 
                 {/* 预设颜色选项（折叠时隐藏） */}
@@ -1386,7 +1386,7 @@ export default function ActionPanel() {
             {/* Tab=article 渲染：封面图 + SVG 专属配置 + XRay 透视拖拽 */}
             {actionPanelTab === 'article' && (<>
               {/* 封面图：文章封面配置区（微信归一化裁剪模型），默认折叠只留区块头 */}
-              <div className="space-y-4 border-b px-6 pb-4">
+              <div className="space-y-4 border-b px-6 pb-[13px]">
                 <SectionHead
                   title="封面图"
                   value={
@@ -1493,7 +1493,7 @@ export default function ActionPanel() {
               </div>
               {/* SVG 交互文章专属功能区（isSvgArticle=true 才显示） */}
               {isSvgArticle && (
-              <div className="space-y-4 border-b px-6 pb-4">
+              <div className="space-y-4 border-b px-6 pb-[13px]">
                 <SectionHead
                   title="SVG 专属配置"
                   value={`${(svgMouseBridge ? 1 : 0) + (svgTimeFreeze ? 1 : 0)}/2`}
@@ -1714,7 +1714,7 @@ export default function ActionPanel() {
             {actionPanelTab === 'preview' && (<>
               {/* 图片弹出模拟（任意文章可用）：模拟微信「点 <img> 弹查看器」行为
                   （svg 背景图天然不弹），用于本地验证防误弹/强弹出策略 */}
-              <div className="space-y-4 border-b px-6 pb-4">
+              <div className="space-y-4 border-b px-6 pb-[13px]">
                 <div className="flex items-center justify-between gap-2">
                   <Label htmlFor="svg-img-pop-sim" className="text-xs text-muted-foreground cursor-pointer">
                     {imgPopSim ? '已开启图片弹出模拟' : '未开启图片弹出功能'}
