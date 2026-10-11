@@ -1253,7 +1253,7 @@ export default function ActionPanel() {
                   </Popover>
                 </div>
                 {/* 展开态撑高占位：透明横条，让展开时的底部留白与整体节奏一致 */}
-                <div className="h-[2px]" aria-hidden="true" />
+                <div className="h-px" aria-hidden="true" />
                 </>)}
               </div>
 
@@ -1364,7 +1364,7 @@ export default function ActionPanel() {
                   </Popover>
                 </div>
                 {/* 展开态撑高占位：透明横条，让展开时的底部留白与整体节奏一致 */}
-                <div className="h-[2px]" aria-hidden="true" />
+                <div className="h-px" aria-hidden="true" />
                 </>)}
               </div>
             </>)}
