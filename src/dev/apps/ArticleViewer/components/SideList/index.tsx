@@ -524,10 +524,10 @@ function ArticleItem({
           )
           return (
             <div className="flex gap-3" style={{ aspectRatio: '3.35 / 1' }}>
-              <div className="min-w-0 flex-[2.35] overflow-hidden rounded-l-md bg-muted" style={declared && !has235 ? undefined : coverListItemStyle(article.cover, '2.35_1')}>
+              <div className="min-w-0 flex-[2.35] overflow-hidden rounded-md bg-muted" style={declared && !has235 ? undefined : coverListItemStyle(article.cover, '2.35_1')}>
                 {declared && !has235 && placeholder('无主图')}
               </div>
-              <div className="min-w-0 flex-1 overflow-hidden rounded-r-md bg-muted" style={declared && !has11 ? undefined : coverListItemStyle(article.cover, '1_1')}>
+              <div className="min-w-0 flex-1 overflow-hidden rounded-md bg-muted" style={declared && !has11 ? undefined : coverListItemStyle(article.cover, '1_1')}>
                 {declared && !has11 && placeholder('无次图')}
               </div>
             </div>
