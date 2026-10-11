@@ -1366,14 +1366,16 @@ export default function ActionPanel() {
                 <SectionHead
                   title="封面图"
                   value={
-                    coverMissing ? '未设置'
+                    coverMissing
+                      ? (isNotNil(article?.cover) && article?.cover?.url !== '') ? '原文有封面' : '未设置'
                       : coverMatchesArticle ? '已设置'
                         : (isNil(article?.cover) || article?.cover?.url === '') ? '未保存' : '留意修改'
                   }
                   valueClassName={
-                    coverMissing || coverMatchesArticle
-                      ? undefined
-                      : 'bg-orange-500 text-white hover:bg-orange-500'
+                    // 未设置但原文有封面 / 有改动未保存 = 橙色提醒；已设置/已一致 = 默认蓝
+                    (coverMissing && isNotNil(article?.cover) && article?.cover?.url !== '') || (!coverMissing && !coverMatchesArticle)
+                      ? 'bg-orange-500 text-white hover:bg-orange-500'
+                      : undefined
                   }
                   collapsed={coverCollapsed}
                   onToggle={() => setCoverCollapsed(v => !v)}
@@ -2086,6 +2088,7 @@ export default function ActionPanel() {
                         setCoverCrops({});
                         setDraftUrl('');
                         setDraftCrops({});
+                        setShowCoverSettings(false); // 移除即关闭弹窗（预览区随之回落未设置态）
                       }}
                     >
                       移除封面
