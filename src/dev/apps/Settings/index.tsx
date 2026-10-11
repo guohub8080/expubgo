@@ -151,7 +151,7 @@ const Settings: React.FC = () => {
           <CardContent>
             <div className="grid grid-cols-5 gap-2">
               {[
-                { value: 'theme', label: '跟随主题', preview: 'from-slate-300 via-indigo-200 to-rose-200', span: true },
+                { value: 'theme', label: '跟随主题', preview: 'from-slate-300 via-indigo-200 to-rose-200' },
                 { value: 'aurora', label: '极光', preview: 'from-emerald-400 via-cyan-400 to-blue-400' },
                 { value: 'gradient-ocean', label: '海洋', preview: 'from-sky-300 via-teal-200 to-emerald-200' },
                 { value: 'gradient-forest', label: '森林', preview: 'from-emerald-300 via-lime-200 to-teal-200' },
@@ -167,7 +167,6 @@ const Settings: React.FC = () => {
                   onClick={() => setMainDynamicBackround(item.value as BackgroundMode)}
                   className={cn(
                     'group relative h-14 w-full rounded-xl transition-all duration-200 overflow-hidden',
-                    item.span === true && 'col-span-2',
                     mainDynamicBackround === item.value
                       ? 'ring-2 ring-primary ring-offset-2'
                       : 'hover:-translate-y-0.5'
