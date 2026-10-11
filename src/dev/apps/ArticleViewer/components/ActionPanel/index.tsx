@@ -749,6 +749,12 @@ export default function ActionPanel() {
   const [draftCrops, setDraftCrops] = useState<Partial<Record<CoverRatioKey, CoverCropTuple>>>({});
   const draftBigCrop = draftCrops['2.35_1'];
   const draftSmallCrop = draftCrops['1_1'];
+  /** 打开封面配置弹窗：草稿从正式值播种（确认才提交，取消/关闭即丢弃）——按钮与两个预览容器共用 */
+  const openCoverSettings = () => {
+    setDraftUrl(coverUrl);
+    setDraftCrops({ ...coverCrops });
+    setShowCoverSettings(true);
+  };
   // 图片验证反馈：地址变更即转「验证中」，编辑器图加载回执后落到 ok（带原图尺寸）/error
   const [coverImgStatus, setCoverImgStatus] = useState<{ state: 'idle' | 'loading' | 'ok' | 'error'; w?: number; h?: number }>({ state: 'idle' });
   const coverUrlValid = isWechatImgUrl(coverUrl);
@@ -1387,11 +1393,13 @@ export default function ActionPanel() {
                 />
                 {coverCollapsed !== true && (
                   <div className="space-y-3">
-                    {/* 预览行：2.35:1 主图与 1:1 次图同排等高——宽按 2.35:1 分配则高度天然相等，随面板宽自适应 */}
+                    {/* 预览行：2.35:1 主图与 1:1 次图同排等高——宽按 2.35:1 分配则高度天然相等，随面板宽自适应。
+                        点击任一预览即打开配置弹窗（与「配置封面图」按钮同路） */}
                     <div className="flex gap-3">
                       <div
-                        className="flex-[2.35_1_0%] overflow-hidden rounded-md border bg-muted/40"
+                        className="flex-[2.35_1_0%] cursor-pointer overflow-hidden rounded-md border bg-muted/40"
                         style={{ aspectRatio: '2.35 / 1' }}
+                        onClick={openCoverSettings}
                       >
                         {coverUrlValid ? (
                           isNotNil(coverBigCrop) ? (
@@ -1410,8 +1418,9 @@ export default function ActionPanel() {
                         )}
                       </div>
                       <div
-                        className="flex-1 overflow-hidden rounded-md border bg-muted/40"
+                        className="flex-1 cursor-pointer overflow-hidden rounded-md border bg-muted/40"
                         style={{ aspectRatio: '1 / 1' }}
+                        onClick={openCoverSettings}
                       >
                         {coverUrlValid ? (
                           isNotNil(coverSmallCrop) ? (
@@ -1432,11 +1441,7 @@ export default function ActionPanel() {
                     <ButtonGroup>
                       <ButtonGroupItem
                         className="h-9"
-                        onClick={() => {
-                          setDraftUrl(coverUrl);
-                          setDraftCrops({ ...coverCrops });
-                          setShowCoverSettings(true);
-                        }}
+                        onClick={openCoverSettings}
                       >
                         <Crop className="size-4" />
                         配置封面图
