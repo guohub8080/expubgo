@@ -20,7 +20,9 @@ const ACTION_PANEL_TABS = [
 
 export type ActionPanelTabKey = (typeof ACTION_PANEL_TABS)[number][0];
 
-/** 宽屏 Tab（文件夹样式）——竖直边 + 顶部小圆角，flex-1 平分 head 剩余宽度；
+/** 宽屏 Tab（文件夹样式）——竖直边 + 顶部小圆角；宽度权重选中态更高（flex-[1.2] vs flex-1），
+ *  flex 按比例分剩余宽度：一个变长另一个自动补短，总和恒等于 head 宽度（右缘永远钉在卡片边框上），
+ *  flex-grow 可动画——切换时宽窄与高矮同时渐变。
  *  -ml-px 与左邻 Tab 共享分隔线（无缝相接），-mb-px 底边压过卡片顶线 1px：
  *  选中态 bg-card 盖线与卡片连成一体；未选态透明压线（无 border-b，底边开放） */
 function ShapedTab({ active, onClick, children }: {
@@ -33,10 +35,10 @@ function ShapedTab({ active, onClick, children }: {
       type="button"
       onClick={onClick}
       aria-pressed={active}
-      className={`-mb-px -ml-px flex min-w-0 flex-1 cursor-pointer items-center justify-center truncate border-x border-t transition-all duration-200 ${
+      className={`-mb-px -ml-px flex min-w-0 cursor-pointer items-center justify-center truncate border-x border-t transition-all duration-200 ${
         active
-          ? 'h-9 rounded-t-lg border-border bg-card text-sm font-medium text-foreground'
-          : 'h-7 rounded-t-md border-border/70 bg-transparent text-[13px] font-normal text-muted-foreground hover:bg-accent/60 hover:text-foreground'
+          ? 'h-9 flex-[1.2] rounded-t-lg border-border bg-card px-6 text-sm font-medium text-foreground'
+          : 'h-7 flex-1 rounded-t-md border-border/70 bg-transparent px-4 text-[13px] font-normal text-muted-foreground hover:bg-accent/60 hover:text-foreground'
       }`}
     >
       {children}
