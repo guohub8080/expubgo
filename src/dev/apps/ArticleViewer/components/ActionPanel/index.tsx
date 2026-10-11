@@ -1080,7 +1080,7 @@ export default function ActionPanel() {
       {/* 整个 ActionPanel 作为一张完整的卡片， pt-0不允许修改 */}
       {/* <Card className="bg-card pt-0 rounded-lg"> */}
         {/* Header = Tab 栏：预览选项 / 文章配置（真 Tab 样式，选中下划线指示条） */}
-        <div className={`flex-shrink-0 border-b bg-slate-300 relative ${isMobileDrawer ? 'rounded-t-none' : 'rounded-t-lg'}`}>
+        <div className={`flex-shrink-0 border-b bg-slate-300 ${isMobileDrawer ? 'rounded-t-none' : 'rounded-t-lg'}`}>
           <div className="flex items-stretch">
             {([['preview', '预览选项'], ['article', '文章配置']] as const).map(([key, label]) => (
               <button
@@ -1095,17 +1095,17 @@ export default function ActionPanel() {
                 )}
               </button>
             ))}
-          </div>
 
-          {/* 移动端关闭按钮 */}
-          <button
-            type="button"
-            onClick={() => setMobileActionPanel(false)}
-            className="lg:hidden absolute top-1/2 -translate-y-1/2 right-3 p-1.5 rounded-md hover:bg-white/20 transition-all duration-200"
-            aria-label="关闭"
-          >
-            <X className="w-5 h-5 text-foreground/70 hover:text-foreground" />
-          </button>
+            {/* 移动端关闭按钮：独立占一个窄 tab 位参与布局（不悬浮压 Tab，避免点击冲突）；桌面端隐藏 */}
+            <button
+              type="button"
+              onClick={() => setMobileActionPanel(false)}
+              className="lg:hidden flex w-12 flex-shrink-0 items-center justify-center text-foreground/70 transition-colors hover:bg-white/20 hover:text-foreground"
+              aria-label="关闭"
+            >
+              <X className="w-5 h-5" />
+            </button>
+          </div>
         </div>
 
         {/* 内容区域 */}
