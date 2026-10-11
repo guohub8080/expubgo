@@ -3,6 +3,7 @@
  */
 
 import { getSvgBegin } from '@pub-utils/common/getSvgBegin';
+import { isString } from 'es-toolkit/predicate';
 import type { SvgBeginEventType } from '@pub-utils/common/getSvgBegin';
 
 /**
@@ -30,7 +31,7 @@ export const resolveRepeatCountAttr = (
 export const resolveKeySplines = (
   keySplines: string | string[]
 ): string => {
-  if (typeof keySplines === 'string') {
+  if (isString(keySplines)) {
     // 字符串：来回都用同一个
     return `${keySplines};${keySplines}`;
   } else if (Array.isArray(keySplines)) {

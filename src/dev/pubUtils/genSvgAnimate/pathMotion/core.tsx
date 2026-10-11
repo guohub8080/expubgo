@@ -3,6 +3,7 @@
  */
 
 import React from 'react';
+import { isNumber } from 'es-toolkit/predicate';
 import { defaultTo } from 'es-toolkit/compat';
 import { PathMotionAnimationConfig } from './types.ts';
 import { getSvgBegin } from '@pub-utils/common/getSvgBegin';
@@ -78,7 +79,7 @@ export function genAnimatePathMotion(config: PathMotionAnimationConfig) {
   const repeatCountValue = loopCount === 0 ? 'indefinite' : loopCount;
 
   // 处理 rotate 属性（数字类型需要转为字符串）
-  const rotateValue = typeof rotateMode === 'number' ? rotateMode.toString() : rotateMode;
+  const rotateValue = isNumber(rotateMode) ? rotateMode.toString() : rotateMode;
 
   // 处理 keyTimes（如果提供了 keySplines 但没有 keyTimes，使用默认值）
   const finalKeyTimes = defaultTo(keyTimes, '0; 1');

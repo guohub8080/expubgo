@@ -5,6 +5,7 @@
  */
 
 import { addLog } from '@dev/store/useConsoleLogStore';
+import { isString } from 'es-toolkit/predicate';
 import type { ConsoleLogEntry } from '@dev/store/useConsoleLogStore';
 
 class ConsoleLogger {
@@ -35,7 +36,7 @@ class ConsoleLogger {
     const argHasStackTrace = (args: unknown[]): boolean => {
       return args.some(arg =>
         arg instanceof Error ||
-        (typeof arg === 'string' && (arg.includes('Error:') || arg.includes('at ')))
+        (isString(arg) && (arg.includes('Error:') || arg.includes('at ')))
       );
     };
 

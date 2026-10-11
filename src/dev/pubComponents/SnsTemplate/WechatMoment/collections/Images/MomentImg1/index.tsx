@@ -1,3 +1,4 @@
+import { isNumber } from 'es-toolkit/predicate';
 import { defaultTo } from "es-toolkit/compat"
 import { CSSProperties } from "react"
 import SectionEx from "@pub-html/basicEx/SectionEx"
@@ -88,7 +89,7 @@ const MomentImg1 = (props: MomentImg1Props) => {
     return (
         <SectionEx
             style={finalWrapperStyle}
-            important={[['max-width', typeof maxWidth === 'number' ? `${maxWidth}px` : maxWidth]]}
+            important={[['max-width', isNumber(maxWidth) ? `${maxWidth}px` : maxWidth]]}
         >
             <img
                 src={props.url}

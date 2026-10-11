@@ -4,6 +4,7 @@
  */
 
 import { findFirstH1 } from './findFirstH1.ts';
+import { isString } from 'es-toolkit/predicate';
 
 /**
  * 从MDX组件中提取第一个一级标题作为文档标题
@@ -17,17 +18,20 @@ import { findFirstH1 } from './findFirstH1.ts';
  * title: "我的标题"
  * ---
  */
-export function extractTitleFromMDX(mdxComponent: any): string {
+/** MDX 模块对象（组件 + 命名导出，字段动态） */
+type MdxModule = Record<string, unknown> & { title?: unknown }
+
+export function extractTitleFromMDX(mdxComponent: MdxModule): string | undefined {
   try {
     // 1. 优先检查 MDX 组件的 title 属性（从 export const title 导出）
-    if (mdxComponent.title && typeof mdxComponent.title === 'string') {
+    if (isString(mdxComponent.title)) {
       return mdxComponent.title;
     }
 
     // 2. Vite MDX 会将导出放在组件的属性上，检查所有属性
     const keys = Object.keys(mdxComponent);
     for (const key of keys) {
-      if (key === 'title' && typeof mdxComponent[key] === 'string') {
+      if (key === 'title' && isString(mdxComponent[key])) {
         return mdxComponent[key];
       }
     }

@@ -1,4 +1,5 @@
 import React from 'react';
+import { isNumber } from 'es-toolkit/predicate';
 import { defaultTo } from 'es-toolkit/compat';
 import { getSvgBegin } from '../../common/getSvgBegin';
 import type { GenSetOptions, GenSetVisibilityOptions, GenSetOpacityOptions, GenSetDisplayOptions } from './types';
@@ -12,7 +13,7 @@ export function genSet(options: GenSetOptions): React.ReactElement | null {
   const delay = defaultTo(options.delay, 0);
   const isFreeze = defaultTo(options.isFreeze, false);
   const durRaw = defaultTo(options.dur, 'indefinite');
-  const durStr = typeof durRaw === 'number' ? `${durRaw}s` : durRaw;
+  const durStr = isNumber(durRaw) ? `${durRaw}s` : durRaw;
 
   const begin = getSvgBegin(beginType, delay);
 
