@@ -265,13 +265,13 @@ export default function SideList({ inDrawer = false }: SideListProps) {
       <Card className={cn("h-full overflow-hidden p-0", inDrawer && "rounded-none")}>
         <div className="h-full flex flex-col">
 
-          {/* 顶部：标题、搜索图标 */}
-          <div className="flex-shrink-0 p-3 pb-2 bg-muted/60">
+          {/* 顶部：标题、搜索图标（上下 padding 对称 8px，按钮 py-1.5 控制总高） */}
+          <div className="flex-shrink-0 px-3 py-2 bg-muted/60">
             <div className="flex items-center justify-between">
               <button
                 type="button"
                 onClick={() => setShowPublisherDialog(true)}
-                className="flex items-center gap-2 cursor-pointer rounded-xl px-3 py-2 -ml-1.5 transition-colors duration-200 hover:bg-foreground/5"
+                className="flex items-center gap-2 cursor-pointer rounded-xl px-3 py-1.5 -ml-1.5 transition-colors duration-200 hover:bg-foreground/5"
               >
                 {/* Publisher 头像 */}
                 {currentPublisherInfo?.avatar ? (
