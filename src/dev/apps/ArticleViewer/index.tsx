@@ -167,7 +167,8 @@ export default function ArticleViewer() {
           gap: bookUniMargin,
         }}
       >
-        {/* 左栏：文章列表 - sticky 定位 */}
+        {/* 左栏：文章列表 - sticky 定位。padding 只留外缘与上下（uni）；内侧（右）贴齐——
+            卡片对中缝的视觉间距 = 容器 gap 一个 uni，与右栏对称 */}
         {showLeftColumn && (
           <aside
             className="flex-shrink-0 sticky"
@@ -176,7 +177,9 @@ export default function ArticleViewer() {
               height: `calc(100vh - ${navigationHeight}px)`,
               top: `${navigationHeight}px`,
               zIndex: 40,
-              padding: bookUniMargin,
+              paddingLeft: bookUniMargin,
+              paddingTop: bookUniMargin,
+              paddingBottom: bookUniMargin,
             }}
           >
             <SideList />
