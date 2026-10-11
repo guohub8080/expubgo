@@ -100,11 +100,8 @@ const Settings: React.FC = () => {
           </CardContent>
         </Card>
 
-        {/* 文章列表（SideList 显示开关） */}
-        <SideListSettings />
-
-        {/* 主题设置 */}
-        <Card>
+        {/* 主题设置——单行（主题配色 + 背景样式横向铺开） */}
+        <Card className="lg:col-span-2 pb-6">
           <CardHeader>
             <CardTitle className="text-xl">主题设置</CardTitle>
             <CardDescription>
@@ -215,7 +212,10 @@ const Settings: React.FC = () => {
           </CardContent>
         </Card>
 
-        {/* 书籍设置 */}
+        {/* 文章列表（SideList 显示开关）——左 */}
+        <SideListSettings />
+
+        {/* 书籍设置——右 */}
         <Card>
           <CardHeader>
             <CardTitle className="text-xl">书籍设置</CardTitle>
