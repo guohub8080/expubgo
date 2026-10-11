@@ -302,7 +302,7 @@ const Settings: React.FC = () => {
                   className="w-full"
                 />
                 <p className="text-xs text-muted-foreground">
-                  统一边距：内容行对视口的安全边距、侧边栏与正文之间的间距（0-40px）
+                  内容行对视口的安全边距、侧边栏与正文之间的间距
                 </p>
               </div>
             </div>

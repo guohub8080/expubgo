@@ -1443,7 +1443,7 @@ export default function ActionPanel() {
                               console.error('复制失败:', error);
                             }
                           }}
-                          className="flex flex-1 cursor-pointer items-center justify-center gap-1.5 border-t border-border text-sm font-medium transition-colors outline-none hover:bg-accent hover:text-accent-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50 dark:hover:bg-input/50"
+                          className="flex flex-1 cursor-pointer items-center justify-center gap-1.5 text-sm font-medium transition-colors outline-none hover:bg-accent hover:text-accent-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50 dark:hover:bg-input/50"
                         >
                           {copyCoverSuccess
                             ? <><Check className="size-4" />已复制</>
