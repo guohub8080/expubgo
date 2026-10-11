@@ -38,6 +38,7 @@ export default function SideListSettings() {
   const setShowStamp = useSetAtom(sideListShowStampAtom)
   const setShowAuthor = useSetAtom(sideListShowAuthorAtom)
   const setShowSubtitle = useSetAtom(sideListShowSubtitleAtom)
+  const showStampDetail = useAtomValue(sideListStampDetailAtom)
   const setStampDetail = useSetAtom(sideListStampDetailAtom)
 
   const rows = [
