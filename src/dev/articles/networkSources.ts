@@ -14,6 +14,7 @@
 import { atom, useAtomValue, getDefaultStore } from 'jotai'
 import { atomWithStorage } from 'jotai/utils'
 import { isNil, isString } from 'es-toolkit/predicate'
+import { defaultTo } from 'es-toolkit/compat'
 import toast from 'react-hot-toast'
 import { getDayjs } from '@utils/utDateTime/exDayjs'
 import { registerNetworkArticle, unregisterNetworkArticles, getLocalPublisherIds } from './articlesLoader'
@@ -38,8 +39,7 @@ function syncManifestToArticleMap(sourceUrl: string, manifest: NetworkManifest):
       registerNetworkArticle({
         id: a.id,
         title: a.title,
-        // stamp 自带时间直接解析；旧源只发纯日期 date 时补零点兜底
-        date: getDayjs(a.stamp ?? (a.date ? `${a.date} 00:00:00` : '1970-01-01 00:00:00')),
+        stamp: getDayjs(defaultTo(a.stamp, '1970-01-01 00:00:00')),
         author: a.author ?? networkPublisherNameToString(p.name),
         subtitle: a.subtitle,
         tag: a.tag,
@@ -62,10 +62,8 @@ export interface NetworkManifestArticle {
   /** 文章 id（源内唯一，用作路由段） */
   id: string
   title: string
-  /** 时间戳字符串，含日期与时间（"YYYY-MM-DD HH:mm"） */
-  stamp?: string
-  /** 旧字段（纯日期，如 2026-09-18）：stamp 缺失时兜底（logiguo 等旧源未迁移） */
-  date?: string
+  /** 时间戳字符串，精确到秒（"YYYY-MM-DD HH:mm:ss"）——唯一时间字段 */
+  stamp: string
   /** 文章作者（列表显示用）；不填回落该文章所属发布者名 */
   author?: string
   /** 副标题（微信摘要），可选；操作面板「复制副标题」用 */

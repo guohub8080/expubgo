@@ -46,6 +46,8 @@ export const svgXRayAtom = st<boolean>('svgXRay', false);
 // 预览选项区块折叠态（width/padding/canvas/border/xray* → 缺省即折叠，显式 false 才展开；
 // key 带 2 = 弃用旧 key（旧值里残留显式展开态，换 key 让「默认全折叠」立即生效））
 export const panelSectionCollapsedAtom = st<Record<string, boolean>>('panelSectionCollapsed2', {});
+// ActionPanel 顶部 Tab：preview=预览选项 / article=文章配置（按钮表两 Tab 共有）
+export const actionPanelTabAtom = st<'preview' | 'article'>('action-panel-tab', 'preview');
 // XRay 透视拖拽：位置框/选中边框/选中内容填充颜色（仅 dev 框线视觉，不进产物）
 export const xrayFrameColorAtom = st<string>('xrayFrameColor', '#1976D2');
 export const xraySelectedColorAtom = st<string>('xraySelectedColor', '#DC2626');
@@ -96,6 +98,7 @@ export function useArticleViewerStore() {
   const imgPopSim = useAtomValue(imgPopSimAtom);
   const svgXRay = useAtomValue(svgXRayAtom);
   const panelSectionCollapsed = useAtomValue(panelSectionCollapsedAtom);
+  const actionPanelTab = useAtomValue(actionPanelTabAtom);
   const xrayFrameColor = useAtomValue(xrayFrameColorAtom);
   const xraySelectedColor = useAtomValue(xraySelectedColorAtom);
   const xrayFillColor = useAtomValue(xrayFillColorAtom);
@@ -122,6 +125,7 @@ export function useArticleViewerStore() {
   const setImgPopSim = useSetAtom(imgPopSimAtom);
   const setSvgXRay = useSetAtom(svgXRayAtom);
   const setPanelSectionCollapsed = useSetAtom(panelSectionCollapsedAtom);
+  const setActionPanelTab = useSetAtom(actionPanelTabAtom);
   const setXrayFrameColor = useSetAtom(xrayFrameColorAtom);
   const setXraySelectedColor = useSetAtom(xraySelectedColorAtom);
   const setXrayFillColor = useSetAtom(xrayFillColorAtom);
@@ -148,6 +152,7 @@ export function useArticleViewerStore() {
     imgPopSim,
     svgXRay,
     panelSectionCollapsed,
+    actionPanelTab,
     xrayFrameColor,
     xraySelectedColor,
     xrayFillColor,
@@ -182,6 +187,7 @@ export function useArticleViewerStore() {
     setXrayFillColor,
     setXrayFillOpacity,
     togglePanelSection: (key: string) => setPanelSectionCollapsed(prev => ({ ...prev, [key]: !(prev[key] ?? true) })),
+    setActionPanelTab,
     setPreviewContentRef: (ref: HTMLDivElement | null) => { previewContentRefBox.current = ref; },
   };
 }

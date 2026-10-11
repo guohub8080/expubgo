@@ -23,7 +23,6 @@ import { useNetworkSources } from '@dev/articles/networkSources';
 import { devLayoutStore } from '@pub-utils/devLayout';
 import { xrayPanelHost } from '../XRayLayoutLayer';
 import { NumberField, NumberFieldGroup, NumberFieldDecrement, NumberFieldIncrement, NumberFieldInput } from '@shadcn/components/ui/number-field.tsx';
-import faviconSvg from '@dev/assets/svgs/logoSvg/favicon.svg';
 
 /**
  * 右栏：操作功能组件
@@ -569,6 +568,8 @@ export default function ActionPanel() {
     setImgPopSim,
     setSvgXRay,
     panelSectionCollapsed,
+    actionPanelTab,
+    setActionPanelTab,
     togglePanelSection,
     xrayFrameColor,
     setXrayFrameColor,
@@ -1078,15 +1079,22 @@ export default function ActionPanel() {
     {/* <div className="h-full flex flex-col pt-0 pr-1 overflow-y-auto"> */}
       {/* 整个 ActionPanel 作为一张完整的卡片， pt-0不允许修改 */}
       {/* <Card className="bg-card pt-0 rounded-lg"> */}
-        {/* Header 设计 */}
+        {/* Header = Tab 栏：预览选项 / 文章配置（真 Tab 样式，选中下划线指示条） */}
         <div className={`flex-shrink-0 border-b bg-slate-300 relative ${isMobileDrawer ? 'rounded-t-none' : 'rounded-t-lg'}`}>
-          <div className="flex items-center justify-center py-3">
-            <img
-              src={faviconSvg}
-              alt="ExPubGo"
-              className="w-5 h-5"
-            />
-            <h2 className="text-sm font-medium text-foreground ml-2">预览选项</h2>
+          <div className="flex items-stretch">
+            {([['preview', '预览选项'], ['article', '文章配置']] as const).map(([key, label]) => (
+              <button
+                key={key}
+                type="button"
+                onClick={() => setActionPanelTab(key)}
+                className={`relative flex-1 py-3 text-sm font-medium transition-colors ${actionPanelTab === key ? 'text-foreground' : 'text-muted-foreground hover:text-foreground'}`}
+              >
+                {label}
+                {actionPanelTab === key && (
+                  <span className="absolute inset-x-4 bottom-0 h-0.5 rounded-full bg-primary" />
+                )}
+              </button>
+            ))}
           </div>
 
           {/* 移动端关闭按钮 */}
@@ -1103,8 +1111,9 @@ export default function ActionPanel() {
         {/* 内容区域 */}
         <div className="flex-1 min-h-0 overflow-y-auto pt-4 pb-2">
           <div className="space-y-6">
-          {/* 预览设置区域 */}
+          {/* 预览设置区域（Tab=preview 渲染：尺寸/颜色调节 + XRay + 图片弹出模拟） */}
           <section className="space-y-4">
+            {actionPanelTab === 'preview' && (<>
             {/* 内容宽度控制  border-b px-6 pb-4 不允许修改*/}
               <div className="space-y-4 border-b px-6 pb-4">
                 <SectionHead title="内容宽度" value={previewWidth} collapsed={panelSectionCollapsed.width !== false} onToggle={() => togglePanelSection('width')} />
@@ -1360,7 +1369,10 @@ export default function ActionPanel() {
                 </div>
                 )}
               </div>
-              {/* 封面图（占位）：文章封面配置区，功能待实现——默认折叠只留区块头 */}
+            </>)}
+            {/* Tab=article 渲染：封面图 + SVG 专属配置 */}
+            {actionPanelTab === 'article' && (<>
+              {/* 封面图：文章封面配置区（微信归一化裁剪模型），默认折叠只留区块头 */}
               <div className="space-y-4 border-b px-6 pb-4">
                 <SectionHead
                   title="封面图"
@@ -1455,23 +1467,6 @@ export default function ActionPanel() {
                   </div>
                 )}
               </div>
-              {/* 图片弹出模拟（任意文章可用）：模拟微信「点 <img> 弹查看器」行为
-                  （svg 背景图天然不弹），用于本地验证防误弹/强弹出策略 */}
-              <div className="space-y-4 border-b px-6 pb-4">
-                <div className="flex items-center justify-between gap-2">
-                  <Label htmlFor="svg-img-pop-sim" className="text-xs text-muted-foreground cursor-pointer">
-                    {imgPopSim ? '已开启图片弹出模拟' : '未开启图片弹出功能'}
-                    <span className="block text-[11px] text-muted-foreground/70">
-                      {imgPopSim ? '点击图片将模拟微信弹出' : '点击图片将不模拟微信弹出'}
-                    </span>
-                  </Label>
-                  <Switch
-                    id="svg-img-pop-sim"
-                    checked={imgPopSim}
-                    onCheckedChange={(v) => setImgPopSim(v)}
-                  />
-                </div>
-              </div>
               {/* SVG 交互文章专属功能区（isSvgArticle=true 才显示） */}
               {isSvgArticle && (
               <div className="space-y-4 border-b px-6 pb-4">
@@ -1563,7 +1558,9 @@ export default function ActionPanel() {
                 </>)}
               </div>
               )}
-
+            </>)}
+            {/* Tab=preview 第二段：XRay 透视拖拽 + 图片弹出模拟 */}
+            {actionPanelTab === 'preview' && (<>
               {/* XRay 透视拖拽（独立功能区，与 SVG 专属配置平级）：head 右侧即开关；
                   开启后其操作面板（列表/精调/还原/复制）经 Portal 注入下方占位 div，随本栏滚动。
                   区块不加 pb：颜色折叠区自带底部间距；空状态红字的 pb 在 XRayLayoutLayer 内自带 */}
@@ -1691,6 +1688,24 @@ export default function ActionPanel() {
                 <div ref={el => { xrayPanelHost.current = el }} />
               </div>
               )}
+              {/* 图片弹出模拟（任意文章可用）：模拟微信「点 <img> 弹查看器」行为
+                  （svg 背景图天然不弹），用于本地验证防误弹/强弹出策略 */}
+              <div className="space-y-4 border-b px-6 pb-4">
+                <div className="flex items-center justify-between gap-2">
+                  <Label htmlFor="svg-img-pop-sim" className="text-xs text-muted-foreground cursor-pointer">
+                    {imgPopSim ? '已开启图片弹出模拟' : '未开启图片弹出功能'}
+                    <span className="block text-[11px] text-muted-foreground/70">
+                      {imgPopSim ? '点击图片将模拟微信弹出' : '点击图片将不模拟微信弹出'}
+                    </span>
+                  </Label>
+                  <Switch
+                    id="svg-img-pop-sim"
+                    checked={imgPopSim}
+                    onCheckedChange={(v) => setImgPopSim(v)}
+                  />
+                </div>
+              </div>
+            </>)}
             </section>
 
             {/* 功能按钮区——ButtonTable 表格化：行间横线、格间竖线；占满面板宽度贴底。

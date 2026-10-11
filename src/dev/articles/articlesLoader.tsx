@@ -7,7 +7,8 @@ import { publisherConfigModules, publisherArticleModules } from './publisherBran
 
 export interface ArticleMeta {
   title: string
-  date: Dayjs
+  /** 发布时间戳（精确到秒）——frontmatter/manifest 的 stamp 字段，全链路唯一时间源 */
+  stamp: Dayjs
   id: string
   subtitle?: string
   author?: string
@@ -36,7 +37,7 @@ export interface ArticleData extends ArticleMeta {
 export interface ArticleListItem {
   id: string
   title: string
-  date: Dayjs
+  stamp: Dayjs
   author?: string
   tag?: string[]
   category?: string
@@ -74,8 +75,8 @@ function validateArticleMeta(meta: Record<string, unknown>, filePath: string): A
     return null
   }
 
-  if (!meta.date || !isFunction((meta.date as Dayjs).format)) {
-    console.warn(`[articlesLoader] 跳过: ${filePath} - 缺少 date 或格式不正确`)
+  if (!meta.stamp || !isFunction((meta.stamp as Dayjs).format)) {
+    console.warn(`[articlesLoader] 跳过: ${filePath} - 缺少 stamp 或格式不正确`)
     return null
   }
 
@@ -86,7 +87,7 @@ function validateArticleMeta(meta: Record<string, unknown>, filePath: string): A
 
   return {
     title: meta.title as string,
-    date: meta.date as Dayjs,
+    stamp: meta.stamp as Dayjs,
     id: id as string,
     subtitle: meta.subtitle as string | undefined,
     author: meta.author as string | undefined,
@@ -201,7 +202,7 @@ function scanFile(
   if (ext === 'mdx') {
     // MDX 文件导出的是变量，不是默认对象
     const title = module.title
-    const date = module.date
+    const stamp = module.stamp
     const id = module.id || generateUUID()
     const subtitle = module.subtitle
     const author = module.author
@@ -209,7 +210,7 @@ function scanFile(
     const category = module.category
 
     const meta = validateArticleMeta(
-      { title, date, id, subtitle, author, tag, category } as Record<string, unknown>,
+      { title, stamp, id, subtitle, author, tag, category } as Record<string, unknown>,
       filePath
     )
     if (!meta) return
@@ -370,7 +371,7 @@ export function getArticleListItems(): ArticleListItem[] {
     items.push({
       id,
       title: data.title,
-      date: data.date,
+      stamp: data.stamp,
       author: data.author,
       tag: data.tag,
       category: data.category,
@@ -381,7 +382,7 @@ export function getArticleListItems(): ArticleListItem[] {
   }
 
   // 按日期降序排序（最新的在前）
-  items.sort((a, b) => b.date.valueOf() - a.date.valueOf())
+  items.sort((a, b) => b.stamp.valueOf() - a.stamp.valueOf())
 
   return items
 }
@@ -437,7 +438,7 @@ export function getPublisherLatestArticleId(publisherId: string): string | undef
   for (const [id, data] of articleMap) {
     const articlePublisher = data.publisherId || 'expubgo'
     if (articlePublisher === publisherId) {
-      const dateValue = data.date.valueOf()
+      const dateValue = data.stamp.valueOf()
       if (dateValue > latestDate) {
         latestDate = dateValue
         latestId = id

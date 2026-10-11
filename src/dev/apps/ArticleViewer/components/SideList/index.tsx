@@ -537,15 +537,15 @@ function ArticleItem({
         {/* 日期和作者 */}
         <div className="space-y-1 text-xs">
           {/* 日期 */}
-          {article.date && (
+          {article.stamp && (
             <div className={cn(
               'flex items-center gap-1',
               selectedId === article.id ? 'text-white/80' : 'text-muted-foreground'
             )}>
               <Calendar className="h-3 w-3" />
               <span>
-                {getDayjs(article.date).format('YYYY-MM-DD HH:mm:ss')}
-                <span className="ml-2">{['周日', '周一', '周二', '周三', '周四', '周五', '周六'][getDayjs(article.date).day()]}</span>
+                {getDayjs(article.stamp).format('YYYY-MM-DD HH:mm:ss')}
+                <span className="ml-2">{['周日', '周一', '周二', '周三', '周四', '周五', '周六'][getDayjs(article.stamp).day()]}</span>
               </span>
             </div>
           )}

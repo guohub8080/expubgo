@@ -245,13 +245,13 @@ export default function FullscreenArticleMenu() {
                     )}
                   </div>
 
-                  {article.date && (
+                  {article.stamp && (
                     <div className={cn(
                       'flex items-center gap-1 text-[11px]',
                       selectedId === article.id ? 'text-white/60' : 'text-muted-foreground'
                     )}>
                       <Calendar className="h-2.5 w-2.5" />
-                      <span>{getDayjs(article.date).format('YYYY-MM-DD HH:mm')}</span>
+                      <span>{getDayjs(article.stamp).format('YYYY-MM-DD HH:mm')}</span>
                     </div>
                   )}
                 </div>

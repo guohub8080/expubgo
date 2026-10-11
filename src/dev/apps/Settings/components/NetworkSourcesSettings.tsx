@@ -9,6 +9,7 @@
  */
 import React, { useEffect, useState } from 'react'
 import { Link } from 'react-router'
+import { defaultTo } from 'es-toolkit/compat'
 import { Button } from '@shadcn/components/ui/button.tsx'
 import { Input } from '@shadcn/components/ui/input.tsx'
 import { Loader2, Plus, RefreshCw, Trash2, ChevronRight, CheckCircle2, AlertCircle } from 'lucide-react'
@@ -209,7 +210,7 @@ const NetworkSourcesSettings: React.FC = () => {
               if (manifest && manifest.publishers.length > 0) {
                 manifest.publishers.forEach((p, idx) => {
                   const firstArticleId = p.articles.length > 0
-                    ? [...p.articles].sort((a, b) => (b.stamp ?? b.date ?? '').localeCompare(a.stamp ?? a.date ?? ''))[0].id
+                    ? [...p.articles].sort((a, b) => defaultTo(b.stamp, '').localeCompare(defaultTo(a.stamp, '')))[0].id
                     : undefined
                   entries.push(
                     <PublisherEntry

@@ -4,7 +4,7 @@ import React from 'react';
 const articleMeta = {
   title: "欢迎使用 ExPubGo",
   subtitle: "可扩展的内容发布与创作工具平台",
-  date: getDayjs('2025-01-01 00:00:00 '),
+  stamp: getDayjs('2025-01-01 00:00:00 '),
   id: "default",
   author: "guohub8080",
   tag: ["文档", "入门"],

@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from "react"
 import { useNavigate } from "react-router"
 import { isString } from "es-toolkit/predicate"
+import { defaultTo } from "es-toolkit/compat"
 import { cn } from "@shadcn/lib/utils"
 import { getPublisherLatestArticleId, getArticleListItems } from "@dev/articles/articlesLoader"
 import defaultPublisherConfig from "@dev/articles/default.publisher.tsx"
@@ -109,12 +110,12 @@ export default function PublisherAccountManager() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [networkManifests])
 
-  // 网络作者的最新文章 id（manifest 内按 stamp 取最大，旧源 date 兜底；本地 articleMap 查不到网络作者）
+  // 网络作者的最新文章 id（manifest 内按 stamp 取最大；本地 articleMap 查不到网络作者）
   const latestNetworkArticleId = (publisherId: string): string | undefined => {
     for (const manifest of Object.values(networkManifests)) {
       const p = manifest.publishers.find((x) => x.id === publisherId)
       if (p && p.articles.length > 0) {
-        return [...p.articles].sort((a, b) => (b.stamp ?? b.date ?? '').localeCompare(a.stamp ?? a.date ?? ''))[0].id
+        return [...p.articles].sort((a, b) => defaultTo(b.stamp, '').localeCompare(defaultTo(a.stamp, '')))[0].id
       }
     }
     return undefined
