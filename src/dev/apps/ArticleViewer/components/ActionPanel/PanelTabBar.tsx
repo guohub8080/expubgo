@@ -18,15 +18,15 @@ const ACTION_PANEL_TABS = [
 
 export type ActionPanelTabKey = (typeof ACTION_PANEL_TABS)[number][0];
 
-/** 激活态 Tab 左侧图标：固定 20px 方盒内居中缩放；未激活时方盒（连同右边距）过渡为 0 收起，
- *  overflow-hidden 裁切固定尺寸的 svg（图标不 squish，只被收拢），文字两种态都保持居中 */
+/** 激活态 Tab 左侧图标：固定 20px 方盒，svg 百分比尺寸随容器缩放（居中 meet 保持比例）；
+ *  未激活时方盒（连同右边距）过渡为 0，图标随容器等比收拢，文字两种态都保持居中 */
 function TabLeadingIcon({ active }: { active: boolean }) {
   return (
     <span
       aria-hidden="true"
-      className={`overflow-hidden transition-all duration-200 ${active ? 'mr-2 h-5 w-5' : 'mr-0 h-0 w-0'}`}
+      className={`transition-all duration-200 ${active ? 'mr-2 h-5 w-5' : 'mr-0 h-0 w-0'}`}
     >
-      <svg viewBox="0 0 1365 1024" className="h-5 w-5" fill="none">
+      <svg viewBox="0 0 1365 1024" className="h-full w-full" fill="none">
         <path
           d="M682.666667 0A732.728889 732.728889 0 0 0 1.024 464.782222 732.956444 732.956444 0 0 0 682.666667 929.564444a732.956444 732.956444 0 0 0 681.642666-464.782222A732.728889 732.728889 0 0 0 682.666667 0z m0 774.712889a309.930667 309.930667 0 0 1 0-619.747556 309.930667 309.930667 0 0 1 0 619.747556zM682.666667 278.755556c-102.855111 0-185.912889 83.057778-185.912889 185.912888 0 102.855111 83.057778 185.912889 185.912889 185.912889 102.855111 0 185.912889-83.057778 185.912889-185.912889 0-102.855111-83.057778-185.912889-185.912889-185.912888z"
           fill="#FFFFFF"
