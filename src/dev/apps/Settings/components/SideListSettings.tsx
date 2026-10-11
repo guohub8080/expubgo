@@ -75,7 +75,7 @@ export default function SideListSettings() {
         </CardAction>
       </CardHeader>
       <CardContent>
-        <div className="space-y-6">
+        <div className="space-y-4">
           {rows.map((row) => (
             <div key={row.id} className="flex items-start justify-between gap-4">
               <Label htmlFor={row.id} className="cursor-pointer leading-snug">
