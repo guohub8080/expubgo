@@ -45,7 +45,7 @@ export default function SideListSettings() {
     { id: 'side-list-show-cover', label: '显示封面', desc: '卡片顶部的封面缩略图（主图 + 次图）', value: showCover, set: setShowCover },
     { id: 'side-list-show-tag', label: '显示标签', desc: 'SVG / 微信 / 教程 等标签徽章', value: showTag, set: setShowTag },
     { id: 'side-list-show-stamp', label: '显示时间', desc: '发布日期与星期', value: showStamp, set: setShowStamp },
-    { id: 'side-list-show-stamp-detail', label: '详细时间', desc: '开启后时间精确到秒（需先开启显示时间）', value: showStampDetail, set: setStampDetail },
+    ...(showStamp ? [{ id: 'side-list-show-stamp-detail', label: '详细时间', desc: '时间精确到秒', value: showStampDetail, set: setStampDetail }] : []),
     { id: 'side-list-show-author', label: '显示作者', desc: '文章作者一行', value: showAuthor, set: setShowAuthor },
     { id: 'side-list-show-subtitle', label: '显示副标题', desc: '标题下方的一句话摘要（仅「浏览文章」界面）', value: showSubtitle, set: setShowSubtitle },
   ]
