@@ -17,10 +17,17 @@ const ACTION_PANEL_TABS = [
 
 export type ActionPanelTabKey = (typeof ACTION_PANEL_TABS)[number][0];
 
-/** 宽屏异形 Tab（文件夹样式）：SVG 轮廓经 preserveAspectRatio=none 随按钮拉伸——同一形状
- *  天然适配选中/未选两种尺寸（选中更高更宽、未选小一号）。head 在宽屏整体隐形（透明无分隔线），
- *  画面只剩 Tab 本体：顶边线由卡片顶描边充当（描边路径只画两侧弧肩不画顶边，绝对对齐无双线），
- *  底边不封口——Tab 向下与面板内容自然融为一体。 */
+/** 弧肩椭圆角：水平半径小、竖直半径大 → 外倾弧线肩（Tailwind 任意值不支持二值半径，inline style 直写） */
+const SHOULDER_RADIUS = {
+  active: { borderTopLeftRadius: '14px 30px', borderTopRightRadius: '14px 30px' },
+  inactive: { borderTopLeftRadius: '10px 22px', borderTopRightRadius: '10px 22px' },
+} as const;
+
+/** 宽屏异形 Tab（文件夹样式）——纯 div/CSS 实现：
+ *  - 弧肩 = 椭圆角（见 SHOULDER_RADIUS），选中态更高更宽、未选小一号
+ *  - 描边 = 原生 border（主题色，浏览器矢量渲染，无 SVG 光栅化伪影）
+ *  - -mb-px 让底边压过卡片顶线 1px：选中态 bg-card 盖线与卡片连成一体；未选态透明压线，
+ *    侧边线干净穿过线行（border-b-0 底边开放） */
 function ShapedTab({ active, onClick, children }: {
   active: boolean;
   onClick: () => void;
@@ -31,37 +38,14 @@ function ShapedTab({ active, onClick, children }: {
       type="button"
       onClick={onClick}
       aria-pressed={active}
-      className={`group relative flex cursor-pointer items-center justify-center transition-all duration-200 ${
+      style={active ? SHOULDER_RADIUS.active : SHOULDER_RADIUS.inactive}
+      className={`-mb-px cursor-pointer border border-b-0 transition-all duration-200 ${
         active
-          ? 'h-9 px-6 text-sm font-medium text-foreground'
-          : 'h-7 px-4 text-[13px] font-normal text-muted-foreground hover:text-foreground'
+          ? 'h-9 border-border bg-card px-6 text-sm font-medium text-foreground'
+          : 'h-7 border-border/70 bg-transparent px-4 text-[13px] font-normal text-muted-foreground hover:bg-accent/60 hover:text-foreground'
       }`}
     >
-      <svg
-        className="pointer-events-none absolute inset-x-0 top-0 -bottom-px overflow-visible"
-        viewBox="0 0 100 36"
-        preserveAspectRatio="none"
-        aria-hidden="true"
-      >
-        {/* 填充层：完整轮廓隐式封底封顶，底端越过卡片顶线 1px（svg -bottom-px 越线，盖线连体）；选中态填充卡片同色，未选透明仅悬停显形 */}
-        <path
-          d="M 0 36 L 0 15 C 0 5 4 0 14 0 L 86 0 C 96 0 100 5 100 15 L 100 36"
-          className={active
-            ? 'fill-card'
-            : 'fill-transparent group-hover:fill-accent/60'}
-        />
-        {/* 描边层：完整描一圈（顶边 + 两侧弧肩），底边开放与卡片连体。连接处抗穿帮：
-            butt 笔端（圆帽会往线下凸 0.5px 半圆亮点）、底端延至 36.6 微越线行下缘
-            （补上竖线端头与线行之间的半像素缺口，仍在 1px 线行内不会露刻痕） */}
-        <path
-          d="M 0 36.6 L 0 15 C 0 5 4 0 14 0 L 86 0 C 96 0 100 5 100 15 L 100 36.6"
-          strokeWidth={1}
-          strokeLinecap="butt"
-          strokeLinejoin="round"
-          className={`fill-none ${active ? 'stroke-border' : 'stroke-border/70'}`}
-        />
-      </svg>
-      <span className="relative">{children}</span>
+      {children}
     </button>
   );
 }
