@@ -39,23 +39,24 @@ function ShapedTab({ active, onClick, children }: {
     >
       <svg
         className="pointer-events-none absolute inset-x-0 top-0 -bottom-px overflow-visible"
-        viewBox="-0.75 -0.75 101.5 37.5"
+        viewBox="0 0 100 36"
         preserveAspectRatio="none"
         aria-hidden="true"
       >
-        {/* 填充层：完整轮廓隐式封底封顶，底端延到 37.5 确保越过卡片顶线（盖线连体）；选中态填充卡片同色，未选透明仅悬停显形 */}
+        {/* 填充层：完整轮廓隐式封底封顶，底端越过卡片顶线 1px（svg -bottom-px 越线，盖线连体）；选中态填充卡片同色，未选透明仅悬停显形 */}
         <path
-          d="M 0 37.5 L 0 15 C 0 5 4 0 14 0 L 86 0 C 96 0 100 5 100 15 L 100 37.5"
+          d="M 0 36 L 0 15 C 0 5 4 0 14 0 L 86 0 C 96 0 100 5 100 15 L 100 36"
           className={active
             ? 'fill-card'
             : 'fill-transparent group-hover:fill-accent/60'}
         />
         {/* 描边层：仅两侧弧肩（M 抬笔跳过顶边），弧肩终点落在 y=0 正好接上卡片顶描边。
-            viewBox 四周外扩 0.75 单位：non-scaling-stroke 下 Chromium 仍按视口裁描边，
-            不外扩则路径两端（y=0 顶点 / x=0 侧边）的描边外半被削——即"削顶"根因 */}
+            不用 non-scaling-stroke：它按屏幕空间光栅化、无视口外溢且顶端被像素量化削平
+            （0.75 单位外扩也救不回）；普通用户空间描边 x/y 两向拉伸都≈1，粗细视觉恒定，
+            且遵守 overflow-visible——描边外半可正常画出视口，圆头收口完整 */}
         <path
-          d="M 0 37.5 L 0 15 C 0 5 4 0 14 0 M 86 0 C 96 0 100 5 100 15 L 100 37.5"
-          vectorEffect="non-scaling-stroke"
+          d="M 0 36 L 0 15 C 0 5 4 0 14 0 M 86 0 C 96 0 100 5 100 15 L 100 36"
+          strokeWidth={1}
           strokeLinecap="round"
           className={`fill-none ${active ? 'stroke-border' : 'stroke-border/70'}`}
         />
