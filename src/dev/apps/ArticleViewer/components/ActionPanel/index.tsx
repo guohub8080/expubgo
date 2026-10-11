@@ -83,7 +83,7 @@ const CANVAS_PRESET_COLORS = [
 ] as const;
 
 /** SectionHead 徽章取值：透明显示「无」，其余颜色大写 */
-const colorBadgeValue = (color: string) => (color.toLowerCase() === 'transparent' ? '无' : color.toUpperCase());
+const colorBadgeValue = (color: string) => (color.toLowerCase() === 'transparent' ? '—' : color.toUpperCase());
 
 // 预设边框颜色
 const BORDER_PRESET_COLORS = [
