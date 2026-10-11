@@ -1708,28 +1708,26 @@ export default function ActionPanel() {
                     onCheckedChange={(v) => setImgPopSim(v)}
                   />
                 </div>
+                {/* 记住浏览位置：开启时滚动持续写入持久化存储，刷新后自动跳回（钳到当时最底）；关闭即清位 */}
+                <div className="flex items-center justify-between gap-2">
+                  <Label htmlFor="remember-scroll" className="text-xs text-muted-foreground cursor-pointer">
+                    {rememberScroll ? '已开启浏览位置记忆' : '未开启浏览位置记忆'}
+                    <span className="block text-[11px] text-muted-foreground/70">
+                      {rememberScroll ? '刷新后自动回到当前阅读处' : '刷新后回到页面顶部'}
+                    </span>
+                  </Label>
+                  <Switch
+                    id="remember-scroll"
+                    checked={rememberScroll}
+                    onCheckedChange={(v) => {
+                      setRememberScroll(v); // 开关本体必须先写，否则写位 atom 的守卫直接 return
+                      if (!v) setRememberedScrollPos(0); // 关闭即清掉已存滚动位
+                      else setRememberedScrollPos(document.documentElement.scrollHeight - window.innerHeight);
+                    }}
+                  />
+                </div>
               </div>
             </>)}
-            {/* 记住浏览位置：开启时滚动持续写入持久化存储，刷新后自动跳回（钳到当时最底）；关闭即清位 */}
-            <div className="border-b px-6 pt-3 pb-3">
-              <div className="flex items-center justify-between gap-2">
-                <Label htmlFor="remember-scroll" className="text-xs text-muted-foreground cursor-pointer">
-                  {rememberScroll ? '已开启浏览位置记忆' : '未开启浏览位置记忆'}
-                  <span className="block text-[11px] text-muted-foreground/70">
-                    {rememberScroll ? '刷新后自动回到当前阅读处' : '刷新后回到页面顶部'}
-                  </span>
-                </Label>
-                <Switch
-                  id="remember-scroll"
-                  checked={rememberScroll}
-                  onCheckedChange={(v) => {
-                    setRememberScroll(v); // 开关本体必须先写，否则写位 atom 的守卫直接 return
-                    if (!v) setRememberedScrollPos(0); // 关闭即清掉已存滚动位
-                    else setRememberedScrollPos(document.documentElement.scrollHeight - window.innerHeight);
-                  }}
-                />
-              </div>
-            </div>
 
             </section>
 
