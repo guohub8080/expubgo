@@ -36,7 +36,7 @@ function ShapedTab({ active, onClick, joined, children }: {
       aria-pressed={active}
       className={`-mb-px ${joined ? '-ml-px' : ''} flex min-w-0 cursor-pointer items-center justify-center truncate border-x border-t transition-all duration-200 ${
         active
-          ? 'h-10 flex-[1.2] rounded-t-lg border-border bg-card px-6 text-sm font-medium text-foreground'
+          ? 'h-11 flex-[1.2] rounded-t-lg border-border bg-card px-6 text-sm font-medium text-foreground'
           : 'h-8 flex-1 rounded-t-md border-border/70 bg-muted-foreground/20 px-4 text-[13px] font-normal text-muted-foreground hover:bg-muted-foreground/30 hover:text-foreground'
       }`}
     >
@@ -90,8 +90,8 @@ export default function PanelTabBar({ activeTab, onTabChange, isMobileDrawer, on
       </div>
 
       {/* 宽屏 head：两个圆角竖边 Tab 分占整行（首 Tab 左缘、末 Tab 右缘与卡片左右边框重合）；
-          行高定死 h-10（选中态高度），切换时高低变化不影响行盒，head 不起伏 */}
-      <div className="hidden h-10 items-end lg:flex">
+          行高定死 h-11（选中态高度），切换时高低变化不影响行盒，head 不起伏 */}
+      <div className="hidden h-11 items-end lg:flex">
         {ACTION_PANEL_TABS.map(([key, label], i) => (
           <ShapedTab key={key} active={activeTab === key} onClick={() => onTabChange(key)} joined={i > 0}>
             {label}
