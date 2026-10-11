@@ -25,7 +25,7 @@ import useGlobalSettings from '@dev/store/useGlobalSettings';
  */
 export default function ArticleViewer() {
   // 获取导航栏高度
-  const { navigationHeight } = useGlobalSettings();
+  const { navigationHeight, bookUniMargin } = useGlobalSettings();
 
   // 检测是否应该使用抽屉模式
   // <1340px 左侧使用抽屉（避免挤压中间预览区），<1024px 左右都使用抽屉
@@ -155,7 +155,8 @@ export default function ArticleViewer() {
         </SheetContent>
       </Sheet>
 
-      {/* 三栏容器 - 根据显示栏数动态居中 */}
+      {/* 三栏容器 - 根据显示栏数动态居中。间距统一 bookUniMargin（与书页 BookLayout 同源：
+          中缝 gap、侧栏左右外缘、侧栏上下留白全部一个值，Settings 里调一处全局生效） */}
       <div
         className="flex w-full relative"
         style={{
@@ -163,18 +164,19 @@ export default function ArticleViewer() {
             visibleColumns === 2 ? '1200px' :
               '800px',
           justifyContent: 'center',
-          gap: '20px',
+          gap: bookUniMargin,
         }}
       >
         {/* 左栏：文章列表 - sticky 定位 */}
         {showLeftColumn && (
           <aside
-            className="flex-shrink-0 pt-2 pb-2 pl-5 sticky"
+            className="flex-shrink-0 sticky"
             style={{
               width: `${ARTICLE_VIEWER_LAYOUT.SIDE_LIST_WIDTH}px`,
               height: `calc(100vh - ${navigationHeight}px)`,
               top: `${navigationHeight}px`,
               zIndex: 40,
+              padding: bookUniMargin,
             }}
           >
             <SideList />
@@ -193,15 +195,18 @@ export default function ArticleViewer() {
           <PreviewArea />
         </main>
 
-        {/* 右栏：操作功能 - sticky 定位 */}
+        {/* 右栏：操作功能 - sticky 定位（上下与右侧留白同 bookUniMargin） */}
         {showRightColumn && (
           <aside
-            className="flex-shrink-0 sticky pt-2 pb-2 pr-5 flex flex-col"
+            className="flex-shrink-0 sticky flex flex-col"
             style={{
               width: `${ARTICLE_VIEWER_LAYOUT.ACTION_PANEL_WIDTH}px`,
               maxHeight: `calc(100vh - ${navigationHeight}px)`,
               top: `${navigationHeight}px`,
               zIndex: 40,
+              paddingTop: bookUniMargin,
+              paddingBottom: bookUniMargin,
+              paddingRight: bookUniMargin,
             }}
           >
             {/* 面板卡片由 ActionPanel 自持（Tab 栏骑卡片上方，卡片不封顶=无 head） */}
