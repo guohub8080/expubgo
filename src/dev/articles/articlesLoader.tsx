@@ -7,7 +7,7 @@ import { publisherConfigModules, publisherArticleModules } from './publisherBran
 
 export interface ArticleMeta {
   title: string
-  /** 发布时间戳（精确到秒）——frontmatter/manifest 的 stamp 字段，全链路唯一时间源 */
+  /** 发布时间戳（精确到秒）——文章 meta 声明的 stamp 字段（本地直出/manifest 透传），全链路唯一时间源 */
   stamp: Dayjs
   id: string
   subtitle?: string
@@ -143,7 +143,7 @@ export function registerNetworkArticle(data: ArticleData): void {
 }
 
 /**
- * 网络文章元数据补丁（iframe 元数据上报协议消费端）：源页渲染时把自己 frontmatter
+ * 网络文章元数据补丁（iframe 元数据上报协议消费端）：源页渲染时把自己声明的文章元数据
  * 的一手数据（cover 等）经 postMessage 报给壳子，NetworkArticlePage 收到后打进来——
  * manifest 通道只带列表级字段，这里补齐 manifest 生成端没覆盖的字段。
  * 仅网络文章可打（本地文章不受影响）；patch 里的 undefined 值不覆盖已有值。

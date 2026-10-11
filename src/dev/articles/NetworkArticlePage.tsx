@@ -65,9 +65,9 @@ export default function NetworkArticlePage() {
   }, [url])
 
   // 源端元数据上报（协议：postMessage { type: 'expub-article-meta', meta }，origin 须为文章源）：
-  // 源页（iframe 里的 MDX 页面）把 frontmatter 的一手数据报上来（cover/subtitle 等），
-  // 补齐 manifest 通道没覆盖的字段——manifest 是列表级快照，这里的数据由源页自己声明。
-  // 仅接受 plain object 的 meta，打进 articleMap 该网络文章（本地文章不受影响）
+  // 源页把文章元数据的一手声明报上来（cover/subtitle 等），补齐 manifest 通道没覆盖的字段——
+  // manifest 是列表级快照，这里的数据由源页自己声明。仅接受 plain object 的 meta，
+  // 打进 articleMap 该网络文章（本地文章不受影响）
   useEffect(() => {
     if (!url || isNil(netArticle)) return
     let sourceOrigin: string
@@ -82,7 +82,7 @@ export default function NetworkArticlePage() {
       if (isPlainObject(data) && data.type === 'expub-article-meta' && isPlainObject(data.meta)) {
         const meta = data.meta as Record<string, unknown>
         patchNetworkArticle(netArticle, {
-          // cover 完整透传（url + 可选 crops——源 frontmatter 两种形态都兼容，结构由 ArticleMeta 声明）
+          // cover 完整透传（url + 可选 crops 两种形态都兼容，结构以 ArticleMeta 声明为准）
           ...(isPlainObject(meta.cover) ? { cover: meta.cover as ArticleData['cover'] } : {}),
           ...(isString(meta.subtitle) ? { subtitle: meta.subtitle } : {}),
           ...(isString(meta.title) ? { title: meta.title } : {}),

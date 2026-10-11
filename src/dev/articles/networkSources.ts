@@ -69,15 +69,15 @@ export interface NetworkManifestArticle {
   author?: string
   /** 副标题（微信摘要），可选；操作面板「复制副标题」用 */
   subtitle?: string
-  /** 封面图（源 frontmatter cover：url 必填，crops 可选——微信归一化裁剪，
-   *  键对齐 picCrop_235_1 / picCrop_1_1，[x1,y1,x2,y2] 0–1 相对原图），可选；壳子按需消费 */
+  /** 封面图（url 必填，crops 可选——微信归一化裁剪，键对齐 picCrop_235_1 / picCrop_1_1，
+   *  [x1,y1,x2,y2] 0–1 相对原图），可选；壳子按需消费，形状以载荷为准（与上游来源无关） */
   cover?: {
     url: string
     crops?: Partial<Record<'2.35_1' | '1_1', readonly [number, number, number, number]>>
   }
   category?: string
   tag?: string[]
-  /** SVG 交互文章标记：源 frontmatter 写 isSvgArticle: true，注册进 articleMap 后预览面板出现 SVG 专属功能区 */
+  /** SVG 交互文章标记（manifest 声明 isSvgArticle: true）：注册进 articleMap 后预览面板出现 SVG 专属功能区 */
   isSvgArticle?: boolean
   /** 编译好的文章 HTML 相对源根路径，如 articles/2026-09-18-post.html */
   html: string
