@@ -508,21 +508,20 @@ function ArticleItem({
       onClick={onClick}
     >
       <div className="flex-1 min-w-0 space-y-2">
-        {/* 封面缩略图（文章携带 cover 且两格裁剪都有时显示）：主图 2.35:1 + 次图 1:1 等高一行——
-            行容器 3.35:1（微信组合封面比），flex 权重 2.35:1 分宽天然等高；
-            只有主图时整行显示主图（避免缺 1:1 时拼接出双图+缝隙的错觉）；
-            裁切走微信归一化公式（coverCrop 共享模块），缺省坐标 = 官方居中裁剪 */}
-        {article.cover?.url && coverListItemStyle && (() => {
+        {/* 封面缩略图（文章携带 cover 时显示）：主图 2.35:1 + 次图 1:1 等高一行——
+            行容器 3.35:1（微信组合封面比），flex 权重 2.35:1 分宽天然等高，两图恒在；
+            中缝 gap-1 透出底色即组合封面的分隔设计；裁切走微信归一化公式
+            （coverCrop 共享模块），缺省坐标 = 官方居中裁剪。
+            圆角随位置：左图右缘、右图左缘是内缝（直角相接），仅外侧四角带圆角——
+            overflow-hidden 的行容器裁不出内角，所以左右图各写自己朝外的两个角 */}
+        {article.cover?.url && (() => {
           const big = coverListItemStyle(article.cover, '2.35_1');
           const small = coverListItemStyle(article.cover, '1_1');
-          const hasSmall = Boolean(small?.backgroundImage);
-          return hasSmall ? (
-            <div className="flex gap-1 overflow-hidden rounded-md" style={{ aspectRatio: '3.35 / 1' }}>
-              <div className="min-w-0 flex-[2.35] bg-muted" style={big} />
-              <div className="min-w-0 flex-1 bg-muted" style={small} />
+          return (
+            <div className="flex gap-1" style={{ aspectRatio: '3.35 / 1' }}>
+              <div className="min-w-0 flex-[2.35] overflow-hidden rounded-l-md bg-muted" style={big} />
+              <div className="min-w-0 flex-1 overflow-hidden rounded-r-md bg-muted" style={small} />
             </div>
-          ) : (
-            <div className="overflow-hidden rounded-md bg-muted" style={{ aspectRatio: '2.35 / 1', ...big }} />
           );
         })()}
 
