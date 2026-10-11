@@ -50,14 +50,14 @@ function ShapedTab({ active, onClick, children }: {
             ? 'fill-card'
             : 'fill-transparent group-hover:fill-accent/60'}
         />
-        {/* 描边层：仅两侧弧肩（M 抬笔跳过顶边），弧肩终点落在 y=0 正好接上卡片顶描边。
-            不用 non-scaling-stroke：它按屏幕空间光栅化、无视口外溢且顶端被像素量化削平
-            （0.75 单位外扩也救不回）；普通用户空间描边 x/y 两向拉伸都≈1，粗细视觉恒定，
-            且遵守 overflow-visible——描边外半可正常画出视口，圆头收口完整 */}
+        {/* 描边层：完整描一圈（顶边 + 两侧弧肩），仅底边开放——Tab 骑在卡片上方、头顶再无卡片描边，
+            顶边线必须自绘（旧"不画顶边防双线"是 Tab 在卡片内的旧结构理由，已不适用）；底边不封口，
+            与卡片顶线连成一体。普通用户空间描边遵守 overflow-visible，圆头/圆角拐点收口完整 */}
         <path
-          d="M 0 36 L 0 15 C 0 5 4 0 14 0 M 86 0 C 96 0 100 5 100 15 L 100 36"
+          d="M 0 36 L 0 15 C 0 5 4 0 14 0 L 86 0 C 96 0 100 5 100 15 L 100 36"
           strokeWidth={1}
           strokeLinecap="round"
+          strokeLinejoin="round"
           className={`fill-none ${active ? 'stroke-border' : 'stroke-border/70'}`}
         />
       </svg>
