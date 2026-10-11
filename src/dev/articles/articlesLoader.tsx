@@ -44,6 +44,8 @@ export interface ArticleListItem {
   publisherId?: string
   path: string
   filePath: string
+  /** 文章封面（微信归一化裁剪模型）：SideList 缩略图消费（主图 2.35:1 + 次图 1:1 等高一行） */
+  cover?: ArticleMeta['cover']
 }
 
 interface PublisherConfig {
@@ -394,6 +396,7 @@ export function getArticleListItems(): ArticleListItem[] {
       publisherId: publisher,
       path,
       filePath: data._filePath,
+      cover: data.cover,
     })
   }
 

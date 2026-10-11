@@ -13,6 +13,7 @@ import { useArticleViewerStore } from '@apps/ArticleViewer/store/useArticleViewe
 import defaultPublisherConfig from '@dev/articles/default.publisher.tsx';
 import { publisherConfigModules, publisherImageModules } from '@dev/articles/publisherBranches.generated';
 import { useNetworkManifests } from '@dev/articles/networkSources';
+import { coverListItemStyle } from '../ActionPanel/coverCrop';
 import FullscreenArticleMenu from './FullscreenArticleMenu';
 
 // 加载 publisher 配置与图片资源：按名字拆分的 glob 分支在生成文件中（含本地目录名，已 gitignore）
@@ -507,6 +508,16 @@ function ArticleItem({
       onClick={onClick}
     >
       <div className="flex-1 min-w-0 space-y-2">
+        {/* 封面缩略图（文章携带 cover 时显示）：主图 2.35:1 + 次图 1:1 等高一行——
+            行容器 3.35:1（微信组合封面比），flex 权重 2.35:1 分宽天然等高；
+            裁切走微信归一化公式（coverCrop 共享模块），缺省坐标 = 官方居中裁剪 */}
+        {article.cover?.url && (
+          <div className="flex gap-1 overflow-hidden rounded-md" style={{ aspectRatio: '3.35 / 1' }}>
+            <div className="min-w-0 flex-[2.35] bg-muted" style={coverListItemStyle(article.cover, '2.35_1')} />
+            <div className="min-w-0 flex-1 bg-muted" style={coverListItemStyle(article.cover, '1_1')} />
+          </div>
+        )}
+
         {/* 标题 */}
         <h3 className={cn(
           'text-sm font-medium leading-snug text-left',
