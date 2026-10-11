@@ -38,7 +38,7 @@ function ShapedTab({ active, onClick, children }: {
       }`}
     >
       <svg
-        className="pointer-events-none absolute inset-x-0 top-0 -bottom-px"
+        className="pointer-events-none absolute inset-x-0 top-0 -bottom-px overflow-visible"
         viewBox="0 0 100 36"
         preserveAspectRatio="none"
         aria-hidden="true"
@@ -50,10 +50,12 @@ function ShapedTab({ active, onClick, children }: {
             ? 'fill-card'
             : 'fill-transparent group-hover:fill-accent/60'}
         />
-        {/* 描边层：仅两侧弧肩（M 抬笔跳过顶边），弧肩终点落在 y=0 正好接上卡片顶描边 */}
+        {/* 描边层：仅两侧弧肩（M 抬笔跳过顶边），弧肩终点落在 y=0 正好接上卡片顶描边。
+            overflow-visible + 圆头笔端：描边上半不被 svg 视口削掉（否则顶端细一线） */}
         <path
           d="M 0 36 L 0 15 C 0 5 4 0 14 0 M 86 0 C 96 0 100 5 100 15 L 100 36"
           vectorEffect="non-scaling-stroke"
+          strokeLinecap="round"
           className={`fill-none ${active ? 'stroke-border' : 'stroke-border/70'}`}
         />
       </svg>
@@ -106,8 +108,9 @@ export default function PanelTabBar({ activeTab, onTabChange, isMobileDrawer, on
         )}
       </div>
 
-      {/* 宽屏异形 Tab：items-end 底部对齐——选中态更大，未选小一号；顶部不留空，肩线直接从卡片顶边长出 */}
-      <div className="hidden items-end gap-1.5 px-4 lg:flex">
+      {/* 宽屏异形 Tab：行高定死 h-9（选中态高度）——切换时长短线高度变化不影响行盒，head 不起伏；
+          items-end 底部对齐，选中态更大，未选小一号，肩线直接从顶部长出 */}
+      <div className="hidden h-9 items-end gap-1.5 px-4 lg:flex">
         {ACTION_PANEL_TABS.map(([key, label]) => (
           <ShapedTab key={key} active={activeTab === key} onClick={() => onTabChange(key)}>
             {label}
