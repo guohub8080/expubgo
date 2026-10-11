@@ -1431,7 +1431,7 @@ export default function ActionPanel() {
                     {/* 按钮行：连体横排，高度对齐全局面板按钮档 */}
                     <ButtonGroup>
                       <ButtonGroupItem
-                        className="h-11"
+                        className="h-9"
                         onClick={() => {
                           setDraftUrl(coverUrl);
                           setDraftCrops({ ...coverCrops });
@@ -1442,7 +1442,7 @@ export default function ActionPanel() {
                         配置封面图
                       </ButtonGroupItem>
                       <ButtonGroupItem
-                        className="h-11"
+                        className="h-9"
                         disabled={!coverUrlValid}
                         onClick={async () => {
                           if (!coverUrlValid) return;
