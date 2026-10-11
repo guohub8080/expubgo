@@ -122,7 +122,7 @@ const Settings: React.FC = () => {
                   type="button"
                   onClick={() => setTheme(item.value as ThemeMode)}
                   className={cn(
-                    'group relative h-14 w-full rounded-xl transition-all duration-200 overflow-hidden',
+                    'group relative h-9 w-full rounded-xl transition-all duration-200 overflow-hidden',
                     theme === item.value
                       ? 'ring-2 ring-primary ring-offset-2'
                       : 'hover:-translate-y-0.5'
@@ -166,7 +166,7 @@ const Settings: React.FC = () => {
                   type="button"
                   onClick={() => setMainDynamicBackround(item.value as BackgroundMode)}
                   className={cn(
-                    'group relative h-14 w-full rounded-xl transition-all duration-200 overflow-hidden',
+                    'group relative h-9 w-full rounded-xl transition-all duration-200 overflow-hidden',
                     mainDynamicBackround === item.value
                       ? 'ring-2 ring-primary ring-offset-2'
                       : 'hover:-translate-y-0.5'
@@ -191,7 +191,7 @@ const Settings: React.FC = () => {
                   type="button"
                   onClick={() => setMainDynamicBackround(item.value as BackgroundMode)}
                   className={cn(
-                    'group relative h-14 w-full rounded-xl transition-all duration-200 overflow-hidden',
+                    'group relative h-9 w-full rounded-xl transition-all duration-200 overflow-hidden',
                     mainDynamicBackround === item.value
                       ? 'ring-2 ring-primary ring-offset-2'
                       : 'hover:-translate-y-0.5'
