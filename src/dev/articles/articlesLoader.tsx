@@ -205,12 +205,13 @@ function scanFile(
     const stamp = module.stamp
     const id = module.id || generateUUID()
     const subtitle = module.subtitle
+    const cover = module.cover
     const author = module.author
     const tag = module.tag
     const category = module.category
 
     const meta = validateArticleMeta(
-      { title, stamp, id, subtitle, author, tag, category } as Record<string, unknown>,
+      { title, stamp, id, subtitle, cover, author, tag, category } as Record<string, unknown>,
       filePath
     )
     if (!meta) return

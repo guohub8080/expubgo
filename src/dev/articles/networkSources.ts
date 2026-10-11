@@ -42,6 +42,7 @@ function syncManifestToArticleMap(sourceUrl: string, manifest: NetworkManifest):
         stamp: getDayjs(defaultTo(a.stamp, '1970-01-01 00:00:00')),
         author: a.author ?? networkPublisherNameToString(p.name),
         subtitle: a.subtitle,
+        cover: a.cover,
         tag: a.tag,
         category: a.category,
         isSvgArticle: a.isSvgArticle,
