@@ -37,7 +37,7 @@ function ShapedTab({ active, onClick, joined, children }: {
       className={`-mb-px ${joined ? '-ml-px' : ''} flex min-w-0 cursor-pointer items-center justify-center truncate border-x border-t transition-all duration-200 ${
         active
           ? 'h-11 flex-[1.2] rounded-t-lg border-border bg-card px-6 text-sm font-medium text-foreground'
-          : 'h-8 flex-1 rounded-t-md border-border bg-primary/10 px-4 text-[13px] font-normal text-foreground/75 hover:bg-primary/20 hover:text-foreground'
+          : 'h-8 flex-1 rounded-t-md border-border bg-slate-200/70 px-4 text-[13px] font-normal text-slate-600 hover:bg-slate-300/70 hover:text-slate-800'
       }`}
     >
       {children}

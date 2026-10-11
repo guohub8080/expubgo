@@ -14,7 +14,9 @@ export default function PanelCard({ className, ...props }: ComponentProps<'div'>
   return (
     <div
       className={cn(
-        'flex min-h-0 flex-col overflow-hidden rounded-t-none rounded-b-lg border bg-card',
+        // 阴影定制：向下偏移 2px + 负扩散 -1px，影子最高点在顶边之下——顶边是 Tab 的融合缝，
+        // 四向 shadow-sm 会在缝合处渗出暗线把 Tab 与卡片切开（浮起感只由底部+两侧承担）
+        'flex min-h-0 flex-col overflow-hidden rounded-t-none rounded-b-lg border bg-card shadow-[0_2px_4px_-1px_rgb(0_0_0/0.06)]',
         className,
       )}
       {...props}
