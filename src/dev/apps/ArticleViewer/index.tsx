@@ -6,7 +6,7 @@ import ActionPanel from './components/ActionPanel';
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@shadcn/components/ui/sheet.tsx';
 import { useArticleViewerStore, previewWidthAtom, ARTICLE_VIEWER_LAYOUT } from './store/useArticleViewerStore';
 import useGlobalSettings from '@dev/store/useGlobalSettings';
-import { Card } from '@shadcn/components/ui/card.tsx';
+
 
 /**
  * ArticleViewer 主布局组件
@@ -204,9 +204,8 @@ export default function ArticleViewer() {
               zIndex: 40,
             }}
           >
-            <Card className="bg-card rounded-lg pt-0 pb-0 gap-0 min-h-0 flex flex-col overflow-hidden">
-              <ActionPanel />
-            </Card>
+            {/* 面板卡片由 ActionPanel 自持（Tab 栏骑卡片上方，卡片不封顶=无 head） */}
+            <ActionPanel />
           </aside>
         )}
       </div>

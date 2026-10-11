@@ -1080,7 +1080,8 @@ export default function ActionPanel() {
     {/* <div className="h-full flex flex-col pt-0 pr-1 overflow-y-auto"> */}
       {/* 整个 ActionPanel 作为一张完整的卡片， pt-0不允许修改 */}
       {/* <Card className="bg-card pt-0 rounded-lg"> */}
-        {/* Header = Tab 栏（预览选项 / 文章配置）：形态与视觉集中在 PanelTabBar.tsx，单独演化不动面板主体 */}
+        {/* Header = Tab 栏（预览选项 / 文章配置）：形态与视觉集中在 PanelTabBar.tsx，单独演化不动面板主体。
+            Tab 栏骑在下方卡片之上——卡片不封顶（无 head），Tab 即自定义 head */}
         <PanelTabBar
           activeTab={actionPanelTab}
           onTabChange={setActionPanelTab}
@@ -1088,6 +1089,13 @@ export default function ActionPanel() {
           onClose={() => setMobileActionPanel(false)}
         />
 
+        {/* 无 head 卡片（Card 自持，原在 ArticleViewer 外层）：宽屏顶边线降级为 Tab 基线，
+            选中 Tab 下探 1px 盖线与卡片连体；移动端抽屉 Sheet 已有底色，卡片退化为无 chrome 容器 */}
+        <Card
+          className={`min-h-0 flex flex-col gap-0 overflow-hidden pt-0 pb-0 ${
+            isMobileDrawer ? 'rounded-none border-0 bg-transparent' : 'rounded-lg bg-card'
+          }`}
+        >
         {/* 内容区域 */}
         <div className="flex-1 min-h-0 overflow-y-auto pt-4 pb-2">
           <div className="space-y-6">
@@ -2084,8 +2092,7 @@ export default function ActionPanel() {
             </Dialog>
           </div>
           </div>
-      {/*  </Card> */}
-    {/*  </div> */}
+        </Card>
     </div>
  </> );
 }
