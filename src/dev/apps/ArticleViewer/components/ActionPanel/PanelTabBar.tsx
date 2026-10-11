@@ -50,13 +50,13 @@ function ShapedTab({ active, onClick, children }: {
             ? 'fill-card'
             : 'fill-transparent group-hover:fill-accent/60'}
         />
-        {/* 描边层：完整描一圈（顶边 + 两侧弧肩），仅底边开放——Tab 骑在卡片上方、头顶再无卡片描边，
-            顶边线必须自绘（旧"不画顶边防双线"是 Tab 在卡片内的旧结构理由，已不适用）；底边不封口，
-            与卡片顶线连成一体。普通用户空间描边遵守 overflow-visible，圆头/圆角拐点收口完整 */}
+        {/* 描边层：完整描一圈（顶边 + 两侧弧肩），底边开放与卡片连体。连接处抗穿帮：
+            butt 笔端（圆帽会往线下凸 0.5px 半圆亮点）、底端延至 36.6 微越线行下缘
+            （补上竖线端头与线行之间的半像素缺口，仍在 1px 线行内不会露刻痕） */}
         <path
-          d="M 0 36 L 0 15 C 0 5 4 0 14 0 L 86 0 C 96 0 100 5 100 15 L 100 36"
+          d="M 0 36.6 L 0 15 C 0 5 4 0 14 0 L 86 0 C 96 0 100 5 100 15 L 100 36.6"
           strokeWidth={1}
-          strokeLinecap="round"
+          strokeLinecap="butt"
           strokeLinejoin="round"
           className={`fill-none ${active ? 'stroke-border' : 'stroke-border/70'}`}
         />
