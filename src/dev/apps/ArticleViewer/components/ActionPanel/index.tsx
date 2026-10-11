@@ -1107,7 +1107,6 @@ export default function ActionPanel() {
           {/* 预览设置区域（Tab=preview 渲染：尺寸/颜色调节 + 图片弹出模拟） */}
           <section className="space-y-4">
             {actionPanelTab === 'preview' && (<>
-            </div>
             {/* 内容宽度控制  border-b px-6 pb-2 不允许修改*/}
               <div className="space-y-4 border-b px-6 pb-2">
                 <SectionHead title="内容宽度" value={previewWidth} collapsed={panelSectionCollapsed.width !== false} onToggle={() => togglePanelSection('width')} />
@@ -1730,6 +1729,7 @@ export default function ActionPanel() {
                   }}
                 />
               </div>
+            </div>
 
             </section>
 
