@@ -2076,26 +2076,40 @@ export default function ActionPanel() {
                       />
                     </div>
                   </div>
-                  {/* 会话式确认/取消：草稿仅在确认时提交到正式值（全局 Button 组件，等宽 min-w-20） */}
-                  <div className="flex justify-end gap-2 pt-1">
+                  {/* 会话式确认/取消：草稿仅在确认时提交到正式值（等宽 min-w-24）；左下「移除封面」清空草稿与正式值 */}
+                  <div className="flex items-center justify-between gap-2 pt-1">
                     <Button
                       variant="outline"
-                      className="min-w-20"
-                      onClick={() => setShowCoverSettings(false)}
-                    >
-                      取消
-                    </Button>
-                    <Button
-                      className="min-w-20"
+                      className="min-w-24"
                       onClick={() => {
-                        // 提交时归一为带协议的绝对地址（无协议输入自动补 https:）
-                        setCoverUrl(draftUrlValid ? normalizeWechatImgUrl(draftUrl) : draftUrl);
-                        setCoverCrops(draftCrops);
-                        setShowCoverSettings(false);
+                        setCoverUrl('');
+                        setCoverCrops({});
+                        setDraftUrl('');
+                        setDraftCrops({});
                       }}
                     >
-                      确认
+                      移除封面
                     </Button>
+                    <div className="flex gap-2">
+                      <Button
+                        variant="outline"
+                        className="min-w-24"
+                        onClick={() => setShowCoverSettings(false)}
+                      >
+                        取消
+                      </Button>
+                      <Button
+                        className="min-w-24"
+                        onClick={() => {
+                          // 提交时归一为带协议的绝对地址（无协议输入自动补 https:）
+                          setCoverUrl(draftUrlValid ? normalizeWechatImgUrl(draftUrl) : draftUrl);
+                          setCoverCrops(draftCrops);
+                          setShowCoverSettings(false);
+                        }}
+                      >
+                        确认
+                      </Button>
+                    </div>
                   </div>
                 </div>
               </DialogContent>
