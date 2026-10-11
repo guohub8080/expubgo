@@ -209,7 +209,7 @@ const NetworkSourcesSettings: React.FC = () => {
               if (manifest && manifest.publishers.length > 0) {
                 manifest.publishers.forEach((p, idx) => {
                   const firstArticleId = p.articles.length > 0
-                    ? [...p.articles].sort((a, b) => b.date.localeCompare(a.date))[0].id
+                    ? [...p.articles].sort((a, b) => (b.stamp ?? b.date ?? '').localeCompare(a.stamp ?? a.date ?? ''))[0].id
                     : undefined
                   entries.push(
                     <PublisherEntry

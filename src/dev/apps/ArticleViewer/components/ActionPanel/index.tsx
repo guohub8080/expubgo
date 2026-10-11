@@ -2,7 +2,7 @@
 import React, { useState, useEffect, useRef, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
 import { useLocation } from 'react-router';
-import { Copy, FileCode, Check, X, RefreshCw, RotateCcw, Shapes, Pause, Play, Type, Text, Scan, ChevronDown, ChevronRight, HelpCircle, Loader2, Send, PlugZap, Crop, Image as ImageIcon, ArrowUpLeft, ArrowDownRight, Images } from 'lucide-react';
+import { Copy, FileCode, Check, X, RefreshCw, RotateCcw, Pause, Play, Type, Text, Scan, ChevronDown, ChevronRight, HelpCircle, Loader2, Send, PlugZap, Crop, Image as ImageIcon, ArrowUpLeft, ArrowDownRight, Images } from 'lucide-react';
 import { IoLogoGithub } from 'react-icons/io5';
 import { Button } from '@shadcn/components/ui/button.tsx';
 import { ButtonGroupItem, ButtonTable, ButtonTableRow } from '@shadcn/components/ui/button-group.tsx';
@@ -1475,12 +1475,13 @@ export default function ActionPanel() {
               {/* SVG 交互文章专属功能区（isSvgArticle=true 才显示） */}
               {isSvgArticle && (
               <div className="space-y-4 border-b px-6 pb-4">
-                <div className="flex items-center">
-                  <Label className="text-sm font-medium flex items-center gap-1.5">
-                    <Shapes className="size-4 text-primary" />
-                    SVG 专属配置
-                  </Label>
-                </div>
+                <SectionHead
+                  title="SVG 专属配置"
+                  value={`${(svgMouseBridge ? 1 : 0) + (svgTimeFreeze ? 1 : 0)}/2`}
+                  collapsed={panelSectionCollapsed.svg !== false}
+                  onToggle={() => togglePanelSection('svg')}
+                />
+                {panelSectionCollapsed.svg === false && (<>
                 {/* 鼠标事件桥：微信里交互走 touch 事件，桌面鼠标点不动；桥接后可在桌面预览触发 */}
                 <div className="flex items-center justify-between gap-2">
                   <Label htmlFor="svg-mouse-bridge" className="text-xs text-muted-foreground cursor-pointer">
@@ -1559,6 +1560,7 @@ export default function ActionPanel() {
                   </Button>
                 </div>
                 )}
+                </>)}
               </div>
               )}
 
