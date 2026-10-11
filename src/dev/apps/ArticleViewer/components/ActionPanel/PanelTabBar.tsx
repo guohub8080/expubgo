@@ -39,21 +39,22 @@ function ShapedTab({ active, onClick, children }: {
     >
       <svg
         className="pointer-events-none absolute inset-x-0 top-0 -bottom-px overflow-visible"
-        viewBox="0 0 100 36"
+        viewBox="-0.75 -0.75 101.5 37.5"
         preserveAspectRatio="none"
         aria-hidden="true"
       >
-        {/* 填充层：完整轮廓隐式封底封顶，顶部与卡片描边齐平；选中态填充卡片同色（与内容融为一片），未选透明仅悬停显形 */}
+        {/* 填充层：完整轮廓隐式封底封顶，底端延到 37.5 确保越过卡片顶线（盖线连体）；选中态填充卡片同色，未选透明仅悬停显形 */}
         <path
-          d="M 0 36 L 0 15 C 0 5 4 0 14 0 L 86 0 C 96 0 100 5 100 15 L 100 36"
+          d="M 0 37.5 L 0 15 C 0 5 4 0 14 0 L 86 0 C 96 0 100 5 100 15 L 100 37.5"
           className={active
             ? 'fill-card'
             : 'fill-transparent group-hover:fill-accent/60'}
         />
         {/* 描边层：仅两侧弧肩（M 抬笔跳过顶边），弧肩终点落在 y=0 正好接上卡片顶描边。
-            overflow-visible + 圆头笔端：描边上半不被 svg 视口削掉（否则顶端细一线） */}
+            viewBox 四周外扩 0.75 单位：non-scaling-stroke 下 Chromium 仍按视口裁描边，
+            不外扩则路径两端（y=0 顶点 / x=0 侧边）的描边外半被削——即"削顶"根因 */}
         <path
-          d="M 0 36 L 0 15 C 0 5 4 0 14 0 M 86 0 C 96 0 100 5 100 15 L 100 36"
+          d="M 0 37.5 L 0 15 C 0 5 4 0 14 0 M 86 0 C 96 0 100 5 100 15 L 100 37.5"
           vectorEffect="non-scaling-stroke"
           strokeLinecap="round"
           className={`fill-none ${active ? 'stroke-border' : 'stroke-border/70'}`}
