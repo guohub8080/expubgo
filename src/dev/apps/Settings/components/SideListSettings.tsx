@@ -1,7 +1,7 @@
 import { useAtomValue, useSetAtom } from 'jotai'
 import { Button } from '@shadcn/components/ui/button.tsx'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardAction } from '@shadcn/components/ui/card.tsx'
-import { cn } from '@shadcn/lib/utils.ts'
+import { Switch } from '@shadcn/components/ui/switch.tsx'
 import { Label } from '@shadcn/components/ui/label.tsx'
 import { Switch } from '@shadcn/components/ui/switch.tsx'
 import {
@@ -44,7 +44,8 @@ export default function SideListSettings() {
   const rows = [
     { id: 'side-list-show-cover', label: '显示封面', desc: '卡片顶部的封面缩略图（主图 + 次图）', value: showCover, set: setShowCover },
     { id: 'side-list-show-tag', label: '显示标签', desc: 'SVG / 微信 / 教程 等标签徽章', value: showTag, set: setShowTag },
-    { id: 'side-list-show-stamp', label: '时间展示', desc: '发布日期与星期；「详细」精确到秒', value: showStamp, set: setShowStamp, button: true, detail: showStampDetail, setDetail: setStampDetail },
+    { id: 'side-list-show-stamp', label: '显示时间', desc: '发布日期与星期', value: showStamp, set: setShowStamp },
+    { id: 'side-list-show-stamp-detail', label: '详细时间', desc: '开启后时间精确到秒（需先开启显示时间）', value: showStampDetail, set: setStampDetail },
     { id: 'side-list-show-author', label: '显示作者', desc: '文章作者一行', value: showAuthor, set: setShowAuthor },
     { id: 'side-list-show-subtitle', label: '显示副标题', desc: '标题下方的一句话摘要（仅「浏览文章」界面）', value: showSubtitle, set: setShowSubtitle },
   ]
@@ -82,25 +83,7 @@ export default function SideListSettings() {
                 {row.label}
                 <span className="mt-1 block text-[11px] font-normal leading-relaxed text-muted-foreground/70">{row.desc}</span>
               </Label>
-              {row.button ? (
-                /* 时间展示方式按钮：日期 / 详细（独立 atom sideListStampDetail） */
-                <button
-                  type="button"
-                  onClick={() => row.setDetail(!row.detail)}
-                  className="inline-flex h-8 cursor-pointer items-center gap-0.5 rounded-md border border-input bg-muted/50 p-0.5 text-xs"
-                >
-                  <span className={cn(
-                    'rounded px-2 py-1 transition-colors',
-                    !row.detail ? 'bg-background text-foreground shadow-xs' : 'text-muted-foreground'
-                  )}>日期</span>
-                  <span className={cn(
-                    'rounded px-2 py-1 transition-colors',
-                    row.detail ? 'bg-background text-foreground shadow-xs' : 'text-muted-foreground'
-                  )}>详细</span>
-                </button>
-              ) : (
-                <Switch id={row.id} checked={row.value} onCheckedChange={(v) => row.set(v)} />
-              )}
+              <Switch id={row.id} checked={row.value} onCheckedChange={(v) => row.set(v)} />
             </div>
           ))}
         </div>
