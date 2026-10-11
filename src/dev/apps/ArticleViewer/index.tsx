@@ -149,7 +149,7 @@ export default function ArticleViewer() {
       {/* 右侧抽屉 - 小于1024px时使用 */}
       <Sheet open={mobileShowActionPanel} onOpenChange={setMobileActionPanel}>
         <SheetContent side="right" className="p-0" hideClose={true} style={{ width: `${ARTICLE_VIEWER_LAYOUT.ACTION_PANEL_WIDTH}px` }}>
-          <SheetTitle className="sr-only">预览选项</SheetTitle>
+          <SheetTitle className="sr-only">预览配置</SheetTitle>
           <SheetDescription className="sr-only">调整文章预览设置</SheetDescription>
           <ActionPanel />
         </SheetContent>

@@ -6,13 +6,13 @@ import { X } from 'lucide-react';
  *
  * 两套形态：
  * - 移动端（<lg）：等宽下划线 Tab + 独立窄占位关闭钮（48px 参与 flex 布局，不悬浮压 Tab，避免点击冲突）
- * - 宽屏（lg+）：head 整体隐形（透明无分隔线），预览选项 / 文章配置 两个圆角竖边 Tab 分占 head
+ * - 宽屏（lg+）：head 整体隐形（透明无分隔线），预览配置 / 文章配置 两个圆角竖边 Tab 分占 head
  *   （选中白芯盖线连体、未选深灰芯）；-mb-px 底边压过卡片顶线 1px 与卡片连体
  */
 
 /** Tab 定义：key 即 actionPanelTabAtom 取值 */
 const ACTION_PANEL_TABS = [
-  ['preview', '预览选项'],
+  ['preview', '预览配置'],
   ['article', '文章配置'],
 ] as const;
 
