@@ -37,6 +37,8 @@ export interface ArticleData extends ArticleMeta {
 export interface ArticleListItem {
   id: string
   title: string
+  /** 副标题（微信摘要）——列表「显示副标题」开关消费 */
+  subtitle?: string
   stamp: Dayjs
   author?: string
   tag?: string[]
@@ -389,6 +391,7 @@ export function getArticleListItems(): ArticleListItem[] {
     items.push({
       id,
       title: data.title,
+      subtitle: data.subtitle,
       stamp: data.stamp,
       author: data.author,
       tag: data.tag,

@@ -497,6 +497,8 @@ function ArticleItem({
   selectedId: string | null;
   onClick: () => void;
 }) {
+  // 显示开关（Settings「文章列表」卡片，pub-editor.sideList* 持久化）
+  const { sideListShowCover, sideListShowTag, sideListShowStamp, sideListShowAuthor, sideListShowSubtitle } = useArticleViewerStore();
   return (
     <div
       data-article-id={article.id}
@@ -508,12 +510,12 @@ function ArticleItem({
       onClick={onClick}
     >
       <div className="flex-1 min-w-0 space-y-2">
-        {/* 封面缩略图（文章携带 cover 时显示）：主图 2.35:1 + 次图 1:1 等高一行——
+        {/* 封面缩略图（显示开关 + 文章携带 cover）：主图 2.35:1 + 次图 1:1 等高一行——
             行容器 3.35:1（微信组合封面比），flex 权重 2.35:1 分宽天然等高，两图恒在；
             只声明了其中一个裁剪（picCrop_*）时，另一格显示「无主图/无次图」占位；
-            都没声明 = 官方居中裁剪两格全出。中缝 gap-1 透出底色即组合封面的分隔设计；
+            都没声明 = 官方居中裁剪两格全出。中缝 gap-3 对齐卡片横向留白；
             裁切走微信归一化公式（coverCrop 共享模块）。两图各自 rounded-md 全圆角 */}
-        {article.cover?.url && (() => {
+        {sideListShowCover && article.cover?.url && (() => {
           const has235 = isNotNil(article.cover.crops?.['2.35_1'])
           const has11 = isNotNil(article.cover.crops?.['1_1'])
           const declared = has235 || has11
@@ -542,8 +544,18 @@ function ArticleItem({
           {article.title}
         </h3>
 
+        {/* 副标题（显示开关 + 文章携带） */}
+        {sideListShowSubtitle && article.subtitle && (
+          <p className={cn(
+            'text-xs leading-snug text-left line-clamp-2',
+            selectedId === article.id ? 'text-white/80' : 'text-muted-foreground'
+          )}>
+            {article.subtitle}
+          </p>
+        )}
+
         {/* 标签 */}
-        {article.tag && article.tag.length > 0 && (
+        {sideListShowTag && article.tag && article.tag.length > 0 && (
           <div className="flex flex-wrap gap-1">
             {article.tag.map((tag, index) => (
               <span
@@ -564,7 +576,7 @@ function ArticleItem({
         {/* 日期和作者 */}
         <div className="space-y-1 text-xs">
           {/* 日期 */}
-          {article.stamp && (
+          {sideListShowStamp && article.stamp && (
             <div className={cn(
               'flex items-center gap-1',
               selectedId === article.id ? 'text-white/80' : 'text-muted-foreground'
@@ -578,7 +590,7 @@ function ArticleItem({
           )}
 
           {/* 作者 */}
-          {article.author && (
+          {sideListShowAuthor && article.author && (
             <div className={cn(
               'flex items-center gap-1',
               selectedId === article.id ? 'text-white/80' : 'text-muted-foreground'

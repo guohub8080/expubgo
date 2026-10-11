@@ -12,6 +12,7 @@ import { isNil } from 'es-toolkit/predicate';
 import { isEmpty } from 'es-toolkit/compat';
 import { ArrowLeft } from 'lucide-react';
 import NetworkSourcesSettings from './components/NetworkSourcesSettings';
+import SideListSettings from './components/SideListSettings';
 
 /**
  * 设置页面组件
@@ -98,6 +99,9 @@ const Settings: React.FC = () => {
             <NetworkSourcesSettings />
           </CardContent>
         </Card>
+
+        {/* 文章列表（SideList 显示开关） */}
+        <SideListSettings />
 
         {/* 主题设置 */}
         <Card>

@@ -110,6 +110,11 @@ export function useArticleViewerStore() {
   const xrayFillColor = useAtomValue(xrayFillColorAtom);
   const xrayFillOpacity = useAtomValue(xrayFillOpacityAtom);
   const previewRefreshNonce = useAtomValue(previewRefreshNonceAtom);
+  const sideListShowCover = useAtomValue(sideListShowCoverAtom);
+  const sideListShowTag = useAtomValue(sideListShowTagAtom);
+  const sideListShowStamp = useAtomValue(sideListShowStampAtom);
+  const sideListShowAuthor = useAtomValue(sideListShowAuthorAtom);
+  const sideListShowSubtitle = useAtomValue(sideListShowSubtitleAtom);
 
   const toggleSideList = useSetAtom(toggleSideListAtom);
   const toggleActionPanel = useSetAtom(toggleActionPanelAtom);
@@ -136,6 +141,11 @@ export function useArticleViewerStore() {
   const setXraySelectedColor = useSetAtom(xraySelectedColorAtom);
   const setXrayFillColor = useSetAtom(xrayFillColorAtom);
   const setXrayFillOpacity = useSetAtom(xrayFillOpacityAtom);
+  const setSideListShowCover = useSetAtom(sideListShowCoverAtom);
+  const setSideListShowTag = useSetAtom(sideListShowTagAtom);
+  const setSideListShowStamp = useSetAtom(sideListShowStampAtom);
+  const setSideListShowAuthor = useSetAtom(sideListShowAuthorAtom);
+  const setSideListShowSubtitle = useSetAtom(sideListShowSubtitleAtom);
   const refreshPreview = useSetAtom(bumpPreviewRefreshAtom);
   const previewScrollRestore = useAtomValue(previewScrollRestoreAtom);
   const setPreviewScrollRestore = useSetAtom(previewScrollRestoreAtom);
@@ -164,6 +174,11 @@ export function useArticleViewerStore() {
     xrayFillColor,
     xrayFillOpacity,
     previewRefreshNonce,
+    sideListShowCover,
+    sideListShowTag,
+    sideListShowStamp,
+    sideListShowAuthor,
+    sideListShowSubtitle,
     previewScrollRestore,
     setPreviewScrollRestore,
     refreshPreview,
@@ -192,6 +207,11 @@ export function useArticleViewerStore() {
     setXraySelectedColor,
     setXrayFillColor,
     setXrayFillOpacity,
+    setSideListShowCover,
+    setSideListShowTag,
+    setSideListShowStamp,
+    setSideListShowAuthor,
+    setSideListShowSubtitle,
     togglePanelSection: (key: string) => setPanelSectionCollapsed(prev => ({ ...prev, [key]: !(prev[key] ?? true) })),
     setActionPanelTab,
     setPreviewContentRef: (ref: HTMLDivElement | null) => { previewContentRefBox.current = ref; },
