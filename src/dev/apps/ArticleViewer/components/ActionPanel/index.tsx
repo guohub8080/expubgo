@@ -1566,9 +1566,9 @@ export default function ActionPanel() {
               )}
               {/* XRay 透视拖拽（归「文章配置」Tab，与 SVG 专属配置平级）：head 右侧即开关；
                   开启后其操作面板（列表/精调/还原/复制）经 Portal 注入下方占位 div，随本栏滚动。
-                  区块不加 pb：颜色折叠区自带底部间距；空状态红字的 pb 在 XRayLayoutLayer 内自带 */}
+                  pb-3 与其他区块同款：底距 12px，分隔线居中在上下内容之间 */}
               {isSvgArticle && (
-              <div className="space-y-4 border-b px-6">
+              <div className="space-y-4 border-b px-6 pb-3">
                 <div className="flex items-center justify-between">
                   <Label className="text-sm font-medium flex items-center gap-1.5">
                     <Scan className="size-4 text-primary" />
@@ -1687,8 +1687,10 @@ export default function ActionPanel() {
                   onOpacityChange={setXrayFillOpacity}
                 />
                 </>)}
-                {/* XRay 面板宿主：XRayLayoutLayer 检测到标记元素后把操作面板注入这里 */}
-                <div ref={el => { xrayPanelHost.current = el }} />
+                {/* XRay 面板宿主：XRayLayoutLayer 渲染时读 xrayPanelHost.current 注入操作面板
+                    （缺省回落 document.body）。条件挂载：空状态下不渲染——0 高占位也会吃掉
+                    space-y-4 的 16px，让头行到分隔线的底距多出 4px（标准是 pb-3 的 12px） */}
+                {hasXrayEntries && (<div ref={el => { xrayPanelHost.current = el }} />)}
               </div>
               )}
             </>)}
