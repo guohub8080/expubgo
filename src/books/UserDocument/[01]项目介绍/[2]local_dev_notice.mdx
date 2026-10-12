@@ -1,5 +1,7 @@
 export const title = "本地开发须知"
 
+# {title}
+
 ## 本地起步
 
 ```bash
@@ -19,7 +21,7 @@ pnpm dev        # 开发服务器，固定端口 6768（启动时自动清理占
 | `PUBLISHERS=<name> pnpm pkg` | 只打包指定 publisher 的单文件产物（`file://` 双击直开） |
 | `pnpm lint` | ESLint 检查 |
 
-## 微信图片预览：已内置，无需浏览器插件
+## 微信图片预览
 
 开发环境下，微信 CDN 图片（`mmbiz.qpic.cn`）的防盗链由项目内置的 Service Worker 自动处理：页面发出的图片请求会被透明转发到本地代理，由代理补上微信 Referer 后取回真图。页面 DOM 里的链接保持原样，复制产物零改写。
 
@@ -27,11 +29,11 @@ pnpm dev        # 开发服务器，固定端口 6768（启动时自动清理占
 
 一个例外：**微信封面制作**工具不经过上述代理，其中的微信图加载由「ExPubGo助手插件」浏览器扩展完成。
 
-## Publisher 模式：本地内容插件
+## 内容插件模式
 
 把私有文章与专属工具编译进自己的构建，是内置示例之外的第二条内容通道。
 
-目录约定（`publishers/<name>/`）：`articles/` 放文章源码（`.tsx` / `.md` / `.mdx`），文章自声明元数据（标题、时间戳、唯一 id、封面等），按 `[NN]slug` 顺序命名决定排序；`tools/` 放专属工具（自动注册为工具卡片与路由，须放在 articles 之外）；`publisher.config.ts` 是配置文件，声明 id 与路径别名。完整的结构与字段约定见下一篇「Publisher 开发规范」。
+目录约定（`publishers/<name>/`）：`articles/` 放文章源码（`.tsx` / `.md` / `.mdx`），文章自声明元数据（标题、时间戳、唯一 id、封面等），按 `[NN]slug` 顺序命名决定排序；`tools/` 放专属工具（自动注册为工具卡片与路由，须放在 articles 之外）；`publisher.config.ts` 是配置文件，声明 id 与路径别名。完整的结构与字段约定见下一篇「内容插件开发」。
 
 新增一个 publisher 只需建目录和配置文件，开发与构建链会自动完成别名注册与路由生成，**不需要改任何公共代码**。
 
@@ -44,7 +46,7 @@ PUBLISHERS_MODE=exclude PUBLISHERS=<a> pnpm build   # 反向：排除指定项
 
 隐私提醒：publisher 目录承载你自己的私有内容。公开仓库不包含任何真实 publisher 内容，自己的内容请勿推送到公开仓库。
 
-## 网络内容源：iframe 渲染模式
+## 网络源模式
 
 第三条内容通道。壳子部署后是纯引擎，任何按约定提供 `manifest.json` 与编译好 HTML 的 HTTP 服务都可以作为内容源接入；文章在隔离的 iframe 中渲染，样式与动画照常工作，源页与壳子之间通过 postMessage 协议通信（高度上报、元数据上报等）。
 

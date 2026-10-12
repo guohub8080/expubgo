@@ -1,4 +1,6 @@
-export const title = "Publisher 开发规范"
+export const title = "内容插件开发"
+
+# {title}
 
 Publisher 是本地内容插件制度：把私有文章与专属工具编译进自己的构建，与内置示例、网络内容源共同构成三条内容通道。本篇是完整的开发规范。
 
@@ -19,7 +21,7 @@ publishers/<name>/
 
 目录与文件一律采用 `[NN]slug` 顺序命名（如 `[01]项目介绍`、`[1]overview`），`[NN]` 直接决定分类分组与排序。
 
-## publisher.config.ts
+## 配置文件
 
 ```ts
 export default {
@@ -83,9 +85,9 @@ export default {
 
 **最常见的坑**：文章路由使用 `meta.id` 而不是中文目录名。访问 `/view/<name>/中文目录名` 会静默落到网络兜底页显示「找不到网络文章」——排查文章打不开时先核对 id。
 
-### MD / MDX 文章
+### MDX 文章
 
-frontmatter 声明元数据（同一套字段），正文交给 MDX 渲染管线：
+frontmatter 声明元数据（同一套字段，`.md` 与 `.mdx` 皆可），正文交给 MDX 渲染管线：
 
 ```md
 ---
