@@ -1,0 +1,121 @@
+export const title = "Publisher 开发规范"
+
+Publisher 是本地内容插件制度：把私有文章与专属工具编译进自己的构建，与内置示例、网络内容源共同构成三条内容通道。本篇是完整的开发规范。
+
+## 目录结构
+
+```
+publishers/<name>/
+  publisher.config.ts        # 配置文件（必需，见下节）
+  articles/                  # 文章目录
+    [2026]xxx分类/            # 分类目录（[NN] 前缀决定排序）
+      article-slug/index.tsx # TSX 文章（目录式）
+      article-slug.mdx       # MD/MDX 文章（单文件式）
+  components/                # 私有组件库（经 alias 短路径引用）
+  tools/<toolId>/            # 专属工具（自动注册卡片与路由）
+  toolIcon.tsx               # 工具卡片图标（可选，default 导出 ReactNode）
+  avatar.png                 # 头像等静态资源
+```
+
+目录与文件一律采用 `[NN]slug` 顺序命名（如 `[01]项目介绍`、`[1]overview`），`[NN]` 直接决定分类分组与排序。
+
+## publisher.config.ts
+
+```ts
+export default {
+  publisherId: "<name>",          // 唯一 id（见文末红线）
+  publisherName: "显示名",
+  avatar: "./avatar.png",
+  theme: {                        // 主题色（书脊/封面渐变）
+    spine: ["#60a5fa", "#3b82f6"],
+    cover: ["#eff6ff", "#dbeafe"],
+  },
+  weight: 1000,                   // 列表排序权重
+  articleDir: "./articles",
+  alias: {                        // 路径别名（见「路径别名」节）
+    "@demo": "./components",
+  },
+  tools: [                        // 专属工具注册
+    {
+      id: "demo-tool",
+      title: "示例工具",
+      description: "一句话描述",
+      color: "#0E559E",
+    },
+  ],
+}
+```
+
+新增一个 publisher 只需建目录和这份配置文件。开发与构建链会自动执行别名同步与分支生成（`pnpm sync:paths && pnpm gen:pub`，dev/build 时自动跑），**不需要改任何公共代码**。
+
+## 文章编写
+
+### TSX 文章
+
+```tsx
+export default {
+  // ---- 元数据 ----
+  id: "0CCCFE2BE7094F378E46F018DC8964BB",
+  title: "文章标题",
+  stamp: getDayjs("2026-06-29 00:00:00"),
+  author: "署名",
+  tag: ["标签A", "2026"],
+  category: "分类名",
+  // subtitle: "副标题（可选，微信摘要栏）",
+  // isSvgArticle: true,          // SVG 交互文章标记
+  // cover: { url: "https://...", crops: { picCrop_235_1: [0,0,1,0.4255] } },
+  // ---- 正文 ----
+  jsx: <section>…</section>,
+}
+```
+
+元数据字段说明：
+
+| 字段 | 必填 | 说明 |
+| --- | --- | --- |
+| `title` | 是 | 文章标题 |
+| `id` | 是 | 哈希式大写 ID，**决定文章 URL**（`/view/<publisherId>/<id>`），不是目录名 |
+| `stamp` | 是 | 发布时间，精确到秒，全链路唯一时间源 |
+| `subtitle` | 否 | 副标题，粘贴到微信摘要栏 |
+| `author` / `tag` / `category` | 否 | 署名 / 标签数组 / 分类 |
+| `isSvgArticle` | 否 | 标记为 SVG 交互文章，预览面板出现 SVG 专属功能区 |
+| `cover` | 否 | 封面。`{ url }` 单图，或带 `crops`：键 `picCrop_235_1` / `picCrop_1_1`，值为 `[x1,y1,x2,y2]`（0–1 相对原图），缺省即官方居中裁剪 |
+
+**最常见的坑**：文章路由使用 `meta.id` 而不是中文目录名。访问 `/view/<name>/中文目录名` 会静默落到网络兜底页显示「找不到网络文章」——排查文章打不开时先核对 id。
+
+### MD / MDX 文章
+
+frontmatter 声明元数据（同一套字段），正文交给 MDX 渲染管线：
+
+```md
+---
+title: 文章标题
+id: XXXX
+stamp: 2026-06-29 00:00:00
+---
+
+正文（Markdown / MDX）……
+```
+
+## 路径别名
+
+`alias` 对象里的每个键都会被注册为构建别名（vite）并同步进 TypeScript 配置（tsconfig），文章与工具内直接 `import X from '@demo/X'`。别名只在 publisher 内部使用；公共代码不引用任何 publisher 别名。
+
+## 专属工具
+
+工具代码放 `tools/<toolId>/`（**必须在 articles 之外**，否则会被文章扫描误收），并在 `publisher.config.ts` 的 `tools` 数组注册 id、标题、描述与主色。工具卡片与路由按注册自动生成；卡片专属图标放 `toolIcon.tsx`（default 导出 ReactNode），通配发现、零注册。
+
+## 构建与裁剪
+
+```bash
+pnpm build                                   # 全量构建
+PUBLISHERS=<name> pnpm build                 # 只启用指定 publisher
+PUBLISHERS_MODE=exclude PUBLISHERS=<a> pnpm build   # 反向排除
+PUBLISHERS=<name> pnpm pkg                   # 单文件产物（hash 路由，file:// 双击直开）
+```
+
+## 红线约定
+
+- **隐私**：公开仓库不含任何真实 publisher 内容；文档与示例一律使用 `<name>`、`@demo` 占位。自己的 publisher 目录不要推送到公开仓库。
+- **公共代码零目录名**：按 publisher 拆分的导入分支全部位于生成文件（构建时现场生成，不入库）；任何公共源文件不得出现 publisher 真实目录名。
+- **id 不撞车**：`publisherId` 不得与已连接网络内容源的 id 同名，否则 articleMap 合并后路由解析错乱。壳子已内置检测：添加源时撞车直接拒绝，刷新时强提醒。
