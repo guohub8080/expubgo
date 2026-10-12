@@ -1768,64 +1768,7 @@ export default function ActionPanel() {
                 </ButtonGroupItem>
               </ButtonTableRow>
 
-              {/* 第二行：复制标题 + 复制副标题 */}
-              <ButtonTableRow>
-                {/* 复制标题：粘贴到微信编辑器的文章标题栏 */}
-                <ButtonGroupItem
-                  className="h-11"
-                  onClick={async () => {
-                      if (!article?.title) return;
-                      try {
-                        await navigator.clipboard.writeText(article.title);
-                        setCopyTitleSuccess(true);
-                        setTimeout(() => setCopyTitleSuccess(false), 1000);
-                      } catch (error) {
-                        console.error('复制失败:', error);
-                      }
-                    }}
-                  >
-                    {copyTitleSuccess ? (
-                      <>
-                        <Check className="h-4 w-4" />
-                        <span className="text-sm font-medium">已复制</span>
-                      </>
-                    ) : (
-                      <>
-                        <Type className="h-4 w-4" />
-                        <span className="text-sm font-medium">复制标题</span>
-                      </>
-                    )}
-                  </ButtonGroupItem>
-
-                {/* 复制副标题：粘贴到微信编辑器的摘要栏（文章 meta.subtitle，缺副标题时禁用） */}
-                <ButtonGroupItem
-                  className="h-11"
-                  disabled={!article?.subtitle}
-                  onClick={async () => {
-                    if (!article?.subtitle) return;
-                    try {
-                      await navigator.clipboard.writeText(article.subtitle);
-                      setCopySubtitleSuccess(true);
-                      setTimeout(() => setCopySubtitleSuccess(false), 1000);
-                    } catch (error) {
-                      console.error('复制失败:', error);
-                    }
-                  }}
-                >
-                  {copySubtitleSuccess ? (
-                    <>
-                      <Check className="h-4 w-4" />
-                      <span className="text-sm font-medium">已复制</span>
-                    </>
-                  ) : (
-                    <>
-                      <Text className="h-4 w-4" />
-                      <span className="text-sm font-medium">复制副标题</span>
-                    </>
-                  )}
-                </ButtonGroupItem>
-              </ButtonTableRow>
-
+              {/* 第二行：发送至插件（上移一格至复制标题上方，站长定规） */}
               {/* 发送至插件：经 window.postMessage 交给 expub-wechat-plugin 扩展的 content script
                   （其监听后写 chrome.storage.pendingInject，微信编辑器侧「一键导入」消费）。
                   三态：探测中（灰+转圈）/ 未检测到（点击出安装说明）/ 正常发送 */}
@@ -1865,6 +1808,64 @@ export default function ActionPanel() {
                       <span className="text-sm font-medium">发送至ExPubGo助手插件</span>
                     </>
                   )}
+                </ButtonGroupItem>
+              </ButtonTableRow>
+
+              {/* 第三行：复制标题 + 复制副标题 */}
+              <ButtonTableRow>
+                {/* 复制标题：粘贴到微信编辑器的文章标题栏 */}
+                <ButtonGroupItem
+                  className="h-11"
+                  onClick={async () => {
+                      if (!article?.title) return;
+                      try {
+                        await navigator.clipboard.writeText(article.title);
+                        setCopyTitleSuccess(true);
+                        setTimeout(() => setCopyTitleSuccess(false), 1000);
+                      } catch (error) {
+                        console.error('复制失败:', error);
+                      }
+                    }}
+                  >
+                    {copyTitleSuccess ? (
+                      <>
+                        <Check className="h-4 w-4" />
+                        <span className="text-sm font-medium">已复制</span>
+                      </>
+                    ) : (
+                      <>
+                        <Type className="h-4 w-4" />
+                        <span className="text-sm font-medium">复制标题</span>
+                      </>
+                    )}
+                  </ButtonGroupItem>
+
+                {/* 复制副标题：粘贴到微信编辑器的摘要栏（文章 meta.subtitle，缺副标题时禁用） */}
+                <ButtonGroupItem
+                  className="h-11"
+                  disabled={!article?.subtitle}
+                  onClick={async () => {
+                      if (!article?.subtitle) return;
+                      try {
+                        await navigator.clipboard.writeText(article.subtitle);
+                        setCopySubtitleSuccess(true);
+                        setTimeout(() => setCopySubtitleSuccess(false), 1000);
+                      } catch (error) {
+                        console.error('复制失败:', error);
+                      }
+                    }}
+                  >
+                    {copySubtitleSuccess ? (
+                      <>
+                        <Check className="h-4 w-4" />
+                        <span className="text-sm font-medium">已复制</span>
+                      </>
+                    ) : (
+                      <>
+                        <Text className="h-4 w-4" />
+                        <span className="text-sm font-medium">复制副标题</span>
+                      </>
+                    )}
                 </ButtonGroupItem>
               </ButtonTableRow>
 
