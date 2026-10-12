@@ -1,16 +1,53 @@
 /** @jsxImportSource react */
 /**
- * 微信封面制作 —— 占位页
- * 规划中：公众号封面图制作（模板/尺寸/导出）。当前仅注册路由与入口卡片，功能待实现。
+ * 微信封面制作 —— 三 tab 骨架
+ * 主图（2.35:1）/ 次图（1:1）/ 导出。当前各面板均为占位，功能逐步实装。
  */
+import { Image as ImageIcon, Square, Download } from 'lucide-react'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@shadcn/components/ui/tabs'
 import WechatCoverIcon from './icon'
+import MainCoverPanel from './components/MainCoverPanel'
+import SecondaryCoverPanel from './components/SecondaryCoverPanel'
+import ExportPanel from './components/ExportPanel'
 
 const WechatCoverMaker = () => {
   return (
-    <section className="min-h-[70vh] flex flex-col items-center justify-center gap-4 text-center px-6">
-      <WechatCoverIcon className="w-24 h-24" />
-      <h1 className="text-2xl font-bold text-foreground">微信封面制作</h1>
-      <p className="text-sm text-muted-foreground">功能筹备中，敬请期待</p>
+    <section className="w-full px-4 pb-4">
+      <div className="w-full max-w-[1200px] mx-auto flex flex-col gap-4">
+        <header className="flex items-center gap-3">
+          <WechatCoverIcon className="w-8 h-8 shrink-0" />
+          <div>
+            <h1 className="text-lg font-bold text-foreground">微信封面制作</h1>
+            <p className="text-xs text-muted-foreground">主图 2.35:1 · 次图 1:1 · 一键导出</p>
+          </div>
+        </header>
+
+        <Tabs defaultValue="main">
+          <TabsList className="grid w-full grid-cols-3 h-9 bg-muted">
+            <TabsTrigger value="main" className="gap-1.5">
+              <ImageIcon className="w-4 h-4" />
+              主图
+            </TabsTrigger>
+            <TabsTrigger value="secondary" className="gap-1.5">
+              <Square className="w-4 h-4" />
+              次图
+            </TabsTrigger>
+            <TabsTrigger value="export" className="gap-1.5">
+              <Download className="w-4 h-4" />
+              导出
+            </TabsTrigger>
+          </TabsList>
+          <TabsContent value="main">
+            <MainCoverPanel />
+          </TabsContent>
+          <TabsContent value="secondary">
+            <SecondaryCoverPanel />
+          </TabsContent>
+          <TabsContent value="export">
+            <ExportPanel />
+          </TabsContent>
+        </Tabs>
+      </div>
     </section>
   )
 }
