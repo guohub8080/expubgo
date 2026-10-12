@@ -22,11 +22,10 @@ const PreviewCard: React.FC<PreviewCardProps> = ({ onOpenFullscreen }) => {
           <!DOCTYPE html>
           <html>
             <head>
-              <style>${cssInput}</style>
-              <style>
-                * { margin: 0; padding: 0; box-sizing: border-box; }
-                body { padding: 16px; }
-              </style>
+                <style>${cssInput}</style>
+                <style>
+                  * { margin: 0; padding: 0; box-sizing: border-box; }
+                </style>
             </head>
             <body>
               ${htmlInput}
@@ -75,7 +74,7 @@ const PreviewCard: React.FC<PreviewCardProps> = ({ onOpenFullscreen }) => {
         </CardTitle>
       </CardHeader>
       <CardContent className="flex-1 p-0 overflow-hidden bg-white">
-        <div className="w-full h-full overflow-auto p-4">
+        <div className="w-full h-full overflow-auto">
           {combinedContent}
         </div>
       </CardContent>
