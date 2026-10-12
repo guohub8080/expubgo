@@ -26,7 +26,7 @@ const SPRING = { type: 'spring', bounce: 0.25, duration: 0.5 } as const
 export const CoverTabsBar = ({ value, onValueChange, tabs }: CoverTabsBarProps) => {
   return (
     <div className="flex justify-center">
-      <TabsPrimitive.List className="inline-flex items-center gap-1 rounded-full border border-border/60 bg-muted/50 p-1">
+      <TabsPrimitive.List className="inline-flex items-center gap-1 rounded-full border border-border/60 bg-muted p-1">
         {tabs.map((tab) => {
           const active = tab.value === value
           return (
@@ -41,16 +41,16 @@ export const CoverTabsBar = ({ value, onValueChange, tabs }: CoverTabsBarProps) 
               )}
             >
               {active && (
-                <motion.span
+                <motion.div
                   layoutId="cover-tabs-pill"
                   transition={SPRING}
                   className="absolute inset-0 rounded-full bg-background shadow-sm ring-1 ring-border/50"
                 />
               )}
-              <span className="relative z-10 inline-flex items-center gap-1.5">
+              <div className="relative z-10 flex items-center gap-1.5">
                 {tab.icon}
                 {tab.label}
-              </span>
+              </div>
             </TabsPrimitive.Trigger>
           )
         })}
