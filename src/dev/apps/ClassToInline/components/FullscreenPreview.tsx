@@ -31,6 +31,7 @@ const FullscreenPreview: React.FC<FullscreenPreviewProps> = ({ onClose }) => {
   const [deviceSize, setDeviceSize] = useState<DeviceSize>('laptop');
   const [customWidth, setCustomWidth] = useState(800);
   const [isDragging, setIsDragging] = useState(false);
+  const [contentHeight, setContentHeight] = useState(400);
   const containerRef = useRef<HTMLDivElement>(null);
 
   // 计算当前宽度
@@ -63,14 +64,16 @@ const FullscreenPreview: React.FC<FullscreenPreviewProps> = ({ onClose }) => {
     };
   }, [isDragging]);
 
-  // 与预览卡 iframe 同基线：用户 CSS 后置零 margin/padding 重置
-  const previewContent = htmlInput && cssInput ? (
-    <>
-      <style>{cssInput}</style>
-      <style>{'* { margin: 0; padding: 0; box-sizing: border-box; }'}</style>
-      <div dangerouslySetInnerHTML={{ __html: htmlInput }} />
-    </>
-  ) : null;
+  // 预览进 iframe：用户 CSS 与基线重置都锁在 iframe 文档内——
+  // <style> 直插页面 DOM 会全局污染（无 layer 裸 CSS 压过 Tailwind utilities，曾致全应用 padding 失效）
+  const previewDoc = htmlInput && cssInput ? `<!DOCTYPE html>
+<html>
+  <head>
+    <style>${cssInput}</style>
+    <style>* { margin: 0; padding: 0; box-sizing: border-box; }</style>
+  </head>
+  <body>${htmlInput}</body>
+</html>` : '';
 
   return (
     <div
@@ -149,8 +152,20 @@ const FullscreenPreview: React.FC<FullscreenPreviewProps> = ({ onClose }) => {
                 onMouseDown={() => setIsDragging(true)}
               />
 
-              {/* 预览内容（贴边） */}
-              {previewContent || (
+              {/* 预览内容（iframe 隔离 + 按内容自适应高度） */}
+              {previewDoc ? (
+                <iframe
+                  title="fullscreen-preview"
+                  className="w-full block"
+                  style={{ height: `${contentHeight}px` }}
+                  sandbox="allow-same-origin"
+                  srcDoc={previewDoc}
+                  onLoad={(event) => {
+                    const doc = event.currentTarget.contentDocument;
+                    if (doc) setContentHeight(Math.max(400, doc.body.scrollHeight));
+                  }}
+                />
+              ) : (
                 <div className="flex items-center justify-center h-64 text-muted-foreground">
                   暂无内容
                 </div>
