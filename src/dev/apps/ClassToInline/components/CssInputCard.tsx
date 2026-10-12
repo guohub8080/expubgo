@@ -183,9 +183,9 @@ const CssInputCard: React.FC<CssInputCardProps> = ({ onOpenFullscreen }) => {
           </div>
         </CardTitle>
       </CardHeader>
-      <CardContent className="flex-1 p-0" style={{ backgroundColor: highlight ? '#1E1E1E' : 'transparent' }}>
-        <div className="w-full h-full overflow-auto">
-          {highlight ? (
+      <CardContent className="flex-1 p-0 overflow-hidden" style={{ backgroundColor: highlight ? '#1E1E1E' : 'transparent' }}>
+        {highlight ? (
+          <div className="w-full h-full overflow-auto">
             <SyntaxHighlighter
               language="css"
               style={vscDarkPlus}
@@ -206,18 +206,18 @@ const CssInputCard: React.FC<CssInputCardProps> = ({ onOpenFullscreen }) => {
             >
               {formattedCode || cssInput || '/* 粘贴CSS代码到这里 */'}
             </SyntaxHighlighter>
-          ) : (
-            <textarea
-              value={cssInput}
-              onChange={(e) => setCssInput(e.target.value)}
-              placeholder="粘贴CSS代码到这里..."
-              className="w-full h-full p-3 border-0 resize-none font-mono text-sm bg-transparent focus:outline-none"
-              style={{
-                fontFamily: 'var(--guohub-code-font-family)',
-              }}
-            />
-          )}
-        </div>
+          </div>
+        ) : (
+          <textarea
+            value={cssInput}
+            onChange={(e) => setCssInput(e.target.value)}
+            placeholder="粘贴CSS代码到这里..."
+            className="block w-full h-full p-3 border-0 resize-none font-mono text-sm bg-transparent focus:outline-none overflow-auto"
+            style={{
+              fontFamily: 'var(--guohub-code-font-family)',
+            }}
+          />
+        )}
       </CardContent>
     </Card>
   );
