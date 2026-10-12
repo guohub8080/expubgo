@@ -76,6 +76,34 @@ window.parent.postMessage(
 
 浏览器层面的两条硬要求：本机源地址使用 `localhost` 或 `127.0.0.1`；本地源服务的响应需携带 `Access-Control-Allow-Origin: *` 与 `Access-Control-Allow-Private-Network: true`，否则跨源请求会被浏览器拦截。
 
+## 部署与跨域
+
+源部署到公网静态托管后，跨域约束全部落在源的一侧，而且真正吃 CORS 的只有一处：壳子对 `manifest.json` 的 fetch。iframe 加载文章、图片展示、postMessage 通信、文章页连接自己的后端，这些通道都不受 CORS 约束。因此源只需要给 manifest 这一个文件放开响应头。
+
+各静态托管的配法如下。Cloudflare Pages 与 Netlify 在源根放 `_headers` 文件：
+
+```
+/manifest.json
+  Access-Control-Allow-Origin: *
+```
+
+Vercel 在 `vercel.json` 里声明：
+
+```json
+{
+  "headers": [
+    {
+      "source": "/manifest.json",
+      "headers": [{ "key": "Access-Control-Allow-Origin", "value": "*" }]
+    }
+  ]
+}
+```
+
+GitHub Pages 不支持自定义响应头，它适合作为壳子的镜像，但**不适合作为源的宿主**，源请选择上述三家。
+
+两个细节。其一，用 `*` 而不是白名单：壳子有多个镜像域名，而 ACAO 头不支持多值列表，静态托管也无法按请求动态回显 origin，manifest 本就是公开数据，直接放开最干净。其二，`Access-Control-Allow-Private-Network` 只在本地调试场景需要（公网页面访问 localhost 私有网络时的浏览器预检）；公网壳子连公网源，一条 ACAO 就够。
+
 ## 更新循环
 
 内容更新的循环极短：源端更新文章或 manifest，壳子刷新即得最新——没有重新构建，没有发布等待。配套的源侧模板仓库提供了开发模式（本地起源、动态 manifest、一键推送直连壳子），但使用它不是约束：任何静态文件服务，只要交得出合法的 manifest 与 HTML，就是合格的内容源。
