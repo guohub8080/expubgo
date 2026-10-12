@@ -13,22 +13,24 @@ import ExportPanel from './components/ExportPanel'
 const WechatCoverMaker = () => {
   return (
     <section className="w-full px-4 pb-4">
-      <div className="w-full max-w-[1200px] mx-auto flex flex-col gap-4">
+      <div className="w-full max-w-[900px] mx-auto flex flex-col gap-4">
         <Tabs defaultValue="main">
-          <TabsList>
-            <TabsTrigger value="main" className="gap-1.5">
-              <ImageIcon className="w-4 h-4" />
-              主图
-            </TabsTrigger>
-            <TabsTrigger value="secondary" className="gap-1.5">
-              <Square className="w-4 h-4" />
-              次图
-            </TabsTrigger>
-            <TabsTrigger value="export" className="gap-1.5">
-              <Download className="w-4 h-4" />
-              导出
-            </TabsTrigger>
-          </TabsList>
+          <div className="flex justify-center">
+            <TabsList>
+              <TabsTrigger value="main" className="gap-1.5">
+                <ImageIcon className="w-4 h-4" />
+                主图
+              </TabsTrigger>
+              <TabsTrigger value="secondary" className="gap-1.5">
+                <Square className="w-4 h-4" />
+                次图
+              </TabsTrigger>
+              <TabsTrigger value="export" className="gap-1.5">
+                <Download className="w-4 h-4" />
+                导出
+              </TabsTrigger>
+            </TabsList>
+          </div>
           <TabsContent value="main">
             <MainCoverPanel />
           </TabsContent>
