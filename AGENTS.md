@@ -255,6 +255,8 @@ window.parent.postMessage({ type: 'expub-article-meta', meta: { title, subtitle,
 
 **dev 预览的防盗链修复（现行方案）**：`public/sw-mmbiz.js` Service Worker（由 `src/dev/main.tsx` 仅在 `import.meta.env.DEV` 注册）在网络层把页面发出的 `mmbiz.qpic.cn` 请求透明转发到 `/api/wechat-img` 代理（vite 代理补微信 Referer）。页面 DOM 的链接不动，复制产物保持原样；真图/占位判别不能只看 `onload`（防盗链占位图也是 200，~2KB JPEG），要比对字节数或 PNG magic。
 
+**适用范围（站长定规）**：上述 SW/代理方案只服务文章预览。**微信封面制作（WechatCoverMaker）不走 `/api/wechat-img` 代理与 SW 转发**——工具内 mmbiz 图的加载/预览全部由浏览器插件完成，壳子零代理依赖，勿给封面工具接代理通道。
+
 ## 安全区
 
 整个 UI 围绕安全区构建。`index.html` 的 viewport meta **必须**包含 `viewport-fit=cover`（否则 iOS Safari 的 `env(safe-area-inset-*)` 恒为 0，静默失效）。导航栏吸收 `safe-area-inset-top`，`<main>` 吸收 bottom（横屏还有 left/right）；这些容器**永远不要写死顶部/底部 padding**。新增全屏/fixed/sticky 表面时先拿安全区对照检查。
