@@ -63,7 +63,7 @@ const HtmlInputCard: React.FC<HtmlInputCardProps> = ({ onOpenFullscreen }) => {
 
   return (
     <Card className="h-full flex flex-col gap-0 pt-2 pb-0 overflow-hidden">
-      <CardHeader className="gap-0 border-b h-14 flex items-center">
+      <CardHeader className="gap-0 border-b h-11 flex items-center">
         <CardTitle className="text-base flex items-center justify-between w-full">
           <span>HTML 输入</span>
 
@@ -162,9 +162,9 @@ const HtmlInputCard: React.FC<HtmlInputCardProps> = ({ onOpenFullscreen }) => {
           </div>
         </CardTitle>
       </CardHeader>
-      <CardContent className="flex-1 p-0" style={{ backgroundColor: highlight ? '#1E1E1E' : 'transparent' }}>
-        <div className="w-full h-full overflow-auto">
-          {highlight ? (
+      <CardContent className="flex-1 p-0 overflow-hidden" style={{ backgroundColor: highlight ? '#1E1E1E' : 'transparent' }}>
+        {highlight ? (
+          <div className="w-full h-full overflow-auto">
             <SyntaxHighlighter
               language="html"
               style={vscDarkPlus}
@@ -185,18 +185,18 @@ const HtmlInputCard: React.FC<HtmlInputCardProps> = ({ onOpenFullscreen }) => {
             >
               {formattedCode || htmlInput || '<!-- 粘贴HTML代码到这里 -->'}
             </SyntaxHighlighter>
-          ) : (
-            <textarea
-              value={htmlInput}
-              onChange={(e) => setHtmlInput(e.target.value)}
-              placeholder="粘贴HTML代码到这里..."
-              className="w-full h-full p-3 border-0 resize-none font-mono text-sm bg-transparent focus:outline-none"
-              style={{
-                fontFamily: 'var(--guohub-code-font-family)',
-              }}
-            />
-          )}
-        </div>
+          </div>
+        ) : (
+          <textarea
+            value={htmlInput}
+            onChange={(e) => setHtmlInput(e.target.value)}
+            placeholder="粘贴HTML代码到这里..."
+            className="block w-full h-full p-3 border-0 resize-none font-mono text-sm bg-transparent focus:outline-none overflow-auto"
+            style={{
+              fontFamily: 'var(--guohub-code-font-family)',
+            }}
+          />
+        )}
       </CardContent>
     </Card>
   );

@@ -71,7 +71,7 @@ const CssInputCard: React.FC<CssInputCardProps> = ({ onOpenFullscreen }) => {
 
   return (
     <Card className="h-full flex flex-col gap-0 pt-2 pb-0 overflow-hidden">
-      <CardHeader className="gap-0 border-b h-14 flex items-center">
+      <CardHeader className="gap-0 border-b h-11 flex items-center">
         <CardTitle className="text-base flex items-center justify-between w-full">
           <span>CSS 输入</span>
 

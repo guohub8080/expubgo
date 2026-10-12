@@ -69,7 +69,7 @@ ${htmlInput}
 
   return (
     <Card className="h-full flex flex-col gap-0 pt-2 pb-0 overflow-hidden">
-      <CardHeader className="gap-0 border-b h-14 flex items-center">
+      <CardHeader className="gap-0 border-b h-11 flex items-center">
         <CardTitle className="text-base">站外处理</CardTitle>
       </CardHeader>
       <CardContent className="flex-1 p-4 overflow-auto">
