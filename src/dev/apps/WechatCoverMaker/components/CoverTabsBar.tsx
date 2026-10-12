@@ -35,7 +35,7 @@ export const CoverTabsBar = ({ value, onValueChange, tabs }: CoverTabsBarProps) 
               value={tab.value}
               onClick={() => onValueChange(tab.value)}
               className={cn(
-                'relative rounded-full px-4 py-1.5 text-sm text-muted-foreground',
+                'relative inline-flex items-center justify-center rounded-full px-4 py-1.5 text-sm text-muted-foreground',
                 'transition-colors duration-200 hover:text-foreground',
                 active && 'text-foreground',
               )}
