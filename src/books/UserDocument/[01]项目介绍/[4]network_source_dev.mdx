@@ -1,0 +1,79 @@
+export const title = "网络内容源开发"
+
+网络内容源是三条内容通道中最自由的一条：壳子部署后是纯引擎，源侧怎么写、用什么技术栈、怎么编译，完全由你自己决定。它与 Publisher 模式互补——Publisher 把内容编译进构建，适合本地与私用；网络源在运行时接入，让部署后的壳子终身无需为内容重新构建。本篇只约定少数必须遵守的硬性约束，其余一切自由。
+
+## 自由度边界
+
+壳子对源侧的唯一假设是 HTTP：它是一个纯客户端，向源根拉取 `manifest.json` 获得文章列表，然后把 iframe 直指文章 HTML 的 URL 完成渲染。壳子不关心你上游是 MDX、SPA 还是手写常量，不做任何浏览器端编译，也不加载远程模块——**源侧交付的必须是编译好的完整 HTML**。壳子对内容格式零知识，这正是自由度的来源：任何能产出静态 HTML 的方案都可以作为源。
+
+## 硬性约束一：manifest.json
+
+源根必须提供 `manifest.json`，结构如下（协议版本 1）：
+
+```ts
+interface NetworkManifest {
+  version: number                       // 当前为 1
+  publishers: Array<{
+    id: string                          // 作者 id，注册为独立 publisher（路由段）
+    name: string | string[]             // 显示名；数组 = 卡片逐行排（两行卡片）
+    avatar?: string                     // 头像相对源根路径
+    avatarRadius?: string               // 头像圆角，'999px' 即圆形
+    theme?: {                           // 书本卡片主题色
+      spine: [string, string]
+      cover: [string, string]
+      textColor?: string
+    }
+    weight?: number                     // 排序权重
+    articles: Array<{
+      id: string                        // 文章 id，源内唯一，用作路由段
+      title: string
+      stamp: string                     // "YYYY-MM-DD HH:mm:ss"，精确到秒，唯一时间字段
+      author?: string                   // 缺省回落所属发布者名
+      subtitle?: string                 // 微信摘要
+      cover?: {                         // 封面，crops 键对齐 picCrop_235_1 / picCrop_1_1
+        url: string
+        crops?: Record<string, [number, number, number, number]>
+      }
+      category?: string
+      tag?: string[]
+      isSvgArticle?: boolean            // SVG 交互文章标记
+      html: string                      // 编译好的 HTML 相对源根路径
+    }>
+  }>
+}
+```
+
+三个容易踩的点。`stamp` 必须是精确到秒的字符串，它是全链路唯一的时间来源；`html` 指向的文件必须已经是最终形态（完整 HTML、样式内联）；作者的 `id` 不得与壳子内置 publisher 或其他已连接源的 id 冲突，壳子在添加源时会做撞车检测并直接拒绝。
+
+## 硬性约束二：文章产物形态
+
+文章 HTML 是 iframe 的直接目标，所以它必须是**自包含的完整文档**：样式全部内联或内嵌，图片走原始直链。iframe 提供了天然的样式隔离，SVG 动画与交互照常工作。微信兼容的最终形态（inline style）在这里就是产物形态，源侧编译流水线的终点应当直接对齐它。
+
+## 硬性约束三：postMessage 协议
+
+源页与壳子之间通过 postMessage 通信，壳子侧做文章源域的 origin 校验。四条消息：
+
+| 消息 | 方向 | 用途 |
+| --- | --- | --- |
+| `expub-article-height` | 源页 → 壳 | 内容高度上报，等高渲染、无内部滚动条 |
+| `expub-article-img-click` | 源页 → 壳 | 图片点击上报，壳子弹全屏查看器 |
+| `expub-article-get-html` / `expub-article-html` | 壳 ↔ 源 | 复制富文本时取渲染 DOM（reqId 对应） |
+| `expub-article-meta` | 源页 → 壳 | 元数据一手上报（title / subtitle / cover / tag 白名单） |
+
+其中**高度上报实际上必做**——没有它，iframe 无法等高撑开，文章会被裁断或出现内部滚动条。其余三条是增强能力：图片点击接管让图片能弹全屏，`get-html` 让壳子的「复制」按钮拿到与渲染一致的 DOM，`meta` 上报让进入文章后补齐 manifest 之外的元数据。源页侧的上报示例：
+
+```ts
+// bundle 就绪后发一次
+window.parent.postMessage(
+  { type: 'expub-article-height', height: document.documentElement.scrollHeight },
+  '*',
+)
+```
+
+## 本地调试约束
+
+浏览器层面的两条硬要求：本机源地址使用 `localhost` 或 `127.0.0.1`；本地源服务的响应需携带 `Access-Control-Allow-Origin: *` 与 `Access-Control-Allow-Private-Network: true`，否则跨源请求会被浏览器拦截。
+
+## 更新循环
+
+内容更新的循环极短：源端更新文章或 manifest，壳子刷新即得最新——没有重新构建，没有发布等待。配套的源侧模板仓库提供了开发模式（本地起源、动态 manifest、一键推送直连壳子），但使用它不是约束：任何静态文件服务，只要交得出合法的 manifest 与 HTML，就是合格的内容源。
