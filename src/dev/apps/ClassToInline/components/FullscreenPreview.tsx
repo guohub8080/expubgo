@@ -1,7 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from "@shadcn/components/ui/card.tsx";
 import { Button } from "@shadcn/components/ui/button.tsx";
-import { Eye, Monitor, Smartphone, Tablet, X } from "lucide-react";
+import { Eye, Monitor, Laptop, Smartphone, Tablet, X, type LucideIcon } from "lucide-react";
 import { useClassToInlineStore } from "@apps/ClassToInline/store/useClassToInlineStore";
 import { cn } from "@shadcn/lib/utils.ts";
 
@@ -18,6 +18,13 @@ const DEVICE_WIDTHS: Record<DeviceSize, number> = {
   mobile: 375,
   custom: 800
 };
+
+const DEVICE_OPTIONS: Array<{ key: DeviceSize; icon: LucideIcon; label: string }> = [
+  { key: 'desktop', icon: Monitor, label: '桌面 (1920px)' },
+  { key: 'laptop', icon: Laptop, label: '笔记本 (1440px)' },
+  { key: 'tablet', icon: Tablet, label: '平板 (768px)' },
+  { key: 'mobile', icon: Smartphone, label: '手机 (375px)' },
+];
 
 const FullscreenPreview: React.FC<FullscreenPreviewProps> = ({ onClose }) => {
   const { htmlInput, cssInput } = useClassToInlineStore();
@@ -56,17 +63,25 @@ const FullscreenPreview: React.FC<FullscreenPreviewProps> = ({ onClose }) => {
     };
   }, [isDragging]);
 
+  // 与预览卡 iframe 同基线：用户 CSS 后置零 margin/padding 重置
   const previewContent = htmlInput && cssInput ? (
     <>
       <style>{cssInput}</style>
+      <style>{'* { margin: 0; padding: 0; box-sizing: border-box; }'}</style>
       <div dangerouslySetInnerHTML={{ __html: htmlInput }} />
     </>
   ) : null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
-      <Card className="w-[95vw] h-[95vh] flex flex-col gap-0 overflow-hidden">
-        <CardHeader className="gap-0 border-b h-14 flex items-center shrink-0">
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm"
+      onClick={onClose}
+    >
+      <Card
+        className="w-[95vw] h-[95vh] flex flex-col gap-0 pt-2 pb-0 overflow-hidden"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <CardHeader className="gap-0 border-b h-11 flex items-center shrink-0">
           <CardTitle className="text-base flex items-center justify-between w-full">
             <span className="flex items-center gap-2">
               <Eye className="w-4 h-4" />
@@ -76,58 +91,27 @@ const FullscreenPreview: React.FC<FullscreenPreviewProps> = ({ onClose }) => {
             <div className="flex items-center gap-2">
               {/* 设备尺寸选择 */}
               <div className="flex items-center gap-1 bg-muted/30 rounded-lg p-1">
-                <Button
-                  variant={deviceSize === 'desktop' ? "default" : "ghost"}
-                  size="sm"
-                  onClick={() => setDeviceSize('desktop')}
-                  className={cn(
-                    "h-7 px-2",
-                    deviceSize === 'desktop' ? "bg-primary text-primary-foreground" : "hover:bg-muted"
-                  )}
-                  title="桌面 (1920px)"
-                >
-                  <Monitor className="w-3.5 h-3.5" />
-                </Button>
-                <Button
-                  variant={deviceSize === 'laptop' ? "default" : "ghost"}
-                  size="sm"
-                  onClick={() => setDeviceSize('laptop')}
-                  className={cn(
-                    "h-7 px-2",
-                    deviceSize === 'laptop' ? "bg-primary text-primary-foreground" : "hover:bg-muted"
-                  )}
-                  title="笔记本 (1440px)"
-                >
-                  <Monitor className="w-3.5 h-3.5" />
-                </Button>
-                <Button
-                  variant={deviceSize === 'tablet' ? "default" : "ghost"}
-                  size="sm"
-                  onClick={() => setDeviceSize('tablet')}
-                  className={cn(
-                    "h-7 px-2",
-                    deviceSize === 'tablet' ? "bg-primary text-primary-foreground" : "hover:bg-muted"
-                  )}
-                  title="平板 (768px)"
-                >
-                  <Tablet className="w-3.5 h-3.5" />
-                </Button>
-                <Button
-                  variant={deviceSize === 'mobile' ? "default" : "ghost"}
-                  size="sm"
-                  onClick={() => setDeviceSize('mobile')}
-                  className={cn(
-                    "h-7 px-2",
-                    deviceSize === 'mobile' ? "bg-primary text-primary-foreground" : "hover:bg-muted"
-                  )}
-                  title="手机 (375px)"
-                >
-                  <Smartphone className="w-3.5 h-3.5" />
-                </Button>
+                {DEVICE_OPTIONS.map(({ key, icon: Icon, label }) => (
+                  <Button
+                    key={key}
+                    variant={deviceSize === key ? "default" : "ghost"}
+                    size="sm"
+                    onClick={() => setDeviceSize(key)}
+                    className={cn(
+                      "h-6 w-6 p-0",
+                      deviceSize === key
+                        ? "bg-primary text-primary-foreground hover:bg-primary/90"
+                        : "hover:bg-muted"
+                    )}
+                    title={label}
+                  >
+                    <Icon className="w-3.5 h-3.5" />
+                  </Button>
+                ))}
               </div>
 
-              {/* 当前宽度显示 */}
-              <span className="text-xs text-muted-foreground min-w-[60px]">
+              {/* 当前宽度显示（定宽防跳动） */}
+              <span className="text-xs text-muted-foreground tabular-nums w-[52px] text-right">
                 {Math.round(currentWidth)}px
               </span>
 
@@ -136,7 +120,7 @@ const FullscreenPreview: React.FC<FullscreenPreviewProps> = ({ onClose }) => {
                 variant="ghost"
                 size="sm"
                 onClick={onClose}
-                className="h-8 w-8 p-0"
+                className="h-7 w-7 p-0"
               >
                 <X className="w-4 h-4" />
               </Button>
@@ -147,10 +131,10 @@ const FullscreenPreview: React.FC<FullscreenPreviewProps> = ({ onClose }) => {
         <CardContent className="flex-1 p-0 overflow-hidden bg-muted">
           <div
             ref={containerRef}
-            className="w-full h-full overflow-auto flex justify-center p-8"
+            className="w-full h-full overflow-auto flex justify-center p-6"
             style={{ alignItems: 'flex-start' }}
           >
-            {/* 预览容器 */}
+            {/* 预览纸张 */}
             <div
               className="bg-white shadow-lg relative"
               style={{
@@ -165,14 +149,12 @@ const FullscreenPreview: React.FC<FullscreenPreviewProps> = ({ onClose }) => {
                 onMouseDown={() => setIsDragging(true)}
               />
 
-              {/* 预览内容 */}
-              <div className="p-4">
-                {previewContent || (
-                  <div className="flex items-center justify-center h-64 text-muted-foreground">
-                    暂无内容
-                  </div>
-                )}
-              </div>
+              {/* 预览内容（贴边） */}
+              {previewContent || (
+                <div className="flex items-center justify-center h-64 text-muted-foreground">
+                  暂无内容
+                </div>
+              )}
             </div>
           </div>
         </CardContent>
