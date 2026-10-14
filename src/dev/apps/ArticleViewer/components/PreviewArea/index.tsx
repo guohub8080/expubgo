@@ -45,10 +45,17 @@ export default function PreviewArea() {
   // 「记住浏览位置」：开启时滚动持续写入持久化 atom（钳到当前文档最底——内容高度动态变化，
   // 旧的过深位置刷新后跳不回去，钳到当时最底即可）；关闭时由开关回调清位。
   // 节流 300ms：scroll 事件高频触发，逐条写 localStorage 没必要
+  // 静默期（挂载后 3.5s）：挂载早期文档还矮，浏览器原生滚动恢复/还原循环的中间位置
+  // 都是过渡值，写入存储会把记忆位越磨越浅（实测 600 → 74 的侵蚀链），静默期一概不存
+  const suppressSaveUntilRef = useRef(0);
+  useEffect(() => {
+    if (rememberScroll) suppressSaveUntilRef.current = Date.now() + 3500;
+  }, [rememberScroll]);
   const lastSaveRef = useRef(0);
   useEffect(() => {
     if (!rememberScroll) return;
     const onScroll = () => {
+      if (Date.now() < suppressSaveUntilRef.current) return;
       const now = Date.now();
       if (now - lastSaveRef.current < 300) return;
       lastSaveRef.current = now;
@@ -67,14 +74,17 @@ export default function PreviewArea() {
     if (target <= 0) return;
     restoredRef.current = true;
     const started = Date.now();
+    // 等待期不做中间跳位（中间位置会触发原生滚动事件、污染上面的静默期逻辑观感），
+    // 可达或 3s 兜底那一刻只跳一次终值（钳到当时最底）
     const tryScroll = () => {
       const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
       const reachable = maxScroll >= target;
       const timeout = Date.now() - started > 3000;
-      window.scrollTo({ top: reachable ? target : maxScroll });
-      if (!reachable && !timeout) {
-        requestAnimationFrame(tryScroll);
+      if (reachable || timeout) {
+        window.scrollTo({ top: Math.min(target, Math.max(0, maxScroll)) });
+        return;
       }
+      requestAnimationFrame(tryScroll);
     };
     requestAnimationFrame(tryScroll);
   }, [rememberScroll, rememberedScrollPos]);
@@ -84,8 +94,15 @@ export default function PreviewArea() {
     setPreviewContentRef(contentRef.current);
   }, [setPreviewContentRef, previewRefreshNonce]);
 
-  // 路由变化时滚动到顶部
+  // 路由变化时滚动到顶部（首挂载除外——首次进页的落点属于上面的「挂载恢复」：
+  // 两者在同一帧各发一次滚动，置顶的 smooth 动画会覆盖恢复的瞬时跳转，实测曾致
+  // 存了 600px 刷新仍回顶；换文章（pathname 后续变化）照常置顶）
+  const firstPathRef = useRef(true);
   useEffect(() => {
+    if (firstPathRef.current) {
+      firstPathRef.current = false;
+      return;
+    }
     // 使用 requestAnimationFrame 确保在渲染完成后滚动
     requestAnimationFrame(() => {
       window.scrollTo({ top: 0, behavior: 'smooth' });
