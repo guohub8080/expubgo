@@ -75,11 +75,13 @@ export default function PreviewArea() {
     restoredRef.current = true;
     const started = Date.now();
     // 等待期不做中间跳位（中间位置会触发原生滚动事件、污染上面的静默期逻辑观感），
-    // 可达或 3s 兜底那一刻只跳一次终值（钳到当时最底）
+    // 可达那一刻只跳一次终值（钳到当时最底）。兜底 10s 对齐上方 nonce 循环的网络文章
+    // 先例——iframe 异步长高（实测热缓存 ~2.2s、冷编译更久，且高度随后仍会波动），
+    // 本地文章很快可达即退出，10s 只在网络慢载时才用满
     const tryScroll = () => {
       const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
       const reachable = maxScroll >= target;
-      const timeout = Date.now() - started > 3000;
+      const timeout = Date.now() - started > 10000;
       if (reachable || timeout) {
         window.scrollTo({ top: Math.min(target, Math.max(0, maxScroll)) });
         return;
