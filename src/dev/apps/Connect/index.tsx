@@ -102,7 +102,7 @@ function ManualConnect({ onConnect, initial, hasError }: {
   initial: string
   hasError: boolean
 }) {
-  const [value, setValue] = useState(initial || 'http://localhost:6790')
+  const [value, setValue] = useState(initial || 'http://localhost:6799')
   return (
     <div className="space-y-2">
       <p className="text-sm text-muted-foreground">
@@ -111,7 +111,7 @@ function ManualConnect({ onConnect, initial, hasError }: {
       <div className="flex gap-2">
         <Input value={value} onChange={(e) => setValue(e.target.value)}
           onKeyDown={(e) => { if (e.key === 'Enter') onConnect(value) }}
-          placeholder="http://localhost:6790" spellCheck={false} />
+          placeholder="http://localhost:6799" spellCheck={false} />
         <Button variant="outline" onClick={() => onConnect(value)}>连接</Button>
       </div>
     </div>

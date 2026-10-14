@@ -9,8 +9,8 @@ import type { CSSProperties } from 'react';
  *  官方语义；坐标缺失 = 默认居中裁剪 */
 export type CoverCropTuple = readonly [number, number, number, number];
 
-/** 封面比例键：与微信 picCrop_<key> 下划线键名一一对应，后续加 16_9 / 3_4 比例只需添字面量 */
-export type CoverRatioKey = '2.35_1' | '1_1';
+/** 封面比例键：即微信 picCrop_<key> 原生键名（全链路统一契约），后续加 16_9 / 3_4 比例只需添字面量 */
+export type CoverRatioKey = 'picCrop_235_1' | 'picCrop_1_1';
 
 /** 文章封面（与 ArticleMeta.cover 同构） */
 export interface ArticleCover {

@@ -122,7 +122,7 @@ function SectionHead({ title, value, collapsed, onToggle, valueClassName, icon }
 type CoverCropTuple = readonly [number, number, number, number]
 
 /** 封面比例键：与微信 picCrop_<key> 下划线键名一一对应，后续加 16_9 / 3_4 比例只需添字面量 */
-type CoverRatioKey = '2.35_1' | '1_1'
+type CoverRatioKey = 'picCrop_235_1' | 'picCrop_1_1'
 
 /** 官方默认居中裁剪：图比目标比例宽 → 高度占满、宽取 aspect/imgAR 居中；反之宽度占满 */
 function coverCenterCrop(aspect: number, imgAR: number): CoverCropTuple {
@@ -742,13 +742,13 @@ export default function ActionPanel() {
   // 初始值来自文章 meta 声明的 cover 属性（同 title/subtitle 的携带方式），会话内可改
   const [coverUrl, setCoverUrl] = useState(() => article?.cover?.url ?? '');
   const [coverCrops, setCoverCrops] = useState<Partial<Record<CoverRatioKey, CoverCropTuple>>>(() => article?.cover?.crops ?? {});
-  const coverBigCrop = coverCrops['2.35_1'];
-  const coverSmallCrop = coverCrops['1_1'];
+  const coverBigCrop = coverCrops['picCrop_235_1'];
+  const coverSmallCrop = coverCrops['picCrop_1_1'];
   // 弹窗草稿：打开时从正式值播种，点「确认」才提交，取消/直接关闭即丢弃
   const [draftUrl, setDraftUrl] = useState('');
   const [draftCrops, setDraftCrops] = useState<Partial<Record<CoverRatioKey, CoverCropTuple>>>({});
-  const draftBigCrop = draftCrops['2.35_1'];
-  const draftSmallCrop = draftCrops['1_1'];
+  const draftBigCrop = draftCrops['picCrop_235_1'];
+  const draftSmallCrop = draftCrops['picCrop_1_1'];
   /** 打开封面配置弹窗：草稿从正式值播种（确认才提交，取消/关闭即丢弃）——按钮与两个预览容器共用 */
   const openCoverSettings = () => {
     setDraftUrl(coverUrl);
@@ -814,7 +814,7 @@ export default function ActionPanel() {
       if (isNil(a) || isNil(b)) return false;
       return a.every((v, i) => Math.abs(v - b[i]) < 1e-6);
     };
-    return cropSame('2.35_1') && cropSame('1_1');
+    return cropSame('picCrop_235_1') && cropSame('picCrop_1_1');
   })();
 
   /** 发送至插件：正文 HTML 与「复制富文本」同源（网络文章走 iframe 中继，本地走预览容器）；
@@ -1451,8 +1451,8 @@ export default function ActionPanel() {
                         onClick={async () => {
                           if (!coverUrlValid) return;
                           const crops: Partial<Record<CoverRatioKey, CoverCropTuple>> = {};
-                          if (isNotNil(coverBigCrop)) crops['2.35_1'] = coverBigCrop;
-                          if (isNotNil(coverSmallCrop)) crops['1_1'] = coverSmallCrop;
+                          if (isNotNil(coverBigCrop)) crops['picCrop_235_1'] = coverBigCrop;
+                          if (isNotNil(coverSmallCrop)) crops['picCrop_1_1'] = coverSmallCrop;
                           try {
                             await navigator.clipboard.writeText(JSON.stringify(
                               Object.keys(crops).length > 0 ? { oriImgUrl: coverUrl, crops } : { oriImgUrl: coverUrl },
@@ -2094,7 +2094,7 @@ export default function ActionPanel() {
                         aspect={2.35}
                         url={draftUrlValid ? normalizeWechatImgUrl(draftUrl) : ''}
                         crop={draftBigCrop ?? null}
-                        onChange={(c) => setDraftCrops(prev => ({ ...prev, '2.35_1': c }))}
+                        onChange={(c) => setDraftCrops(prev => ({ ...prev, 'picCrop_235_1': c }))}
                         onImgStatus={(ok, w, h) => setCoverImgStatus(ok ? { state: 'ok', w, h } : { state: 'error' })}
                       />
                     </div>
@@ -2105,7 +2105,7 @@ export default function ActionPanel() {
                         aspect={1}
                         url={draftUrlValid ? normalizeWechatImgUrl(draftUrl) : ''}
                         crop={draftSmallCrop ?? null}
-                        onChange={(c) => setDraftCrops(prev => ({ ...prev, '1_1': c }))}
+                        onChange={(c) => setDraftCrops(prev => ({ ...prev, 'picCrop_1_1': c }))}
                         onImgStatus={(ok, w, h) => setCoverImgStatus(ok ? { state: 'ok', w, h } : { state: 'error' })}
                       />
                     </div>

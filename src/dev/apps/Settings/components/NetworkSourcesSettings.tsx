@@ -98,7 +98,7 @@ const NetworkSourcesSettings: React.FC = () => {
   const manifests = useNetworkManifests()
   const { add, remove, refresh } = useNetworkSourceActions()
 
-  const [input, setInput] = useState('http://localhost:6790')
+  const [input, setInput] = useState('http://localhost:6799')
   const [adding, setAdding] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [successInfo, setSuccessInfo] = useState<string | null>(null)
@@ -159,7 +159,7 @@ const NetworkSourcesSettings: React.FC = () => {
           value={input}
           onChange={(e) => setInput(e.target.value)}
           onKeyDown={(e) => { if (e.key === 'Enter') handleAdd() }}
-          placeholder="http://localhost:6790"
+          placeholder="http://localhost:6799"
           spellCheck={false}
           className="pl-3 text-[13px]"
           style={{ fontFamily: 'var(--guohub-code-font-family)' }}

@@ -516,8 +516,8 @@ function ArticleItem({
             都没声明 = 官方居中裁剪两格全出。中缝 gap-3 对齐卡片横向留白；
             裁切走微信归一化公式（coverCrop 共享模块）。两图各自 rounded-md 全圆角 */}
         {sideListShowCover && article.cover?.url && (() => {
-          const has235 = isNotNil(article.cover.crops?.['2.35_1'])
-          const has11 = isNotNil(article.cover.crops?.['1_1'])
+          const has235 = isNotNil(article.cover.crops?.['picCrop_235_1'])
+          const has11 = isNotNil(article.cover.crops?.['picCrop_1_1'])
           const declared = has235 || has11
           const placeholder = (text: string) => (
             <div className="flex h-full w-full items-center justify-center text-[11px] text-muted-foreground/70">
@@ -526,10 +526,10 @@ function ArticleItem({
           )
           return (
             <div className="flex gap-3" style={{ aspectRatio: '3.35 / 1' }}>
-              <div className="min-w-0 flex-[2.35] overflow-hidden rounded-md bg-muted" style={declared && !has235 ? undefined : coverListItemStyle(article.cover, '2.35_1')}>
+              <div className="min-w-0 flex-[2.35] overflow-hidden rounded-md bg-muted" style={declared && !has235 ? undefined : coverListItemStyle(article.cover, 'picCrop_235_1')}>
                 {declared && !has235 && placeholder('无主图')}
               </div>
-              <div className="min-w-0 flex-1 overflow-hidden rounded-md bg-muted" style={declared && !has11 ? undefined : coverListItemStyle(article.cover, '1_1')}>
+              <div className="min-w-0 flex-1 overflow-hidden rounded-md bg-muted" style={declared && !has11 ? undefined : coverListItemStyle(article.cover, 'picCrop_1_1')}>
                 {declared && !has11 && placeholder('无次图')}
               </div>
             </div>

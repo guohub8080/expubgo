@@ -73,7 +73,7 @@ export interface NetworkManifestArticle {
    *  [x1,y1,x2,y2] 0–1 相对原图），可选；壳子按需消费，形状以载荷为准（与上游来源无关） */
   cover?: {
     url: string
-    crops?: Partial<Record<'2.35_1' | '1_1', readonly [number, number, number, number]>>
+    crops?: Partial<Record<'picCrop_235_1' | 'picCrop_1_1', readonly [number, number, number, number]>>
   }
   category?: string
   tag?: string[]
@@ -154,7 +154,7 @@ function validateManifest(data: unknown): NetworkManifest {
 
 /**
  * 拉取并校验某源的 manifest。
- * @param sourceUrl 源根地址（如 http://localhost:6790），末尾斜杠会被规范化
+ * @param sourceUrl 源根地址（如 http://localhost:6799），末尾斜杠会被规范化
  */
 export async function fetchNetworkManifest(sourceUrl: string): Promise<NetworkManifest> {
   const root = sourceUrl.replace(/\/+$/, '')

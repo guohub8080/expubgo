@@ -20,7 +20,7 @@ export interface ArticleMeta {
    *  crops 键对齐 picCrop_235_1 / picCrop_1_1（[x1,y1,x2,y2] 0–1 相对原图），缺省 = 官方居中裁剪 */
   cover?: {
     url: string
-    crops?: Partial<Record<'2.35_1' | '1_1', readonly [number, number, number, number]>>
+    crops?: Partial<Record<'picCrop_235_1' | 'picCrop_1_1', readonly [number, number, number, number]>>
   }
 }
 
