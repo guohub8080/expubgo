@@ -68,53 +68,32 @@ export default function PreviewArea() {
     return () => window.removeEventListener('scroll', onScroll);
   }, [rememberScroll, setRememberedScrollPos]);
 
-  // 塌陷恢复跳回：网络文章源侧热重载（如 fkg 编辑 MDX 保存）时 iframe 归零、窗口滚动被钳到顶，
-  // 内容长回后没人送用户回原处。300ms 轮询监测「高→塌→高」迁移，恢复且当前贴顶（<50，用户
-  // 主动在顶时不硬拽）则跳回记忆位。用 interval 而非 rAF：塌陷期无需高频，且自动化环境 rAF 停摆
+  // 记忆位置统一还原器（interval 300ms，刻意不依赖 rAF——自动化/特殊环境 rAF 停摆）：
+  // 「未长成/塌陷」= maxScroll<400，挂载初期（本地文章异步渲染、网络 iframe 长高）、源页热重载
+  // 归零都算；长成那一刻若贴顶（<50，原生恢复/钳顶的落点）且有记忆位（>50）→ 跳回。
+  // 用户主动在顶时 saved 已随之变小、不硬拽；nonce 刷新的精确还原仍由上方 previewScrollRestore
+  // rAF 循环负责（两者目标一致，先到者生效，后到者见 scrollY≥50 自然让位）。pos 经 ref 读最新
+  // 值，effect 只随开关重建——避免滚动落盘（300ms 一拍）反复重建 interval
+  const rememberedPosRef = useRef(rememberedScrollPos);
+  rememberedPosRef.current = rememberedScrollPos;
   useEffect(() => {
     if (!rememberScroll) return;
-    let collapsed = false;
+    let collapsed = true; // 挂载即视为未长成——覆盖初始矮文档到长成的迁移
     const timer = setInterval(() => {
       const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
       if (maxScroll < 400) {
         collapsed = true;
         return;
       }
-      if (collapsed) {
-        collapsed = false;
-        if (window.scrollY < 50 && rememberedScrollPos > 50) {
-          window.scrollTo({ top: Math.min(rememberedScrollPos, maxScroll) });
-        }
+      if (!collapsed) return;
+      collapsed = false;
+      const target = rememberedPosRef.current;
+      if (window.scrollY < 50 && target > 50) {
+        window.scrollTo({ top: Math.min(target, maxScroll) });
       }
     }, 300);
     return () => clearInterval(timer);
-  }, [rememberScroll, rememberedScrollPos]);
-
-  // 挂载恢复：开关开启且有已存位置 → 等内容长到位置可达（或 10s 兜底钳到当时最底）后跳回。
-  // 消费后不清存储——同一位置在下次刷新继续生效，直到用户关闭开关或继续滚动更新它。
-  const restoredRef = useRef(false);
-  useEffect(() => {
-    if (!rememberScroll || restoredRef.current) return;
-    const target = rememberedScrollPos;
-    if (target <= 0) return;
-    restoredRef.current = true;
-    const started = Date.now();
-    // 等待期不做中间跳位（中间位置会触发原生滚动事件、污染上面的静默期逻辑观感），
-    // 可达那一刻只跳一次终值（钳到当时最底）。兜底 10s 对齐上方 nonce 循环的网络文章
-    // 先例——iframe 异步长高（实测热缓存 ~2.2s、冷编译更久，且高度随后仍会波动），
-    // 本地文章很快可达即退出，10s 只在网络慢载时才用满
-    const tryScroll = () => {
-      const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
-      const reachable = maxScroll >= target;
-      const timeout = Date.now() - started > 10000;
-      if (reachable || timeout) {
-        window.scrollTo({ top: Math.min(target, Math.max(0, maxScroll)) });
-        return;
-      }
-      requestAnimationFrame(tryScroll);
-    };
-    requestAnimationFrame(tryScroll);
-  }, [rememberScroll, rememberedScrollPos]);
+  }, [rememberScroll]);
 
   // 将 ref 设置到 store 中，供 ActionPanel 使用（nonce 变化=重挂载后重新绑定新 DOM）
   useEffect(() => {
