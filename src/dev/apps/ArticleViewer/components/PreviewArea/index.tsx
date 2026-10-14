@@ -56,6 +56,9 @@ export default function PreviewArea() {
     if (!rememberScroll) return;
     const onScroll = () => {
       if (Date.now() < suppressSaveUntilRef.current) return;
+      // 塌陷态的钳制位置不落盘：源页热重载/内容塌陷时文档缩到视口级，浏览器把滚动钳到顶，
+      // 这类非用户意愿的位置写进存储会把记忆位磨没（编辑-刷新跳顶的另一半元凶）
+      if (document.documentElement.scrollHeight - window.innerHeight < 400) return;
       const now = Date.now();
       if (now - lastSaveRef.current < 300) return;
       lastSaveRef.current = now;
@@ -65,7 +68,29 @@ export default function PreviewArea() {
     return () => window.removeEventListener('scroll', onScroll);
   }, [rememberScroll, setRememberedScrollPos]);
 
-  // 挂载恢复：开关开启且有已存位置 → 等内容长到位置可达（或 3s 兜底钳到当时最底）后跳回。
+  // 塌陷恢复跳回：网络文章源侧热重载（如 fkg 编辑 MDX 保存）时 iframe 归零、窗口滚动被钳到顶，
+  // 内容长回后没人送用户回原处。300ms 轮询监测「高→塌→高」迁移，恢复且当前贴顶（<50，用户
+  // 主动在顶时不硬拽）则跳回记忆位。用 interval 而非 rAF：塌陷期无需高频，且自动化环境 rAF 停摆
+  useEffect(() => {
+    if (!rememberScroll) return;
+    let collapsed = false;
+    const timer = setInterval(() => {
+      const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
+      if (maxScroll < 400) {
+        collapsed = true;
+        return;
+      }
+      if (collapsed) {
+        collapsed = false;
+        if (window.scrollY < 50 && rememberedScrollPos > 50) {
+          window.scrollTo({ top: Math.min(rememberedScrollPos, maxScroll) });
+        }
+      }
+    }, 300);
+    return () => clearInterval(timer);
+  }, [rememberScroll, rememberedScrollPos]);
+
+  // 挂载恢复：开关开启且有已存位置 → 等内容长到位置可达（或 10s 兜底钳到当时最底）后跳回。
   // 消费后不清存储——同一位置在下次刷新继续生效，直到用户关闭开关或继续滚动更新它。
   const restoredRef = useRef(false);
   useEffect(() => {
