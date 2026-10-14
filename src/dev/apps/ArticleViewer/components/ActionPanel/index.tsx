@@ -742,6 +742,15 @@ export default function ActionPanel() {
   // 初始值来自文章 meta 声明的 cover 属性（同 title/subtitle 的携带方式），会话内可改
   const [coverUrl, setCoverUrl] = useState(() => article?.cover?.url ?? '');
   const [coverCrops, setCoverCrops] = useState<Partial<Record<CoverRatioKey, CoverCropTuple>>>(() => article?.cover?.crops ?? {});
+  // 切换文章时重播种：useState 初始化只跑一次，同路由参数变化不重挂载——上一篇文章的封面
+  // 会残留成本篇的「前端调整」态（与新声明的 cover 比对不一致，发送时误报已改/错带旧封面）。
+  // publisher 与网络文章同病同治（article 均由路由 id 经 articleMap 解析）；仅按 id 变化重播种，
+  // 同 id 的 manifest 刷新不重置——不打断用户正在面板里做的调整
+  useEffect(() => {
+    setCoverUrl(article?.cover?.url ?? '');
+    setCoverCrops(article?.cover?.crops ?? {});
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [article?.id]);
   const coverBigCrop = coverCrops['picCrop_235_1'];
   const coverSmallCrop = coverCrops['picCrop_1_1'];
   // 弹窗草稿：打开时从正式值播种，点「确认」才提交，取消/直接关闭即丢弃
