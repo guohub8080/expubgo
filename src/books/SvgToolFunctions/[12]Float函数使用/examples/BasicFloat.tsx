@@ -1,6 +1,6 @@
 import React from "react";
 import { SvgWrapper } from "@book-svg-tool/data/SvgWrapper";
-import { transformFloat } from "@guohub8080/expub-svg/behaviors";
+import { transformFloat } from "@guohub8080/expub-tool/behaviors";
 
 // ============================================ BasicFloat Component ============================================
 

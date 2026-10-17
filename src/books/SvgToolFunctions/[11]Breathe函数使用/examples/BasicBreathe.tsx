@@ -1,6 +1,6 @@
 import React from "react";
 import { SvgWrapper } from "@book-svg-tool/data/SvgWrapper";
-import { transformBreathe } from "@guohub8080/expub-svg/behaviors";
+import { transformBreathe } from "@guohub8080/expub-tool/behaviors";
 
 // ============================================ BasicBreathe Component ============================================
 

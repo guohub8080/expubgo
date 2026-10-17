@@ -9,7 +9,7 @@ OverlayContainer 是一个纯粹的**逻辑包装容器**，它的存在主要�
 ## 函数签名
 
 ```tsx
-import { OverlayContainer } from '@guohub8080/expub-svg/svg'
+import { OverlayContainer } from '@guohub8080/expub-tool/svg'
 
 OverlayContainer({
   // ===== 必填参数 =====
@@ -34,7 +34,7 @@ OverlayContainer({
 
 ```tsx
 import { ReactNode } from "react"
-import { OverlayContainer } from "@guohub8080/expub-svg/svg"
+import { OverlayContainer } from "@guohub8080/expub-tool/svg"
 
 const OverlayContainer = (props: {
   backgroundNode: ReactNode
@@ -80,7 +80,7 @@ const OverlayContainer = (props: {
 ### 基础用法：加载遮罩
 
 ```tsx
-import { OverlayContainer } from '@guohub8080/expub-svg/svg'
+import { OverlayContainer } from '@guohub8080/expub-tool/svg'
 
 const LoadingOverlay = () => {
   return (
@@ -113,7 +113,7 @@ const LoadingOverlay = () => {
 ### 浮动提示按钮
 
 ```tsx
-import { OverlayContainer } from '@guohub8080/expub-svg/svg'
+import { OverlayContainer } from '@guohub8080/expub-tool/svg'
 
 const FloatingButtonExample = () => {
   return (
@@ -148,7 +148,7 @@ const FloatingButtonExample = () => {
 ### 错误状态覆盖
 
 ```tsx
-import { OverlayContainer } from '@guohub8080/expub-svg/svg'
+import { OverlayContainer } from '@guohub8080/expub-tool/svg'
 
 const ErrorStateExample = () => {
   return (
@@ -201,7 +201,7 @@ const ErrorStateExample = () => {
 
 **使用 OverlayContainer：**
 ```tsx
-import { OverlayContainer } from '@guohub8080/expub-svg/svg'
+import { OverlayContainer } from '@guohub8080/expub-tool/svg'
 
 const Example1 = () => (
   <OverlayContainer
@@ -213,7 +213,7 @@ const Example1 = () => (
 
 **手动实现（等价写法）：**
 ```tsx
-import { ZeroHeightContainer } from '@guohub8080/expub-svg/svg'
+import { ZeroHeightContainer } from '@guohub8080/expub-tool/svg'
 
 const Example2 = () => (
   <>

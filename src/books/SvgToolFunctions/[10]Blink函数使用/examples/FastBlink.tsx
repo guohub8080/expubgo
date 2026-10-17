@@ -1,6 +1,6 @@
 import React from "react";
 import { SvgWrapper } from "@book-svg-tool/data/SvgWrapper";
-import { animateSoftBlink } from "@guohub8080/expub-svg/behaviors";
+import { animateSoftBlink } from "@guohub8080/expub-tool/behaviors";
 
 // ============================================ FastBlink Component ============================================
 
