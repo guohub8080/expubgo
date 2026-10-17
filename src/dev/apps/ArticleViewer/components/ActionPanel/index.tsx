@@ -657,6 +657,40 @@ export default function ActionPanel() {
     };
   }, [isSvgArticle, svgMouseBridge, previewContentRef]);
 
+  // 网络文章的 SVG 控制（协议：expub-article-svg-control / -ack）——冻结时间、鼠标桥
+  // 只认识壳自身 DOM，网络文章的 SVG 与点击都在跨源 iframe 里，经 postMessage 交源页执行
+  // （与图片点击上报同思路）。targetOrigin 取 iframe src 源域，解析失败回落 '*'
+  const isNetworkArticle = article?._network !== undefined;
+  const sendSvgControl = (action: 'freeze' | 'resume' | 'bridge', payload: Record<string, unknown> = {}) => {
+    const iframe = previewContentRef.current?.querySelector('iframe');
+    if (!iframe?.contentWindow) return false;
+    let origin = '*';
+    try { origin = new URL(iframe.src).origin; } catch { /* 保持 '*' */ }
+    iframe.contentWindow.postMessage({ type: 'expub-article-svg-control', action, ...payload }, origin);
+    return true;
+  };
+  // 回执监听：冻结结果由源页报回（applied=实际冻结的时间线数）——网络路径不再盲发
+  // 「已冻结」假成功；旧源无此协议则静默（行为与协议族其余消息的前向兼容约定一致）
+  useEffect(() => {
+    if (!isNetworkArticle) return;
+    const onMsg = (e: MessageEvent) => {
+      const data = e.data as { type?: string; action?: string; applied?: number } | null;
+      if (data?.type !== 'expub-article-svg-control-ack') return;
+      if (data.action === 'freeze') {
+        toast.success(data.applied > 0 ? `已冻结 ${data.applied} 条 SVG 时间线` : '文中无 SVG 时间线');
+      }
+    };
+    window.addEventListener('message', onMsg);
+    return () => window.removeEventListener('message', onMsg);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [article?.id]);
+  // 桥开关变化同步给源页（网络文章的桥在源页内执行；本地路径走上面的 DOM 桥不变）
+  useEffect(() => {
+    if (!isNetworkArticle || !isSvgArticle) return;
+    sendSvgControl('bridge', { enabled: svgMouseBridge });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [svgMouseBridge, isSvgArticle, article?.id]);
+
   // 判断是否在移动端抽屉中（< 1024px 且抽屉打开）
   const [isMobileDrawer, setIsMobileDrawer] = useState(false);
   // SVG 冻结时间（点击后第 X 秒）
@@ -1542,6 +1576,11 @@ export default function ActionPanel() {
                     variant="outline"
                     className="flex-1"
                     onClick={() => {
+                      // 网络文章：SVG 在跨源 iframe 里，经协议交源页冻结（结果见回执 toast）
+                      if (isNetworkArticle) {
+                        sendSvgControl('freeze', { sec: freezeSec });
+                        return;
+                      }
                       const root = previewContentRef.current;
                       if (!root) return;
                       const target = (svgT0Ref.current ?? 0) + freezeSec;
@@ -1559,6 +1598,11 @@ export default function ActionPanel() {
                     variant="outline"
                     size="icon"
                     onClick={() => {
+                      // 网络文章：继续播放同样经协议交源页执行
+                      if (isNetworkArticle) {
+                        sendSvgControl('resume');
+                        return;
+                      }
                       const root = previewContentRef.current;
                       if (!root) return;
                       root.querySelectorAll('svg').forEach((s) => {

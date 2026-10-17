@@ -60,6 +60,7 @@ interface NetworkManifest {
 | `expub-article-height` | 源页 → 壳 | 内容高度上报，等高渲染、无内部滚动条 |
 | `expub-article-img-click` | 源页 → 壳 | 图片点击上报，壳子弹全屏查看器 |
 | `expub-article-get-html` / `expub-article-html` | 壳 ↔ 源 | 复制富文本时取渲染 DOM（reqId 对应） |
+| `expub-article-svg-control` / `-ack` | 壳 → 源 | SVG 时间线控制（冻结/继续/鼠标桥），源页执行并回执 |
 | `expub-article-meta` | 源页 → 壳 | 元数据一手上报（title / subtitle / cover / tag 白名单） |
 
 其中**高度上报实际上必做**——没有它，iframe 无法等高撑开，文章会被裁断或出现内部滚动条。其余三条是增强能力：图片点击接管让图片能弹全屏，`get-html` 让壳子的「复制」按钮拿到与渲染一致的 DOM，`meta` 上报让进入文章后补齐 manifest 之外的元数据。源页侧的上报示例：

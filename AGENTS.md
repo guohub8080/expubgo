@@ -129,6 +129,7 @@ PUBLISHERS_MODE=include|exclude
 | `expub-article-height` | 源页→壳 | 内容高度上报（等高渲染，无内部滚动条） |
 | `expub-article-img-click` | 源页→壳 | 图片点击上报（壳子弹全屏查看器） |
 | `expub-article-get-html` → `expub-article-html` | 壳↔源 | 复制富文本/HTML 源码取渲染 DOM（reqId 对应） |
+| `expub-article-svg-control` → `-ack` | 壳↔源 | SVG 时间线控制（freeze/resume/bridge 经 postMessage 交源页执行并回执 applied 数）——网络文章的 SVG 在跨源 iframe 里，壳子的冻结时间/鼠标桥 DOM 操作够不到 |
 | `expub-article-meta` | 源页→壳 | 文章元数据一手上报（cover/subtitle/title/tag 白名单打进 articleMap） |
 | `expubgo-plugin-hello` → `-ack` | 壳↔插件 content script | 插件存在探测（带 protocolVersion/extVersion） |
 | `expubgo-plugin-inject` → `-ack` | 壳↔插件 | 发送文章载荷（title/subtitle/html/cover/articleId） |
