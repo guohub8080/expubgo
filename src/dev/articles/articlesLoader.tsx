@@ -154,10 +154,16 @@ export function registerNetworkArticle(data: ArticleData): void {
   articleMap.set(key, data)
 }
 
-/** 网络文章查找（source 不参与查询：publisher id 由 networkSources 的撞车检测保证跨源唯一） */
-function findNetworkArticle(publisherId: string, articleId: string): ArticleData | undefined {
+/** 网络文章查找（source 不参与查询：publisher id 由 networkSources 的撞车检测保证跨源唯一）；
+ *  传入 sourceUrl 时精确限定到该源——元数据 patch 用，撞车残留时也不会串到别的源。 */
+function findNetworkArticle(publisherId: string, articleId: string, sourceUrl?: string): ArticleData | undefined {
   for (const data of articleMap.values()) {
-    if (isNotNil(data._network) && (data.publisherId || 'expubgo') === publisherId && data.id === articleId) return data
+    if (
+      isNotNil(data._network)
+      && (isNil(sourceUrl) || data._network === sourceUrl)
+      && (data.publisherId || 'expubgo') === publisherId
+      && data.id === articleId
+    ) return data
   }
   return undefined
 }
@@ -178,8 +184,8 @@ export function getArticleByView(publisherId: string, articleId: string): Articl
  * manifest 通道只带列表级字段，这里补齐 manifest 生成端没覆盖的字段。
  * 仅网络文章可打（本地文章不受影响）；patch 里的 undefined 值不覆盖已有值。
  */
-export function patchNetworkArticle(publisherId: string, articleId: string, patch: Partial<ArticleData>): void {
-  const existing = findNetworkArticle(publisherId, articleId)
+export function patchNetworkArticle(sourceUrl: string, publisherId: string, articleId: string, patch: Partial<ArticleData>): void {
+  const existing = findNetworkArticle(publisherId, articleId, sourceUrl)
   if (!existing) return
   for (const [key, value] of Object.entries(patch)) {
     if (isNil(value)) continue

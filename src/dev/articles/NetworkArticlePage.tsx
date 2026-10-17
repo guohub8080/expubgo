@@ -16,7 +16,7 @@ import { subscribeExPubReports } from '@guohub8080/expub-tool/protocol'
 import {
   useNetworkManifests,
   useNetworkSources,
-  resolveNetworkArticleUrl,
+  resolveNetworkArticle,
   refreshNetworkSources,
 } from '@dev/articles/networkSources'
 import { patchNetworkArticle, ArticleData } from '@dev/articles/articlesLoader'
@@ -35,19 +35,21 @@ export default function NetworkArticlePage() {
     refreshNetworkSources(sources).finally(() => setReconnecting(false))
   }, [hasAnyManifest, reconnecting, sources])
 
-  const url = useMemo(
-    () => (netPublisher && netArticle ? resolveNetworkArticleUrl(netPublisher, netArticle) : null),
+  const resolved = useMemo(
+    () => (netPublisher && netArticle ? resolveNetworkArticle(netPublisher, netArticle) : null),
     // manifests 是故意依赖：重连写入 atom 后据此重算（eslint 误报为多余）
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [netPublisher, netArticle, manifests],
   )
+  const url = resolved?.url ?? null
+  const sourceUrl = resolved?.sourceUrl ?? null
 
   // 源页上报订阅（协议 runtime：高度等高于内容 frame 内无滚动条，未上报回落视口高；
   //  meta 补齐 manifest 快照没覆盖的字段打进 articleMap）。origin 校验按本源清单
   // （trustedOrigins 插口——协议不假设清单）；换源/换文章自动重订
   const [reportedHeight, setReportedHeight] = useState<number | null>(null)
   useEffect(() => {
-    if (!url || isNil(netPublisher) || isNil(netArticle)) return
+    if (!url || isNil(sourceUrl) || isNil(netPublisher) || isNil(netArticle)) return
     let sourceOrigin: string
     try {
       sourceOrigin = new URL(url).origin
@@ -57,7 +59,7 @@ export default function NetworkArticlePage() {
     return subscribeExPubReports({
       onHeight: (height) => { if (height > 0) setReportedHeight(Math.ceil(height)) },
       onMeta: (meta) => {
-        patchNetworkArticle(netPublisher, netArticle, {
+        patchNetworkArticle(sourceUrl, netPublisher, netArticle, {
           // cover 完整透传（url + 可选 crops 两种形态都兼容，结构以 ArticleMeta 声明为准）
           ...(isPlainObject(meta.cover) ? { cover: meta.cover as ArticleData['cover'] } : {}),
           ...(isString(meta.subtitle) ? { subtitle: meta.subtitle } : {}),
@@ -66,7 +68,7 @@ export default function NetworkArticlePage() {
         })
       },
     }, { trustedOrigins: [sourceOrigin] })
-  }, [url, netPublisher, netArticle])
+  }, [url, sourceUrl, netPublisher, netArticle])
 
   // 换文章时清掉旧高度（等新源页重新上报）
   useEffect(() => { setReportedHeight(null) }, [url])

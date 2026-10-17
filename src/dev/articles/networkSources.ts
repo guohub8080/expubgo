@@ -181,6 +181,14 @@ function readPersistedSources(): NetworkSource[] {
  */
 function collectPublisherIdCollisions(sourceUrl: string, manifest: NetworkManifest): string[] {
   const problems: string[] = []
+  // 同一 manifest 内也不允许重复（协议校验之外再兜一层，兼容旧版校验器）
+  const selfIds = new Set<string>()
+  for (const p of manifest.publishers) {
+    if (selfIds.has(p.id)) {
+      problems.push(`源 ${sourceUrl} 的 manifest 内作者 id「${p.id}」重复（同一 manifest 内 publisher id 必须唯一）`)
+    }
+    selfIds.add(p.id)
+  }
   const localIds = getLocalPublisherIds()
   for (const p of manifest.publishers) {
     if (localIds.has(p.id)) {
@@ -201,36 +209,83 @@ function collectPublisherIdCollisions(sourceUrl: string, manifest: NetworkManife
   return problems
 }
 
+// ── 源变更串行队列：add/refresh 都会读改写源清单与 articleMap，撞车检测必须原子 ──
+let sourceMutationQueue: Promise<unknown> = Promise.resolve()
+function enqueueSourceMutation<T>(job: () => Promise<T>): Promise<T> {
+  const run = sourceMutationQueue.then(() => job(), () => job())
+  sourceMutationQueue = run.then(() => undefined, () => undefined)
+  return run
+}
+
+const normalizeSourceUrl = (sourceUrl: string): string => sourceUrl.trim().replace(/\/+$/, '')
+
+function isSourcePersisted(url: string): boolean {
+  return readPersistedSources().some((s) => s.url === url)
+}
+
 /**
- * 添加源：先拉取校验 manifest，成功才写入列表并缓存 manifest。
- * 返回拉取到的 manifest 供 UI 展示；失败抛 NetworkSourceError。
- * publisher id 与本地/其他源撞车时直接拒绝接入（防患于入口）。
+ * 拉取并写入单个已存源（调用方保证串行）。撞车/拉取失败都不写入——旧 manifest
+ * 原样保留，避免用一份会破坏 publisher 唯一性的新清单去动 articleMap。
  */
-export async function addNetworkSource(sourceUrl: string): Promise<NetworkManifest> {
-  const root = sourceUrl.trim().replace(/\/+$/, '')
-  if (!/^https?:\/\//.test(root)) throw new NetworkSourceError('地址需以 http:// 或 https:// 开头')
-
+async function refreshSourceNow(sourceUrl: string): Promise<NetworkManifest | null> {
+  const root = normalizeSourceUrl(sourceUrl)
+  if (!isSourcePersisted(root)) return null
   const manifest = await fetchNetworkManifest(root)
-  const store = getDefaultStore()
-
-  const persisted = readPersistedSources()
-  if (persisted.some((s) => s.url === root)) throw new NetworkSourceError('该源已添加')
-
-  // 撞车检测：添加路径硬拒——同 id 合并会在路由层炸出不可预期的空白页
+  // 拉取期间源可能被移除：不写回（否则会复活已删源）
+  if (!isSourcePersisted(root)) return null
   const collisions = collectPublisherIdCollisions(root, manifest)
-  if (collisions.length > 0) throw new NetworkSourceError(collisions.join('；'))
-
-  // 合并基线取 localStorage 实况（而非内存 atom），保证未 hydrate 场景不丢已存源
-  store.set(networkSourcesAtom, [...persisted, { url: root, addedAt: Date.now() }])
+  if (collisions.length > 0) {
+    throw new NetworkSourceError(`publisher id 撞车，已拒绝刷新 ${root}：${collisions.join('；')}`)
+  }
+  const store = getDefaultStore()
   store.set(networkManifestsAtom, { ...store.get(networkManifestsAtom), [root]: manifest })
   syncManifestToArticleMap(root, manifest)
   return manifest
 }
 
+/**
+ * 添加源：先拉取校验 manifest，成功才写入列表并缓存 manifest。
+ * 返回拉取到的 manifest 供 UI 展示；失败抛 NetworkSourceError。
+ * publisher id 与本地/其他源撞车时直接拒绝接入（防患于入口）。
+ * 撞车检查前先把已存但本会话未加载的源补齐——否则离线/启动竞态里的源
+ * 不在 networkManifestsAtom 里，检查会漏。
+ */
+export function addNetworkSource(sourceUrl: string): Promise<NetworkManifest> {
+  const root = normalizeSourceUrl(sourceUrl)
+  if (!/^https?:\/\//.test(root)) return Promise.reject(new NetworkSourceError('地址需以 http:// 或 https:// 开头'))
+
+  return enqueueSourceMutation(async () => {
+    if (isSourcePersisted(root)) throw new NetworkSourceError('该源已添加')
+
+    const loaded = getDefaultStore().get(networkManifestsAtom)
+    const missing = readPersistedSources().map((s) => s.url).filter((url) => isNil(loaded[url]))
+    for (const url of missing) {
+      try {
+        await refreshSourceNow(url)
+      } catch (error) {
+        if (!isSourcePersisted(url)) continue
+        const reason = error instanceof Error ? error.message : String(error)
+        throw new NetworkSourceError(`无法确认已存源 ${url} 的作者 id（${reason}）；为避免 publisher id 撞车，请先修复或移除该源再添加`)
+      }
+    }
+
+    const manifest = await fetchNetworkManifest(root)
+    if (isSourcePersisted(root)) throw new NetworkSourceError('该源已添加')
+    const collisions = collectPublisherIdCollisions(root, manifest)
+    if (collisions.length > 0) throw new NetworkSourceError(collisions.join('；'))
+
+    const store = getDefaultStore()
+    store.set(networkSourcesAtom, [...readPersistedSources(), { url: root, addedAt: Date.now() }])
+    store.set(networkManifestsAtom, { ...store.get(networkManifestsAtom), [root]: manifest })
+    syncManifestToArticleMap(root, manifest)
+    return manifest
+  })
+}
+
 /** 删除源（同时清掉缓存的 manifest 与注册进 articleMap 的文章；合并基线同 add 取 localStorage 实况） */
 export function removeNetworkSource(sourceUrl: string): void {
   const store = getDefaultStore()
-  const root = sourceUrl.replace(/\/+$/, '')
+  const root = normalizeSourceUrl(sourceUrl)
   const persisted = readPersistedSources()
   store.set(networkSourcesAtom, persisted.filter((s) => s.url !== root))
   const manifests = { ...store.get(networkManifestsAtom) }
@@ -240,19 +295,19 @@ export function removeNetworkSource(sourceUrl: string): void {
 }
 
 /** 重连某个已存源（刷新其 manifest 缓存并同步 articleMap）；失败抛错，不影响已存列表。
- *  撞车检测在此只提醒不拒绝（源已存在，硬拒会把用户卡死）：console.error + toast 强提示。 */
-export async function refreshNetworkSource(sourceUrl: string): Promise<NetworkManifest> {
-  const root = sourceUrl.replace(/\/+$/, '')
-  const manifest = await fetchNetworkManifest(root)
-  const collisions = collectPublisherIdCollisions(root, manifest)
-  if (collisions.length > 0) {
-    console.error(`[networkSources] publisher id 撞车：${collisions.join('；')}`)
-    toast.error(`publisher id 撞车：${collisions[0]}${collisions.length > 1 ? `（等 ${collisions.length} 处）` : ''}`, { duration: 8000 })
-  }
-  const store = getDefaultStore()
-  store.set(networkManifestsAtom, { ...store.get(networkManifestsAtom), [root]: manifest })
-  syncManifestToArticleMap(root, manifest)
-  return manifest
+ *  串行执行；撞车直接拒绝刷新并保留旧 manifest（不允许带病写入，否则路由按
+ *  publisher+article 解析时会出现两个源争同一路径）。 */
+export function refreshNetworkSource(sourceUrl: string): Promise<NetworkManifest> {
+  const root = normalizeSourceUrl(sourceUrl)
+  return enqueueSourceMutation(async () => {
+    const manifest = await refreshSourceNow(root)
+    if (isNil(manifest)) throw new NetworkSourceError('该源已移除，刷新已取消')
+    return manifest
+  }).catch((error: unknown) => {
+    const message = error instanceof Error ? error.message : String(error)
+    toast.error(message, { duration: 8000 })
+    throw error
+  })
 }
 
 /** 重连某批源（刷新其 manifest 缓存）；失败抛错，不影响已存列表 */
@@ -294,15 +349,33 @@ export function getNetworkPublishers(): NetworkPublisherRef[] {
   return refs
 }
 
-/** 解析网络文章：作者 id + 文章 id → iframe 的完整 URL；找不到返回 null */
-export function resolveNetworkArticleUrl(publisherId: string, articleId: string): string | null {
+/** 解析网络文章：作者 id + 文章 id → 源与 iframe URL（找不到返回 null）。
+ *  返回 sourceUrl 供元数据 patch 精确定位到同一个源（撞车残留时也不串源）。 */
+export interface ResolvedNetworkArticle {
+  sourceUrl: string
+  publisher: NetworkManifestPublisher
+  article: NetworkManifestArticle
+  url: string
+}
+
+export function resolveNetworkArticle(publisherId: string, articleId: string): ResolvedNetworkArticle | null {
   for (const { sourceUrl, publisher } of getNetworkPublishers()) {
     if (publisher.id !== publisherId) continue
     const article = publisher.articles.find((a) => a.id === articleId)
     if (isNil(article)) continue
-    return `${sourceUrl}/${article.html.replace(/^\.\//, '').replace(/^\/+/, '')}`
+    return {
+      sourceUrl,
+      publisher,
+      article,
+      url: `${sourceUrl}/${article.html.replace(/^\.\//, '').replace(/^\/+/, '')}`,
+    }
   }
   return null
+}
+
+/** 解析网络文章 URL（保留的窄接口；需要源信息时用 resolveNetworkArticle） */
+export function resolveNetworkArticleUrl(publisherId: string, articleId: string): string | null {
+  return resolveNetworkArticle(publisherId, articleId)?.url ?? null
 }
 
 /** 某作者的 manifest 元信息（头像完整 URL 等）；供 UI 消费 */
