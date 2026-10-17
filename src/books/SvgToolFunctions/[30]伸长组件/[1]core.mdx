@@ -69,53 +69,26 @@ import { ExtrudeContainer } from '@pubSVG/C2_Containers'
 
 ```tsx
 import { ExtrudeContainer } from '@pubSVG/C2_Containers'
-import { OverlayContainer } from '@guohub8080/expub-tool/svg'
 import { genAnimateExtrude } from '@guohub8080/expub-tool/behaviors'
 
-// 挤出动画的标准结构
+// 挤出动画的核心：genAnimateExtrude 生成撑开容器的透明 SVG 动画
+// （容器结构见 expub-svg 配方层的 ExtrudeContainer/OverlayContainer 组合）
 <ExtrudeContainer>
-  <OverlayContainer
-    backgroundNode={
-      // 背景层：完整的背景图片
-      <svg viewBox="0 0 300 295">
-        <image href="background.png" />
-      </svg>
-    }
-    overlayNode={
-      // 覆盖层：透明SVG动画，撑开容器
-      genAnimateExtrude({
-        canvasWidth: 300,
-        initHeight: 295,
-        timeline: [
-          { toHeight: 590, durationSeconds: 10 }
-        ],
-        begin: '0.5s',
-      })
-    }
-  />
+  {genAnimateExtrude({
+    canvasWidth: 300,
+    initHeight: 295,
+    timeline: [
+      { toHeight: 590, durationSeconds: 10 }
+    ],
+    begin: '0.5s',
+  })}
 </ExtrudeContainer>
 ```
 
 ### 组件配合关系
 
-```
-ExtrudeContainer (外层裁剪容器)
-└─ OverlayContainer (背景 + 覆盖层)
-   ├─ ZeroHeightContainer (背景层，height: 0)
-   │  └─ backgroundNode (你的背景内容/SVG)
-   └─ overlayNode (覆盖层，动画SVG)
-```
-
-| 组件 | 作用 | 关键属性 |
-|------|------|----------|
-| `ExtrudeContainer` | 外层裁剪容器，控制可见区域 | `overflow: hidden` |
-| `OverlayContainer` | 背景 + 覆盖层的语义化包装 | `backgroundNode` + `overlayNode` |
-| `ZeroHeightContainer` | 内部零高容器，实现元素堆叠 | `height: 0` (由 OverlayContainer 内部使用) |
-
-**配合使用**：
-1. `ExtrudeContainer` 负责裁剪溢出（窗帘）
-2. `OverlayContainer` 内部用 `ZeroHeightContainer` 包裹 `backgroundNode`（画作在窗帘后）
-3. `overlayNode` 直接渲染在最上层（拉开窗帘的动作）
+容器结构（ExtrudeContainer / OverlayContainer / ZeroHeightContainer）在 expub-svg
+配方层——本页只保留标准层的 `genAnimateExtrude` 动画生成。
 
 ---
 
