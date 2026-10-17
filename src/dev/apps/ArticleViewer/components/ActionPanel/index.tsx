@@ -654,6 +654,9 @@ export default function ActionPanel() {
   // 预览容器——面板自身图标的 svg 不连坐
   const localClock = useMemo(() => createExPubSvgClock({ getRoot: () => previewContentRef.current }), [previewContentRef]);
 
+  // 组件卸载释放引擎的 document 级 touchend 监听（重挂载/切文章不累积监听）
+  useEffect(() => () => localClock.dispose(), [localClock]);
+
   // 网络文章的时钟/触摸桥命令（协议：svg-clock / touch-bridge）——跨源 iframe 摸不到，
   // 经协议交源页执行。sendExPubSvgClock 往返直接带回 applied 条数（不再盲发假成功）
   const isNetworkArticle = article?._network !== undefined;
