@@ -1,5 +1,5 @@
 /** @jsxImportSource react */
-import React, { useState, useEffect, useRef, useSyncExternalStore } from 'react';
+import React, { useState, useEffect, useRef, useMemo, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
 import { useLocation } from 'react-router';
 import { Copy, FileCode, Check, X, RefreshCw, RotateCcw, Pause, Play, Type, Text, Scan, Shapes, ChevronDown, ChevronRight, HelpCircle, Loader2, Send, PlugZap, Crop, Image as ImageIcon, ArrowUpLeft, ArrowDownRight, Images } from 'lucide-react';
@@ -21,6 +21,7 @@ import { useArticleViewerStore, ARTICLE_VIEWER_LAYOUT } from '@apps/ArticleViewe
 import { getArticleById } from '@dev/articles/articlesLoader';
 import { useNetworkSources } from '@dev/articles/networkSources';
 import { xrayStore } from '@guohub8080/expub-tool/xray';
+import { createExPubSvgClock, sendExPubSvgClock, sendExPubTouchBridge, requestExPubHtml, subscribeExPubReports } from '@guohub8080/expub-tool/protocol';
 import { setXrayPanelHost } from '../XRayLayoutLayer';
 import PanelTabBar from './PanelTabBar';
 import PanelCard from './PanelCard';
@@ -605,22 +606,16 @@ export default function ActionPanel() {
   useSyncExternalStore(xrayStore.subscribeEntries, xrayStore.getEntriesVersion)
   const hasXrayEntries = xrayStore.getEntries().length > 0
 
-  // SVG 交互：鼠标事件桥（桌面 mousedown/up → touchstart/end）
+  // SVG 交互：鼠标事件桥（桌面 mousedown/up → touchstart/end，本页 DOM 版——网络文章的桥在源页）
   // 配对语义（同真实触摸）：touchstart 记录目标，touchend 派发给同一目标；
   // 按下不在预览区内则整轮忽略——杜绝「按在面板、抬在文章」凭空产生的孤儿 touchend。
   // 派发到命中节点本身（= 热区 rect/音频卡等 pointer-events:painted 元素），
   // 事件沿祖先冒泡触发各动画事件基——派发到背景节点会导致背景组动前景组不动（AGENTS 教训）。
-  // touchend 派发时记录主 svg 时间线零点，供「冻结时间」按点击后第 X 秒定位。
+  // 点击零点（「冻结时间」的基准）由下方时钟引擎在 document 级 touchend 自动记录——
+  // 桥接合成的 touchend 同样冒泡，天然被引擎捕获。
   const bridgePressRef = useRef<{ target: Element; x: number; y: number } | null>(null);
-  const svgT0Ref = useRef<number | null>(null);
   useEffect(() => {
     if (!isSvgArticle || !svgMouseBridge) return;
-    const mainSvg = (): SVGSVGElement | null => {
-      const svgs = previewContentRef.current?.querySelectorAll('svg');
-      if (!svgs) return null;
-      for (const s of svgs) if (s.querySelector('animate, animateTransform')) return s as SVGSVGElement;
-      return null;
-    };
     const makeTouch = (type: 'touchstart' | 'touchend', target: Element, x: number, y: number) => {
       let ev: Event;
       try {
@@ -646,8 +641,6 @@ export default function ActionPanel() {
       bridgePressRef.current = null;
       if (!press) return; // 无配对 touchstart 的抬起（按在面板外等）不派发
       makeTouch('touchend', press.target, press.x, press.y);
-      const svg = mainSvg();
-      if (svg) { try { svgT0Ref.current = svg.getCurrentTime(); } catch { /* 无时间线 */ } }
     };
     document.addEventListener('mousedown', onDown);
     document.addEventListener('mouseup', onUp);
@@ -657,37 +650,30 @@ export default function ActionPanel() {
     };
   }, [isSvgArticle, svgMouseBridge, previewContentRef]);
 
-  // 网络文章的 SVG 控制（协议：expub-article-svg-control / -ack）——冻结时间、鼠标桥
-  // 只认识壳自身 DOM，网络文章的 SVG 与点击都在跨源 iframe 里，经 postMessage 交源页执行
-  // （与图片点击上报同思路）。targetOrigin 取 iframe src 源域，解析失败回落 '*'
+  // 本地时钟引擎（协议）：集体定格/续播 + touchend 点击零点自动记录。getRoot 限定
+  // 预览容器——面板自身图标的 svg 不连坐
+  const localClock = useMemo(() => createExPubSvgClock({ getRoot: () => previewContentRef.current }), [previewContentRef]);
+
+  // 网络文章的时钟/触摸桥命令（协议：svg-clock / touch-bridge）——跨源 iframe 摸不到，
+  // 经协议交源页执行。sendExPubSvgClock 往返直接带回 applied 条数（不再盲发假成功）
   const isNetworkArticle = article?._network !== undefined;
-  const sendSvgControl = (action: 'freeze' | 'resume' | 'bridge', payload: Record<string, unknown> = {}) => {
+  const networkClockFreeze = async (sec: number) => {
     const iframe = previewContentRef.current?.querySelector('iframe');
-    if (!iframe?.contentWindow) return false;
-    let origin = '*';
-    try { origin = new URL(iframe.src).origin; } catch { /* 保持 '*' */ }
-    iframe.contentWindow.postMessage({ type: 'expub-article-svg-control', action, ...payload }, origin);
-    return true;
+    if (!iframe?.contentWindow) return;
+    const ack = await sendExPubSvgClock(iframe.contentWindow, { action: 'freeze', sec });
+    if (ack === null) toast('旧源不支持冻结（协议未应答）');
+    else toast.success(ack.applied > 0 ? `已冻结 ${ack.applied} 条 SVG 时间线` : '文中无 SVG 时间线');
   };
-  // 回执监听：冻结结果由源页报回（applied=实际冻结的时间线数）——网络路径不再盲发
-  // 「已冻结」假成功；旧源无此协议则静默（行为与协议族其余消息的前向兼容约定一致）
-  useEffect(() => {
-    if (!isNetworkArticle) return;
-    const onMsg = (e: MessageEvent) => {
-      const data = e.data as { type?: string; action?: string; applied?: number } | null;
-      if (data?.type !== 'expub-article-svg-control-ack') return;
-      if (data.action === 'freeze') {
-        toast.success(data.applied > 0 ? `已冻结 ${data.applied} 条 SVG 时间线` : '文中无 SVG 时间线');
-      }
-    };
-    window.addEventListener('message', onMsg);
-    return () => window.removeEventListener('message', onMsg);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [article?.id]);
-  // 桥开关变化同步给源页（网络文章的桥在源页内执行；本地路径走上面的 DOM 桥不变）
+  const networkClockResume = async () => {
+    const iframe = previewContentRef.current?.querySelector('iframe');
+    if (!iframe?.contentWindow) return;
+    await sendExPubSvgClock(iframe.contentWindow, { action: 'unfreeze' });
+  };
+  // 桥开关变化同步给源页（宽屏鼠标语义选择：click 原生 / 合成 touch）
   useEffect(() => {
     if (!isNetworkArticle || !isSvgArticle) return;
-    sendSvgControl('bridge', { enabled: svgMouseBridge });
+    const iframe = previewContentRef.current?.querySelector('iframe');
+    if (iframe?.contentWindow) void sendExPubTouchBridge(iframe.contentWindow, { enabled: svgMouseBridge });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [svgMouseBridge, isSvgArticle, article?.id]);
 
@@ -705,7 +691,7 @@ export default function ActionPanel() {
 
   // 图片弹出模拟：点击预览区内真 <img> → 全屏查看器（模拟微信阅读端行为，任意文章可用）。
   // svg 背景图不是 img 标签，天然不触发——与微信一致；监听挂 document 存活于刷新重挂载。
-  // 网络文章走跨域 iframe，click 事件出不来——源页经 postMessage 上报（协议 expub-article-img-click），
+  // 网络文章走跨域 iframe，click 事件出不来——源页经事件信封上报（onImgClick），
   // 此处收消息补弹；origin 只放行已连接内容源。
   useEffect(() => {
     if (!imgPopSim) return;
@@ -720,22 +706,20 @@ export default function ActionPanel() {
       const src = img.getAttribute('src');
       if (src) setImgPopSrc(src);
     };
-    const onMessage = (e: MessageEvent) => {
-      const data = e.data as Record<string, unknown> | null;
-      if (!data || data.type !== 'expub-article-img-click') return;
-      const src = data.src;
-      if (typeof src !== 'string' || !/^https?:\/\//.test(src)) return;
-      const fromKnownSource = networkSources.some((s) => {
-        try { return new URL(s.url).origin === e.origin } catch { return false }
-      });
-      if (!fromKnownSource) return;
-      setImgPopSrc(src);
-    };
+    // 网络文章走跨域 iframe，click 事件出不来——源页经协议事件信封上报（onImgClick
+    // 类型化解包），origin 只放行已连接内容源（trustedOrigins 按本源清单）
+    const networkOrigins = networkSources.map((s) => {
+      try { return new URL(s.url).origin } catch { return '' }
+    }).filter(Boolean);
+    const cancelReports = subscribeExPubReports({
+      onImgClick: ({ src }) => {
+        if (/^https?:\/\//.test(src)) setImgPopSrc(src);
+      },
+    }, { trustedOrigins: networkOrigins });
     document.addEventListener('click', onClick);
-    window.addEventListener('message', onMessage);
     return () => {
+      cancelReports();
       document.removeEventListener('click', onClick);
-      window.removeEventListener('message', onMessage);
     };
   }, [imgPopSim, previewContentRef, networkSources]);
 
@@ -974,27 +958,13 @@ export default function ActionPanel() {
   }, []);
 
   // 网络文章(fkg 等内容源)的渲染 DOM 在跨域 iframe 里,父页只能抓到 iframe 标签——
-  // 向 iframe 里的源页请求渲染好的文章 DOM(协议:expub-article-get-html → expub-article-html,
-  // reqId 对应;源页加载未完成时挂起,完成后再回,所以这里给足超时)。
-  const requestIframeArticleHtml = (): Promise<string | null> => {
-    return new Promise((resolve) => {
-      const iframe = previewContentRef.current?.querySelector('iframe');
-      if (!iframe?.contentWindow) { resolve(null); return; }
-      const reqId = `req-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
-      const onMsg = (e: MessageEvent) => {
-        const data = e.data as Record<string, unknown> | null;
-        if (!data || data.type !== 'expub-article-html' || data.reqId !== reqId) return;
-        clearTimeout(timer);
-        window.removeEventListener('message', onMsg);
-        resolve(isString(data.html) ? data.html : null);
-      };
-      const timer = setTimeout(() => {
-        window.removeEventListener('message', onMsg);
-        resolve(null);
-      }, 15000);
-      window.addEventListener('message', onMsg);
-      iframe.contentWindow.postMessage({ type: 'expub-article-get-html', reqId }, '*');
-    });
+  // 向 iframe 里的源页请求当前渲染的文章 DOM(协议 requestExPubHtml 往返;源页加载未
+  // 完成时挂起,完成后再回,所以给足超时;应答 platform=实际供值条目键,对账回落用)。
+  const requestIframeArticleHtml = async (): Promise<string | null> => {
+    const iframe = previewContentRef.current?.querySelector('iframe');
+    if (!iframe?.contentWindow) return null;
+    const result = await requestExPubHtml(iframe.contentWindow, { timeoutMs: 15000 });
+    return isNil(result) ? null : result.html;
   };
 
   // 复制富文本到剪贴板
@@ -1576,19 +1546,13 @@ export default function ActionPanel() {
                     variant="outline"
                     className="flex-1"
                     onClick={() => {
-                      // 网络文章：SVG 在跨源 iframe 里，经协议交源页冻结（结果见回执 toast）
+                      // 网络文章：SVG 在跨源 iframe 里，经协议交源页冻结（往返带回 applied 条数 toast）
                       if (isNetworkArticle) {
-                        sendSvgControl('freeze', { sec: freezeSec });
+                        void networkClockFreeze(freezeSec);
                         return;
                       }
-                      const root = previewContentRef.current;
-                      if (!root) return;
-                      const target = (svgT0Ref.current ?? 0) + freezeSec;
-                      root.querySelectorAll('svg').forEach((s) => {
-                        const svg = s as SVGSVGElement;
-                        try { svg.setCurrentTime(target); svg.pauseAnimations(); } catch { /* 无时间线 svg 忽略 */ }
-                      });
-                      toast.success(`已冻结在第 ${freezeSec} 秒`);
+                      const applied = localClock.freeze({ sec: freezeSec });
+                      toast.success(applied > 0 ? `已冻结 ${applied} 条 SVG 时间线` : '文中无 SVG 时间线');
                     }}
                   >
                     <Pause className="size-4" />
@@ -1600,14 +1564,10 @@ export default function ActionPanel() {
                     onClick={() => {
                       // 网络文章：继续播放同样经协议交源页执行
                       if (isNetworkArticle) {
-                        sendSvgControl('resume');
+                        void networkClockResume();
                         return;
                       }
-                      const root = previewContentRef.current;
-                      if (!root) return;
-                      root.querySelectorAll('svg').forEach((s) => {
-                        try { (s as SVGSVGElement).unpauseAnimations(); } catch { /* 忽略 */ }
-                      });
+                      localClock.unfreeze();
                     }}
                     aria-label="继续播放"
                   >
