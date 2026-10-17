@@ -1,6 +1,6 @@
 import React from "react";
 import { SvgWrapper } from "@book-svg-tool/data/SvgWrapper";
-import { animateSoftBlink } from "@guohub8080/expub-tool/behaviors";
+// [tool /behaviors 待出口，出口后去注释] import { animateSoftBlink } from "@guohub8080/expub-tool/behaviors";
 
 // ============================================ GentleBlink Component ============================================
 

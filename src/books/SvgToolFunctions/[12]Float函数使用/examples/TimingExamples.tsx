@@ -1,6 +1,6 @@
 import React from "react";
 import { SvgWrapper } from "@book-svg-tool/data/SvgWrapper";
-import { transformFloat } from "@guohub8080/expub-tool/behaviors";
+// [tool /behaviors 待出口，出口后去注释] import { transformFloat } from "@guohub8080/expub-tool/behaviors";
 
 // ============================================ DelayFloat Component ============================================
 
