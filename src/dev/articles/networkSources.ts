@@ -13,7 +13,8 @@
  */
 import { atom, useAtomValue, getDefaultStore } from 'jotai'
 import { atomWithStorage } from 'jotai/utils'
-import { isNil, isString } from 'es-toolkit/predicate'
+import { isNil } from 'es-toolkit/predicate'
+import { fetchExPubManifest } from '@guohub8080/expub-tool/protocol'
 import { defaultTo } from 'es-toolkit/compat'
 import toast from 'react-hot-toast'
 import { getDayjs } from '@utils/utDateTime/exDayjs'
@@ -128,58 +129,22 @@ export const networkManifestsAtom = atom<Record<string, NetworkManifest>>({})
 
 class NetworkSourceError extends Error {}
 
-/** 校验 manifest 结构，不合法抛错（信息直接展示给用户） */
-function validateManifest(data: unknown): NetworkManifest {
-  if (typeof data !== 'object' || data === null) throw new NetworkSourceError('manifest 不是有效的 JSON 对象')
-  const m = data as Record<string, unknown>
-  if (m.version !== 1) throw new NetworkSourceError(`manifest.version 不支持：${String(m.version)}（当前壳子支持 1）`)
-  if (!Array.isArray(m.publishers)) throw new NetworkSourceError('manifest.publishers 缺失或不是数组')
-
-  for (const p of m.publishers) {
-    const pub = p as Record<string, unknown>
-    if (!isString(pub.id) || pub.id === '') throw new NetworkSourceError('存在作者缺少 id')
-    // name 支持字符串(单行)或字符串数组(卡片多行),两者皆非法才报错
-    const nameOk = isString(pub.name) || (Array.isArray(pub.name) && pub.name.length > 0 && pub.name.every(isString))
-    if (!nameOk) throw new NetworkSourceError(`作者 ${String(pub.id)} 缺少 name（字符串或字符串数组）`)
-    if (!Array.isArray(pub.articles)) throw new NetworkSourceError(`作者 ${String(pub.id)} 缺少 articles 数组`)
-    for (const a of pub.articles) {
-      const art = a as Record<string, unknown>
-      if (!isString(art.id) || !isString(art.title) || !isString(art.html)) {
-        throw new NetworkSourceError(`作者 ${String(pub.id)} 的某篇文章缺少 id/title/html`)
-      }
-    }
-  }
-  return m as unknown as NetworkManifest
-}
-
 /**
- * 拉取并校验某源的 manifest。
+ * 拉取并校验某源的 manifest（协议 fetchExPubManifest 一站式 + 本仓的人话状态码增强）。
  * @param sourceUrl 源根地址（如 http://localhost:6799），末尾斜杠会被规范化
  */
 export async function fetchNetworkManifest(sourceUrl: string): Promise<NetworkManifest> {
-  const root = sourceUrl.replace(/\/+$/, '')
-  let resp: Response
-  try {
-    resp = await fetch(`${root}/manifest.json`, { cache: 'no-store' })
-  } catch {
-    throw new NetworkSourceError('无法连接源（网络不可达或源未开 CORS）——本机源请用 http://localhost:<端口>')
-  }
-  if (!resp.ok) {
-    // 按状态码给人话：404 = 源根没有 manifest.json；5xx = 源服务器内部错误（看源端终端/日志）
-    const hint = resp.status === 404
-      ? '源根下没有 manifest.json'
-      : resp.status >= 500
-        ? '源服务器内部错误（请检查源端终端日志）'
-        : '检查源地址与访问权限'
-    throw new NetworkSourceError(`源返回 HTTP ${resp.status}：${hint}`)
-  }
-  let data: unknown
-  try {
-    data = await resp.json()
-  } catch {
-    throw new NetworkSourceError('manifest.json 不是有效的 JSON')
-  }
-  return validateManifest(data)
+  const result = await fetchExPubManifest(sourceUrl)
+  if (result.ok) return result.value as NetworkManifest
+  // 协议错误人话化之上补按状态码给提示：404 = 源根没有 manifest.json；5xx = 源端内部错误
+  const statusHint = result.errors[0]?.includes('HTTP 404')
+    ? '（源根下没有 manifest.json）'
+    : result.errors[0]?.match(/HTTP 5\d+/)
+      ? '（源服务器内部错误，请检查源端终端日志）'
+      : result.errors[0]?.includes('Failed to fetch') || result.errors[0]?.includes('NetworkError') || result.errors[0]?.includes('fetch')
+        ? '（无法连接源——网络不可达或源未开 CORS，本机源请用 http://localhost:<端口>）'
+        : ''
+  throw new NetworkSourceError(`${result.errors.join('；')}${statusHint}`)
 }
 
 // ============================================ 写操作（getDefaultStore，非 React 调用点同样可用） ============================================
