@@ -1,6 +1,6 @@
 /**
  * SVG 组件文档 · 占位页
- * 本书将系统文档化 @guohub8080/expub-tool/svg 的全部交互组件，施工中。
+ * 本书将系统文档化 @guohub8080/expub-svg/svg 的全部交互组件，施工中。
  */
 
 const articleMeta = {
@@ -30,7 +30,7 @@ const PlaceholderDoc = () => {
             <h1>施工中</h1>
 
             <p style={{ color: "#555", lineHeight: 1.8 }}>
-                这本书将系统文档化 <code>@guohub8080/expub-tool/svg</code> 的全部微信交互组件——
+                这本书将系统文档化 <code>@guohub8080/expub-svg/svg</code> 的全部微信交互组件——
                 每个组件一页：用法、props 表、可交互预览、微信兼容注意事项。目前还在规划阶段，
                 先放一个占位页，规划目录如下。
             </p>

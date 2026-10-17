@@ -24,7 +24,7 @@ import { HardBlinkNormal, HardBlinkFast, HardBlinkWarning, HardBlinkSOS } from "
 ## 函数签名
 
 ```tsx
-import { animateHardBlink } from '@guohub8080/expub-tool/behaviors';
+import { animateHardBlink } from '@guohub8080/expub-svg/behaviors';
 
 animateHardBlink({
   onDurationSeconds?: number,      // 默认 0.8：0→1（点亮）段时长（秒）
@@ -43,7 +43,7 @@ animateHardBlink({
 **代码示例：**
 
 ```tsx
-import { animateHardBlink } from "@guohub8080/expub-tool/behaviors";
+import { animateHardBlink } from "@guohub8080/expub-svg/behaviors";
 
 <svg width="200" height="200" viewBox="0 0 200 200">
   <path
@@ -88,7 +88,7 @@ import { animateHardBlink } from "@guohub8080/expub-tool/behaviors";
 **代码示例：**
 
 ```tsx
-import { animateHardBlink } from '@guohub8080/expub-tool/behaviors';
+import { animateHardBlink } from '@guohub8080/expub-svg/behaviors';
 
 {animateHardBlink({ onDurationSeconds: 0.5, offDurationSeconds: 0.2 })}
 // 原等价预设：fast（快速硬闪烁）
@@ -139,7 +139,7 @@ import { animateHardBlink } from '@guohub8080/expub-tool/behaviors';
 ## 全部配方速查
 
 ```tsx
-import { animateHardBlink } from '@guohub8080/expub-tool/behaviors';
+import { animateHardBlink } from '@guohub8080/expub-svg/behaviors';
 
 // 标准（原 normal）：点亮段 0.8s，熄灭段 0.3s
 animateHardBlink({ onDurationSeconds: 0.8, offDurationSeconds: 0.3 })

@@ -1,5 +1,5 @@
 import SectionEx from "@pub-html/basicEx/SectionEx";
-import { CoverOut } from "@guohub8080/expub-tool/svg"
+import { CoverOut } from "@guohub8080/expub-svg/svg"
 import { getEaseBezier, getPowerBezier, getLinearBezier } from "@guohub8080/expub-tool/smil"
 import pic1 from "@book-svg-tool/data/assets/300x300/1.jpg"
 import pic2 from "@book-svg-tool/data/assets/300x300/2.jpg"

@@ -11,7 +11,7 @@ import { BasicBreathe, NormalBreathe, FastBreathe, SlowBreathe, GentleBreathe, S
 ## 函数签名
 
 ```tsx
-import { transformBreathe } from '@guohub8080/expub-tool/behaviors';
+import { transformBreathe } from '@guohub8080/expub-svg/behaviors';
 
 transformBreathe({
   fromScale?: number,                    // 默认 1：初始缩放比例
@@ -58,7 +58,7 @@ transformBreathe({
 **代码示例：**
 
 ```tsx
-import { transformBreathe } from "@guohub8080/expub-tool/behaviors";
+import { transformBreathe } from "@guohub8080/expub-svg/behaviors";
 
 <svg width="200" height="200" viewBox="0 0 200 200">
   <g>
@@ -170,7 +170,7 @@ import { transformBreathe } from "@guohub8080/expub-tool/behaviors";
 新 API 不再提供呼吸预设对象，直接把常用节奏写成参数字面量即可（数值沿用旧预设语义）：
 
 ```tsx
-import { transformBreathe } from '@guohub8080/expub-tool/behaviors';
+import { transformBreathe } from '@guohub8080/expub-svg/behaviors';
 
 // 标准呼吸（2 秒）
 transformBreathe({ pivot: [100, 100] })
@@ -207,7 +207,7 @@ transformBreathe({ begin: '1s', pivot: [100, 100] })
 圆 `<circle cx="100" cy="100" r="50" />` 的中心就是 `(100, 100)`：
 
 ```tsx
-import { transformBreathe } from "@guohub8080/expub-tool/behaviors";
+import { transformBreathe } from "@guohub8080/expub-svg/behaviors";
 
 <svg width="200" height="200" viewBox="0 0 200 200">
   <g>

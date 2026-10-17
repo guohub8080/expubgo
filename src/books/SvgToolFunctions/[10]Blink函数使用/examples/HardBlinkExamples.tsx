@@ -1,6 +1,6 @@
 import React from "react";
 import { SvgWrapper } from "@book-svg-tool/data/SvgWrapper";
-import { animateHardBlink } from "@guohub8080/expub-tool/behaviors";
+import { animateHardBlink } from "@guohub8080/expub-svg/behaviors";
 
 // ============================================ HardBlinkNormal Component ============================================
 
