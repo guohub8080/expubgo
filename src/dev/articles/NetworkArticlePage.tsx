@@ -11,7 +11,8 @@
 import React, { useEffect, useMemo, useState } from 'react'
 import { useParams, Link } from 'react-router'
 import { Loader2, Unplug, Settings, RefreshCw } from 'lucide-react'
-import { isNotNil, isNil, isNumber, isPlainObject, isString } from 'es-toolkit/predicate'
+import { isNotNil, isNil, isPlainObject, isString } from 'es-toolkit/predicate'
+import { subscribeExPubReports } from '@guohub8080/expub-tool/protocol'
 import {
   useNetworkManifests,
   useNetworkSources,
@@ -41,33 +42,10 @@ export default function NetworkArticlePage() {
     [netPublisher, netArticle, manifests],
   )
 
-  // 源端高度上报（协议：postMessage { type: 'expub-article-height', height }，origin 须为文章源）：
-  // 上报后 iframe 等高于内容，frame 内不再出现竖向滚动条（滚动全在外层，与本地文章一致）；
-  // 未上报的源回落视口高 + 内部滚动兜底
+  // 源页上报订阅（协议 runtime：高度等高于内容 frame 内无滚动条，未上报回落视口高；
+  //  meta 补齐 manifest 快照没覆盖的字段打进 articleMap）。origin 校验按本源清单
+  // （trustedOrigins 插口——协议不假设清单）；换源/换文章自动重订
   const [reportedHeight, setReportedHeight] = useState<number | null>(null)
-  useEffect(() => {
-    if (!url) return
-    let sourceOrigin: string
-    try {
-      sourceOrigin = new URL(url).origin
-    } catch {
-      return
-    }
-    const onMessage = (event: MessageEvent) => {
-      if (event.origin !== sourceOrigin) return
-      const data = event.data
-      if (isPlainObject(data) && data.type === 'expub-article-height' && isNumber(data.height) && data.height > 0) {
-        setReportedHeight(Math.ceil(data.height))
-      }
-    }
-    window.addEventListener('message', onMessage)
-    return () => window.removeEventListener('message', onMessage)
-  }, [url])
-
-  // 源端元数据上报（协议：postMessage { type: 'expub-article-meta', meta }，origin 须为文章源）：
-  // 源页把文章元数据的一手声明报上来（cover/subtitle 等），补齐 manifest 通道没覆盖的字段——
-  // manifest 是列表级快照，这里的数据由源页自己声明。仅接受 plain object 的 meta，
-  // 打进 articleMap 该网络文章（本地文章不受影响）
   useEffect(() => {
     if (!url || isNil(netArticle)) return
     let sourceOrigin: string
@@ -76,11 +54,9 @@ export default function NetworkArticlePage() {
     } catch {
       return
     }
-    const onMessage = (event: MessageEvent) => {
-      if (event.origin !== sourceOrigin) return
-      const data = event.data
-      if (isPlainObject(data) && data.type === 'expub-article-meta' && isPlainObject(data.meta)) {
-        const meta = data.meta as Record<string, unknown>
+    return subscribeExPubReports({
+      onHeight: (height) => { if (height > 0) setReportedHeight(Math.ceil(height)) },
+      onMeta: (meta) => {
         patchNetworkArticle(netArticle, {
           // cover 完整透传（url + 可选 crops 两种形态都兼容，结构以 ArticleMeta 声明为准）
           ...(isPlainObject(meta.cover) ? { cover: meta.cover as ArticleData['cover'] } : {}),
@@ -88,10 +64,8 @@ export default function NetworkArticlePage() {
           ...(isString(meta.title) ? { title: meta.title } : {}),
           ...(Array.isArray(meta.tag) ? { tag: meta.tag as string[] } : {}),
         })
-      }
-    }
-    window.addEventListener('message', onMessage)
-    return () => window.removeEventListener('message', onMessage)
+      },
+    }, { trustedOrigins: [sourceOrigin] })
   }, [url, netArticle])
 
   // 换文章时清掉旧高度（等新源页重新上报）
