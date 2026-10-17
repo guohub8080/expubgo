@@ -2,7 +2,7 @@
 import { Outlet, useLocation } from 'react-router';
 import { useEffect, useRef } from 'react';
 import { useArticleViewerStore, ARTICLE_VIEWER_LAYOUT } from '@apps/ArticleViewer/store/useArticleViewerStore';
-import { getArticleById } from '@dev/articles/articlesLoader';
+import { getArticleByView } from '@dev/articles/articlesLoader';
 import XRayLayoutLayer from '../XRayLayoutLayer';
 
 /**
@@ -15,8 +15,9 @@ export default function PreviewArea() {
   const contentRef = useRef<HTMLDivElement>(null);
   const location = useLocation();
   // 当前文章的 SVG 标记（与 ActionPanel 同逻辑：hash 解析 /view/:publisher/:id）
+  const publisherId = location.pathname.split('/')[2] ?? '';
   const articleId = location.pathname.split('/')[3] ?? '';
-  const isSvgArticle = (articleId ? getArticleById(articleId) : undefined)?.isSvgArticle === true;
+  const isSvgArticle = (articleId ? getArticleByView(publisherId, articleId) : undefined)?.isSvgArticle === true;
 
   // 刷新预览的滚动还原：nonce 变化（非首载）且带着还原位 → 等内容长回再跳回原阅读处。
   // 重挂载瞬间内容高度塌陷，窗口滚动被钳到顶；网络文章的 iframe 更是异步长高，rAF 轮询等

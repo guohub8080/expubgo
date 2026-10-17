@@ -61,7 +61,8 @@ function syncManifestToArticleMap(sourceUrl: string, manifest: NetworkManifest):
 
 /** manifest 内的单篇文章 */
 export interface NetworkManifestArticle {
-  /** 文章 id（源内唯一，用作路由段） */
+  /** 文章 id（publisher 内唯一，用作路由段；跨 publisher 可重复——壳子按
+   *  source + publisher + id 命名空间） */
   id: string
   title: string
   /** 时间戳字符串，精确到秒（"YYYY-MM-DD HH:mm:ss"）——唯一时间字段 */
@@ -136,15 +137,17 @@ class NetworkSourceError extends Error {}
 export async function fetchNetworkManifest(sourceUrl: string): Promise<NetworkManifest> {
   const result = await fetchExPubManifest(sourceUrl)
   if (result.ok) return result.value as NetworkManifest
+  // strict:false 下判别联合不按 ok 收窄，显式取失败分支（协议保证 ok=false 必有 errors）
+  const { errors } = result as { errors: string[] }
   // 协议错误人话化之上补按状态码给提示：404 = 源根没有 manifest.json；5xx = 源端内部错误
-  const statusHint = result.errors[0]?.includes('HTTP 404')
+  const statusHint = errors[0]?.includes('HTTP 404')
     ? '（源根下没有 manifest.json）'
-    : result.errors[0]?.match(/HTTP 5\d+/)
+    : errors[0]?.match(/HTTP 5\d+/)
       ? '（源服务器内部错误，请检查源端终端日志）'
-      : result.errors[0]?.includes('Failed to fetch') || result.errors[0]?.includes('NetworkError') || result.errors[0]?.includes('fetch')
+      : errors[0]?.includes('Failed to fetch') || errors[0]?.includes('NetworkError') || errors[0]?.includes('fetch')
         ? '（无法连接源——网络不可达或源未开 CORS，本机源请用 http://localhost:<端口>）'
         : ''
-  throw new NetworkSourceError(`${result.errors.join('；')}${statusHint}`)
+  throw new NetworkSourceError(`${errors.join('；')}${statusHint}`)
 }
 
 // ============================================ 写操作（getDefaultStore，非 React 调用点同样可用） ============================================

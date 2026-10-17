@@ -111,10 +111,10 @@ export default function SideList({ inDrawer = false }: SideListProps) {
     return null;
   }, [currentPublisher, networkManifests]);
 
-  // 从当前路由中提取选中的文章ID
-  const selectedId = React.useMemo(() => {
-    const match = location.pathname.match(/\/view\/[^/]+\/([A-Za-z0-9_-]+)/);
-    return match ? match[1] : null;
+  // 从当前路由中提取选中的文章视图键（publisher/id——article id 只保证 publisher 内唯一）
+  const selectedKey = React.useMemo(() => {
+    const match = location.pathname.match(/\/view\/([^/]+)\/([^/]+)/);
+    return match ? `${match[1]}/${match[2]}` : null;
   }, [location.pathname]);
 
   // 加载文章列表（本地 articleMap + 网络源动态注册的文章；网络源连接/刷新后重取）
@@ -126,9 +126,9 @@ export default function SideList({ inDrawer = false }: SideListProps) {
   // 选中文章变化后，滚动列表内部到选中位置（不影响页面滚动）
   const listContainerRef = React.useRef<HTMLDivElement>(null);
   useEffect(() => {
-    if (!selectedId || !listContainerRef.current) return;
+    if (!selectedKey || !listContainerRef.current) return;
     const timer = setTimeout(() => {
-      const el = listContainerRef.current?.querySelector(`[data-article-id="${selectedId}"]`);
+      const el = listContainerRef.current?.querySelector(`[data-article-key="${selectedKey}"]`);
       if (el) {
         // 只滚动列表容器内部，不影响页面
         const container = listContainerRef.current;
@@ -145,13 +145,13 @@ export default function SideList({ inDrawer = false }: SideListProps) {
       }
     }, 100);
     return () => clearTimeout(timer);
-  }, [selectedId]);
+  }, [selectedKey]);
 
   // 当抽屉打开时，也滚动列表内部到选中位置
   useEffect(() => {
-    if (mobileShowSideList && selectedId && listContainerRef.current) {
+    if (mobileShowSideList && selectedKey && listContainerRef.current) {
       setTimeout(() => {
-        const el = listContainerRef.current?.querySelector(`[data-article-id="${selectedId}"]`);
+        const el = listContainerRef.current?.querySelector(`[data-article-key="${selectedKey}"]`);
         if (el && listContainerRef.current) {
           const container = listContainerRef.current;
           const elTop = (el as HTMLElement).offsetTop;
@@ -161,7 +161,7 @@ export default function SideList({ inDrawer = false }: SideListProps) {
         }
       }, 100);
     }
-  }, [mobileShowSideList, selectedId]);
+  }, [mobileShowSideList, selectedKey]);
 
   // 按 publisher 分组
   const groupedArticles = useMemo(() => {
@@ -345,9 +345,9 @@ export default function SideList({ inDrawer = false }: SideListProps) {
               <div className="divide-y divide-border">
                 {groupedArticles.defaultGroup.map((article) => (
                   <ArticleItem
-                    key={article.id}
+                    key={article.viewKey}
                     article={article}
-                    selectedId={selectedId}
+                    selectedKey={selectedKey}
                     onClick={() => {
                       navigate(article.path);
                       setMobileSideList(false);
@@ -363,9 +363,9 @@ export default function SideList({ inDrawer = false }: SideListProps) {
                 <div className="divide-y divide-border">
                   {publisherArticles.map((article) => (
                     <ArticleItem
-                      key={article.id}
+                      key={article.viewKey}
                       article={article}
-                      selectedId={selectedId}
+                      selectedKey={selectedKey}
                       onClick={() => {
                         navigate(article.path);
                         setMobileSideList(false);
@@ -490,22 +490,22 @@ export default function SideList({ inDrawer = false }: SideListProps) {
 // 文章列表项组件
 function ArticleItem({
   article,
-  selectedId,
+  selectedKey,
   onClick,
 }: {
   article: ArticleListItem;
-  selectedId: string | null;
+  selectedKey: string | null;
   onClick: () => void;
 }) {
   // 显示开关（Settings「文章列表」卡片，pub-editor.sideList* 持久化）
   const { sideListShowCover, sideListShowTag, sideListShowStamp, sideListShowAuthor, sideListShowSubtitle, sideListStampDetail } = useArticleViewerStore();
   return (
     <div
-      data-article-id={article.id}
+      data-article-key={article.viewKey}
       className={cn(
         'p-3 cursor-pointer transition-all duration-200',
         'hover:bg-accent',
-        selectedId === article.id && 'bg-primary hover:bg-primary/90'
+        selectedKey === article.viewKey && 'bg-primary hover:bg-primary/90'
       )}
       onClick={onClick}
     >
@@ -539,7 +539,7 @@ function ArticleItem({
         {/* 标题 */}
         <h3 className={cn(
           'text-sm font-medium leading-snug text-left',
-          selectedId === article.id && 'text-white'
+          selectedKey === article.viewKey && 'text-white'
         )}>
           {article.title}
         </h3>
@@ -548,7 +548,7 @@ function ArticleItem({
         {sideListShowSubtitle && article.subtitle && (
           <p className={cn(
             'text-xs leading-snug text-left line-clamp-2',
-            selectedId === article.id ? 'text-white/80' : 'text-muted-foreground'
+            selectedKey === article.viewKey ? 'text-white/80' : 'text-muted-foreground'
           )}>
             {article.subtitle}
           </p>
@@ -562,7 +562,7 @@ function ArticleItem({
                 key={index}
                 className={cn(
                   'inline-flex items-center px-1.5 py-0.5 rounded text-xs',
-                  selectedId === article.id
+                  selectedKey === article.viewKey
                     ? 'bg-white/20 text-white'
                     : 'bg-primary/10 text-primary'
                 )}
@@ -579,7 +579,7 @@ function ArticleItem({
           {sideListShowStamp && article.stamp && (
             <div className={cn(
               'flex items-center gap-1',
-              selectedId === article.id ? 'text-white/80' : 'text-muted-foreground'
+              selectedKey === article.viewKey ? 'text-white/80' : 'text-muted-foreground'
             )}>
               <Calendar className="h-3 w-3" />
               <span>
@@ -593,7 +593,7 @@ function ArticleItem({
           {sideListShowAuthor && article.author && (
             <div className={cn(
               'flex items-center gap-1',
-              selectedId === article.id ? 'text-white/80' : 'text-muted-foreground'
+              selectedKey === article.viewKey ? 'text-white/80' : 'text-muted-foreground'
             )}>
               <UserRound className="h-3 w-3" />
               <span>{article.author}</span>

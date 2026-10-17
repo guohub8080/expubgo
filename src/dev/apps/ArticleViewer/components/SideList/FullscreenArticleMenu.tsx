@@ -6,7 +6,7 @@ import { Input } from '@shadcn/components/ui/input.tsx';
 import { Dialog, DialogContent, DialogTitle } from '@shadcn/components/ui/dialog.tsx';
 import { Popover, PopoverContent, PopoverTrigger } from '@shadcn/components/ui/popover.tsx';
 import { cn } from '@shadcn/lib/utils.ts';
-import { getArticleListItems, getAllTags, getAllCategories, ArticleListItem, getArticleById } from '@dev/articles/articlesLoader';
+import { getArticleListItems, getAllTags, getAllCategories, ArticleListItem, getArticleByView } from '@dev/articles/articlesLoader';
 import { getDayjs } from '@dev/utils/utDateTime/exDayjs';
 import { useArticleViewerStore } from '@apps/ArticleViewer/store/useArticleViewerStore';
 import {
@@ -43,7 +43,7 @@ const filterArticles = (
       if (article.tag?.some(t => t.toLowerCase().includes(q))) return true;
       if (q.length >= 2) {
         try {
-          const data = getArticleById(article.id);
+          const data = getArticleByView(article.publisherId || 'expubgo', article.id);
           if (data?._textContent?.toLowerCase().includes(q)) return true;
         } catch { /* ignore */ }
       }
@@ -66,10 +66,10 @@ export default function FullscreenArticleMenu() {
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
 
-  const selectedId = useMemo(() => {
-    // 统一格式: /view/<publisher>/<id>
-    const match = location.pathname.match(/\/view\/[^/]+\/([A-Za-z0-9_-]+)/);
-    return match ? match[1] : null;
+  const selectedKey = useMemo(() => {
+    // 视图键 = publisher/id（article id 只保证 publisher 内唯一）
+    const match = location.pathname.match(/\/view\/([^/]+)\/([^/]+)/);
+    return match ? `${match[1]}/${match[2]}` : null;
   }, [location.pathname]);
 
   useEffect(() => {
@@ -221,11 +221,11 @@ export default function FullscreenArticleMenu() {
             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-px bg-border border border-border">
               {filteredArticles.map(article => (
                 <div
-                  key={article.id}
+                  key={article.viewKey}
                   className={cn(
                     'cursor-pointer bg-background px-3 py-2.5 transition-colors',
                     'hover:bg-accent',
-                    selectedId === article.id && 'bg-primary text-white hover:bg-primary/90'
+                    selectedKey === article.viewKey && 'bg-primary text-white hover:bg-primary/90'
                   )}
                   onClick={() => handleArticleClick(article.path)}
                 >
@@ -236,7 +236,7 @@ export default function FullscreenArticleMenu() {
                     {article.category && (
                       <span className={cn(
                         'shrink-0 text-[10px] px-1 py-0.5 rounded mt-0.5 whitespace-nowrap',
-                        selectedId === article.id
+                        selectedKey === article.viewKey
                           ? 'bg-white/20 text-white/80'
                           : 'bg-secondary text-muted-foreground'
                       )}>
@@ -248,7 +248,7 @@ export default function FullscreenArticleMenu() {
                   {article.stamp && (
                     <div className={cn(
                       'flex items-center gap-1 text-[11px]',
-                      selectedId === article.id ? 'text-white/60' : 'text-muted-foreground'
+                      selectedKey === article.viewKey ? 'text-white/60' : 'text-muted-foreground'
                     )}>
                       <Calendar className="h-2.5 w-2.5" />
                       <span>{getDayjs(article.stamp).format('YYYY-MM-DD HH:mm')}</span>

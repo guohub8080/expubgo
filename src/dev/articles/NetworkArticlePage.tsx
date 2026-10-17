@@ -47,7 +47,7 @@ export default function NetworkArticlePage() {
   // （trustedOrigins 插口——协议不假设清单）；换源/换文章自动重订
   const [reportedHeight, setReportedHeight] = useState<number | null>(null)
   useEffect(() => {
-    if (!url || isNil(netArticle)) return
+    if (!url || isNil(netPublisher) || isNil(netArticle)) return
     let sourceOrigin: string
     try {
       sourceOrigin = new URL(url).origin
@@ -57,7 +57,7 @@ export default function NetworkArticlePage() {
     return subscribeExPubReports({
       onHeight: (height) => { if (height > 0) setReportedHeight(Math.ceil(height)) },
       onMeta: (meta) => {
-        patchNetworkArticle(netArticle, {
+        patchNetworkArticle(netPublisher, netArticle, {
           // cover 完整透传（url + 可选 crops 两种形态都兼容，结构以 ArticleMeta 声明为准）
           ...(isPlainObject(meta.cover) ? { cover: meta.cover as ArticleData['cover'] } : {}),
           ...(isString(meta.subtitle) ? { subtitle: meta.subtitle } : {}),
@@ -66,7 +66,7 @@ export default function NetworkArticlePage() {
         })
       },
     }, { trustedOrigins: [sourceOrigin] })
-  }, [url, netArticle])
+  }, [url, netPublisher, netArticle])
 
   // 换文章时清掉旧高度（等新源页重新上报）
   useEffect(() => { setReportedHeight(null) }, [url])

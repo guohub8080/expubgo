@@ -18,7 +18,7 @@ import toast from 'react-hot-toast';
 import { isNotNil, isNil, isString } from 'es-toolkit/predicate';
 import { cn } from '@shadcn/lib/utils.ts';
 import { useArticleViewerStore, ARTICLE_VIEWER_LAYOUT } from '@apps/ArticleViewer/store/useArticleViewerStore';
-import { getArticleById } from '@dev/articles/articlesLoader';
+import { getArticleByView } from '@dev/articles/articlesLoader';
 import { useNetworkSources } from '@dev/articles/networkSources';
 import { xrayStore } from '@guohub8080/expub-tool/xray';
 import { createExPubSvgClock, sendExPubSvgClock, sendExPubTouchBridge, requestExPubHtml, subscribeExPubReports } from '@guohub8080/expub-tool/protocol';
@@ -597,8 +597,9 @@ export default function ActionPanel() {
   // 当前文章的 SVG 交互标记（从 hash 解析 /view/:publisher/:id → 文章数据；
   // 嵌套路由下 useParams 拿不到子路由段，网络源/普通文章为 false）
   const location = useLocation();
+  const publisherId = location.pathname.split('/')[2] ?? '';
   const articleId = location.pathname.split('/')[3] ?? '';
-  const article = articleId ? getArticleById(articleId) : undefined;
+  const article = articleId ? getArticleByView(publisherId, articleId) : undefined;
   const isSvgArticle = article?.isSvgArticle === true;
 
   // XRay 通道订阅：文章没有 useDevXRay 绑定时，XRay 区只剩空状态红字提示

@@ -1,6 +1,6 @@
 import { Dayjs } from 'dayjs'
 import { ReactNode, ComponentType } from 'react'
-import { isString, isFunction, isNil } from 'es-toolkit/predicate'
+import { isString, isFunction, isNil, isNotNil } from 'es-toolkit/predicate'
 import { publisherConfigModules, publisherArticleModules } from './publisherBranches.generated'
 
 // ============================================ 类型定义 ============================================
@@ -36,6 +36,8 @@ export interface ArticleData extends ArticleMeta {
 
 export interface ArticleListItem {
   id: string
+  /** 视图唯一键 = publisher/id（article id 只保证 publisher 内唯一，列表 key/选中态用它） */
+  viewKey: string
   title: string
   /** 副标题（微信摘要）——列表「显示副标题」开关消费 */
   subtitle?: string
@@ -139,11 +141,35 @@ function registerArticle(data: ArticleData) {
  *
  * 与本地文章的差异：不参与静态路由生成（generateArticleRoutes 仅构建期跑一次），
  * 网络文章的实际渲染由 /view/:netPublisher/:netArticle 参数路由（iframe）承接，
- * 因此 jsx 传占位组件即可。本地静态文章同 id 时优先（不覆盖）。
+ * 因此 jsx 传占位组件即可。键按 source + publisher + id 命名空间——本地文章沿用
+ * 裸 id，网络文章不再和本地/其他源的同名 id 互相覆盖；本地静态路由在前，天然优先。
  */
+function networkArticleKey(data: ArticleData): string {
+  return `${data._network ?? ''}::${data.publisherId ?? 'expubgo'}::${data.id}`
+}
+
 export function registerNetworkArticle(data: ArticleData): void {
-  if (articleMap.has(data.id)) return
-  articleMap.set(data.id, data)
+  const key = networkArticleKey(data)
+  if (articleMap.has(key)) return
+  articleMap.set(key, data)
+}
+
+/** 网络文章查找（source 不参与查询：publisher id 由 networkSources 的撞车检测保证跨源唯一） */
+function findNetworkArticle(publisherId: string, articleId: string): ArticleData | undefined {
+  for (const data of articleMap.values()) {
+    if (isNotNil(data._network) && (data.publisherId || 'expubgo') === publisherId && data.id === articleId) return data
+  }
+  return undefined
+}
+
+/**
+ * 按路由 /view/:publisher/:id 取文章：本地裸 id 在前（静态路由优先），
+ * 未命中再查网络命名空间。
+ */
+export function getArticleByView(publisherId: string, articleId: string): ArticleData | undefined {
+  const local = articleMap.get(articleId)
+  if (isNotNil(local) && (local.publisherId || 'expubgo') === publisherId) return local
+  return findNetworkArticle(publisherId, articleId)
 }
 
 /**
@@ -152,12 +178,12 @@ export function registerNetworkArticle(data: ArticleData): void {
  * manifest 通道只带列表级字段，这里补齐 manifest 生成端没覆盖的字段。
  * 仅网络文章可打（本地文章不受影响）；patch 里的 undefined 值不覆盖已有值。
  */
-export function patchNetworkArticle(id: string, patch: Partial<ArticleData>): void {
-  const existing = articleMap.get(id)
-  if (!existing || !existing._network) return
+export function patchNetworkArticle(publisherId: string, articleId: string, patch: Partial<ArticleData>): void {
+  const existing = findNetworkArticle(publisherId, articleId)
+  if (!existing) return
   for (const [key, value] of Object.entries(patch)) {
     if (isNil(value)) continue
-    ;(existing as Record<string, unknown>)[key] = value
+    ;(existing as unknown as Record<string, unknown>)[key] = value
   }
 }
 
@@ -364,17 +390,17 @@ loadAllArticles()
 // ============================================ 导出 API ============================================
 
 /**
- * 根据文章 ID 获取文章数据
+ * 根据文章 ID 获取文章数据（裸 id：本地文章；网络文章请用 getArticleByView）
  */
 export function getArticleById(articleId: string): ArticleData | undefined {
   return articleMap.get(articleId)
 }
 
 /**
- * 获取所有文章 ID
+ * 获取所有文章 ID（列表展示用；网络文章取原始 id，不含命名空间前缀）
  */
 export function getAllArticleIds(): string[] {
-  return Array.from(articleMap.keys())
+  return Array.from(new Set(Array.from(articleMap.values(), (data) => data.id)))
 }
 
 /**
@@ -383,13 +409,15 @@ export function getAllArticleIds(): string[] {
 export function getArticleListItems(): ArticleListItem[] {
   const items: ArticleListItem[] = []
 
-  for (const [id, data] of articleMap) {
-    // 生成路径: /view/<publisherId>/<id>
+  for (const data of articleMap.values()) {
+    // 生成路径: /view/<publisherId>/<data.id>——map 键对网络文章是命名空间，
+    // 不能直接当路由段
     const publisher = data.publisherId || 'expubgo'
-    const path = `/view/${publisher}/${id}`
+    const path = `/view/${publisher}/${data.id}`
 
     items.push({
-      id,
+      id: data.id,
+      viewKey: `${publisher}/${data.id}`,
       title: data.title,
       subtitle: data.subtitle,
       stamp: data.stamp,
@@ -438,11 +466,13 @@ export function getAllCategories(): string[] {
 export function generateArticleRoutes(): Array<{ path: string; element: ReactNode }> {
   const routes: Array<{ path: string; element: ReactNode }> = []
 
-  for (const [id, data] of articleMap) {
+  for (const data of articleMap.values()) {
+    // 网络文章由 /view/:netPublisher/:netArticle 参数路由承接，不进静态路由表
+    if (isNotNil(data._network)) continue
     const ArticleComponent = data.jsx
     const publisher = data.publisherId || 'expubgo'
     routes.push({
-      path: `${publisher}/${id}`,
+      path: `${publisher}/${data.id}`,
       element: <ArticleComponent />,
     })
   }
@@ -457,13 +487,13 @@ export function getPublisherLatestArticleId(publisherId: string): string | undef
   let latestId: string | undefined
   let latestDate = 0
 
-  for (const [id, data] of articleMap) {
+  for (const data of articleMap.values()) {
     const articlePublisher = data.publisherId || 'expubgo'
     if (articlePublisher === publisherId) {
       const dateValue = data.stamp.valueOf()
       if (dateValue > latestDate) {
         latestDate = dateValue
-        latestId = id
+        latestId = data.id
       }
     }
   }
