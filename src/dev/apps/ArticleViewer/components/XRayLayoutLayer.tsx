@@ -6,20 +6,19 @@ import { Button } from '@shadcn/components/ui/button.tsx'
 import { NumberField, NumberFieldGroup, NumberFieldDecrement, NumberFieldIncrement, NumberFieldInput } from '@shadcn/components/ui/number-field.tsx'
 import { Combobox, ComboboxInput, ComboboxContent, ComboboxList, ComboboxItem, ComboboxGroup, ComboboxLabel, ComboboxCollection, ComboboxTrigger } from '@shadcn/components/ui/combobox.tsx'
 import toast from 'react-hot-toast'
-import { isNil, isNotNil, isNumber, isPlainObject, isString, isBoolean } from 'es-toolkit/predicate'
+import { isNil, isNotNil, isNumber, isPlainObject, isString } from 'es-toolkit/predicate'
 import { defaultTo } from 'es-toolkit/compat'
-import { Switch } from '@shadcn/components/ui/switch.tsx'
 import googleColors from '@dev/styles/static/googleColors.ts'
 import {
-  devLayoutStore, type DevLayoutEntry, type KeySplinesField, type KeySplinesFamily, type KeySplinesPoint,
-  KEY_SPLINES_FAMILIES, KEY_SPLINES_PRESETS, keySplinesPointOf,
-  type PivotField, type PivotAnchor, PIVOT_ANCHORS, PIVOT_ANCHOR_RATIO, resolvePivot,
-} from '@pub-utils/devLayout'
+  xrayStore, type I_XrayEntry,
+  type T_KeySplinesField, type T_KeySplinesPoint, EASE_NAMES, resolveEasePoint,
+  type T_PivotField, type T_PivotAnchor, PIVOT_ANCHORS, PIVOT_ANCHOR_RATIO, resolvePivot,
+} from '@guohub8080/expub-tool/xray'
 import { useArticleViewerStore } from '@apps/ArticleViewer/store/useArticleViewerStore'
 
 /**
  * XRay 透视拖拽（Unity Inspector 语义）：面板 = 绑定条目的通用检查器。
- * 列表来自 devLayoutStore 注册表（useDevXRay 播种），注册了哪些字段就出现哪些调整项
+ * 列表来自 xrayStore 注册表（useXRay 播种），注册了哪些字段就出现哪些调整项
  * （properties 里的数值字段各生成一个数字输入，无任何字段特判）；
  * 框选锚点用渲染体根标签登记的节点（文章自己的真实标签，通道零新增 DOM）；
  * 画布拖动直写通道的 x/y 字段。
@@ -51,8 +50,8 @@ function findViewBox(element: Element): { viewBoxWidth: number; svg: Element } |
 }
 
 /** 条目按分组聚成下拉分区（组序 = 注册顺序，「未分组」置尾） */
-function groupEntries(entries: DevLayoutEntry[]): Array<[string, DevLayoutEntry[]]> {
-  const grouped = new Map<string, DevLayoutEntry[]>()
+function groupEntries(entries: I_XrayEntry[]): Array<[string, I_XrayEntry[]]> {
+  const grouped = new Map<string, I_XrayEntry[]>()
   entries.forEach((entry) => {
     const list = grouped.get(entry.group)
     if (isNotNil(list)) list.push(entry)
@@ -73,7 +72,7 @@ function groupEntries(entries: DevLayoutEntry[]): Array<[string, DevLayoutEntry[
  */
 interface InspectorField { name: string; value: number; step: number; display: string; min?: number; max?: number }
 const fieldStepOf = (fieldValue: number): number => (Number.isInteger(fieldValue) ? 1 : 0.05)
-const inspectorFieldsOf = (entry: DevLayoutEntry): InspectorField[] => {
+const inspectorFieldsOf = (entry: I_XrayEntry): InspectorField[] => {
   const fields: InspectorField[] = []
   // 白名单模式：写了 fields 就只呈现列出的字段；不写则全自动化（数值字段各出一行）
   const allowlist = isNotNil(entry.fields)
@@ -105,29 +104,29 @@ const inspectorFieldsOf = (entry: DevLayoutEntry): InspectorField[] => {
 }
 
 /** scale/rot 对象字段形态（白名单模式下只出列出的）；pivot 双形态存在才出 Pivot 卡 */
-interface ValuePivotField { value: number; pivot?: PivotField }
-const valuePivotFieldsOf = (entry: DevLayoutEntry): Array<[string, ValuePivotField]> =>
+interface ValuePivotField { value: number; pivot?: T_PivotField }
+const valuePivotFieldsOf = (entry: I_XrayEntry): Array<[string, ValuePivotField]> =>
   Object.entries(entry.properties)
     .filter(([, fieldValue]) => isPlainObject(fieldValue) && isNumber((fieldValue as ValuePivotField).value))
     .filter(([fieldName]) => isNil(entry.fields) || isNotNil(entry.fields[fieldName])) as Array<[string, ValuePivotField]>
 
-/** keySplines 卡专属双形态（type 声明或字段名兜底）：预设态（语义）或自由态（四数），不展开为点路径 */
-const isKeySplinesShape = (fieldValue: unknown): fieldValue is KeySplinesField =>
+/** keySplines 卡专属双形态（type 声明或字段名兜底）：预设态（tool 词表函数名）或自由态（四数），不展开为点路径 */
+const isKeySplinesShape = (fieldValue: unknown): fieldValue is T_KeySplinesField =>
   isPlainObject(fieldValue)
   && (
-    (isString((fieldValue as Record<string, unknown>).preset) && isBoolean((fieldValue as Record<string, unknown>).easeIn) && isBoolean((fieldValue as Record<string, unknown>).easeOut))
+    (isString((fieldValue as Record<string, unknown>).ease) && (EASE_NAMES as readonly string[]).includes((fieldValue as Record<string, unknown>).ease))
     || ['x1', 'y1', 'x2', 'y2'].every((axisKey) => isNumber((fieldValue as Record<string, unknown>)[axisKey]))
   )
-const isKeySplinesField = (entry: DevLayoutEntry, fieldName: string, fieldValue: unknown): boolean =>
+const isKeySplinesField = (entry: I_XrayEntry, fieldName: string, fieldValue: unknown): boolean =>
   (fieldName === 'keySplines' || entry.fields?.[fieldName]?.type === 'keySplines') && isKeySplinesShape(fieldValue)
-const keySplinesFieldsOf = (entry: DevLayoutEntry): Array<[string, KeySplinesField]> =>
+const keySplinesFieldsOf = (entry: I_XrayEntry): Array<[string, T_KeySplinesField]> =>
   Object.entries(entry.properties)
     .filter(([fieldName, fieldValue]) => isKeySplinesField(entry, fieldName, fieldValue))
-    .filter(([fieldName]) => isNil(entry.fields) || isNotNil(entry.fields[fieldName])) as Array<[string, KeySplinesField]>
+    .filter(([fieldName]) => isNil(entry.fields) || isNotNil(entry.fields[fieldName])) as Array<[string, T_KeySplinesField]>
 
 /** 字符串字段（type: 'string' 声明才出——字符串字段默认不进检查器）：普通文本输入行 */
 interface StringField { name: string; value: string; display: string }
-const stringFieldsOf = (entry: DevLayoutEntry): StringField[] => {
+const stringFieldsOf = (entry: I_XrayEntry): StringField[] => {
   const fields: StringField[] = []
   Object.entries(entry.properties).forEach(([fieldName, fieldValue]) => {
     if (entry.fields?.[fieldName]?.type !== 'string' || !isString(fieldValue)) return
@@ -189,7 +188,7 @@ function StringFieldRow({ fieldLabel, value, onValueChange }: { fieldLabel: stri
 }
 
 /** pivot 九宫格锚名中文（键与 PIVOT_ANCHORS 的 PascalCase 对齐） */
-const PIVOT_ANCHOR_CN: Record<PivotAnchor, string> = {
+const PIVOT_ANCHOR_CN: Record<T_PivotAnchor, string> = {
   TopLeft: '左上', TopCenter: '上中', TopRight: '右上',
   CenterLeft: '左中', Center: '居中', CenterRight: '右中',
   BottomLeft: '左下', BottomCenter: '下中', BottomRight: '右下',
@@ -215,17 +214,17 @@ function TinyNumberField({ value, onValue, ariaLabel, step = 1, min, max }: { va
  */
 function PivotCard({ fieldLabel, pivotField, elementWidth, elementHeight, onPivotReplace, onPivotCoordinateChange }: {
   fieldLabel: string
-  pivotField: PivotField
+  pivotField: T_PivotField
   elementWidth?: number
   elementHeight?: number
-  onPivotReplace: (nextPivot: PivotField) => void
+  onPivotReplace: (nextPivot: T_PivotField) => void
   onPivotCoordinateChange: (partial: { x?: number; y?: number }) => void
 }) {
   const isAnchorForm = 'anchor' in pivotField
   const hasGrid = isNumber(elementWidth) && isNumber(elementHeight)
   const gridElementWidth = defaultTo(elementWidth, 0)
   const gridElementHeight = defaultTo(elementHeight, 0)
-  const anchorPointOf = (anchor: PivotAnchor): { x: number; y: number } =>
+  const anchorPointOf = (anchor: T_PivotAnchor): { x: number; y: number } =>
     ({ x: Math.round(PIVOT_ANCHOR_RATIO[anchor].ratioX * gridElementWidth), y: Math.round(PIVOT_ANCHOR_RATIO[anchor].ratioY * gridElementHeight) })
   const displayPoint = isAnchorForm ? resolvePivot(pivotField, gridElementWidth, gridElementHeight) : pivotField
 
@@ -250,7 +249,7 @@ function PivotCard({ fieldLabel, pivotField, elementWidth, elementHeight, onPivo
               const bestDistance = Math.abs(best.point.x - pivotField.x) + Math.abs(best.point.y - pivotField.y)
               const pointDistance = Math.abs(point.x - pivotField.x) + Math.abs(point.y - pivotField.y)
               return pointDistance < bestDistance ? { anchor, point } : best
-            }, null as { anchor: PivotAnchor; point: { x: number; y: number } } | null)
+            }, null as { anchor: T_PivotAnchor; point: { x: number; y: number } } | null)
             if (isNotNil(nearest)) onPivotReplace({ anchor: nearest.anchor })
           }}
           style={{ height: 22, width: 24, padding: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', border: 0, borderRadius: 6, background: 'transparent', color: 'var(--color-muted-foreground)', cursor: 'pointer', flexShrink: 0 }}
@@ -303,30 +302,21 @@ function PivotCard({ fieldLabel, pivotField, elementWidth, elementHeight, onPivo
   )
 }
 
-/** keySplines 面板标签（预设表/解值器与 devLayout 同源共享） */
-const KEY_SPLINES_FAMILY_CN: Record<KeySplinesFamily, string> = { linear: '线性', ease: '标准', quad: '二次', cubic: '三次', quart: '四次', quint: '五次', sine: '正弦', expo: '指数', circle: '圆形' }
-type KeySplinesDirection = 'in' | 'out' | 'inOut'
-const KEY_SPLINES_DIRECTIONS: Array<[KeySplinesDirection, string]> = [['in', '入'], ['out', '出'], ['inOut', '入出']]
-
 /**
- * keySplines 卡（模式即数据形态）：预设态 { preset, easeIn, easeOut } 存语义（族 + 两参数），
- * 自由态 { x1, y1, x2, y2 } 存四数（刻意微调的真相，四数全 [0,1]——微信规则不含 y 越界形态）。
- * ⇄ 切换 = 形态转换写回数据（预设→自由带出表解四数，自由→预设吸附最近预设）。
+ * keySplines 卡（模式即数据形态）：预设态 { ease } 存 tool 词表函数名（与 smil 导出
+ * 同词，AI 对账零翻译），自由态 { x1, y1, x2, y2 } 存四数（刻意微调的真相，四数全
+ * [0,1]——微信规则不含 y 越界形态）。⇄ 切换 = 形态转换写回数据（预设→自由带出表解
+ * 四数，自由→预设吸附最近预设）。
  */
 function KeySplinesCard({ fieldLabel, field, onFieldReplace, onPointChange }: {
   fieldLabel: string
-  field: KeySplinesField
-  onFieldReplace: (nextField: KeySplinesField) => void
-  onPointChange: (partial: Partial<KeySplinesPoint>) => void
+  field: T_KeySplinesField
+  onFieldReplace: (nextField: T_KeySplinesField) => void
+  onPointChange: (partial: Partial<T_KeySplinesPoint>) => void
 }) {
-  const isPresetForm = 'preset' in field
-  const activePoint: KeySplinesPoint = isPresetForm ? keySplinesPointOf(field.preset, field.easeIn, field.easeOut) : field
-  const directionCn = (directionName: KeySplinesDirection) => defaultTo(KEY_SPLINES_DIRECTIONS.find(([name]) => name === directionName)?.[1], '')
-  const presetTitle = !isPresetForm
-    ? ''
-    : !field.easeIn && !field.easeOut
-      ? '线性'
-      : `${KEY_SPLINES_FAMILY_CN[field.preset]}·${directionCn(field.easeIn && field.easeOut ? 'inOut' : field.easeIn ? 'in' : 'out')}`
+  const isPresetForm = 'ease' in field
+  const activePoint: T_KeySplinesPoint = isPresetForm ? resolveEasePoint(field.ease) : field
+  const presetTitle = isPresetForm ? field.ease : ''
   // 曲线预览：单位立方贝塞尔（P0=(0,0) P1=(1,1)）参数化采样 + 两控制点手柄
   const toPreviewX = (value: number) => 10 + value * 80
   const toPreviewY = (value: number) => 90 - value * 80
@@ -360,20 +350,17 @@ function KeySplinesCard({ fieldLabel, field, onFieldReplace, onPointChange }: {
               onFieldReplace({ ...activePoint })
               return
             }
-            const nearest = (Object.entries(KEY_SPLINES_PRESETS) as Array<[KeySplinesFamily, Record<KeySplinesDirection, KeySplinesPoint>]>)
-              .flatMap(([familyName, directions]) => (Object.entries(directions) as Array<[KeySplinesDirection, KeySplinesPoint]>).map(([directionName, point]) => ({ familyName, directionName, point })))
+            // 自由→预设：吸附到 tool 词表里 L1 距离最近的函数名
+            const nearest = EASE_NAMES
+              .map((name) => ({ name, point: resolveEasePoint(name) }))
               .reduce((best, candidate) => {
                 if (isNil(best)) return candidate
                 const bestDistance = Math.abs(best.point.x1 - activePoint.x1) + Math.abs(best.point.y1 - activePoint.y1) + Math.abs(best.point.x2 - activePoint.x2) + Math.abs(best.point.y2 - activePoint.y2)
                 const candidateDistance = Math.abs(candidate.point.x1 - activePoint.x1) + Math.abs(candidate.point.y1 - activePoint.y1) + Math.abs(candidate.point.x2 - activePoint.x2) + Math.abs(candidate.point.y2 - activePoint.y2)
                 return candidateDistance < bestDistance ? candidate : best
-              }, null as { familyName: KeySplinesFamily; directionName: KeySplinesDirection; point: KeySplinesPoint } | null)
+              }, null as { name: typeof EASE_NAMES[number]; point: T_KeySplinesPoint } | null)
             if (isNotNil(nearest)) {
-              onFieldReplace({
-                preset: nearest.familyName,
-                easeIn: nearest.familyName !== 'linear' && nearest.directionName !== 'out',
-                easeOut: nearest.familyName !== 'linear' && nearest.directionName !== 'in',
-              })
+              onFieldReplace({ ease: nearest.name })
             }
           }}
           style={{ height: 22, width: 24, padding: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', border: 0, borderRadius: 6, background: 'transparent', color: 'var(--color-muted-foreground)', cursor: 'pointer', flexShrink: 0 }}
@@ -390,60 +377,23 @@ function KeySplinesCard({ fieldLabel, field, onFieldReplace, onPointChange }: {
         <circle cx={toPreviewX(activePoint.x1)} cy={toPreviewY(activePoint.y1)} r={2} fill="var(--color-primary)" />
         <circle cx={toPreviewX(activePoint.x2)} cy={toPreviewY(activePoint.y2)} r={2} fill="var(--color-primary)" />
       </svg>
-      {'preset' in field ? (
+      {'ease' in field ? (
         <>
           {/* 三列等宽网格：九族铺成 3×3（chip 更宽，行数不限） */}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 4 }}>
-            {KEY_SPLINES_FAMILIES.map((familyName) => {
-              // 线性 chip = 「无缓动」快捷键：值等于线性（linear 预设或双开关全关）即高亮
-              const active = familyName === 'linear'
-                ? field.preset === 'linear' || (!field.easeIn && !field.easeOut)
-                : field.preset === familyName && (field.easeIn || field.easeOut)
-              return (
-                <button
-                  key={familyName}
-                  type="button"
-                  onClick={() => {
-                    if (familyName === 'linear') {
-                      onFieldReplace({ preset: 'linear', easeIn: false, easeOut: false })
-                      return
-                    }
-                    // 双关全关时点族 = 自动开启「入出」（否则曲线不响应）
-                    const keepEase = field.easeIn || field.easeOut
-                    onFieldReplace({ preset: familyName, easeIn: keepEase ? field.easeIn : true, easeOut: keepEase ? field.easeOut : true })
-                  }}
-                  className="transition-colors hover:bg-accent"
-                  style={chipStyle(active)}
-                >
-                  {KEY_SPLINES_FAMILY_CN[familyName]}
-                </button>
-              )
-            })}
+          {/* 三列等宽网格：tool 词表 26 项函数名铺 chip（预设即函数名，与 smil 导出同词） */}
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 4, maxHeight: 168, overflowY: 'auto' }}>
+            {EASE_NAMES.map((name) => (
+              <button
+                key={name}
+                type="button"
+                onClick={() => onFieldReplace({ ease: name })}
+                className="transition-colors hover:bg-accent"
+                style={{ ...chipStyle(field.ease === name), fontSize: 11, fontFamily: 'var(--guohub-code-font-family)' }}
+              >
+                {name}
+              </button>
+            ))}
           </div>
-          {field.preset !== 'linear' && (
-            <>
-              <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground select-none">
-                <span>进入缓动</span>
-                <Switch
-                  className="scale-[0.8] origin-right"
-                  checked={field.easeIn}
-                  onCheckedChange={(checked) => {
-                    onFieldReplace({ preset: field.preset, easeIn: checked, easeOut: field.easeOut })
-                  }}
-                />
-              </div>
-              <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground select-none">
-                <span>退出缓动</span>
-                <Switch
-                  className="scale-[0.8] origin-right"
-                  checked={field.easeOut}
-                  onCheckedChange={(checked) => {
-                    onFieldReplace({ preset: field.preset, easeIn: field.easeIn, easeOut: checked })
-                  }}
-                />
-              </div>
-            </>
-          )}
         </>
       ) : (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 7 }}>
@@ -513,8 +463,8 @@ export default function XRayLayoutLayer({
   const { xrayFrameColor, xraySelectedColor, xrayFillColor, xrayFillOpacity } = useArticleViewerStore()
 
   // 通道订阅：条目增删/字段变化驱动本层（列表、检查器、导出全部由此而来）
-  useSyncExternalStore(devLayoutStore.subscribeEntries, devLayoutStore.getEntriesVersion)
-  const entries = devLayoutStore.getEntries()
+  useSyncExternalStore(xrayStore.subscribeEntries, xrayStore.getEntriesVersion)
+  const entries = xrayStore.getEntries()
   const selectedEntry = isNotNil(selectedKey) ? defaultTo(entries.find((entry) => entry.key === selectedKey), null) : null
   const inspectorFields = isNotNil(selectedEntry) ? inspectorFieldsOf(selectedEntry) : []
   const valuePivotFields = isNotNil(selectedEntry) ? valuePivotFieldsOf(selectedEntry) : []
@@ -531,7 +481,7 @@ export default function XRayLayoutLayer({
       if (isNotNil(containerRect)) {
         const batch: Array<[HTMLDivElement, DOMRect]> = []
         frameRefs.current.forEach((frameElement, entryKey) => {
-          const node = devLayoutStore.getNode(entryKey)
+          const node = xrayStore.getNode(entryKey)
           if (isNil(node)) return
           batch.push([frameElement, node.getBoundingClientRect()])
         })
@@ -567,7 +517,7 @@ export default function XRayLayoutLayer({
       const currentY = selectedEntry.properties.y
       if (!isNumber(currentX) || !isNumber(currentY)) return
       event.preventDefault()
-      devLayoutStore.patchProperties(selectedEntry.key, {
+      xrayStore.patchProperties(selectedEntry.key, {
         x: currentX + movementDelta.deltaX,
         y: currentY + movementDelta.deltaY,
       })
@@ -582,18 +532,18 @@ export default function XRayLayoutLayer({
     const currentIndex = entries.findIndex((entry) => entry.key === selectedKey)
     const nextEntry = entries[(currentIndex + direction + entries.length) % entries.length]
     setSelectedKey(nextEntry.key)
-    devLayoutStore.getNode(nextEntry.key)?.scrollIntoView({ block: 'center', behavior: 'smooth' })
+    xrayStore.getNode(nextEntry.key)?.scrollIntoView({ block: 'center', behavior: 'smooth' })
   }
 
   /** 画布拖框：位移按最近 svg 的等比换算率换算成 SVG 单位，rAF 每帧至多写一次通道 */
-  const onFramePointerDown = (entry: DevLayoutEntry) => (event: React.PointerEvent) => {
+  const onFramePointerDown = (entry: I_XrayEntry) => (event: React.PointerEvent) => {
     event.preventDefault()
     setSelectedKey(entry.key)
     if (lockedKeys.has(entry.key)) return
     const startX = entry.properties.x
     const startY = entry.properties.y
     if (!isNumber(startX) || !isNumber(startY)) return
-    const node = devLayoutStore.getNode(entry.key)
+    const node = xrayStore.getNode(entry.key)
     if (isNil(node)) return
     const viewBox = findViewBox(node)
     if (isNil(viewBox)) return
@@ -608,7 +558,7 @@ export default function XRayLayoutLayer({
       frameId = 0
       const drag = dragRef.current
       if (isNil(drag) || isNil(pendingDelta)) return
-      devLayoutStore.patchProperties(drag.key, {
+      xrayStore.patchProperties(drag.key, {
         x: Math.round(drag.originX + pendingDelta.deltaX),
         y: Math.round(drag.originY + pendingDelta.deltaY),
       })
@@ -694,7 +644,7 @@ export default function XRayLayoutLayer({
                 onValueChange={(nextKey: string | null) => {
                   if (isNil(nextKey)) return
                   setSelectedKey(nextKey)
-                  devLayoutStore.getNode(nextKey)?.scrollIntoView({ block: 'center', behavior: 'smooth' })
+                  xrayStore.getNode(nextKey)?.scrollIntoView({ block: 'center', behavior: 'smooth' })
                 }}
               >
                 <ComboboxTrigger
@@ -760,7 +710,7 @@ export default function XRayLayoutLayer({
                       step={field.step}
                       min={field.min}
                       max={field.max}
-                      onValueChange={(nextValue) => devLayoutStore.patchProperties(selectedEntry.key, { [field.name]: nextValue })}
+                      onValueChange={(nextValue) => xrayStore.patchProperties(selectedEntry.key, { [field.name]: nextValue })}
                     />
                   ))}
                   {stringFields.map((field) => (
@@ -768,7 +718,7 @@ export default function XRayLayoutLayer({
                       key={field.name}
                       fieldLabel={field.display}
                       value={field.value}
-                      onValueChange={(nextValue) => devLayoutStore.patchProperties(selectedEntry.key, { [field.name]: nextValue })}
+                      onValueChange={(nextValue) => xrayStore.patchProperties(selectedEntry.key, { [field.name]: nextValue })}
                     />
                   ))}
                   {valuePivotFields.map(([fieldName, valuePivot]) => {
@@ -789,7 +739,7 @@ export default function XRayLayoutLayer({
                         step={valueStep}
                         min={fieldConfig?.min}
                         max={fieldConfig?.max}
-                        onValueChange={(nextValue) => devLayoutStore.patchProperties(selectedEntry.key, { [`${fieldName}.value`]: nextValue })}
+                        onValueChange={(nextValue) => xrayStore.patchProperties(selectedEntry.key, { [`${fieldName}.value`]: nextValue })}
                         inGroup
                       />
                       {isNotNil(valuePivot.pivot) && (
@@ -799,8 +749,8 @@ export default function XRayLayoutLayer({
                             pivotField={valuePivot.pivot}
                             elementWidth={isNumber(selectedEntry.properties.w) ? selectedEntry.properties.w : undefined}
                             elementHeight={isNumber(selectedEntry.properties.h) ? selectedEntry.properties.h : undefined}
-                            onPivotReplace={(nextPivot) => devLayoutStore.patchProperties(selectedEntry.key, { [`${fieldName}.pivot`]: nextPivot })}
-                            onPivotCoordinateChange={(partial) => devLayoutStore.patchProperties(selectedEntry.key, {
+                            onPivotReplace={(nextPivot) => xrayStore.patchProperties(selectedEntry.key, { [`${fieldName}.pivot`]: nextPivot })}
+                            onPivotCoordinateChange={(partial) => xrayStore.patchProperties(selectedEntry.key, {
                               ...(isNumber(partial.x) ? { [`${fieldName}.pivot.x`]: partial.x } : {}),
                               ...(isNumber(partial.y) ? { [`${fieldName}.pivot.y`]: partial.y } : {}),
                             })}
@@ -818,8 +768,8 @@ export default function XRayLayoutLayer({
                       <KeySplinesCard
                         fieldLabel={isString(selectedEntry.fields?.[fieldName]?.display) ? selectedEntry.fields[fieldName].display : fieldName}
                         field={keySplinesField}
-                        onFieldReplace={(nextField) => devLayoutStore.patchProperties(selectedEntry.key, { [fieldName]: nextField })}
-                        onPointChange={(partial) => devLayoutStore.patchProperties(selectedEntry.key, {
+                        onFieldReplace={(nextField) => xrayStore.patchProperties(selectedEntry.key, { [fieldName]: nextField })}
+                        onPointChange={(partial) => xrayStore.patchProperties(selectedEntry.key, {
                           ...(isNumber(partial.x1) ? { [`${fieldName}.x1`]: partial.x1 } : {}),
                           ...(isNumber(partial.y1) ? { [`${fieldName}.y1`]: partial.y1 } : {}),
                           ...(isNumber(partial.x2) ? { [`${fieldName}.x2`]: partial.x2 } : {}),
@@ -841,7 +791,7 @@ export default function XRayLayoutLayer({
               <Button
                 size="sm" variant="outline"
                 onClick={() => {
-                  entries.forEach((entry) => devLayoutStore.resetProperties(entry.key))
+                  entries.forEach((entry) => xrayStore.resetProperties(entry.key))
                   toast.success('已放弃全部更改，回到文章初始数据')
                 }}
                 title="放弃全部更改，回到文章初始数据"

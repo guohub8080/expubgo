@@ -20,7 +20,7 @@ import { cn } from '@shadcn/lib/utils.ts';
 import { useArticleViewerStore, ARTICLE_VIEWER_LAYOUT } from '@apps/ArticleViewer/store/useArticleViewerStore';
 import { getArticleById } from '@dev/articles/articlesLoader';
 import { useNetworkSources } from '@dev/articles/networkSources';
-import { devLayoutStore } from '@pub-utils/devLayout';
+import { xrayStore } from '@guohub8080/expub-tool/xray';
 import { setXrayPanelHost } from '../XRayLayoutLayer';
 import PanelTabBar from './PanelTabBar';
 import PanelCard from './PanelCard';
@@ -602,8 +602,8 @@ export default function ActionPanel() {
 
   // XRay 通道订阅：文章没有 useDevXRay 绑定时，XRay 区只剩空状态红字提示
   //（三个颜色折叠区跟随隐藏——没有可调对象，颜色配置无意义）
-  useSyncExternalStore(devLayoutStore.subscribeEntries, devLayoutStore.getEntriesVersion)
-  const hasXrayEntries = devLayoutStore.getEntries().length > 0
+  useSyncExternalStore(xrayStore.subscribeEntries, xrayStore.getEntriesVersion)
+  const hasXrayEntries = xrayStore.getEntries().length > 0
 
   // SVG 交互：鼠标事件桥（桌面 mousedown/up → touchstart/end）
   // 配对语义（同真实触摸）：touchstart 记录目标，touchend 派发给同一目标；
