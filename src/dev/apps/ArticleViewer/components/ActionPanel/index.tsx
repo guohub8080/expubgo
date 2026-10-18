@@ -1956,7 +1956,7 @@ export default function ActionPanel() {
               {/* 第三行：复制富文本 + 复制HTML源码——竖排大格：icon 在上、文字在下可换行 */}
               <ButtonTableRow>
                 <ButtonGroupItem
-                  className="h-[76px] flex-col gap-1 px-2 whitespace-normal"
+                  className="h-[68px] flex-col gap-1 px-2 whitespace-normal"
                   onClick={handleCopyRichText}
                   disabled={isNotNil(copying)}
                 >
@@ -1979,7 +1979,7 @@ export default function ActionPanel() {
                 </ButtonGroupItem>
 
                 <ButtonGroupItem
-                  className="h-[76px] flex-col gap-1 px-2 whitespace-normal"
+                  className="h-[68px] flex-col gap-1 px-2 whitespace-normal"
                   onClick={handleCopyHTML}
                   disabled={isNotNil(copying)}
                 >
