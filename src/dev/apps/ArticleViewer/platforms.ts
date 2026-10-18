@@ -1,5 +1,4 @@
 import { defaultTo } from 'es-toolkit/compat'
-import { isString } from 'es-toolkit/predicate'
 import type { T_PlatformDecl } from '@dev/articles/articlesLoader'
 
 /**
@@ -33,9 +32,7 @@ export interface I_PlatformOption {
   name: string
 }
 
-/** 平台声明归一化：字符串 → { key, name: 官方词表 }；对象 → { key, name: name ?? 词表 } */
+/** 平台声明归一化：{ key, name } 对象 → 选择器选项（name 必填，与 tool manifest 一致） */
 export function platformOptions(platforms?: readonly T_PlatformDecl[]): I_PlatformOption[] {
-  return (platforms ?? []).map((platform) => isString(platform)
-    ? { key: platform, name: platformLabel(platform) }
-    : { key: platform.key, name: defaultTo(platform.name, platformLabel(platform.key)) })
+  return (platforms ?? []).map((platform) => ({ key: platform.key, name: platform.name }))
 }

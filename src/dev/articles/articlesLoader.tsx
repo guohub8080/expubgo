@@ -6,8 +6,8 @@ import { publisherConfigModules, publisherArticleModules } from './publisherBran
 
 // ============================================ 类型定义 ============================================
 
-/** 文章声明的平台版本：字符串简写或 { key, name?, html? } 对象（name 缺省回显 key）。 */
-export type T_PlatformDecl = string | { key: string; name?: string; html?: string }
+/** 文章声明的平台版本：{ key, name, html? } 对象（与 tool manifest 契约一致）。 */
+export type T_PlatformDecl = { key: string; name: string; html?: string }
 
 export interface ArticleMeta {
   title: string
@@ -19,7 +19,7 @@ export interface ArticleMeta {
   tag?: string[]
   category?: string
   /** 文章声明的平台版本（分平台渲染）：面板「平台」选择器的选项来源。
-   *  支持字符串简写或 { key, name?, html? }；缺省/空 = 未声明平台变体，面板不出现平台选择区。 */
+   *  必须是 { key, name, html? } 对象数组；缺省/空 = 未声明平台变体，面板不出现平台选择区。 */
   platforms?: T_PlatformDecl[]
   /** 文章封面（微信归一化裁剪模型，ActionPanel 封面区消费）：
    *  crops 键对齐 picCrop_235_1 / picCrop_1_1（[x1,y1,x2,y2] 0–1 相对原图），缺省 = 官方居中裁剪 */
@@ -70,6 +70,13 @@ const articleMap = new Map<string, ArticleData>()
 
 // ============================================ 工具函数 ============================================
 
+/** 平台声明合法性：与 tool manifest 一致，必须是 { key, name, html? } 对象。 */
+const isPlatformDecl = (decl: unknown): decl is T_PlatformDecl =>
+  isPlainObject(decl)
+  && isString(decl['key']) && decl['key'] !== ''
+  && isString(decl['name']) && decl['name'] !== ''
+  && (isNil(decl['html']) || (isString(decl['html']) && decl['html'] !== ''))
+
 function validateArticleMeta(meta: Record<string, unknown>, filePath: string): ArticleMeta | null {
   // 检查必填字段
   if (!meta.title || !isString(meta.title)) {
@@ -87,6 +94,11 @@ function validateArticleMeta(meta: Record<string, unknown>, filePath: string): A
   }
   const id = meta.id
 
+  const platformsValue = meta.platforms
+  if (isNotNil(platformsValue) && (!Array.isArray(platformsValue) || !platformsValue.every(isPlatformDecl))) {
+    throw new Error(`[articlesLoader] ${filePath} platforms 必须是 { key, name } 对象数组`)
+  }
+
   return {
     title: meta.title as string,
     stamp: meta.stamp as Dayjs,
@@ -95,7 +107,7 @@ function validateArticleMeta(meta: Record<string, unknown>, filePath: string): A
     author: meta.author as string | undefined,
     tag: Array.isArray(meta.tag) ? meta.tag as string[] : undefined,
     category: meta.category as string | undefined,
-    platforms: Array.isArray(meta.platforms) ? meta.platforms as T_PlatformDecl[] : undefined,
+    platforms: isNil(platformsValue) ? undefined : platformsValue as T_PlatformDecl[],
     cover: meta.cover as ArticleMeta['cover'],
   }
 }
