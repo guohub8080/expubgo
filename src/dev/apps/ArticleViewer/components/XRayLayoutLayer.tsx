@@ -8,7 +8,6 @@ import { Combobox, ComboboxInput, ComboboxContent, ComboboxList, ComboboxItem, C
 import toast from 'react-hot-toast'
 import { isNil, isNotNil, isNumber, isPlainObject, isString } from 'es-toolkit/predicate'
 import { defaultTo } from 'es-toolkit/compat'
-import googleColors from '@dev/styles/static/googleColors.ts'
 import {
   xrayStore, type I_XrayEntry,
   type T_KeySplinesField, type T_KeySplinesPoint, EASE_NAMES, resolveEasePoint,
@@ -631,9 +630,9 @@ export default function XRayLayoutLayer({
         <div style={{ fontSize: 12, display: 'flex', flexDirection: 'column', gap: 16, fontFamily: 'var(--guohub-code-font-family)' }}>
           {/* 面板主体注入 ActionPanel XRay 区的宿主 div（随操作栏滚动）；
               宿主不存在（如移动端抽屉收起）时兜底挂 body 临时可用。
-              空状态只有红字提示（不带「图层选择与属性」标题）；使用说明在区头部 ? 弹窗 */}
+              空状态只是一句灰色提示（不带「图层选择与属性」标题）；使用说明在区头部 ? 弹窗 */}
           {entries.length === 0 ? (
-            <div style={{ color: googleColors.red800 }}>未发现透视元素</div>
+            <div className="text-muted-foreground">未发现透视元素</div>
           ) : (
           <>
             <div className="text-sm font-medium select-none">图层选择与属性</div>

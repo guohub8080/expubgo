@@ -14,8 +14,6 @@ export interface ArticleMeta {
   author?: string
   tag?: string[]
   category?: string
-  /** SVG 交互文章标记（默认 false）：true 时预览选项面板会出现 SVG 专属功能区 */
-  isSvgArticle?: boolean
   /** 文章声明的可用平台键（分平台渲染）：面板「平台」选择器的选项来源。
    *  缺省/空 = 文章未声明平台变体，面板不出现平台选择区。解析规则 v[platform] ?? v.default */
   platforms?: string[]
@@ -102,7 +100,6 @@ function validateArticleMeta(meta: Record<string, unknown>, filePath: string): A
     author: meta.author as string | undefined,
     tag: Array.isArray(meta.tag) ? meta.tag as string[] : undefined,
     category: meta.category as string | undefined,
-    isSvgArticle: meta.isSvgArticle === true,
     platforms: Array.isArray(meta.platforms) ? meta.platforms as string[] : undefined,
     cover: meta.cover as ArticleMeta['cover'],
   }

@@ -64,7 +64,6 @@ export default {
   tag: ["标签A", "2026"],
   category: "分类名",
   // subtitle: "副标题（可选，微信摘要栏）",
-  // isSvgArticle: true,          // SVG 交互文章标记
   // cover: { url: "https://...", crops: { picCrop_235_1: [0,0,1,0.4255] } },
   // ---- 正文 ----
   jsx: <section>…</section>,
@@ -80,7 +79,6 @@ export default {
 | `stamp` | 是 | 发布时间，精确到秒，全链路唯一时间源 |
 | `subtitle` | 否 | 副标题，粘贴到微信摘要栏 |
 | `author` / `tag` / `category` | 否 | 署名 / 标签数组 / 分类 |
-| `isSvgArticle` | 否 | 标记为 SVG 交互文章，预览面板出现 SVG 专属功能区 |
 | `cover` | 否 | 封面。`{ url }` 单图，或带 `crops`：键 `picCrop_235_1` / `picCrop_1_1`，值为 `[x1,y1,x2,y2]`（0–1 相对原图），缺省即官方居中裁剪 |
 
 **最常见的坑**：文章路由使用 `meta.id` 而不是中文目录名。访问 `/view/<name>/中文目录名` 会静默落到网络兜底页显示「找不到网络文章」——排查文章打不开时先核对 id。

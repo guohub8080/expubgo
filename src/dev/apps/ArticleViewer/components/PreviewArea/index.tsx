@@ -166,7 +166,7 @@ export default function PreviewArea() {
 
           {/* key=nonce：刷新预览时整棵文章子树按 React 正规流程重挂载（全新 DOM、
               SMIL 时间线与事件基归零），替代旧 innerHTML 手术 hack。
-              XRay 透视拖拽（开关即可用，不区分 isSvgArticle）包裹文章层：框选 data-layout-key 元素可视化调位 */}
+              XRay 透视拖拽（开关即可用）包裹文章层：框选 data-layout-key 元素可视化调位 */}
           <XRayLayoutLayer active={svgXRay} rootRef={contentRef}>
           <article
             key={previewRefreshNonce}

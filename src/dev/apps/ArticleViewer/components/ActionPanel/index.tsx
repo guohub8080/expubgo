@@ -1546,7 +1546,7 @@ export default function ActionPanel() {
                   </div>
                 )}
               </div>
-              {/* SVG 功能区：不再区分 isSvgArticle，所有文章常驻（任意文章都可能含 SVG） */}
+              {/* SVG 功能区：所有文章常驻（任意文章都可能含 SVG） */}
               <div className="space-y-4 border-b px-5 pb-3">
                 <SectionHead
                   title="SVG 专属配置"

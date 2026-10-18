@@ -117,7 +117,7 @@ PUBLISHERS_MODE=include|exclude
 
 **文章元数据契约（实现无关）**——壳子只认字段名和形状，不关心上游是 MDX/SPA/手写常量：
 
-- **本地文章（编译进壳子）**：`export default { ...meta, jsx }`，meta 字段 = title/stamp(精确到秒)/id/subtitle?/author?/tag?/category?/isSvgArticle?/**cover?**。MDX 文章的 frontmatter 由 loader 提取后走同一契约
+- **本地文章（编译进壳子）**：`export default { ...meta, jsx }`，meta 字段 = title/stamp(精确到秒)/id/subtitle?/author?/tag?/category?/**cover?**。MDX 文章的 frontmatter 由 loader 提取后走同一契约
 - **cover 双形态全兼容**：`{ url }` 或 `{ url, crops? }`——crops 键对齐微信 `picCrop_235_1`/`picCrop_1_1`（[x1,y1,x2,y2] 0–1 相对原图），缺 = 官方居中。`ArticleMeta.cover` 是壳内事实源
 - **网络文章双通道**：manifest（列表级快照，刷新前可用）+ iframe 元数据上报（源页一手声明，进文章后补齐），字段同上、白名单校验
 - **发送至插件的封面契约**：`pendingInject.cover = { oriImgUrl, picCrop_235_1?, picCrop_1_1? }`——oriImgUrl 必须 mmbiz 域（发送侧校验），crops 条件携带（缺则不发）。单一事实源 = 插件仓 `lib/messages.ts` 的 `InjectCover`，四种组合（双缺/只大图/只小图/双全）插件各有消化路径
