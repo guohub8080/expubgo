@@ -113,8 +113,8 @@ const valuePivotFieldsOf = (entry: I_XrayEntry): Array<[string, ValuePivotField]
 const isKeySplinesShape = (fieldValue: unknown): fieldValue is T_KeySplinesField => {
   if (!isPlainObject(fieldValue)) return false
   const record = fieldValue as Record<string, unknown>
-  const ease = record.ease
-  if (isString(ease) && (EASE_NAMES as readonly string[]).includes(ease)) return true
+  const preset = record.preset
+  if (isString(preset) && (EASE_NAMES as readonly string[]).includes(preset)) return true
   return ['x1', 'y1', 'x2', 'y2'].every((axisKey) => isNumber(record[axisKey]))
 }
 const isKeySplinesField = (entry: I_XrayEntry, fieldName: string, fieldValue: unknown): boolean =>
@@ -209,7 +209,7 @@ function TinyNumberField({ value, onValue, ariaLabel, step = 1, min, max }: { va
 
 /**
  * Pivot 卡（模式即数据形态）：编辑 scale/rotation 的 pivot——数据里写了 pivot 才渲染本卡。
- * 预设态 { anchor: 'TopLeft'… } = 九宫格；自由态 { x, y } = 坐标点。
+ * 预设态 { preset: 'TopLeft'… } = 九宫格；自由态 { x, y } = 坐标点。
  * ⇄ 切换 = 形态转换写回数据（预设→自由带出锚点坐标，自由→预设吸附最近锚）。
  */
 function PivotCard({ fieldLabel, pivotField, elementWidth, elementHeight, onPivotReplace, onPivotCoordinateChange }: {
@@ -220,7 +220,7 @@ function PivotCard({ fieldLabel, pivotField, elementWidth, elementHeight, onPivo
   onPivotReplace: (nextPivot: T_PivotField) => void
   onPivotCoordinateChange: (partial: { x?: number; y?: number }) => void
 }) {
-  const isAnchorForm = 'anchor' in pivotField
+  const isAnchorForm = 'preset' in pivotField
   const hasGrid = isNumber(elementWidth) && isNumber(elementHeight)
   const gridElementWidth = defaultTo(elementWidth, 0)
   const gridElementHeight = defaultTo(elementHeight, 0)
@@ -232,7 +232,7 @@ function PivotCard({ fieldLabel, pivotField, elementWidth, elementHeight, onPivo
     <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
       <div className="flex items-center justify-between gap-2">
         <span className="text-xs font-medium select-none" style={{ fontFamily: 'var(--guohub-code-font-family)' }}>
-          {fieldLabel} Pivot：{isAnchorForm ? PIVOT_ANCHOR_CN[pivotField.anchor] : ''}
+          {fieldLabel} Pivot：{isAnchorForm ? PIVOT_ANCHOR_CN[pivotField.preset] : ''}
         </span>
         <button
           type="button"
@@ -250,7 +250,7 @@ function PivotCard({ fieldLabel, pivotField, elementWidth, elementHeight, onPivo
               const pointDistance = Math.abs(point.x - pivotField.x) + Math.abs(point.y - pivotField.y)
               return pointDistance < bestDistance ? { anchor, point } : best
             }, null as { anchor: T_PivotAnchor; point: { x: number; y: number } } | null)
-            if (isNotNil(nearest)) onPivotReplace({ anchor: nearest.anchor })
+            if (isNotNil(nearest)) onPivotReplace({ preset: nearest.anchor })
           }}
           style={{ height: 22, width: 24, padding: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', border: 0, borderRadius: 6, background: 'transparent', color: 'var(--color-muted-foreground)', cursor: 'pointer', flexShrink: 0 }}
           className="transition-colors hover:bg-accent hover:text-foreground"
@@ -273,14 +273,14 @@ function PivotCard({ fieldLabel, pivotField, elementWidth, elementHeight, onPivo
         <div className="flex items-center gap-4">
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 23px)', flexShrink: 0, alignSelf: 'center', border: '1px solid color-mix(in oklab, var(--color-muted-foreground) 45%, transparent)', borderRadius: 3, overflow: 'hidden' }}>
             {PIVOT_ANCHORS.map((anchor, gridIndex) => {
-              const active = pivotField.anchor === anchor
+              const active = pivotField.preset === anchor
               return (
                 <button
                   key={anchor}
                   type="button"
                   title={PIVOT_ANCHOR_CN[anchor]}
                   aria-label={anchor}
-                  onClick={() => { onPivotReplace({ anchor }) }}
+                  onClick={() => { onPivotReplace({ preset: anchor }) }}
                   className="transition-colors hover:bg-accent"
                   style={{
                     width: 23, height: 23, padding: 0, cursor: 'pointer',
@@ -303,7 +303,7 @@ function PivotCard({ fieldLabel, pivotField, elementWidth, elementHeight, onPivo
 }
 
 /**
- * keySplines 卡（模式即数据形态）：预设态 { ease } 存 tool 词表函数名（与 smil 导出
+ * keySplines 卡（模式即数据形态）：预设态 { preset } 存 tool 词表函数名（与 smil 导出
  * 同词，AI 对账零翻译），自由态 { x1, y1, x2, y2 } 存四数（刻意微调的真相，四数全
  * [0,1]——微信规则不含 y 越界形态）。⇄ 切换 = 形态转换写回数据（预设→自由带出表解
  * 四数，自由→预设吸附最近预设）。
@@ -314,9 +314,9 @@ function KeySplinesCard({ fieldLabel, field, onFieldReplace, onPointChange }: {
   onFieldReplace: (nextField: T_KeySplinesField) => void
   onPointChange: (partial: Partial<T_KeySplinesPoint>) => void
 }) {
-  const isPresetForm = 'ease' in field
-  const activePoint: T_KeySplinesPoint = isPresetForm ? resolveEasePoint(field.ease) : field
-  const presetTitle = isPresetForm ? field.ease : ''
+  const isPresetForm = 'preset' in field
+  const activePoint: T_KeySplinesPoint = isPresetForm ? resolveEasePoint(field.preset) : field
+  const presetTitle = isPresetForm ? field.preset : ''
   // 曲线预览：单位立方贝塞尔（P0=(0,0) P1=(1,1)）参数化采样 + 两控制点手柄
   const toPreviewX = (value: number) => 10 + value * 80
   const toPreviewY = (value: number) => 90 - value * 80
@@ -360,7 +360,7 @@ function KeySplinesCard({ fieldLabel, field, onFieldReplace, onPointChange }: {
                 return candidateDistance < bestDistance ? candidate : best
               }, null as { name: typeof EASE_NAMES[number]; point: T_KeySplinesPoint } | null)
             if (isNotNil(nearest)) {
-              onFieldReplace({ ease: nearest.name })
+              onFieldReplace({ preset: nearest.name })
             }
           }}
           style={{ height: 22, width: 24, padding: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', border: 0, borderRadius: 6, background: 'transparent', color: 'var(--color-muted-foreground)', cursor: 'pointer', flexShrink: 0 }}
@@ -377,7 +377,7 @@ function KeySplinesCard({ fieldLabel, field, onFieldReplace, onPointChange }: {
         <circle cx={toPreviewX(activePoint.x1)} cy={toPreviewY(activePoint.y1)} r={2} fill="var(--color-primary)" />
         <circle cx={toPreviewX(activePoint.x2)} cy={toPreviewY(activePoint.y2)} r={2} fill="var(--color-primary)" />
       </svg>
-      {'ease' in field ? (
+      {'preset' in field ? (
         <>
           {/* 三列等宽网格：九族铺成 3×3（chip 更宽，行数不限） */}
           {/* 三列等宽网格：tool 词表 26 项函数名铺 chip（预设即函数名，与 smil 导出同词） */}
@@ -386,9 +386,9 @@ function KeySplinesCard({ fieldLabel, field, onFieldReplace, onPointChange }: {
               <button
                 key={name}
                 type="button"
-                onClick={() => onFieldReplace({ ease: name })}
+                onClick={() => onFieldReplace({ preset: name })}
                 className="transition-colors hover:bg-accent"
-                style={{ ...chipStyle(field.ease === name), fontSize: 11, fontFamily: 'var(--guohub-code-font-family)' }}
+                style={{ ...chipStyle(field.preset === name), fontSize: 11, fontFamily: 'var(--guohub-code-font-family)' }}
               >
                 {name}
               </button>
