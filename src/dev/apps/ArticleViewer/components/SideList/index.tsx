@@ -333,7 +333,7 @@ export default function SideList({ inDrawer = false }: SideListProps) {
           <div ref={listContainerRef} className="flex-1 overflow-y-auto min-h-0">
             {/* 默认文章 */}
             {groupedArticles.defaultGroup.length > 0 && !currentPublisher && (
-              <div className="divide-y divide-border">
+              <div>
                 {groupedArticles.defaultGroup.map((article) => (
                   <ArticleItem
                     key={article.viewKey}
@@ -351,7 +351,7 @@ export default function SideList({ inDrawer = false }: SideListProps) {
             {/* Publisher 文章 */}
             {Object.entries(displayArticles).map(([publisherId, publisherArticles]) => (
               <div key={publisherId}>
-                <div className="divide-y divide-border">
+                <div>
                   {publisherArticles.map((article) => (
                     <ArticleItem
                       key={article.viewKey}
@@ -494,7 +494,7 @@ function ArticleItem({
     <div
       data-article-key={article.viewKey}
       className={cn(
-        'p-3 cursor-pointer transition-all duration-200',
+        'p-3 cursor-pointer transition-all duration-200 border-b border-border',
         'hover:bg-accent',
         selectedKey === article.viewKey && 'bg-primary hover:bg-primary/90'
       )}
