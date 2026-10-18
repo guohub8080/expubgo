@@ -10,7 +10,7 @@ import { isNil, isNotNil, isNumber, isPlainObject, isString } from 'es-toolkit/p
 import { defaultTo } from 'es-toolkit/compat'
 import {
   xrayStore, useXrayEntries, type I_XrayEntry,
-  type T_KeySplinesField, type T_KeySplinesPoint, EASE_NAMES, resolveEasePoint,
+  type T_KeySplinesPoint,
   type T_PivotField, type T_PivotAnchor, PIVOT_ANCHORS, PIVOT_ANCHOR_RATIO, resolvePivot,
 } from '@guohub8080/expub-tool/xray'
 import { useArticleViewerStore } from '@apps/ArticleViewer/store/useArticleViewerStore'
@@ -109,20 +109,18 @@ const valuePivotFieldsOf = (entry: I_XrayEntry): Array<[string, ValuePivotField]
     .filter(([, fieldValue]) => isPlainObject(fieldValue) && isNumber((fieldValue as ValuePivotField).value))
     .filter(([fieldName]) => isNil(entry.fields) || isNotNil(entry.fields[fieldName])) as Array<[string, ValuePivotField]>
 
-/** keySplines 卡专属双形态（type 声明或字段名兜底）：预设态（tool 词表函数名）或自由态（四数），不展开为点路径 */
-const isKeySplinesShape = (fieldValue: unknown): fieldValue is T_KeySplinesField => {
+/** keySplines 卡专属形态（type 声明或字段名兜底）：两个中间控制点的四数，不展开为点路径 */
+const isKeySplinesShape = (fieldValue: unknown): fieldValue is T_KeySplinesPoint => {
   if (!isPlainObject(fieldValue)) return false
   const record = fieldValue as Record<string, unknown>
-  const preset = record.preset
-  if (isString(preset) && (EASE_NAMES as readonly string[]).includes(preset)) return true
   return ['x1', 'y1', 'x2', 'y2'].every((axisKey) => isNumber(record[axisKey]))
 }
 const isKeySplinesField = (entry: I_XrayEntry, fieldName: string, fieldValue: unknown): boolean =>
   (fieldName === 'keySplines' || entry.fields?.[fieldName]?.type === 'keySplines') && isKeySplinesShape(fieldValue)
-const keySplinesFieldsOf = (entry: I_XrayEntry): Array<[string, T_KeySplinesField]> =>
+const keySplinesFieldsOf = (entry: I_XrayEntry): Array<[string, T_KeySplinesPoint]> =>
   Object.entries(entry.properties)
     .filter(([fieldName, fieldValue]) => isKeySplinesField(entry, fieldName, fieldValue))
-    .filter(([fieldName]) => isNil(entry.fields) || isNotNil(entry.fields[fieldName])) as Array<[string, T_KeySplinesField]>
+    .filter(([fieldName]) => isNil(entry.fields) || isNotNil(entry.fields[fieldName])) as Array<[string, T_KeySplinesPoint]>
 
 /** 字符串字段（type: 'string' 声明才出——字符串字段默认不进检查器）：普通文本输入行 */
 interface StringField { name: string; value: string; display: string }
@@ -303,20 +301,14 @@ function PivotCard({ fieldLabel, pivotField, elementWidth, elementHeight, onPivo
 }
 
 /**
- * keySplines 卡（模式即数据形态）：预设态 { preset } 存 tool 词表函数名（与 smil 导出
- * 同词，AI 对账零翻译），自由态 { x1, y1, x2, y2 } 存四数（刻意微调的真相，四数全
- * [0,1]——微信规则不含 y 越界形态）。⇄ 切换 = 形态转换写回数据（预设→自由带出表解
- * 四数，自由→预设吸附最近预设）。
+ * keySplines 卡：两个中间控制点的四数（曲线编辑器导出的结果；四数全 [0,1]——
+ * 微信规则不含 y 越界形态）。面板只做数值输入与曲线预览，预设缓动词表属于编辑器工具，不进字段。
  */
-function KeySplinesCard({ fieldLabel, field, onFieldReplace, onPointChange }: {
+function KeySplinesCard({ fieldLabel, field, onPointChange }: {
   fieldLabel: string
-  field: T_KeySplinesField
-  onFieldReplace: (nextField: T_KeySplinesField) => void
+  field: T_KeySplinesPoint
   onPointChange: (partial: Partial<T_KeySplinesPoint>) => void
 }) {
-  const isPresetForm = 'preset' in field
-  const activePoint: T_KeySplinesPoint = isPresetForm ? resolveEasePoint(field.preset) : field
-  const presetTitle = isPresetForm ? field.preset : ''
   // 曲线预览：单位立方贝塞尔（P0=(0,0) P1=(1,1)）参数化采样 + 两控制点手柄
   const toPreviewX = (value: number) => 10 + value * 80
   const toPreviewY = (value: number) => 90 - value * 80
@@ -324,97 +316,45 @@ function KeySplinesCard({ fieldLabel, field, onFieldReplace, onPointChange }: {
     const points: string[] = []
     for (let t = 0; t <= 1.0001; t += 0.02) {
       const invT = 1 - t
-      const x = 3 * invT * invT * t * activePoint.x1 + 3 * invT * t * t * activePoint.x2 + t * t * t
-      const y = 3 * invT * invT * t * activePoint.y1 + 3 * invT * t * t * activePoint.y2 + t * t * t
+      const x = 3 * invT * invT * t * field.x1 + 3 * invT * t * t * field.x2 + t * t * t
+      const y = 3 * invT * invT * t * field.y1 + 3 * invT * t * t * field.y2 + t * t * t
       points.push(`${toPreviewX(x).toFixed(2)},${toPreviewY(y).toFixed(2)}`)
     }
     return `M ${points.join(' L ')}`
   })()
-  const chipStyle = (active: boolean): React.CSSProperties => ({
-    height: 24, padding: '0 4px', borderRadius: 6, fontSize: 12, cursor: 'pointer', textAlign: 'center',
-    border: '1px solid var(--color-border)',
-    background: active ? 'var(--color-primary)' : 'transparent',
-    color: active ? 'var(--color-primary-foreground)' : 'var(--color-muted-foreground)',
-  })
   return (
     <div style={{ padding: '8px 32px 12px', display: 'flex', flexDirection: 'column', gap: 8 }}>
       <div className="flex items-center justify-between gap-2">
         <span className="text-xs font-medium select-none" style={{ fontFamily: 'var(--guohub-code-font-family)' }}>
-          {fieldLabel}：{presetTitle}
+          {fieldLabel}
         </span>
-        <button
-          type="button"
-          title={isPresetForm ? '切换为自由曲线（当前四数带入）' : '吸附回最近的预设曲线'}
-          onClick={() => {
-            if (isPresetForm) {
-              onFieldReplace({ ...activePoint })
-              return
-            }
-            // 自由→预设：吸附到 tool 词表里 L1 距离最近的函数名
-            const nearest = EASE_NAMES
-              .map((name) => ({ name, point: resolveEasePoint(name) }))
-              .reduce((best, candidate) => {
-                if (isNil(best)) return candidate
-                const bestDistance = Math.abs(best.point.x1 - activePoint.x1) + Math.abs(best.point.y1 - activePoint.y1) + Math.abs(best.point.x2 - activePoint.x2) + Math.abs(best.point.y2 - activePoint.y2)
-                const candidateDistance = Math.abs(candidate.point.x1 - activePoint.x1) + Math.abs(candidate.point.y1 - activePoint.y1) + Math.abs(candidate.point.x2 - activePoint.x2) + Math.abs(candidate.point.y2 - activePoint.y2)
-                return candidateDistance < bestDistance ? candidate : best
-              }, null as { name: typeof EASE_NAMES[number]; point: T_KeySplinesPoint } | null)
-            if (isNotNil(nearest)) {
-              onFieldReplace({ preset: nearest.name })
-            }
-          }}
-          style={{ height: 22, width: 24, padding: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', border: 0, borderRadius: 6, background: 'transparent', color: 'var(--color-muted-foreground)', cursor: 'pointer', flexShrink: 0 }}
-          className="transition-colors hover:bg-accent hover:text-foreground"
-        >
-          <ArrowLeftRight className="size-3.5" />
-        </button>
       </div>
       <svg viewBox="0 0 100 100" style={{ display: 'block', width: '100%', height: 96 }}>
         <line x1={10} y1={90} x2={90} y2={10} stroke="var(--color-border)" strokeWidth={0.75} />
-        <line x1={toPreviewX(0)} y1={toPreviewY(0)} x2={toPreviewX(activePoint.x1)} y2={toPreviewY(activePoint.y1)} stroke="var(--color-muted-foreground)" strokeWidth={0.75} strokeDasharray="2 2" />
-        <line x1={toPreviewX(1)} y1={toPreviewY(1)} x2={toPreviewX(activePoint.x2)} y2={toPreviewY(activePoint.y2)} stroke="var(--color-muted-foreground)" strokeWidth={0.75} strokeDasharray="2 2" />
+        <line x1={toPreviewX(0)} y1={toPreviewY(0)} x2={toPreviewX(field.x1)} y2={toPreviewY(field.y1)} stroke="var(--color-muted-foreground)" strokeWidth={0.75} strokeDasharray="2 2" />
+        <line x1={toPreviewX(1)} y1={toPreviewY(1)} x2={toPreviewX(field.x2)} y2={toPreviewY(field.y2)} stroke="var(--color-muted-foreground)" strokeWidth={0.75} strokeDasharray="2 2" />
         <path d={curvePath} fill="none" stroke="var(--color-primary)" strokeWidth={1.5} strokeLinecap="round" />
-        <circle cx={toPreviewX(activePoint.x1)} cy={toPreviewY(activePoint.y1)} r={2} fill="var(--color-primary)" />
-        <circle cx={toPreviewX(activePoint.x2)} cy={toPreviewY(activePoint.y2)} r={2} fill="var(--color-primary)" />
+        <circle cx={toPreviewX(field.x1)} cy={toPreviewY(field.y1)} r={2} fill="var(--color-primary)" />
+        <circle cx={toPreviewX(field.x2)} cy={toPreviewY(field.y2)} r={2} fill="var(--color-primary)" />
       </svg>
-      {'preset' in field ? (
-        <>
-          {/* 三列等宽网格：九族铺成 3×3（chip 更宽，行数不限） */}
-          {/* 三列等宽网格：tool 词表 26 项函数名铺 chip（预设即函数名，与 smil 导出同词） */}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 4, maxHeight: 168, overflowY: 'auto' }}>
-            {EASE_NAMES.map((name) => (
-              <button
-                key={name}
-                type="button"
-                onClick={() => onFieldReplace({ preset: name })}
-                className="transition-colors hover:bg-accent"
-                style={{ ...chipStyle(field.preset === name), fontSize: 11, fontFamily: 'var(--guohub-code-font-family)' }}
-              >
-                {name}
-              </button>
-            ))}
-          </div>
-        </>
-      ) : (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 7 }}>
-          <label className="flex items-center gap-1.5 text-xs text-muted-foreground">
-            x1
-            <TinyNumberField value={field.x1} onValue={(nextValue) => onPointChange({ x1: nextValue })} ariaLabel="x1" step={0.005} min={0} max={1} />
-          </label>
-          <label className="flex items-center gap-1.5 text-xs text-muted-foreground">
-            y1
-            <TinyNumberField value={field.y1} onValue={(nextValue) => onPointChange({ y1: nextValue })} ariaLabel="y1" step={0.005} min={0} max={1} />
-          </label>
-          <label className="flex items-center gap-1.5 text-xs text-muted-foreground">
-            x2
-            <TinyNumberField value={field.x2} onValue={(nextValue) => onPointChange({ x2: nextValue })} ariaLabel="x2" step={0.005} min={0} max={1} />
-          </label>
-          <label className="flex items-center gap-1.5 text-xs text-muted-foreground">
-            y2
-            <TinyNumberField value={field.y2} onValue={(nextValue) => onPointChange({ y2: nextValue })} ariaLabel="y2" step={0.005} min={0} max={1} />
-          </label>
-        </div>
-      )}
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 7 }}>
+        <label className="flex items-center gap-1.5 text-xs text-muted-foreground">
+          x1
+          <TinyNumberField value={field.x1} onValue={(nextValue) => onPointChange({ x1: nextValue })} ariaLabel="x1" step={0.005} min={0} max={1} />
+        </label>
+        <label className="flex items-center gap-1.5 text-xs text-muted-foreground">
+          y1
+          <TinyNumberField value={field.y1} onValue={(nextValue) => onPointChange({ y1: nextValue })} ariaLabel="y1" step={0.005} min={0} max={1} />
+        </label>
+        <label className="flex items-center gap-1.5 text-xs text-muted-foreground">
+          x2
+          <TinyNumberField value={field.x2} onValue={(nextValue) => onPointChange({ x2: nextValue })} ariaLabel="x2" step={0.005} min={0} max={1} />
+        </label>
+        <label className="flex items-center gap-1.5 text-xs text-muted-foreground">
+          y2
+          <TinyNumberField value={field.y2} onValue={(nextValue) => onPointChange({ y2: nextValue })} ariaLabel="y2" step={0.005} min={0} max={1} />
+        </label>
+      </div>
     </div>
   )
 }
@@ -767,7 +707,6 @@ export default function XRayLayoutLayer({
                       <KeySplinesCard
                         fieldLabel={isString(selectedEntry.fields?.[fieldName]?.display) ? selectedEntry.fields[fieldName].display : fieldName}
                         field={keySplinesField}
-                        onFieldReplace={(nextField) => xrayStore.patchProperties(selectedEntry.key, { [fieldName]: nextField })}
                         onPointChange={(partial) => xrayStore.patchProperties(selectedEntry.key, {
                           ...(isNumber(partial.x1) ? { [`${fieldName}.x1`]: partial.x1 } : {}),
                           ...(isNumber(partial.y1) ? { [`${fieldName}.y1`]: partial.y1 } : {}),
