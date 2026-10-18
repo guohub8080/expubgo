@@ -1869,7 +1869,7 @@ export default function ActionPanel() {
                   ) : pluginProbe === 'missing' ? (
                     <>
                       <PlugZap className="h-4 w-4" />
-                      <span className="text-sm font-medium">未检测到ExPubGo助手插件</span>
+                      <span className="text-sm font-medium">未检测到ExPubPlugin插件</span>
                     </>
                   ) : pluginProbe === 'stale' ? (
                     <>
@@ -1889,7 +1889,7 @@ export default function ActionPanel() {
                   ) : (
                     <>
                       <Send className="h-4 w-4" />
-                      <span className="text-sm font-medium">发送至ExPubGo助手插件</span>
+                      <span className="text-sm font-medium">发送至ExPubPlugin插件</span>
                     </>
                   )}
                 </ButtonGroupItem>
@@ -2012,8 +2012,8 @@ export default function ActionPanel() {
                     {pluginProbe === 'stale'
                       ? '刷新页面以启用插件'
                       : pluginProbe === 'outdated'
-                        ? '更新 ExPubGo助手插件'
-                        : '安装 ExPubGo助手插件'}
+                        ? '更新 ExPubPlugin插件'
+                        : '安装 ExPubPlugin插件'}
                   </DialogTitle>
                 </DialogHeader>
                 <div className="space-y-2.5 py-2">
