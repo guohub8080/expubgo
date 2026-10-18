@@ -1401,12 +1401,13 @@ export default function ActionPanel() {
             {/* Tab=article 渲染：封面图 + SVG 专属配置 + XRay 透视拖拽 */}
             {actionPanelTab === 'article' && (<>
               {/* 平台版本：选项来自文章自声明（article.platforms），壳子不写死清单。
-                  区块常驻——未声明平台 = 只有「默认」这一个版本，徽章照常显示「默认」
-                  （不报警），展开区给一条禁用的默认行 + 多平台声明提示 */}
+                  区块常驻——未声明平台 = 只有「默认」这一个版本，徽章以深灰显示「默认」
+                  （不报警、区别于可选平台的蓝色徽章），展开区只给多平台声明提示 */}
               <div className="space-y-4 border-b px-5 pb-3">
                 <SectionHead
                   title="平台版本"
                   value={availablePlatforms.length > 0 ? platformLabel(activePlatform) : '默认'}
+                  valueClassName={availablePlatforms.length > 0 ? undefined : 'bg-neutral-600 text-white hover:bg-neutral-600'}
                   collapsed={platformCollapsed}
                   onToggle={() => setPlatformCollapsed(v => !v)}
                 />
