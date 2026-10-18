@@ -10,224 +10,205 @@ const articleMeta = {
   category: '默认分类',
 }
 
-const ACCENT = '#22d3ee'
-const ACCENT_SOFT = '#38bdf8'
-const TEXT = '#e2e8f0'
-const MUTED = '#94a3b8'
-const DIM = '#64748b'
-const PANEL = 'rgba(15, 26, 46, 0.94)'
-const BORDER = '#1e3a5f'
-const MONO = '"SFMono-Regular", Consolas, "Liberation Mono", monospace'
+const PAPER = '#f4f1ea'
+const INK = '#171717'
+const MUTED = '#6b6b6b'
+const LINE = '#ddd6ca'
+const ACCENT = '#d94a2b'
 
-const Label: React.FC<{ children: React.ReactNode }> = ({ children }) => (
-  <section style={{ fontFamily: MONO, fontSize: 11, letterSpacing: 3, color: ACCENT, marginBottom: 10 }}>
-    {children}
-  </section>
-)
-
-const SectionTitle: React.FC<{ children: React.ReactNode }> = ({ children }) => (
-  <section style={{ fontSize: 21, fontWeight: 700, color: '#f8fafc', lineHeight: 1.35, marginBottom: 14 }}>
-    {children}
-  </section>
-)
-
-const Divider = () => (
+const Kicker: React.FC<{ children: React.ReactNode }> = ({ children }) => (
   <section style={{
-    height: 1, margin: '26px 0',
-    backgroundImage: `linear-gradient(90deg, ${BORDER} 0%, transparent 100%)`,
-  }} />
-)
-
-const ChangeItem: React.FC<{ index: string; title: string; desc: string }> = ({ index, title, desc }) => (
-  <section style={{
-    flex: '1 1 220px', minWidth: 0, padding: '16px 16px 15px',
-    backgroundColor: 'rgba(10, 20, 36, 0.9)',
-    border: `1px solid ${BORDER}`, borderRadius: 10,
+    fontSize: 10, letterSpacing: 4,
+    color: ACCENT, textTransform: 'uppercase', marginBottom: 12,
   }}>
-    <section style={{ fontFamily: MONO, fontSize: 12, color: ACCENT, marginBottom: 8 }}>{index}</section>
-    <section style={{ fontSize: 15, fontWeight: 700, color: '#f1f5f9', marginBottom: 6 }}>{title}</section>
+    {children}
+  </section>
+)
+
+const Heading: React.FC<{ children: React.ReactNode }> = ({ children }) => (
+  <section style={{
+    fontSize: 27, fontWeight: 700, lineHeight: 1.35,
+    color: INK, letterSpacing: 0.5, marginBottom: 16,
+  }}>
+    {children}
+  </section>
+)
+
+const Rule: React.FC = () => (
+  <section style={{ height: 1, backgroundColor: LINE, margin: '34px 0' }} />
+)
+
+const ChangeRow: React.FC<{ index: string; title: string; desc: string }> = ({ index, title, desc }) => (
+  <section style={{ display: 'flex', gap: 16, padding: '16px 0', borderTop: `1px solid ${LINE}` }}>
+    <section style={{
+      flex: '0 0 34px', fontSize: 11,
+      color: ACCENT, paddingTop: 3,
+    }}>
+      {index}
+    </section>
+    <section style={{ flex: 1, minWidth: 0 }}>
+      <section style={{ fontSize: 16, fontWeight: 700, color: INK, marginBottom: 5 }}>{title}</section>
+      <section style={{ fontSize: 14, lineHeight: 1.85, color: MUTED }}>{desc}</section>
+    </section>
+  </section>
+)
+
+const FlowStep: React.FC<{ name: string; title: string; desc: string }> = ({ name, title, desc }) => (
+  <section style={{ flex: '1 1 150px', minWidth: 0 }}>
+    <section style={{ fontSize: 10, letterSpacing: 2, color: ACCENT, marginBottom: 6 }}>{name}</section>
+    <section style={{ fontSize: 18, fontWeight: 700, color: INK, marginBottom: 5 }}>{title}</section>
     <section style={{ fontSize: 13, lineHeight: 1.75, color: MUTED }}>{desc}</section>
   </section>
 )
 
-const ChainBox: React.FC<{ tag: string; title: string; desc: string }> = ({ tag, title, desc }) => (
-  <section style={{
-    flex: '1 1 150px', minWidth: 0, padding: '14px 14px 13px',
-    backgroundColor: 'rgba(8, 17, 31, 0.95)',
-    border: `1px dashed ${BORDER}`, borderRadius: 10,
-  }}>
-    <section style={{ fontFamily: MONO, fontSize: 10, letterSpacing: 2, color: ACCENT_SOFT, marginBottom: 6 }}>{tag}</section>
-    <section style={{ fontSize: 14, fontWeight: 700, color: TEXT, marginBottom: 4 }}>{title}</section>
-    <section style={{ fontSize: 12, lineHeight: 1.65, color: DIM }}>{desc}</section>
-  </section>
-)
-
-const Arrow = () => (
+const FlowArrow: React.FC = () => (
   <section style={{
     flex: '0 0 auto', alignSelf: 'center', padding: '0 2px',
-    fontFamily: MONO, fontSize: 18, color: ACCENT,
+    fontSize: 20, color: ACCENT,
   }}>
     →
   </section>
 )
 
-const ProtocolChip: React.FC<{ children: React.ReactNode }> = ({ children }) => (
-  <span style={{
-    display: 'inline-block', margin: '0 6px 6px 0', padding: '4px 9px',
-    fontFamily: MONO, fontSize: 11, color: ACCENT_SOFT,
-    border: `1px solid rgba(34, 211, 238, 0.35)`, borderRadius: 4,
-    backgroundColor: 'rgba(34, 211, 238, 0.06)',
-  }}>
-    {children}
-  </span>
-)
-
-const ModeCard: React.FC<{ badge: string; title: string; lines: string[]; accent: string }> = ({ badge, title, lines, accent }) => (
-  <section style={{
-    flex: '1 1 230px', minWidth: 0, padding: '16px 16px 14px',
-    backgroundColor: 'rgba(10, 20, 36, 0.9)',
-    border: `1px solid ${BORDER}`, borderRadius: 10,
-  }}>
-    <section style={{
-      display: 'inline-block', marginBottom: 10, padding: '2px 8px',
-      fontFamily: MONO, fontSize: 10, letterSpacing: 1,
-      color: accent, border: `1px solid ${accent}`, borderRadius: 999,
-    }}>
-      {badge}
-    </section>
-    <section style={{ fontSize: 15, fontWeight: 700, color: '#f1f5f9', marginBottom: 8 }}>{title}</section>
+const Mode: React.FC<{ label: string; title: string; lines: string[]; accent: string }> = ({ label, title, lines, accent }) => (
+  <section style={{ flex: '1 1 220px', minWidth: 0 }}>
+    <section style={{ height: 3, width: 34, backgroundColor: accent, marginBottom: 14 }} />
+    <section style={{ fontSize: 10, letterSpacing: 2, color: accent, marginBottom: 6 }}>{label}</section>
+    <section style={{ fontSize: 21, fontWeight: 700, color: INK, marginBottom: 10 }}>{title}</section>
     {lines.map((line) => (
-      <section key={line} style={{ display: 'flex', gap: 7, fontSize: 13, lineHeight: 1.7, color: MUTED, marginBottom: 3 }}>
-        <span style={{ color: accent, flexShrink: 0 }}>·</span>
-        <span>{line}</span>
+      <section key={line} style={{ fontSize: 13.5, lineHeight: 1.85, color: MUTED, marginBottom: 4 }}>
+        {line}
       </section>
     ))}
   </section>
 )
 
+const Chip: React.FC<{ children: React.ReactNode }> = ({ children }) => (
+  <span style={{
+    display: 'inline-block', margin: '0 6px 7px 0', padding: '3px 8px',
+    fontSize: 10.5, color: INK,
+    border: `1px solid ${LINE}`, borderRadius: 3,
+  }}>
+    {children}
+  </span>
+)
+
 const Article = () => (
   <section style={{
-    fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
-    color: TEXT,
-    padding: '34px 16px 30px',
-    borderRadius: 20,
-    backgroundColor: '#070d18',
-    backgroundImage: `linear-gradient(rgba(34, 211, 238, 0.055) 1px, transparent 1px), linear-gradient(90deg, rgba(34, 211, 238, 0.055) 1px, transparent 1px)`,
-    backgroundSize: '28px 28px',
+    backgroundColor: PAPER, color: INK,
+    borderRadius: 18, overflow: 'hidden',
   }}>
-    {/* Header */}
-    <section style={{ maxWidth: 620, margin: '0 auto 22px' }}>
+    {/* Hero */}
+    <section style={{ backgroundColor: '#101418', color: '#f4f1ea', padding: '48px 26px 40px' }}>
+      <Kicker>ExPubGo / Release 2.0</Kicker>
       <section style={{
-        display: 'inline-block', marginBottom: 14, padding: '4px 10px',
-        fontFamily: MONO, fontSize: 10, letterSpacing: 3, color: ACCENT,
-        border: `1px solid rgba(34, 211, 238, 0.45)`, borderRadius: 4,
-        backgroundColor: 'rgba(34, 211, 238, 0.07)',
+        fontSize: 44, fontWeight: 700, lineHeight: 1.12,
+        letterSpacing: 1, marginBottom: 16,
       }}>
-        RELEASE NOTES / 2.0
-      </section>
-      <section style={{ fontSize: 38, fontWeight: 800, lineHeight: 1.12, letterSpacing: -0.5, color: '#f8fafc' }}>
         ExPubGo 2.0
       </section>
-      <section style={{ marginTop: 10, fontSize: 16, color: ACCENT_SOFT, letterSpacing: 1 }}>
-        iframe 网络文章模式
+      <section style={{ fontSize: 20, lineHeight: 1.6, color: '#d8d2c7', marginBottom: 24 }}>
+        让文章从远程源，
+        <br />
+        以自己的方式抵达。
       </section>
-      <section style={{ marginTop: 12, fontFamily: MONO, fontSize: 12, color: DIM }}>
-        2026 · 10 · 11 &nbsp;|&nbsp; guohub8080
+      <section style={{ fontSize: 14, lineHeight: 1.9, color: '#a8a29a', maxWidth: 480 }}>
+        2.0 新增 iframe 网络文章模式。本地 Publisher 保持不变，远程内容源以编译好的 HTML 在 iframe 中运行。
+      </section>
+      <section style={{
+        marginTop: 30, paddingTop: 14, borderTop: '1px solid rgba(244,241,234,0.18)',
+        display: 'flex', justifyContent: 'space-between', gap: 12,
+        fontSize: 10.5, letterSpacing: 1.5, color: '#8b857c',
+      }}>
+        <span>2026.10.11</span>
+        <span>guohub8080</span>
       </section>
     </section>
 
     {/* Body */}
-    <section style={{
-      maxWidth: 620, margin: '0 auto', padding: '24px 20px',
-      backgroundColor: PANEL, border: `1px solid ${BORDER}`, borderRadius: 14,
-    }}>
-      <section style={{ fontSize: 15, lineHeight: 1.9, color: '#cbd5e1' }}>
-        2.0 的核心变化只有一件事：<span style={{ color: ACCENT }}>文章可以从远程源以 iframe 方式接入</span>。
-        本地 Publisher 模式原样保留，两种模式并存于同一个文章列表、同一个预览器与操作面板。
+    <section style={{ padding: '38px 24px 42px' }}>
+      <section style={{ fontSize: 16, lineHeight: 2, color: '#333' }}>
+        这次升级只解决一件事：<span style={{ color: ACCENT, fontWeight: 600 }}>内容源与渲染方式解耦</span>。
+        文章可以在远程站点编译，由壳子通过 manifest 发现，再以 iframe 方式呈现；它和本地文章一样，进入同一个列表、同一个预览器、同一个操作面板。
       </section>
 
-      <Divider />
+      <Rule />
 
-      <Label>01 / 核心变化</Label>
-      <SectionTitle>内容源与渲染方式解耦</SectionTitle>
+      <Kicker>01 / 核心变化</Kicker>
+      <Heading>从“搬源码”到“接内容”</Heading>
+      <ChangeRow index="01" title="manifest 发现" desc="源站提供 manifest.json 和每篇文章的独立 HTML；壳子只负责发现、校验与路由，不再搬运源码。" />
+      <ChangeRow index="02" title="iframe 渲染" desc="每篇文章在自己的 iframe 中运行，样式与脚本完全隔离，不会污染壳子页面，也不受壳子样式影响。" />
+      <ChangeRow index="03" title="协议回路" desc="高度、元数据、图片点击、XRay、平台、时钟与触摸桥通过 postMessage 在壳子和源页之间往返。" />
+      <ChangeRow index="04" title="统一工作台" desc="网络文章与本地文章共用列表、预览、封面、复制和发送插件能力，操作习惯不需要分叉。" />
+
+      <section style={{
+        margin: '30px 0 0', padding: '22px 0 22px 20px',
+        borderLeft: `3px solid ${ACCENT}`,
+        fontSize: 21, lineHeight: 1.7, color: INK,
+      }}>
+        2.0 不是替换 Publisher，而是把“文章从哪来”和“文章怎么渲染”拆开。
+      </section>
+
+      <Rule />
+
+      <Kicker>02 / 结构</Kicker>
+      <Heading>一条从源站到 iframe 的链路</Heading>
       <section style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
-        <ChangeItem index="01" title="manifest 发现" desc="源站提供 manifest.json 与编译后的文章 HTML；壳子只负责发现、校验和路由。" />
-        <ChangeItem index="02" title="iframe 渲染" desc="每篇文章在自己的 iframe 中运行，样式与脚本完全隔离，不污染壳子页面。" />
-        <ChangeItem index="03" title="协议回路" desc="高度、元数据、图片点击、XRay、平台、时钟与触摸桥通过 postMessage 往返。" />
-        <ChangeItem index="04" title="统一工作台" desc="网络文章与本地文章共用列表、预览、封面、复制与发送插件能力。" />
+        <FlowStep name="SOURCE" title="源站" desc="manifest.json 与编译后的文章 HTML" />
+        <FlowArrow />
+        <FlowStep name="SHELL" title="壳子" desc="拉取 manifest，注册 publisher 与文章" />
+        <FlowArrow />
+        <FlowStep name="FRAME" title="iframe" desc="加载源页，挂载协议 runtime" />
       </section>
 
-      <Divider />
+      <Rule />
 
-      <Label>02 / 结构</Label>
-      <SectionTitle>一条从源站到 iframe 的链路</SectionTitle>
-      <section style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-        <ChainBox tag="SOURCE" title="源站" desc="manifest.json + 每篇文章的独立 HTML" />
-        <Arrow />
-        <ChainBox tag="SHELL" title="壳子" desc="fetch manifest，注册 publisher 与文章" />
-        <Arrow />
-        <ChainBox tag="FRAME" title="iframe" desc="加载源页，挂载协议 runtime" />
-      </section>
-
-      <Divider />
-
-      <Label>03 / 协议</Label>
-      <SectionTitle>壳子与源页的对话</SectionTitle>
-      <section style={{ marginBottom: 2 }}>
+      <Kicker>03 / 协议</Kicker>
+      <Heading>壳子与源页的对话</Heading>
+      <section style={{ marginBottom: 12 }}>
         {['height', 'meta', 'img-click', 'xray', 'platform', 'svg-clock', 'touch-bridge', 'get-html', 'inject'].map((name) => (
-          <ProtocolChip key={name}>{name}</ProtocolChip>
+          <Chip key={name}>{name}</Chip>
         ))}
       </section>
-      <section style={{ fontSize: 13, lineHeight: 1.8, color: DIM }}>
+      <section style={{ fontSize: 13.5, lineHeight: 1.85, color: MUTED }}>
         源页上报自身状态，壳子下发控制命令；两边都不需要知道对方的技术栈。
       </section>
 
-      <Divider />
+      <Rule />
 
-      <Label>04 / 两种模式</Label>
-      <SectionTitle>Publisher 与 Network 并存</SectionTitle>
-      <section style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
-        <ModeCard
-          badge="PUBLISHER"
+      <Kicker>04 / 两种模式</Kicker>
+      <Heading>Publisher 与 Network 并存</Heading>
+      <section style={{ display: 'flex', flexWrap: 'wrap', gap: 26 }}>
+        <Mode
+          label="PUBLISHER"
           title="本地内容源"
-          accent="#f59e0b"
+          accent="#b7791f"
           lines={[
-            '文章与组件在 publishers/ 目录内',
+            '文章与组件位于 publishers/ 目录',
             '构建期打包，源码与产物同仓',
             '适合私有内容与本地组件复用',
           ]}
         />
-        <ModeCard
-          badge="NETWORK"
+        <Mode
+          label="NETWORK"
           title="远程内容源"
           accent={ACCENT}
           lines={[
             '文章在源端编译，运行时发现',
             'iframe 渲染，样式强隔离',
-            '源端保证 manifest 可跨域读取',
+            '源端只需保证 manifest 可跨域读取',
           ]}
         />
       </section>
 
       <section style={{
-        marginTop: 16, padding: '14px 16px',
-        borderLeft: `3px solid ${ACCENT}`,
-        backgroundColor: 'rgba(34, 211, 238, 0.06)',
-        fontSize: 13, lineHeight: 1.85, color: '#bae6fd',
+        marginTop: 34, paddingTop: 18, borderTop: `1px solid ${LINE}`,
+        fontSize: 10.5, letterSpacing: 1.5, color: '#9b948a',
+        display: 'flex', justifyContent: 'space-between', gap: 12,
       }}>
-        2.0 不是替换 Publisher，而是把“文章从哪来”和“文章怎么渲染”拆开：
-        本地内容继续走 Publisher，远程内容走 manifest + iframe，两者共用同一套预览与协议能力。
+        <span>ExPubGo 2.0</span>
+        <span>iframe mode</span>
       </section>
-    </section>
-
-    {/* Footer */}
-    <section style={{
-      maxWidth: 620, margin: '18px auto 0', display: 'flex',
-      alignItems: 'center', justifyContent: 'space-between', gap: 12,
-      fontFamily: MONO, fontSize: 11, color: DIM,
-    }}>
-      <span>ExPubGo 2.0</span>
-      <span style={{ color: ACCENT }}>iframe mode</span>
     </section>
   </section>
 )
