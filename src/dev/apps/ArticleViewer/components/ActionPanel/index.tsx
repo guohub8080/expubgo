@@ -25,7 +25,6 @@ import { xrayStore } from '@guohub8080/expub-tool/xray';
 import { createExPubSvgClock, sendExPubSvgClock, sendExPubTouchBridge, requestExPubHtml, probeExPubExtension, sendExPubInject, subscribeExPubReports, PROTOCOL_VERSION } from '@guohub8080/expub-tool/protocol';
 import { setXrayPanelHost } from '../XRayLayoutLayer';
 import { platformLabel, PLATFORM_DEFAULT } from '@apps/ArticleViewer/platforms';
-import { RadioGroup, RadioGroupItem } from '@shadcn/components/ui/radio-group.tsx';
 import PanelTabBar from './PanelTabBar';
 import PanelCard from './PanelCard';
 import { NumberField, NumberFieldGroup, NumberFieldDecrement, NumberFieldIncrement, NumberFieldInput } from '@shadcn/components/ui/number-field.tsx';
@@ -1402,9 +1401,9 @@ export default function ActionPanel() {
             {actionPanelTab === 'article' && (<>
               {/* 平台版本：选项来自文章自声明（article.platforms），壳子不写死清单。
                   区块常驻——未声明平台 = 只有「默认」这一个版本，徽章以深灰显示「默认」
-                  （不报警、区别于可选平台的蓝色徽章），展开区只给多平台声明提示。
-                  底距随折叠态联动：展开 pb-4（与头部下方 16px 对称），折叠回标准 pb-3 */}
-              <div className={cn('space-y-4 border-b px-5', platformCollapsed === true ? 'pb-3' : 'pb-4')}>
+                  （不报警、区别于可选平台的蓝色徽章）。多平台态用一行分段控件（省空间、
+                  比竖排单选更紧凑），未声明态只留一句提示 */}
+              <div className="space-y-3 border-b px-5 pb-3">
                 <SectionHead
                   title="平台版本"
                   value={availablePlatforms.length > 0 ? platformLabel(activePlatform) : '默认'}
@@ -1414,29 +1413,29 @@ export default function ActionPanel() {
                 />
                 {platformCollapsed !== true && (
                   availablePlatforms.length > 0 ? (
-                    <RadioGroup
-                      value={activePlatform}
-                      onValueChange={setPlatform}
-                      className="gap-2"
-                    >
+                    <div className="flex flex-wrap items-center gap-1 rounded-lg bg-muted/40 p-1">
                       {availablePlatforms.map((p) => (
-                        <Label
+                        <Button
                           key={p}
-                          htmlFor={`platform-option-${p}`}
-                          className="flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-sm font-normal hover:bg-muted/60"
+                          type="button"
+                          size="sm"
+                          variant={activePlatform === p ? 'default' : 'ghost'}
+                          className={cn(
+                            'h-6 px-2.5 text-xs',
+                            activePlatform === p
+                              ? 'bg-primary text-primary-foreground hover:bg-primary/90'
+                              : 'hover:bg-muted',
+                          )}
+                          onClick={() => setPlatform(p)}
                         >
-                          <RadioGroupItem id={`platform-option-${p}`} value={p} />
-                          <span>{platformLabel(p)}</span>
-                        </Label>
+                          {platformLabel(p)}
+                        </Button>
                       ))}
-                    </RadioGroup>
-                  ) : (
-                    <div className="space-y-2">
-                      {/* 未声明态：不摆虚假的可选行，只留一句提示 */}
-                      <p className="text-xs leading-relaxed text-muted-foreground">
-                        本文未声明多平台变体
-                      </p>
                     </div>
+                  ) : (
+                    <p className="text-xs leading-relaxed text-muted-foreground">
+                      本文未声明多平台变体
+                    </p>
                   )
                 )}
               </div>
