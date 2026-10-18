@@ -38,7 +38,7 @@ const PLATFORM_CONFIG: T_PlatformConfig<T_PlatformValues> = [
 ]
 
 const articleMeta = {
-  title: 'ExPubGo 多版本支持',
+  title: '多平台版本支持',
   subtitle: '一个文章，多个平台版本',
   stamp: getDayjs('2026-06-12 00:00:00'),
   author: 'guohub8080',
@@ -106,7 +106,7 @@ const Article = () => {
           MULTI-VERSION / PLATFORM EDITIONS
         </section>
         <section style={{ fontSize: 38, fontWeight: 800, lineHeight: 1.15, color: '#312e81', letterSpacing: 0.5 }}>
-          ExPubGo 多版本支持
+          多平台版本支持
         </section>
         <section style={{ fontSize: 17, lineHeight: 1.6, color: INK, marginTop: 10 }}>
           一个文章，多个平台版本
