@@ -1616,10 +1616,10 @@ export default function ActionPanel() {
                             <div className="mb-1.5 text-xs font-semibold text-muted-foreground">文章接入（useXRay）</div>
                             <ul className="space-y-1.5 leading-relaxed">
                               <li>
-                                在文章渲染体组件内调用 <code className="rounded bg-muted px-1 py-0.5 font-mono text-xs">{'const { xRayProperties, ref } = useXRay(数据条目)'}</code>——数据条目传引用（字面量先提成常量，保证单一数据源）。
+                                在文章渲染体组件内调用 <code className="rounded bg-muted px-1 py-0.5 font-mono text-xs">{'const { xrayProperties, ref } = useXRay(数据条目)'}</code>——数据条目传引用（字面量先提成常量，保证单一数据源）。
                               </li>
                               <li>
-                                把 <code className="rounded bg-muted px-1 py-0.5 font-mono text-xs">xRayProperties</code> 展开写进目标元素的 style，<code className="rounded bg-muted px-1 py-0.5 font-mono text-xs">ref</code> 挂到同一元素（g/rect/image/text…）——该元素即被登记为可调图层。
+                                把 <code className="rounded bg-muted px-1 py-0.5 font-mono text-xs">xrayProperties</code> 展开写进目标元素的 style，<code className="rounded bg-muted px-1 py-0.5 font-mono text-xs">ref</code> 挂到同一元素（g/rect/image/text…）——该元素即被登记为可调图层。
                               </li>
                               <li>
                                 开启本模式后：画布上出现该元素的虚线框，面板出现它的图层与属性。所有编辑只作用于预览排版，复制出的文章保持原样。
