@@ -8,7 +8,7 @@
  * 渲染方式：iframe 直接指向源端编译好的文章 HTML（样式完全隔离、SVG 动画照常）。
  * 刷新后直达该 URL 时 manifest 缓存为空 → 挂载时重连全部已存源后自动解析。
  */
-import React, { useEffect, useMemo, useState } from 'react'
+import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { useParams, Link } from 'react-router'
 import { Loader2, Unplug, Settings, RefreshCw } from 'lucide-react'
 import { useAtomValue } from 'jotai'
@@ -32,12 +32,16 @@ export default function NetworkArticlePage() {
   const [reconnecting, setReconnecting] = useState(false)
 
   const hasAnyManifest = Object.keys(manifests).length > 0
-  // manifest 为空且存在已存源（刷新直达）时重连一轮
+  // manifest 为空且存在已存源（刷新直达）时只自动重连一轮：失败不再自动重试，
+  // 交给页面上的「重新连接」手动触发——否则 reconnecting 从 true 回落 false 会
+  // 再次满足条件，形成无限刷新 + 失败 toast 循环
+  const autoReconnectTriedRef = useRef(false)
   useEffect(() => {
-    if (hasAnyManifest || reconnecting || sources.length === 0) return
+    if (hasAnyManifest || sources.length === 0 || autoReconnectTriedRef.current) return
+    autoReconnectTriedRef.current = true
     setReconnecting(true)
     refreshNetworkSources(sources).finally(() => setReconnecting(false))
-  }, [hasAnyManifest, reconnecting, sources])
+  }, [hasAnyManifest, sources])
 
   const resolved = useMemo(
     () => (netPublisher && netArticle ? resolveNetworkArticle(netPublisher, netArticle) : null),
