@@ -2003,7 +2003,7 @@ export default function ActionPanel() {
                       icon: <IoLogoGithub className="h-5 w-5 shrink-0" />,
                       name: '通过 GitHub 安装',
                       desc: '插件源码仓库与安装说明',
-                      href: 'https://github.com/guohub8080/expubgo-browser-plugin',
+                      href: 'https://github.com/guohub8080/expub-plugin',
                     },
                   ].map((opt) => (
                     <a
