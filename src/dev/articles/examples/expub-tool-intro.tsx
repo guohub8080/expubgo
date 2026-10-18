@@ -4,7 +4,7 @@ import React from 'react'
 const articleMeta = {
   title: 'ExPub Tool 标准层工具库',
   subtitle: 'SMIL、HTML、CSS、协议与调参通道',
-  stamp: getDayjs('2026-01-01 00:00:00'),
+  stamp: getDayjs('2026-03-10 00:00:00'),
   author: 'guohub8080',
   tag: ['文档', 'expub-tool', '工具库'],
   category: '默认分类',
