@@ -138,7 +138,13 @@ export default function ArticleViewer() {
       style={{ minHeight: `calc(100vh - ${navigationHeight}px)` }}
     >
       {/* 左侧抽屉 - 小于1280px时使用 */}
-      <Sheet open={mobileShowSideList} onOpenChange={setMobileSideList}>
+      <Sheet open={mobileShowSideList} onOpenChange={(open) => {
+        if (!open) {
+          const active = document.activeElement
+          if (active instanceof HTMLElement && active.closest('[data-slot="sheet-content"]')) active.blur()
+        }
+        setMobileSideList(open)
+      }}>
         <SheetContent side="left" className="p-0" hideClose={true} style={{ width: `${ARTICLE_VIEWER_LAYOUT.SIDE_LIST_WIDTH}px` }}>
           <SheetTitle className="sr-only">文章列表</SheetTitle>
           <SheetDescription className="sr-only">浏览文章目录</SheetDescription>
@@ -147,7 +153,13 @@ export default function ArticleViewer() {
       </Sheet>
 
       {/* 右侧抽屉 - 小于1024px时使用 */}
-      <Sheet open={mobileShowActionPanel} onOpenChange={setMobileActionPanel}>
+      <Sheet open={mobileShowActionPanel} onOpenChange={(open) => {
+        if (!open) {
+          const active = document.activeElement
+          if (active instanceof HTMLElement && active.closest('[data-slot="sheet-content"]')) active.blur()
+        }
+        setMobileActionPanel(open)
+      }}>
         <SheetContent side="right" className="p-0" hideClose={true} style={{ width: `${ARTICLE_VIEWER_LAYOUT.ACTION_PANEL_WIDTH}px` }}>
           <SheetTitle className="sr-only">预览配置</SheetTitle>
           <SheetDescription className="sr-only">调整文章预览设置</SheetDescription>
