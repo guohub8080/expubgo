@@ -15,13 +15,13 @@ import { Popover, PopoverContent, PopoverTrigger } from '@shadcn/components/ui/p
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@shadcn/components/ui/dialog.tsx';
 import { HexColorPicker } from 'react-colorful';
 import toast from 'react-hot-toast';
-import { isNotNil, isNil, isString } from 'es-toolkit/predicate';
+import { isNotNil, isNil } from 'es-toolkit/predicate';
 import { cn } from '@shadcn/lib/utils.ts';
 import { useArticleViewerStore, ARTICLE_VIEWER_LAYOUT } from '@apps/ArticleViewer/store/useArticleViewerStore';
 import { getArticleByView } from '@dev/articles/articlesLoader';
 import { useNetworkSources } from '@dev/articles/networkSources';
 import { xrayStore } from '@guohub8080/expub-tool/xray';
-import { createExPubSvgClock, sendExPubSvgClock, sendExPubTouchBridge, requestExPubHtml, subscribeExPubReports } from '@guohub8080/expub-tool/protocol';
+import { createExPubSvgClock, sendExPubSvgClock, sendExPubTouchBridge, requestExPubHtml, probeExPubExtension, sendExPubInject, subscribeExPubReports } from '@guohub8080/expub-tool/protocol';
 import { setXrayPanelHost } from '../XRayLayoutLayer';
 import PanelTabBar from './PanelTabBar';
 import PanelCard from './PanelCard';
@@ -673,11 +673,43 @@ export default function ActionPanel() {
     if (!iframe?.contentWindow) return;
     await sendExPubSvgClock(iframe.contentWindow, { action: 'unfreeze' });
   };
-  // 桥开关变化同步给源页（宽屏鼠标语义选择：click 原生 / 合成 touch）
+  // 桥开关变化同步给源页（宽屏鼠标语义选择：click 原生 / 合成 touch）。
+  // iframe 源页可能在本次 effect 之后才挂载/重载：监听 load + 观察容器里的 iframe
+  // 替换，挂载后再发一次；ack 超时（旧源不支持）只提示一次，避免开关看着生效实际没桥。
   useEffect(() => {
     if (!isNetworkArticle || !isSvgArticle) return;
-    const iframe = previewContentRef.current?.querySelector('iframe');
-    if (iframe?.contentWindow) void sendExPubTouchBridge(iframe.contentWindow, { enabled: svgMouseBridge });
+    const container = previewContentRef.current;
+    if (!container) return;
+    let cancelled = false;
+    let current: HTMLIFrameElement | null = null;
+    let attemptSeq = 0;
+    let warned = false;
+    const sync = async () => {
+      if (cancelled || !current?.contentWindow) return;
+      const mine = ++attemptSeq;
+      const ack = await sendExPubTouchBridge(current.contentWindow, { enabled: svgMouseBridge });
+      if (cancelled || mine !== attemptSeq) return;
+      if (ack === null && svgMouseBridge && !warned) {
+        warned = true;
+        toast.error('源页未响应触摸桥设置（旧源可能不支持）');
+      }
+    };
+    const attach = () => {
+      const next = container.querySelector('iframe');
+      if (next === current) return;
+      current?.removeEventListener('load', sync);
+      current = next;
+      current?.addEventListener('load', sync);
+      void sync();
+    };
+    attach();
+    const observer = new MutationObserver(attach);
+    observer.observe(container, { childList: true, subtree: true });
+    return () => {
+      cancelled = true;
+      observer.disconnect();
+      current?.removeEventListener('load', sync);
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [svgMouseBridge, isSvgArticle, article?.id]);
 
@@ -860,44 +892,20 @@ export default function ActionPanel() {
         toast.error('未取得正文 HTML（预览未就绪？）');
         return;
       }
-      const reqId = `expub-plugin-${Date.now()}`;
-      // 等 content script 回执：确认扩展收到并写入 storage。
-      // 超时 = 扩展未安装/未注入；ok:false = 旧实例失联（重载扩展后需刷新页面）
-      const ack = await new Promise<{ ok: boolean; error?: string } | null>((resolve) => {
-        const onMsg = (e: MessageEvent) => {
-          const data = e.data as Record<string, unknown> | null;
-          if (!data || data.type !== 'expubgo-plugin-inject-ack' || data.reqId !== reqId) return;
-          clearTimeout(timer);
-          window.removeEventListener('message', onMsg);
-          resolve({ ok: data.ok === true, error: isString(data.error) ? data.error : void 0 });
-        };
-        const timer = setTimeout(() => {
-          window.removeEventListener('message', onMsg);
-          resolve(null);
-        }, 2000);
-        window.addEventListener('message', onMsg);
-        window.postMessage(
-          {
-            type: 'expubgo-plugin-inject',
-            reqId,
-            payload: {
-              title: article?.title ?? '',
-              subtitle: article?.subtitle ?? '',
-              ...(coverUrlValid && {
-                cover: {
-                  oriImgUrl: coverUrl,
-                  ...(isNotNil(coverBigCrop) && { picCrop_235_1: [...coverBigCrop] }),
-                  ...(isNotNil(coverSmallCrop) && { picCrop_1_1: [...coverSmallCrop] }),
-                },
-              }),
-              html,
-              articleId: article?.id ?? '',
-              source: 'expubgo',
-              timestamp: Date.now(),
-            },
+      // 协议注入（v4）：载荷只带可序列化数据，消息名/reqId 配对由 tool 统一处理
+      const ack = await sendExPubInject({
+        title: article?.title ?? '',
+        subtitle: article?.subtitle ?? '',
+        ...(coverUrlValid && {
+          cover: {
+            oriImgUrl: coverUrl,
+            ...(isNotNil(coverBigCrop) && { picCrop_235_1: [...coverBigCrop] }),
+            ...(isNotNil(coverSmallCrop) && { picCrop_1_1: [...coverSmallCrop] }),
           },
-          window.location.origin,
-        );
+        }),
+        html,
+        articleId: article?.id ?? '',
+        timestamp: Date.now(),
       });
       if (ack === null) {
         toast.error('插件未响应：请确认扩展已启用');
@@ -917,40 +925,16 @@ export default function ActionPanel() {
   const [pluginProbe, setPluginProbe] = useState<'probing' | 'ok' | 'missing'>('probing');
   const [showPluginInstallDialog, setShowPluginInstallDialog] = useState(false);
 
-  // 探测：hello 协议（插件回 hello-ack 带 protocolVersion/extVersion，零副作用）；
-  // 无回执回落旧口（空 payload 的 inject——旧版插件回 ack(false,'payload 缺少 html')）。
-  // 任何回执 = 已装；超时 = 未装，3 秒 CD 后重探。
+  // 探测：tool 的 hello（v4 消息名，插件回 hello-ack 带 protocolVersion/extVersion，零副作用）。
+  // 无回执 = 未装或旧版插件（v3 旧消息名不再兼容）；3 秒 CD 重探。
   // 探测与文章类型无关（任何文章都可发送至插件），不随文章切换重跑。
   useEffect(() => {
     let cancelled = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
-    const probeOnce = (type: 'expubgo-plugin-hello' | 'expubgo-plugin-inject') =>
-      new Promise<boolean>((resolve) => {
-        const reqId = `expub-plugin-probe-${Date.now()}-${type}`;
-        const ackType = type === 'expubgo-plugin-hello' ? 'expubgo-plugin-hello-ack' : 'expubgo-plugin-inject-ack';
-        const onMsg = (e: MessageEvent) => {
-          const data = e.data as Record<string, unknown> | null;
-          if (!data || data.type !== ackType || data.reqId !== reqId) return;
-          cleanup();
-          resolve(true);
-        };
-        const cleanup = () => {
-          clearTimeout(timer);
-          window.removeEventListener('message', onMsg);
-        };
-        timer = setTimeout(() => { cleanup(); resolve(false); }, 1500);
-        window.addEventListener('message', onMsg);
-        window.postMessage(
-          type === 'expubgo-plugin-hello'
-            ? { type, reqId }
-            : { type, reqId, payload: {} },
-          window.location.origin,
-        );
-      });
     const probe = async () => {
-      const ok = (await probeOnce('expubgo-plugin-hello')) || (await probeOnce('expubgo-plugin-inject'));
+      const result = await probeExPubExtension();
       if (cancelled) return;
-      if (ok) {
+      if (result.present) {
         setPluginProbe('ok');
       } else {
         setPluginProbe('missing');
