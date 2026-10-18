@@ -14,7 +14,8 @@ import { Loader2, Unplug, Settings, RefreshCw } from 'lucide-react'
 import { useAtomValue } from 'jotai'
 import { isNotNil, isNil, isPlainObject, isString } from 'es-toolkit/predicate'
 import { defaultTo } from 'es-toolkit/compat'
-import { subscribeExPubReports, sendExPubPlatform } from '@guohub8080/expub-tool/protocol'
+import { sendExPubPlatform } from '@guohub8080/expub-tool/protocol'
+import { useExPubReports } from '@guohub8080/expub-tool/protocol-hook'
 import {
   useNetworkManifests,
   useNetworkSources,
@@ -95,29 +96,28 @@ export default function NetworkArticlePage() {
 
   // 源页上报订阅（协议 runtime：高度等高于内容 frame 内无滚动条，未上报回落视口高；
   //  meta 补齐 manifest 快照没覆盖的字段打进 articleMap）。origin 校验按本源清单
-  // （trustedOrigins 插口——协议不假设清单）；换源/换文章自动重订
+  // （trustedOrigins 插口——协议不假设清单）；换源/换文章由 hook 按 enabled/trustedKey 重订
   const [reportedHeight, setReportedHeight] = useState<number | null>(null)
-  useEffect(() => {
-    if (!url || isNil(sourceUrl) || isNil(netPublisher) || isNil(netArticle)) return
-    let sourceOrigin: string
-    try {
-      sourceOrigin = new URL(url).origin
-    } catch {
-      return
-    }
-    return subscribeExPubReports({
-      onHeight: (height) => { if (height > 0) setReportedHeight(Math.ceil(height)) },
-      onMeta: (meta) => {
-        patchNetworkArticle(sourceUrl, netPublisher, netArticle, {
-          // cover 完整透传（url + 可选 crops 两种形态都兼容，结构以 ArticleMeta 声明为准）
-          ...(isPlainObject(meta.cover) ? { cover: meta.cover as ArticleData['cover'] } : {}),
-          ...(isString(meta.subtitle) ? { subtitle: meta.subtitle } : {}),
-          ...(isString(meta.title) ? { title: meta.title } : {}),
-          ...(Array.isArray(meta.tag) ? { tag: meta.tag as string[] } : {}),
-        })
-      },
-    }, { trustedOrigins: [sourceOrigin] })
-  }, [url, sourceUrl, netPublisher, netArticle])
+  const sourceOrigin = useMemo(() => {
+    if (isNil(url)) return null
+    try { return new URL(url).origin } catch { return null }
+  }, [url])
+  useExPubReports({
+    onHeight: (height) => { if (height > 0) setReportedHeight(Math.ceil(height)) },
+    onMeta: (meta) => {
+      if (isNil(sourceUrl) || isNil(netPublisher) || isNil(netArticle)) return
+      patchNetworkArticle(sourceUrl, netPublisher, netArticle, {
+        // cover 完整透传（url + 可选 crops 两种形态都兼容，结构以 ArticleMeta 声明为准）
+        ...(isPlainObject(meta.cover) ? { cover: meta.cover as ArticleData['cover'] } : {}),
+        ...(isString(meta.subtitle) ? { subtitle: meta.subtitle } : {}),
+        ...(isString(meta.title) ? { title: meta.title } : {}),
+        ...(Array.isArray(meta.tag) ? { tag: meta.tag as string[] } : {}),
+      })
+    },
+  }, {
+    enabled: isNotNil(sourceOrigin) && isNotNil(sourceUrl) && isNotNil(netPublisher) && isNotNil(netArticle),
+    ...(isNotNil(sourceOrigin) ? { trustedOrigins: [sourceOrigin] } : {}),
+  })
 
   // 换文章/换平台时清掉旧高度（等新源页重新上报）
   useEffect(() => { setReportedHeight(null) }, [iframeSrc])

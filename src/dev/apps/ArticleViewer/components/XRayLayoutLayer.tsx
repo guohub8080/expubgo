@@ -9,7 +9,7 @@ import toast from 'react-hot-toast'
 import { isNil, isNotNil, isNumber, isPlainObject, isString } from 'es-toolkit/predicate'
 import { defaultTo } from 'es-toolkit/compat'
 import {
-  xrayStore, type I_XrayEntry,
+  xrayStore, useXrayEntries, type I_XrayEntry,
   type T_KeySplinesField, type T_KeySplinesPoint, EASE_NAMES, resolveEasePoint,
   type T_PivotField, type T_PivotAnchor, PIVOT_ANCHORS, PIVOT_ANCHOR_RATIO, resolvePivot,
 } from '@guohub8080/expub-tool/xray'
@@ -110,12 +110,13 @@ const valuePivotFieldsOf = (entry: I_XrayEntry): Array<[string, ValuePivotField]
     .filter(([fieldName]) => isNil(entry.fields) || isNotNil(entry.fields[fieldName])) as Array<[string, ValuePivotField]>
 
 /** keySplines 卡专属双形态（type 声明或字段名兜底）：预设态（tool 词表函数名）或自由态（四数），不展开为点路径 */
-const isKeySplinesShape = (fieldValue: unknown): fieldValue is T_KeySplinesField =>
-  isPlainObject(fieldValue)
-  && (
-    (isString((fieldValue as Record<string, unknown>).ease) && (EASE_NAMES as readonly string[]).includes((fieldValue as Record<string, unknown>).ease))
-    || ['x1', 'y1', 'x2', 'y2'].every((axisKey) => isNumber((fieldValue as Record<string, unknown>)[axisKey]))
-  )
+const isKeySplinesShape = (fieldValue: unknown): fieldValue is T_KeySplinesField => {
+  if (!isPlainObject(fieldValue)) return false
+  const record = fieldValue as Record<string, unknown>
+  const ease = record.ease
+  if (isString(ease) && (EASE_NAMES as readonly string[]).includes(ease)) return true
+  return ['x1', 'y1', 'x2', 'y2'].every((axisKey) => isNumber(record[axisKey]))
+}
 const isKeySplinesField = (entry: I_XrayEntry, fieldName: string, fieldValue: unknown): boolean =>
   (fieldName === 'keySplines' || entry.fields?.[fieldName]?.type === 'keySplines') && isKeySplinesShape(fieldValue)
 const keySplinesFieldsOf = (entry: I_XrayEntry): Array<[string, T_KeySplinesField]> =>
@@ -462,8 +463,7 @@ export default function XRayLayoutLayer({
   const { xrayFrameColor, xraySelectedColor, xrayFillColor, xrayFillOpacity } = useArticleViewerStore()
 
   // 通道订阅：条目增删/字段变化驱动本层（列表、检查器、导出全部由此而来）
-  useSyncExternalStore(xrayStore.subscribeEntries, xrayStore.getEntriesVersion)
-  const entries = xrayStore.getEntries()
+  const entries = useXrayEntries()
   const selectedEntry = isNotNil(selectedKey) ? defaultTo(entries.find((entry) => entry.key === selectedKey), null) : null
   const inspectorFields = isNotNil(selectedEntry) ? inspectorFieldsOf(selectedEntry) : []
   const valuePivotFields = isNotNil(selectedEntry) ? valuePivotFieldsOf(selectedEntry) : []
