@@ -10,12 +10,13 @@ const articleMeta = {
   category: '默认分类',
 }
 
-const PAPER = '#f4f1ea'
-const INK = '#171717'
-const MUTED = '#6b6b6b'
-const LINE = '#ddd6ca'
-const GREEN = '#0f766e'
-const SOFT_GREEN = '#ecfdf5'
+const CREAM = '#faf6ef'
+const WHITE = '#ffffff'
+const INK = '#241f1a'
+const MUTED = '#6f665c'
+const LINE = '#e7dfd2'
+const TEAL = '#0f766e'
+const SOFT_TEAL = '#e6f4f1'
 
 const Rule: React.FC<{ space?: number }> = ({ space = 26 }) => (
   <section style={{ height: 1, backgroundColor: LINE, margin: `${space}px 0` }} />
@@ -23,9 +24,50 @@ const Rule: React.FC<{ space?: number }> = ({ space = 26 }) => (
 
 const SectionHead: React.FC<{ index: string; title: string }> = ({ index, title }) => (
   <>
-    <section style={{ fontSize: 10, letterSpacing: 3, color: GREEN, marginBottom: 6 }}>{index}</section>
+    <section style={{ fontSize: 10, letterSpacing: 3, color: TEAL, marginBottom: 6 }}>{index}</section>
     <section style={{ fontSize: 24, fontWeight: 700, lineHeight: 1.4, color: INK, marginBottom: 14 }}>{title}</section>
   </>
+)
+
+const Dot: React.FC<{ color: string }> = ({ color }) => (
+  <span style={{
+    display: 'inline-block',
+    width: 8,
+    height: 8,
+    borderRadius: 999,
+    backgroundColor: color,
+    marginRight: 5,
+    verticalAlign: 'middle',
+  }} />
+)
+
+const StepNo: React.FC<{ children: React.ReactNode }> = ({ children }) => (
+  <span style={{
+    display: 'inline-block',
+    width: 20,
+    height: 20,
+    borderRadius: 999,
+    backgroundColor: TEAL,
+    color: WHITE,
+    textAlign: 'center',
+    lineHeight: '20px',
+    fontSize: 11,
+    fontWeight: 700,
+  }}>
+    {children}
+  </span>
+)
+
+const Step: React.FC<{ no: string; title: string; desc: string }> = ({ no, title, desc }) => (
+  <tr>
+    <td style={{ width: 30, padding: '6px 0 12px', verticalAlign: 'top' }}>
+      <StepNo>{no}</StepNo>
+    </td>
+    <td style={{ padding: '4px 0 12px 10px', verticalAlign: 'top' }}>
+      <section style={{ fontSize: 14, fontWeight: 700, color: INK, marginBottom: 2 }}>{title}</section>
+      <section style={{ fontSize: 12.5, lineHeight: 1.7, color: MUTED }}>{desc}</section>
+    </td>
+  </tr>
 )
 
 const Item: React.FC<{ title: string; desc: string }> = ({ title, desc }) => (
@@ -36,48 +78,49 @@ const Item: React.FC<{ title: string; desc: string }> = ({ title, desc }) => (
 )
 
 const InlineCode: React.FC<{ children: React.ReactNode }> = ({ children }) => (
-  <code style={{ fontSize: 12.5, color: GREEN, backgroundColor: SOFT_GREEN, padding: '1px 5px', borderRadius: 3 }}>
+  <code style={{ fontSize: 12.5, color: TEAL, backgroundColor: SOFT_TEAL, padding: '1px 5px', borderRadius: 3 }}>
     {children}
   </code>
 )
 
-const Flow: React.FC<{ children: React.ReactNode }> = ({ children }) => (
-  <pre style={{
-    backgroundColor: SOFT_GREEN,
-    padding: '12px 14px',
-    borderRadius: 8,
-    margin: '12px 0 0',
-    fontSize: 12.5,
-    lineHeight: 1.8,
-    color: INK,
-    whiteSpace: 'pre-wrap',
-    wordBreak: 'break-word',
-  }}>
-    {children}
-  </pre>
-)
-
 const Article = () => (
-  <section style={{ backgroundColor: PAPER, color: INK, borderRadius: 14, overflow: 'hidden' }}>
-    <section style={{ backgroundColor: SOFT_GREEN, padding: '40px 24px 30px' }}>
-      <section style={{ fontSize: 10, letterSpacing: 3, color: GREEN, marginBottom: 10 }}>
-        EXPUB / BROWSER EXTENSION
+  <section style={{ backgroundColor: CREAM, color: INK, borderRadius: 14, overflow: 'hidden' }}>
+    {/* Browser window */}
+    <section style={{
+      margin: '18px 18px 0',
+      backgroundColor: WHITE,
+      border: `1px solid ${LINE}`,
+      borderRadius: 12,
+      overflow: 'hidden',
+    }}>
+      <section style={{ backgroundColor: '#f1ece2', padding: '9px 12px' }}>
+        <Dot color="#ef4444" />
+        <Dot color="#f59e0b" />
+        <Dot color="#22c55e" />
+        <span style={{ fontSize: 11, color: '#8a8175', marginLeft: 8, verticalAlign: 'middle' }}>
+          ExPub Plugin
+        </span>
       </section>
-      <section style={{ fontSize: 40, fontWeight: 800, lineHeight: 1.15, color: GREEN, letterSpacing: 0.5 }}>
-        ExPub Plugin
-      </section>
-      <section style={{ fontSize: 18, lineHeight: 1.6, color: INK, marginTop: 10 }}>
-        把文章直接送进微信公众号编辑器
-      </section>
-      <section style={{ fontSize: 14, lineHeight: 1.9, color: MUTED, marginTop: 14 }}>
-        Chrome / Edge 扩展（Manifest V3）。既能独立粘贴 HTML 导入正文，也能接住 ExPubGo 发来的文章，
-        把标题、摘要、正文和封面一次填好。
+      <section style={{ padding: '24px 20px 22px' }}>
+        <section style={{ fontSize: 10, letterSpacing: 3, color: TEAL, marginBottom: 8 }}>
+          BROWSER EXTENSION
+        </section>
+        <section style={{ fontSize: 38, fontWeight: 800, lineHeight: 1.15, color: TEAL, letterSpacing: 0.5 }}>
+          ExPub Plugin
+        </section>
+        <section style={{ fontSize: 17, lineHeight: 1.6, color: INK, marginTop: 8 }}>
+          把文章直接送进微信公众号编辑器
+        </section>
+        <section style={{ fontSize: 13.5, lineHeight: 1.9, color: MUTED, marginTop: 12 }}>
+          Chrome / Edge 扩展（Manifest V3）。既能独立粘贴 HTML 导入正文，也能接住 ExPubGo 发来的文章，
+          把标题、摘要、正文和封面一次填好。
+        </section>
       </section>
     </section>
 
-    <section style={{ padding: '26px 18px 30px' }}>
-      <section style={{ fontSize: 15.5, lineHeight: 2, color: '#333' }}>
-        它不是内容编辑器，而是发布链路的最后一公里：文章已经在 ExPubGo 里排好、复制好，
+    <section style={{ padding: '22px 18px 30px' }}>
+      <section style={{ fontSize: 15, lineHeight: 2, color: '#3d362f' }}>
+        它不是内容编辑器，而是发布链路的最后一公里：文章已经在 ExPubGo 里排好，
         插件负责把它送进微信公众号编辑器，并把导入与保存过程中的改写如实报告出来。
       </section>
 
@@ -92,31 +135,26 @@ const Article = () => (
       <Rule />
 
       <SectionHead index="02" title="链路" />
-      <Flow>
-        {`ExPubGo 页面
-  → expubgo.content.ts
-  → chrome.storage.local.pendingInject
-  → 微信公众号编辑器 · ExPubPlugin 侧栏
-  → 一键导入（标题 / 摘要 / 正文 / 封面）`}
-      </Flow>
-      <section style={{ fontSize: 13.5, lineHeight: 1.85, color: MUTED, marginTop: 10 }}>
-        探测与数据通道分开：页面用 hello 探测扩展，回执携带协议版本与扩展版本；文章数据走 inject。
-        文章只在本机存储中转，不上传、不同步。
-      </section>
+      <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+        <tbody>
+          <Step no="1" title="ExPubGo 文章页" desc="点击「发送至插件」，文章进入待导入状态。" />
+          <Step no="2" title="页面 content script" desc="接收文章数据，写入本机 chrome.storage.local。" />
+          <Step no="3" title="微信编辑器侧栏" desc="ExPubPlugin 面板读取暂存文章，显示草稿箱。" />
+          <Step no="4" title="一键导入" desc="标题、摘要、正文与封面一次写入编辑器。" />
+          <Step no="5" title="保存与报告" desc="自动保存，并产出导入期 / 保存期两阶段改写报告。" />
+        </tbody>
+      </table>
 
       <Rule />
 
       <SectionHead index="03" title="能力" />
-      <Item title="手动导入并保存" desc="侧栏粘贴任意 HTML，整份文件自动取 body；「导入并保存」完成写入、保存与两阶段改写报告，报告可复制。"
-      />
-      <Rule space={0} />
-      <Item title="ExPubGo 一键导入" desc="接住文章页发来的标题、摘要、正文与封面，在微信编辑器侧栏一次填好；支持重复导入与取消暂存。" />
+      <Item title="手动导入并保存" desc="侧栏粘贴任意 HTML，整份文件自动取 body；「导入并保存」完成写入、保存与两阶段改写报告。" />
       <Rule space={0} />
       <Item title="图片预览修复" desc="为 mmbiz.qpic.cn / mmbiz.qlogo.cn 的图片请求补上编辑器自身 Referer，导入后预览即可见。" />
       <Rule space={0} />
       <Item title="编辑器界面优化" desc="精简顶栏、隐藏浮动面板、编辑器宽度滑条；写入优先走编辑器 JSAPI，失败回退 DOM 并校验。" />
       <Rule space={0} />
-      <Item title="DevTools CSS 烘焙" desc="把任意网页元素的计算样式定格为可移植的行内 HTML 或规则 CSS，另存后即贴即用。" />
+      <Item title="DevTools CSS 烘焙" desc="把任意网页元素的计算样式定格为可移植的行内 HTML 或规则 CSS。" />
 
       <Rule />
 
