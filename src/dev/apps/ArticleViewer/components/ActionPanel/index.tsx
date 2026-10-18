@@ -1426,7 +1426,6 @@ export default function ActionPanel() {
                         >
                           <RadioGroupItem id={`platform-option-${p}`} value={p} />
                           <span>{platformLabel(p)}</span>
-                          <span className="ml-auto font-mono text-[11px] text-muted-foreground">{p}</span>
                         </Label>
                       ))}
                     </RadioGroup>
@@ -1437,15 +1436,10 @@ export default function ActionPanel() {
                         <Label className="flex items-center gap-2 rounded-md px-1 py-1.5 text-sm font-normal opacity-60">
                           <RadioGroupItem value={PLATFORM_DEFAULT} />
                           <span>默认</span>
-                          <span className="ml-auto font-mono text-[11px] text-muted-foreground">{PLATFORM_DEFAULT}</span>
                         </Label>
                       </RadioGroup>
                       <p className="text-xs leading-relaxed text-muted-foreground">
-                        本文只有默认版本（未声明多平台变体）。在文章 meta 中加入{' '}
-                        <code className="rounded bg-muted px-1 py-0.5 font-mono">
-                          platforms: ['wechat', 'weibo']
-                        </code>{' '}
-                        即可提供多平台版本。
+                        本文未声明多平台变体
                       </p>
                     </div>
                   )
