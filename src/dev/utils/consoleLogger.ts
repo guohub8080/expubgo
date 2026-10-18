@@ -5,7 +5,8 @@
  */
 
 import { addLog } from '@dev/store/useConsoleLogStore';
-import { isString } from 'es-toolkit/predicate';
+import { isString, isPlainObject } from 'es-toolkit/predicate';
+import { isArray } from 'es-toolkit/compat';
 import type { ConsoleLogEntry } from '@dev/store/useConsoleLogStore';
 
 class ConsoleLogger {
@@ -54,7 +55,7 @@ class ConsoleLogger {
           if (arg instanceof Error) {
             return arg.stack || arg.message;
           }
-          if (typeof arg === 'object') {
+          if (isPlainObject(arg) || isArray(arg)) {
             try {
               return JSON.stringify(arg, null, 2);
             } catch {
@@ -114,6 +115,7 @@ class ConsoleLogger {
 export const globalConsoleLogger = new ConsoleLogger();
 
 // 同时挂载到 window 对象，方便其他地方访问
+// typeof 探测：无 DOM 垫片的 Node 环境里 window 未声明，isNotNil(window) 会抛 ReferenceError
 if (typeof window !== 'undefined') {
   (window as unknown as Record<string, unknown>).__consoleLogger = globalConsoleLogger;
 }

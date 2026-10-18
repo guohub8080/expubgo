@@ -6,6 +6,7 @@
 
 import React from 'react';
 import { findFirstH1 } from '../title';
+import { isFunction } from 'es-toolkit/predicate';
 
 /**
  * 在React组件中提取MDX标题的Hook
@@ -17,7 +18,7 @@ export function useMDXTitle(mdxComponent: any): string {
   const [title, setTitle] = React.useState('未命名文档');
   
   React.useEffect(() => {
-    if (typeof mdxComponent === 'function') {
+    if (isFunction(mdxComponent)) {
       try {
         // 在React上下文中安全地渲染MDX组件
         const renderedElement = mdxComponent();

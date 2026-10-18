@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import iro from "@jaames/iro";
+import { isFunction } from "es-toolkit/predicate";
 
 interface IroSliderProps {
   /**
@@ -73,7 +74,7 @@ export const IroSlider: React.FC<IroSliderProps> = ({
     return () => {
       if (colorPickerRef.current) {
         try {
-          if (colorPickerRef.current.destroy && typeof colorPickerRef.current.destroy === 'function') {
+          if (colorPickerRef.current.destroy && isFunction(colorPickerRef.current.destroy)) {
             colorPickerRef.current.destroy();
           }
         } catch (e) {

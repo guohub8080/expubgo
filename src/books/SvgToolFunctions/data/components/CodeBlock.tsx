@@ -1,5 +1,6 @@
 import React, { ReactNode } from 'react';
 import { Highlight, themes } from 'prism-react-renderer';
+import { isString } from 'es-toolkit/predicate';
 
 interface PresetCodeBlockProps {
   code?: string;
@@ -19,7 +20,7 @@ const PresetCodeBlock: React.FC<PresetCodeBlockProps> = ({
   style,
 }) => {
   // 支持两种方式：code prop 或 children
-  const codeContent = (code || (typeof children === 'string' ? children : ''))?.trim() || '';
+  const codeContent = (code || (isString(children) ? children : ''))?.trim() || '';
   
   return (
     <div style={{

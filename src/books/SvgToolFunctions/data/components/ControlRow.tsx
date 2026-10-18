@@ -1,4 +1,5 @@
 import React, { ReactNode, CSSProperties } from 'react';
+import { isNumber } from 'es-toolkit/predicate';
 
 interface ControlRowProps {
   label?: string;
@@ -29,7 +30,7 @@ const ControlRow: React.FC<ControlRowProps> = ({
       }}
     >
       {label && (
-        <span style={{ minWidth: typeof labelWidth === 'number' ? `${labelWidth}px` : labelWidth }}>
+        <span style={{ minWidth: isNumber(labelWidth) ? `${labelWidth}px` : labelWidth }}>
           {label}
         </span>
       )}

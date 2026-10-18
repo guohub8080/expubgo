@@ -4,6 +4,8 @@ export type OKLCH = { mode: 'oklch'; l: number; c: number; h: number; alpha?: nu
 export type LAB = { mode: 'lab'; l: number; a: number; b: number; alpha?: number };
 
 import { converter, parse as culoriParse, formatCss as culoriFormatCss } from "culori";
+import { isNumber } from "es-toolkit/predicate";
+import { defaultTo } from "es-toolkit/compat";
 
 export function clamp(value: number, min: number, max: number) {
   return Math.min(Math.max(value, min), max);
@@ -185,8 +187,8 @@ export function detectAndParseColor(input: string): { rgba: RGBA | null; kind: D
     const parsed = culoriParse(raw);
     if (parsed) {
       const rgbObj = toRgb(parsed as any) as any;
-      if (rgbObj && typeof rgbObj.r === "number" && typeof rgbObj.g === "number" && typeof rgbObj.b === "number") {
-        const a = rgbObj.alpha == null ? 1 : rgbObj.alpha;
+      if (rgbObj && isNumber(rgbObj.r) && isNumber(rgbObj.g) && isNumber(rgbObj.b)) {
+        const a = defaultTo(rgbObj.alpha, 1);
         const rgba: RGBA = {
           r: Math.round(clamp(rgbObj.r, 0, 1) * 255),
           g: Math.round(clamp(rgbObj.g, 0, 1) * 255),

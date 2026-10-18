@@ -1,6 +1,7 @@
 import * as React from 'react';
 import iro from '@jaames/iro';
 import { parseHexColor, toHex } from '../utils/color';
+import { isFunction } from 'es-toolkit/predicate';
 
 interface IroColorPickerProps {
   /**
@@ -108,7 +109,7 @@ export const IroColorPicker: React.FC<IroColorPickerProps> = ({
       if (colorPickerRef.current) {
         try {
           // 尝试使用 destroy 方法（如果存在）
-          if (colorPickerRef.current.destroy && typeof colorPickerRef.current.destroy === 'function') {
+          if (colorPickerRef.current.destroy && isFunction(colorPickerRef.current.destroy)) {
             colorPickerRef.current.destroy();
           }
         } catch (e) {

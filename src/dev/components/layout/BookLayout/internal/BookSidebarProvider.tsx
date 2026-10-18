@@ -3,6 +3,7 @@
  */
 import * as React from "react"
 import { defaultTo } from "es-toolkit/compat"
+import { isFunction } from "es-toolkit/predicate"
 import { useWindowSize } from "react-use"
 import { cn } from "@shadcn/lib/utils.ts"
 import { TooltipProvider } from "@shadcn/components/ui/tooltip.tsx"
@@ -58,7 +59,7 @@ export function BookSidebarProvider({
   const openMobile = defaultTo(openMobileProp, _openMobile)
   const setOpenMobile = React.useCallback(
     (value: boolean | ((value: boolean) => boolean)) => {
-      const openState = typeof value === "function" ? value(openMobile) : value
+      const openState = isFunction(value) ? value(openMobile) : value
       if (setOpenMobileProp) {
         setOpenMobileProp(openState)
       } else {
@@ -72,7 +73,7 @@ export function BookSidebarProvider({
   const open = defaultTo(openProp, _open)
   const setOpen = React.useCallback(
     (value: boolean | ((value: boolean) => boolean)) => {
-      const openState = typeof value === "function" ? value(open) : value
+      const openState = isFunction(value) ? value(open) : value
       if (setOpenProp) {
         setOpenProp(openState)
       } else {

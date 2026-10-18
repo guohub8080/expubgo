@@ -1,6 +1,6 @@
 import { Dayjs } from 'dayjs'
 import { ReactNode, ComponentType } from 'react'
-import { isString, isFunction, isNil, isNotNil } from 'es-toolkit/predicate'
+import { isString, isFunction, isNil, isNotNil, isPlainObject } from 'es-toolkit/predicate'
 import { publisherConfigModules, publisherArticleModules } from './publisherBranches.generated'
 
 // ============================================ 类型定义 ============================================
@@ -226,7 +226,7 @@ function scanFile(
   // 处理 .tsx / .jsx
   if (ext === 'tsx' || ext === 'jsx') {
     const defaultExport = module.default
-    if (!defaultExport || typeof defaultExport !== 'object') {
+    if (!isPlainObject(defaultExport)) {
       console.warn(`[articlesLoader] 跳过: ${filePath} - 没有默认导出`)
       return
     }

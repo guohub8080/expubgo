@@ -1,4 +1,4 @@
-import { isString } from 'es-toolkit/predicate'
+import { isString, isPlainObject } from 'es-toolkit/predicate'
 
 /** React 元素的最小结构（递归遍历用，字段动态不加严类型） */
 interface LooseReactElement {
@@ -23,7 +23,7 @@ export function findFirstH1(element: unknown): string | null {
   }
   
   // 如果是React元素
-  if (element && typeof element === 'object') {
+  if (isPlainObject(element)) {
     const el = element as LooseReactElement
     // 检查是否是h1元素
     if (el.type === 'h1' || el.props?.className?.includes('h1')) {
