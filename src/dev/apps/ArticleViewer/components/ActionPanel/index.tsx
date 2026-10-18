@@ -1401,7 +1401,7 @@ export default function ActionPanel() {
                     <button
                       type="button"
                       aria-label="选择平台版本"
-                      className="flex w-full cursor-pointer select-none items-center justify-between"
+                      className="flex w-full cursor-pointer select-none items-center justify-between outline-none focus:outline-none focus-visible:outline-none"
                     >
                       <Label className="text-sm font-medium">平台版本</Label>
                       <div className="flex items-center gap-1">
