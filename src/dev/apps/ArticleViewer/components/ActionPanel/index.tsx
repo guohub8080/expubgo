@@ -1430,13 +1430,7 @@ export default function ActionPanel() {
                     </RadioGroup>
                   ) : (
                     <div className="space-y-2">
-                      {/* 单版本态：默认行禁选（没有可选的多平台版本） */}
-                      <RadioGroup value={PLATFORM_DEFAULT} disabled className="gap-1">
-                        <Label className="flex items-center gap-2 rounded-md px-1 py-1.5 text-sm font-normal opacity-60">
-                          <RadioGroupItem value={PLATFORM_DEFAULT} />
-                          <span>默认</span>
-                        </Label>
-                      </RadioGroup>
+                      {/* 未声明态：不摆虚假的可选行，只留一句提示 */}
                       <p className="text-xs leading-relaxed text-muted-foreground">
                         本文未声明多平台变体
                       </p>
