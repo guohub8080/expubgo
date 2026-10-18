@@ -2,7 +2,7 @@
 import React, { useState, useEffect, useRef, useMemo, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
 import { useLocation } from 'react-router';
-import { Copy, FileCode, Check, X, RefreshCw, RotateCcw, Pause, Play, Type, Text, Scan, Shapes, ChevronDown, ChevronRight, HelpCircle, Loader2, Send, PlugZap, Crop, Image as ImageIcon, ArrowUpLeft, ArrowDownRight, Images } from 'lucide-react';
+import { Copy, FileCode, Check, X, RefreshCw, RotateCcw, Pause, Play, Type, Text, Scan, Shapes, ChevronDown, ChevronRight, HelpCircle, Loader2, Send, PlugZap, Crop, Image as ImageIcon, ArrowUpLeft, ArrowDownRight, Images, MoreHorizontal } from 'lucide-react';
 import { IoLogoGithub } from 'react-icons/io5';
 import { Button } from '@shadcn/components/ui/button.tsx';
 import { ButtonGroup, ButtonGroupItem, ButtonTable, ButtonTableRow } from '@shadcn/components/ui/button-group.tsx';
@@ -25,7 +25,7 @@ import { xrayStore } from '@guohub8080/expub-tool/xray';
 import { createExPubSvgClock, sendExPubSvgClock, sendExPubTouchBridge, requestExPubHtml, probeExPubExtension, sendExPubInject, subscribeExPubReports, PROTOCOL_VERSION } from '@guohub8080/expub-tool/protocol';
 import { setXrayPanelHost } from '../XRayLayoutLayer';
 import { platformLabel, PLATFORM_DEFAULT } from '@apps/ArticleViewer/platforms';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger } from '@shadcn/components/ui/dropdown-menu.tsx';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuTrigger } from '@shadcn/components/ui/dropdown-menu.tsx';
 import PanelTabBar from './PanelTabBar';
 import PanelCard from './PanelCard';
 import { NumberField, NumberFieldGroup, NumberFieldDecrement, NumberFieldIncrement, NumberFieldInput } from '@shadcn/components/ui/number-field.tsx';
@@ -1422,21 +1422,26 @@ export default function ActionPanel() {
                         >
                           {availablePlatforms.length > 0 ? platformLabel(activePlatform) : '默认'}
                         </Badge>
-                        <ChevronDown className="size-4 text-muted-foreground" />
+                        <MoreHorizontal className="size-4 text-muted-foreground" />
                       </div>
                     </button>
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="end" className="w-44">
                     {availablePlatforms.length > 0 ? (
-                      <DropdownMenuRadioGroup value={activePlatform} onValueChange={setPlatform}>
+                      <DropdownMenuGroup>
                         {availablePlatforms.map((p) => (
-                          <DropdownMenuRadioItem key={p} value={p}>
-                            {platformLabel(p)}
-                          </DropdownMenuRadioItem>
+                          <DropdownMenuItem
+                            key={p}
+                            className="py-2.5 text-sm"
+                            onSelect={() => setPlatform(p)}
+                          >
+                            <span>{platformLabel(p)}</span>
+                            {activePlatform === p && <Check className="ml-auto size-4" />}
+                          </DropdownMenuItem>
                         ))}
-                      </DropdownMenuRadioGroup>
+                      </DropdownMenuGroup>
                     ) : (
-                      <DropdownMenuItem disabled>本文未声明多平台变体</DropdownMenuItem>
+                      <DropdownMenuItem disabled className="py-2.5 text-sm">本文未声明多平台变体</DropdownMenuItem>
                     )}
                   </DropdownMenuContent>
                 </DropdownMenu>
