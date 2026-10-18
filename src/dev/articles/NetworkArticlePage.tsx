@@ -15,7 +15,7 @@ import { useAtomValue } from 'jotai'
 import { isNotNil, isNil, isPlainObject, isString } from 'es-toolkit/predicate'
 import { defaultTo } from 'es-toolkit/compat'
 import { sendExPubPlatform } from '@guohub8080/expub-tool/protocol'
-import { useExPubReports } from '@guohub8080/expub-tool/protocol-hook'
+import { useExPubHeight, useExPubMeta } from '@guohub8080/expub-tool/protocol-hook'
 import {
   useNetworkManifests,
   useNetworkSources,
@@ -102,22 +102,21 @@ export default function NetworkArticlePage() {
     if (isNil(url)) return null
     try { return new URL(url).origin } catch { return null }
   }, [url])
-  useExPubReports({
-    onHeight: (height) => { if (height > 0) setReportedHeight(Math.ceil(height)) },
-    onMeta: (meta) => {
-      if (isNil(sourceUrl) || isNil(netPublisher) || isNil(netArticle)) return
-      patchNetworkArticle(sourceUrl, netPublisher, netArticle, {
-        // cover 完整透传（url + 可选 crops 两种形态都兼容，结构以 ArticleMeta 声明为准）
-        ...(isPlainObject(meta.cover) ? { cover: meta.cover as ArticleData['cover'] } : {}),
-        ...(isString(meta.subtitle) ? { subtitle: meta.subtitle } : {}),
-        ...(isString(meta.title) ? { title: meta.title } : {}),
-        ...(Array.isArray(meta.tag) ? { tag: meta.tag as string[] } : {}),
-      })
-    },
-  }, {
+  const reportOptions = {
     enabled: isNotNil(sourceOrigin) && isNotNil(sourceUrl) && isNotNil(netPublisher) && isNotNil(netArticle),
     ...(isNotNil(sourceOrigin) ? { trustedOrigins: [sourceOrigin] } : {}),
-  })
+  }
+  useExPubHeight((height) => { if (height > 0) setReportedHeight(Math.ceil(height)) }, reportOptions)
+  useExPubMeta((meta) => {
+    if (isNil(sourceUrl) || isNil(netPublisher) || isNil(netArticle)) return
+    patchNetworkArticle(sourceUrl, netPublisher, netArticle, {
+      // cover 完整透传（url + 可选 crops 两种形态都兼容，结构以 ArticleMeta 声明为准）
+      ...(isPlainObject(meta.cover) ? { cover: meta.cover as ArticleData['cover'] } : {}),
+      ...(isString(meta.subtitle) ? { subtitle: meta.subtitle } : {}),
+      ...(isString(meta.title) ? { title: meta.title } : {}),
+      ...(Array.isArray(meta.tag) ? { tag: meta.tag as string[] } : {}),
+    })
+  }, reportOptions)
 
   // 换文章/换平台时清掉旧高度（等新源页重新上报）
   useEffect(() => { setReportedHeight(null) }, [iframeSrc])

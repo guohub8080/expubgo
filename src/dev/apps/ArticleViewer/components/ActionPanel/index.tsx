@@ -730,7 +730,7 @@ export default function ActionPanel() {
   // 图片弹出模拟：点击预览区内真 <img> → 全屏查看器（模拟微信阅读端行为，任意文章可用）。
   // svg 背景图不是 img 标签，天然不触发——与微信一致；监听挂 document 存活于刷新重挂载。
   // 网络文章走跨域 iframe，click 事件出不来——源页经事件信封上报（onImgClick）；
-  // origin 只放行已连接内容源，由 protocol-hook 的 useExPubReports 统一订阅/取消。
+  // origin 只放行已连接内容源，由 protocol-hook 的 useExPubImgClick 统一订阅/取消。
   const networkOrigins = networkSources.map((s) => {
     try { return new URL(s.url).origin; } catch { return ''; }
   }).filter(Boolean);
