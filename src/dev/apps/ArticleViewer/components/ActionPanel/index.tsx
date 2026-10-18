@@ -16,6 +16,7 @@ import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, Di
 import { HexColorPicker } from 'react-colorful';
 import toast from 'react-hot-toast';
 import { isNotNil, isNil } from 'es-toolkit/predicate';
+import { defaultTo } from 'es-toolkit/compat';
 import { cn } from '@shadcn/lib/utils.ts';
 import { useArticleViewerStore, ARTICLE_VIEWER_LAYOUT } from '@apps/ArticleViewer/store/useArticleViewerStore';
 import { getArticleByView } from '@dev/articles/articlesLoader';
@@ -23,6 +24,8 @@ import { useNetworkSources } from '@dev/articles/networkSources';
 import { xrayStore } from '@guohub8080/expub-tool/xray';
 import { createExPubSvgClock, sendExPubSvgClock, sendExPubTouchBridge, requestExPubHtml, probeExPubExtension, sendExPubInject, subscribeExPubReports, PROTOCOL_VERSION } from '@guohub8080/expub-tool/protocol';
 import { setXrayPanelHost } from '../XRayLayoutLayer';
+import { platformLabel, PLATFORM_DEFAULT } from '@apps/ArticleViewer/platforms';
+import { RadioGroup, RadioGroupItem } from '@shadcn/components/ui/radio-group.tsx';
 import PanelTabBar from './PanelTabBar';
 import PanelCard from './PanelCard';
 import { NumberField, NumberFieldGroup, NumberFieldDecrement, NumberFieldIncrement, NumberFieldInput } from '@shadcn/components/ui/number-field.tsx';
@@ -577,6 +580,8 @@ export default function ActionPanel() {
     panelSectionCollapsed,
     actionPanelTab,
     setActionPanelTab,
+    platform,
+    setPlatform,
     togglePanelSection,
     xrayFrameColor,
     setXrayFrameColor,
@@ -789,6 +794,13 @@ export default function ActionPanel() {
   const [sendToExPubWeChatPlugin, setSendToExPubWeChatPlugin] = useState(false);
   // 封面图折叠区（占位，功能待实现）——默认折叠只留区块头
   const [coverCollapsed, setCoverCollapsed] = useState(true);
+  // 平台选择：选项=文章自声明（article.platforms），未声明则不出现本区块。
+  // 当前选择命中声明就用它，否则回落声明首位（不隐式覆写持久化偏好）
+  const availablePlatforms = article?.platforms ?? [];
+  const activePlatform = availablePlatforms.includes(platform)
+    ? platform
+    : defaultTo(availablePlatforms[0], PLATFORM_DEFAULT);
+  const [platformCollapsed, setPlatformCollapsed] = useState(true);
   // 封面图设置弹窗与图片地址：域名必须是微信图床（mmbiz.qpic.cn，不限协议），
   // 校验通过后预览才生效；裁剪点位 = 微信官方归一化模型（picCrop_235_1 / picCrop_1_1，
   // [x1,y1,x2,y2] 0–1 相对原图），键缺失 = 官方默认居中，可原样直通插件 mp_editor_change_cover
@@ -1389,6 +1401,38 @@ export default function ActionPanel() {
             </>)}
             {/* Tab=article 渲染：封面图 + SVG 专属配置 + XRay 透视拖拽 */}
             {actionPanelTab === 'article' && (<>
+              {/* 平台：选项来自文章自声明（article.platforms），壳子不写死平台清单——
+                  未声明则不出现本区块；折叠头和封面区一致（箭头点击展开），内部单选每平台一行 */}
+              {availablePlatforms.length > 0 && (
+                <div className="space-y-4 border-b px-5 pb-3">
+                  <SectionHead
+                    title="平台"
+                    value={platformLabel(activePlatform)}
+                    collapsed={platformCollapsed}
+                    onToggle={() => setPlatformCollapsed(v => !v)}
+                  />
+                  {platformCollapsed !== true && (
+                    <RadioGroup
+                      value={activePlatform}
+                      onValueChange={setPlatform}
+                      className="gap-1"
+                    >
+                      {availablePlatforms.map((p) => (
+                        <Label
+                          key={p}
+                          htmlFor={`platform-option-${p}`}
+                          className="flex cursor-pointer items-center gap-2 rounded-md px-1 py-1.5 text-sm font-normal hover:bg-muted/60"
+                        >
+                          <RadioGroupItem id={`platform-option-${p}`} value={p} />
+                          <span>{platformLabel(p)}</span>
+                          <span className="ml-auto font-mono text-[11px] text-muted-foreground">{p}</span>
+                        </Label>
+                      ))}
+                    </RadioGroup>
+                  )}
+                </div>
+              )}
+
               {/* 封面图：文章封面配置区（微信归一化裁剪模型），默认折叠只留区块头 */}
               <div className="space-y-4 border-b px-5 pb-3">
                 <SectionHead

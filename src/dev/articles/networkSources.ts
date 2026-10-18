@@ -47,6 +47,7 @@ function syncManifestToArticleMap(sourceUrl: string, manifest: NetworkManifest):
         tag: a.tag,
         category: a.category,
         isSvgArticle: a.isSvgArticle,
+        platforms: a.platforms,
         jsx: NetworkArticleStub,
         publisherId: p.id,
         publisherName: p.name,
@@ -81,6 +82,8 @@ export interface NetworkManifestArticle {
   tag?: string[]
   /** SVG 交互文章标记（manifest 声明 isSvgArticle: true）：注册进 articleMap 后预览面板出现 SVG 专属功能区 */
   isSvgArticle?: boolean
+  /** 文章声明的可用平台键（分平台渲染）：面板「平台」选择器的选项来源（开放字符串，壳子不解释语义） */
+  platforms?: string[]
   /** 编译好的文章 HTML 相对源根路径，如 articles/2026-09-18-post.html */
   html: string
 }

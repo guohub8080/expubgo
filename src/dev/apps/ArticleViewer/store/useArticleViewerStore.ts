@@ -48,6 +48,9 @@ export const svgXRayAtom = st<boolean>('svgXRay', false);
 export const panelSectionCollapsedAtom = st<Record<string, boolean>>('panelSectionCollapsed2', {});
 // ActionPanel 顶部 Tab：preview=预览选项 / article=文章配置（按钮表两 Tab 共有）
 export const actionPanelTabAtom = st<'preview' | 'article'>('action-panel-tab', 'preview');
+// 目标平台（分平台渲染）：默认微信=现行为；切换持久化，换文章保持。
+// 平台集合由文章自声明（article.platforms），此处只存当前选择（开放字符串）
+export const platformAtom = st<string>('platform', 'wechat');
 // XRay 透视拖拽：位置框/选中边框/选中内容填充颜色（仅 dev 框线视觉，不进产物）
 export const xrayFrameColorAtom = st<string>('xrayFrameColor', '#1976D2');
 export const xraySelectedColorAtom = st<string>('xraySelectedColor', '#DC2626');
@@ -119,6 +122,7 @@ export function useArticleViewerStore() {
   const svgXRay = useAtomValue(svgXRayAtom);
   const panelSectionCollapsed = useAtomValue(panelSectionCollapsedAtom);
   const actionPanelTab = useAtomValue(actionPanelTabAtom);
+  const platform = useAtomValue(platformAtom);
   const xrayFrameColor = useAtomValue(xrayFrameColorAtom);
   const xraySelectedColor = useAtomValue(xraySelectedColorAtom);
   const xrayFillColor = useAtomValue(xrayFillColorAtom);
@@ -152,6 +156,7 @@ export function useArticleViewerStore() {
   const setSvgXRay = useSetAtom(svgXRayAtom);
   const setPanelSectionCollapsed = useSetAtom(panelSectionCollapsedAtom);
   const setActionPanelTab = useSetAtom(actionPanelTabAtom);
+  const setPlatform = useSetAtom(platformAtom);
   const setXrayFrameColor = useSetAtom(xrayFrameColorAtom);
   const setXraySelectedColor = useSetAtom(xraySelectedColorAtom);
   const setXrayFillColor = useSetAtom(xrayFillColorAtom);
@@ -189,6 +194,8 @@ export function useArticleViewerStore() {
     svgXRay,
     panelSectionCollapsed,
     actionPanelTab,
+    platform,
+    setPlatform,
     xrayFrameColor,
     xraySelectedColor,
     xrayFillColor,

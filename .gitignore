@@ -288,3 +288,6 @@ src/dev/articles/publisherBranches.generated.tsx
 
 # 历史误提交的临时错误输出
 err.txt
+
+# Playwright MCP 运行产物
+.playwright-mcp/

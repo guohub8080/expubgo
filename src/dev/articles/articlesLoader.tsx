@@ -16,6 +16,9 @@ export interface ArticleMeta {
   category?: string
   /** SVG 交互文章标记（默认 false）：true 时预览选项面板会出现 SVG 专属功能区 */
   isSvgArticle?: boolean
+  /** 文章声明的可用平台键（分平台渲染）：面板「平台」选择器的选项来源。
+   *  缺省/空 = 文章未声明平台变体，面板不出现平台选择区。解析规则 v[platform] ?? v.default */
+  platforms?: string[]
   /** 文章封面（微信归一化裁剪模型，ActionPanel 封面区消费）：
    *  crops 键对齐 picCrop_235_1 / picCrop_1_1（[x1,y1,x2,y2] 0–1 相对原图），缺省 = 官方居中裁剪 */
   cover?: {
@@ -100,6 +103,7 @@ function validateArticleMeta(meta: Record<string, unknown>, filePath: string): A
     tag: Array.isArray(meta.tag) ? meta.tag as string[] : undefined,
     category: meta.category as string | undefined,
     isSvgArticle: meta.isSvgArticle === true,
+    platforms: Array.isArray(meta.platforms) ? meta.platforms as string[] : undefined,
     cover: meta.cover as ArticleMeta['cover'],
   }
 }
