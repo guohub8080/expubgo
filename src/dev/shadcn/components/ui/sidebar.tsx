@@ -5,6 +5,7 @@ import { Slot } from "@radix-ui/react-slot"
 import { cva, type VariantProps } from "class-variance-authority"
 import { PanelLeftIcon } from "lucide-react"
 import { isFunction, isString } from "es-toolkit/predicate"
+import { defaultTo } from "es-toolkit/compat"
 
 import { useIsMobile } from "../../hooks/use-mobile.ts"
 import { cn } from "../../lib/utils.ts"
@@ -73,7 +74,7 @@ function SidebarProvider({
   // This is the internal state of the sidebar.
   // We use openProp and setOpenProp for control from outside the component.
   const [_open, _setOpen] = React.useState(defaultOpen)
-  const open = openProp ?? _open
+  const open = defaultTo(openProp, _open)
   const setOpen = React.useCallback(
     (value: boolean | ((value: boolean) => boolean)) => {
       const openState = isFunction(value) ? value(open) : value

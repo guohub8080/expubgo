@@ -1,6 +1,7 @@
 import { Dayjs } from 'dayjs'
 import { ReactNode, ComponentType } from 'react'
 import { isString, isFunction, isNil, isNotNil, isPlainObject } from 'es-toolkit/predicate'
+import { defaultTo } from 'es-toolkit/compat'
 import { publisherConfigModules, publisherArticleModules } from './publisherBranches.generated'
 
 // ============================================ 类型定义 ============================================
@@ -146,7 +147,7 @@ function registerArticle(data: ArticleData) {
  * 裸 id，网络文章不再和本地/其他源的同名 id 互相覆盖；本地静态路由在前，天然优先。
  */
 function networkArticleKey(data: ArticleData): string {
-  return `${data._network ?? ''}::${data.publisherId ?? 'expubgo'}::${data.id}`
+  return `${defaultTo(data._network, '')}::${defaultTo(data.publisherId, 'expubgo')}::${data.id}`
 }
 
 export function registerNetworkArticle(data: ArticleData): void {

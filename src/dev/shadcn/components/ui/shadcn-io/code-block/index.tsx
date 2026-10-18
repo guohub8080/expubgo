@@ -72,6 +72,7 @@ import {
   SiWebassembly,
 } from '@icons-pack/react-simple-icons';
 import { useControllableState } from '@radix-ui/react-use-controllable-state';
+import { defaultTo } from 'es-toolkit/compat';
 import { CheckIcon, CopyIcon } from 'lucide-react';
 import type {
   ComponentProps,
@@ -284,7 +285,7 @@ export const CodeBlock = ({
   ...props
 }: CodeBlockProps) => {
   const [value, onValueChange] = useControllableState({
-    defaultProp: defaultValue ?? '',
+    defaultProp: defaultTo(defaultValue, ''),
     prop: controlledValue,
     onChange: controlledOnValueChange,
   });
@@ -357,7 +358,7 @@ export const CodeBlockFilename = ({
     );
     return regex.test(children as string);
   })?.[1];
-  const Icon = icon ?? defaultIcon;
+  const Icon = defaultTo(icon, defaultIcon);
 
   if (value !== activeValue) {
     return null;
@@ -481,7 +482,7 @@ export const CodeBlockCopyButton = ({
       variant="ghost"
       {...props}
     >
-      {children ?? <Icon className="text-muted-foreground" size={14} />}
+      {defaultTo(children, <Icon className="text-muted-foreground" size={14} />)}
     </Button>
   );
 };

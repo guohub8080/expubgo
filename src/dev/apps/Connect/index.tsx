@@ -12,13 +12,14 @@ import { Button } from '@shadcn/components/ui/button.tsx'
 import { Input } from '@shadcn/components/ui/input.tsx'
 import { Badge } from '@shadcn/components/ui/badge.tsx'
 import { Loader2, CheckCircle2 } from 'lucide-react'
+import { defaultTo } from 'es-toolkit/compat'
 import type { NetworkManifest } from '@dev/articles/networkSources'
 import { addNetworkSource } from '@dev/articles/networkSources'
 
 export default function ConnectPage() {
   const [searchParams] = useSearchParams()
   const navigate = useNavigate()
-  const sourceParam = searchParams.get('source') ?? ''
+  const sourceParam = defaultTo(searchParams.get('source'), '')
 
   const [connecting, setConnecting] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -73,7 +74,7 @@ export default function ConnectPage() {
           <div className="flex flex-wrap gap-1.5">
             {manifest.publishers.map((p) => (
               <Badge key={p.id} variant="secondary" className="font-normal">
-                <Link to={`/view/${p.id}/${p.articles[0]?.id ?? ''}`} className="hover:underline">
+                <Link to={`/view/${p.id}/${defaultTo(p.articles[0]?.id, '')}`} className="hover:underline">
                   {p.name}
                 </Link>
                 <span className="text-muted-foreground ml-1">{p.articles.length} 篇</span>

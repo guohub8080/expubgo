@@ -1,7 +1,7 @@
 import SectionEx from "@pub-html/basicEx/SectionEx.tsx";
 import getTextImgPic1 from "../../../../api/placeHolderPic/getTextImgPic1.ts";
 import { useMemo } from "react";
-import { range } from "es-toolkit/compat";
+import { defaultTo, range } from "es-toolkit/compat";
 
 /**
  * 扑克滑动3图（React重构，先写死数据）
@@ -34,7 +34,7 @@ const PokerSlideThree = (props: { direction?: 'L' | 'R' | 'T' | 'D' }) => {
     const picH = 1776
     // 舞台相对卡牌额外预留的左右缓冲（像素），可按比例与卡牌宽度关联
     const padX = 100
-    const direction = props?.direction ?? 'L'
+    const direction = defaultTo(props?.direction, 'L')
     // 舞台几何派生：宽/高与中心点（依赖 picW/picH/padX/direction）
     const { stageW, stageH, centerX, centerY, groupOffset } = useMemo(() => {
         const isHorizontal = direction === 'L' || direction === 'R'

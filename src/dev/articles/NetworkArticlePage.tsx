@@ -50,8 +50,8 @@ export default function NetworkArticlePage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [netPublisher, netArticle, manifests],
   )
-  const url = resolved?.url ?? null
-  const sourceUrl = resolved?.sourceUrl ?? null
+  const url = defaultTo(resolved?.url, null)
+  const sourceUrl = defaultTo(resolved?.sourceUrl, null)
   // 平台变体：URL 里的 ?platform= 只做首载种子（避免首屏默认版闪一下）；切换走
   // expub-article-platform 命令，不重载 iframe。因此 src 只在文章 URL 变化时重算。
   const platform = useAtomValue(platformAtom)

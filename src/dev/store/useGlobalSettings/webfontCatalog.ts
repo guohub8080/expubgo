@@ -11,6 +11,8 @@
  * kind 语义：vf = 可变字体（支持字重/轴连续调整）/ static = 静态字重
  */
 
+import { defaultTo } from 'es-toolkit/compat'
+
 export interface WebFontMeta {
   /** 显示名（下拉里给人看的） */
   label: string
@@ -107,12 +109,12 @@ export const CATEGORY_LABELS: Record<string, string> = {
 export function catalogByCategory(): Array<{ key: string; label: string; fonts: Array<{ family: string; meta: WebFontMeta }> }> {
   const groups = new Map<string, Array<{ family: string; meta: WebFontMeta }>>()
   for (const [family, meta] of Object.entries(WEBFONT_CATALOG)) {
-    const arr = groups.get(meta.category) ?? []
+    const arr = defaultTo(groups.get(meta.category), [])
     arr.push({ family, meta })
     groups.set(meta.category, arr)
   }
   const order = [...Object.keys(CATEGORY_LABELS), ...[...groups.keys()].filter((k) => !(k in CATEGORY_LABELS))]
   return order
     .filter((k) => groups.has(k))
-    .map((k) => ({ key: k, label: CATEGORY_LABELS[k] ?? k, fonts: groups.get(k)! }))
+    .map((k) => ({ key: k, label: defaultTo(CATEGORY_LABELS[k], k), fonts: groups.get(k)! }))
 }

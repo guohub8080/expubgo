@@ -173,7 +173,7 @@ function tryWechatImgUrl(u: string): string | null {
 
 /** 消费用途的微信图地址（img src / 背景图 / 复制导出）：已通过校验时把协议补全 */
 function normalizeWechatImgUrl(u: string): string {
-  return tryWechatImgUrl(u) ?? u;
+  return defaultTo(tryWechatImgUrl(u), u);
 }
 
 /** 预览渲染（与微信像素级一致的官方公式）：容器即目标比例框，原图作 CSS 背景铺放；
@@ -281,7 +281,7 @@ function CoverCropEditor({ label, description, aspect, url, crop, onChange, onIm
     const handle = (e.target as HTMLElement).closest('[data-handle]');
     if (isNil(handle)) return;
     gesture.current = {
-      mode: handle.getAttribute('data-handle') ?? 'move',
+      mode: defaultTo(handle.getAttribute('data-handle'), 'move'),
       cx: e.clientX, cy: e.clientY, orig: effective,
     };
     e.currentTarget.setPointerCapture(e.pointerId);
@@ -434,7 +434,7 @@ function CoverCropEditor({ label, description, aspect, url, crop, onChange, onIm
                     type="text"
                     inputMode="decimal"
                     disabled={imgAR === 0}
-                    value={cellFocus === i ? (cellDraft ?? '') : String(Number(effective[i].toFixed(4)))}
+                    value={cellFocus === i ? defaultTo(cellDraft, '') : String(Number(effective[i].toFixed(4)))}
                     onFocus={() => { setCellFocus(i); setCellDraft(String(Number(effective[i].toFixed(4)))); }}
                     onChange={(e) => setCellDraft(e.target.value)}
                     onBlur={() => {
@@ -603,8 +603,8 @@ export default function ActionPanel() {
   // 当前文章的 SVG 交互标记（从 hash 解析 /view/:publisher/:id → 文章数据；
   // 嵌套路由下 useParams 拿不到子路由段，网络源/普通文章为 false）
   const location = useLocation();
-  const publisherId = location.pathname.split('/')[2] ?? '';
-  const articleId = location.pathname.split('/')[3] ?? '';
+  const publisherId = defaultTo(location.pathname.split('/')[2], '');
+  const articleId = defaultTo(location.pathname.split('/')[3], '');
   const article = articleId ? getArticleByView(publisherId, articleId) : undefined;
 
   // XRay 通道订阅：文章没有 useXRay 绑定时，XRay 区只剩空状态红字提示
@@ -787,7 +787,7 @@ export default function ActionPanel() {
   const [coverCollapsed, setCoverCollapsed] = useState(true);
   // 平台选择：选项=文章自声明（article.platforms），未声明则无多版本可选。
   // 当前选择命中声明就用它，否则回落声明首位（不隐式覆写持久化偏好）
-  const availablePlatforms = article?.platforms ?? [];
+  const availablePlatforms = defaultTo(article?.platforms, []);
   const activePlatform = availablePlatforms.includes(platform)
     ? platform
     : defaultTo(availablePlatforms[0], PLATFORM_DEFAULT);
@@ -796,15 +796,15 @@ export default function ActionPanel() {
   // [x1,y1,x2,y2] 0–1 相对原图），键缺失 = 官方默认居中，可原样直通插件 mp_editor_change_cover
   const [showCoverSettings, setShowCoverSettings] = useState(false);
   // 初始值来自文章 meta 声明的 cover 属性（同 title/subtitle 的携带方式），会话内可改
-  const [coverUrl, setCoverUrl] = useState(() => article?.cover?.url ?? '');
-  const [coverCrops, setCoverCrops] = useState<Partial<Record<CoverRatioKey, CoverCropTuple>>>(() => article?.cover?.crops ?? {});
+  const [coverUrl, setCoverUrl] = useState(() => defaultTo(article?.cover?.url, ''));
+  const [coverCrops, setCoverCrops] = useState<Partial<Record<CoverRatioKey, CoverCropTuple>>>(() => defaultTo(article?.cover?.crops, {}));
   // 切换文章时重播种：useState 初始化只跑一次，同路由参数变化不重挂载——上一篇文章的封面
   // 会残留成本篇的「前端调整」态（与新声明的 cover 比对不一致，发送时误报已改/错带旧封面）。
   // publisher 与网络文章同病同治（article 均由路由 id 经 articleMap 解析）；仅按 id 变化重播种，
   // 同 id 的 manifest 刷新不重置——不打断用户正在面板里做的调整
   useEffect(() => {
-    setCoverUrl(article?.cover?.url ?? '');
-    setCoverCrops(article?.cover?.crops ?? {});
+    setCoverUrl(defaultTo(article?.cover?.url, ''));
+    setCoverCrops(defaultTo(article?.cover?.crops, {}));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [article?.id]);
   const coverBigCrop = coverCrops['picCrop_235_1'];
@@ -843,11 +843,11 @@ export default function ActionPanel() {
     const collect = (scope: ParentNode | null) => {
       if (isNil(scope)) return;
       scope.querySelectorAll('img, image').forEach(el => {
-        const v = el.getAttribute('src') ?? el.getAttribute('href') ?? el.getAttribute('xlink:href');
+        const v = defaultTo(el.getAttribute('src'), defaultTo(el.getAttribute('href'), el.getAttribute('xlink:href')));
         if (isNotNil(v) && v !== '') raws.add(v);
       });
       scope.querySelectorAll<HTMLElement>('[style*="background"]').forEach(el => {
-        const m = /url\(["']?([^"')]+)["']?\)/.exec(el.getAttribute('style') ?? '');
+        const m = /url\(["']?([^"')]+)["']?\)/.exec(defaultTo(el.getAttribute('style'), ''));
         if (isNotNil(m) && isNotNil(m[1])) raws.add(m[1]);
       });
     };
@@ -889,15 +889,15 @@ export default function ActionPanel() {
     setSendToExPubWeChatPlugin(true);
     try {
       const networkHtml = article?._network ? await requestIframeArticleHtml() : null;
-      const html = networkHtml ?? previewContentRef.current?.innerHTML;
+      const html = defaultTo(networkHtml, previewContentRef.current?.innerHTML);
       if (!html) {
         toast.error('未取得正文 HTML（预览未就绪？）');
         return;
       }
       // 协议注入（v4）：载荷只带可序列化数据，消息名/reqId 配对由 tool 统一处理
       const ack = await sendExPubInject({
-        title: article?.title ?? '',
-        subtitle: article?.subtitle ?? '',
+        title: defaultTo(article?.title, ''),
+        subtitle: defaultTo(article?.subtitle, ''),
         ...(coverUrlValid && {
           cover: {
             oriImgUrl: coverUrl,
@@ -906,13 +906,13 @@ export default function ActionPanel() {
           },
         }),
         html,
-        articleId: article?.id ?? '',
+        articleId: defaultTo(article?.id, ''),
         timestamp: Date.now(),
       });
       if (ack === null) {
         toast.error('插件未响应：请确认扩展已启用');
       } else if (!ack.ok) {
-        toast.error(`插件接收失败：${ack.error ?? '未知错误'}`);
+        toast.error(`插件接收失败：${defaultTo(ack.error, '未知错误')}`);
       } else {
         toast.success('已发送至插件');
       }
@@ -1016,7 +1016,7 @@ export default function ActionPanel() {
     try {
       // 网络文章先向源页要渲染 DOM(理由同上,富文本复制处)
       const networkHtml = article?._network ? await requestIframeArticleHtml() : null;
-      const rawHtml = networkHtml ?? previewContentRef.current?.innerHTML;
+      const rawHtml = defaultTo(networkHtml, previewContentRef.current?.innerHTML);
       if (!rawHtml) {
         return;
       }
@@ -1583,7 +1583,7 @@ export default function ActionPanel() {
                   {/* shadcn 风格 NumberField（Base UI 原语封装） */}
                   <NumberField
                     value={freezeSec}
-                    onValueChange={(val) => setFreezeSec(Math.max(0, Number(val ?? 0)))}
+                    onValueChange={(val) => setFreezeSec(Math.max(0, Number(defaultTo(val, 0))))}
                     min={0}
                     step={0.5}
                     className="w-20"
@@ -2194,7 +2194,7 @@ export default function ActionPanel() {
                         description="公众号文章头图 · 900 × 383"
                         aspect={2.35}
                         url={draftUrlValid ? normalizeWechatImgUrl(draftUrl) : ''}
-                        crop={draftBigCrop ?? null}
+                        crop={defaultTo(draftBigCrop, null)}
                         onChange={(c) => setDraftCrops(prev => ({ ...prev, 'picCrop_235_1': c }))}
                         onImgStatus={(ok, w, h) => setCoverImgStatus(ok ? { state: 'ok', w, h } : { state: 'error' })}
                       />
@@ -2205,7 +2205,7 @@ export default function ActionPanel() {
                         description="分享卡片缩略图 · 383 × 383"
                         aspect={1}
                         url={draftUrlValid ? normalizeWechatImgUrl(draftUrl) : ''}
-                        crop={draftSmallCrop ?? null}
+                        crop={defaultTo(draftSmallCrop, null)}
                         onChange={(c) => setDraftCrops(prev => ({ ...prev, 'picCrop_1_1': c }))}
                         onImgStatus={(ok, w, h) => setCoverImgStatus(ok ? { state: 'ok', w, h } : { state: 'error' })}
                       />

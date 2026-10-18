@@ -5,6 +5,7 @@ import {
   transformerNotationHighlight,
   transformerNotationWordHighlight,
 } from '@shikijs/transformers';
+import { defaultTo } from 'es-toolkit/compat';
 import type { HTMLAttributes } from 'react';
 import {
   type BundledLanguage,
@@ -28,11 +29,11 @@ export const CodeBlockContent = async ({
 }: CodeBlockContentProps) => {
   const html = syntaxHighlighting
     ? await codeToHtml(children as string, {
-        lang: language ?? 'typescript',
-        themes: themes ?? {
+        lang: defaultTo(language, 'typescript'),
+        themes: defaultTo(themes, {
           light: 'vitesse-light',
           dark: 'vitesse-dark',
-        },
+        }),
         transformers: [
           transformerNotationDiff({
             matchAlgorithm: 'v3',

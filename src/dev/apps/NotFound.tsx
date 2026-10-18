@@ -8,6 +8,7 @@
 import React from 'react'
 import { useLocation, useNavigate } from 'react-router'
 import { Home } from 'lucide-react'
+import { defaultTo } from 'es-toolkit/compat'
 import logoUrl from '@assets/svgs/logoSvg/favicon.svg'
 import PureText from '@assets/svgs/logoSvg/PureText.tsx'
 import NotFound404Text from './NotFound404Text'
@@ -41,7 +42,7 @@ const NotFoundPage: React.FC = () => {
             </p>
             {/* 出错路径：纯文本展示（无框无底，避免长得像输入框；挂载后填充） */}
             <span className="mt-3 max-w-full text-xs text-slate-400 break-all">
-                {shownPath ?? '——'}
+                {defaultTo(shownPath, '——')}
             </span>
 
             <button

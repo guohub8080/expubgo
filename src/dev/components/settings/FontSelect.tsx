@@ -8,6 +8,7 @@
  *   懒加载由 GlobalSettingsEffects → ensureWebfont 自动完成
  */
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from '@shadcn/components/ui/select.tsx'
+import { defaultTo } from 'es-toolkit/compat'
 import { catalogByCategory } from '@dev/store/useGlobalSettings/webfontCatalog.ts'
 
 interface FontSelectProps {
@@ -41,7 +42,7 @@ export function FontSelect({ value, onChange, placeholder, restrict, excludeChin
   }
 
   // 显示值归一：null → follow/system 的占位（Select 需要非空 value 才显示）
-  const display = value ?? followValue ?? systemValue ?? 'none'
+  const display = defaultTo(value, defaultTo(followValue, defaultTo(systemValue, 'none')))
 
   return (
     <Select value={display} onValueChange={handle}>
@@ -49,7 +50,7 @@ export function FontSelect({ value, onChange, placeholder, restrict, excludeChin
         <SelectValue placeholder={placeholder} />
       </SelectTrigger>
       <SelectContent>
-        {followValue && <SelectItem value={followValue}>{followLabel ?? '跟随'}</SelectItem>}
+        {followValue && <SelectItem value={followValue}>{defaultTo(followLabel, '跟随')}</SelectItem>}
         {groups.map((g) => (
           <SelectGroup key={g.key}>
             <SelectLabel>{g.label}</SelectLabel>
@@ -62,7 +63,7 @@ export function FontSelect({ value, onChange, placeholder, restrict, excludeChin
             ))}
           </SelectGroup>
         ))}
-        {systemValue && <SelectItem value={systemValue}>{systemLabel ?? '系统默认'}</SelectItem>}
+        {systemValue && <SelectItem value={systemValue}>{defaultTo(systemLabel, '系统默认')}</SelectItem>}
       </SelectContent>
     </Select>
   )

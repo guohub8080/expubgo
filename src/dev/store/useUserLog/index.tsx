@@ -1,5 +1,6 @@
 import { atom, useAtomValue, getDefaultStore } from "jotai"
 import { atomWithStorage } from "jotai/utils"
+import { defaultTo } from "es-toolkit/compat"
 import type { UserInfo } from "./types.ts"
 import { DEFAULT_VALUES } from "./defaultValues.ts"
 
@@ -76,8 +77,8 @@ export default function useUserLog() {
 		login: (token: string, info?: UserInfo, expiresAt?: number) => {
 			const store = getDefaultStore()
 			store.set(jwtTokenAtom, token)
-			store.set(userInfoAtom, info ?? null)
-			store.set(tokenExpiresAtAtom, expiresAt ?? null)
+			store.set(userInfoAtom, defaultTo(info, null))
+			store.set(tokenExpiresAtAtom, defaultTo(expiresAt, null))
 		},
 
 		logout: () => {

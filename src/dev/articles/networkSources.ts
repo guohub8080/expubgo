@@ -41,7 +41,7 @@ function syncManifestToArticleMap(sourceUrl: string, manifest: NetworkManifest):
         id: a.id,
         title: a.title,
         stamp: getDayjs(defaultTo(a.stamp, '1970-01-01 00:00:00')),
-        author: a.author ?? networkPublisherNameToString(p.name),
+        author: defaultTo(a.author, networkPublisherNameToString(p.name)),
         subtitle: a.subtitle,
         cover: a.cover,
         tag: a.tag,
@@ -375,12 +375,12 @@ export function resolveNetworkArticle(publisherId: string, articleId: string): R
 
 /** 解析网络文章 URL（保留的窄接口；需要源信息时用 resolveNetworkArticle） */
 export function resolveNetworkArticleUrl(publisherId: string, articleId: string): string | null {
-  return resolveNetworkArticle(publisherId, articleId)?.url ?? null
+  return defaultTo(resolveNetworkArticle(publisherId, articleId)?.url, null)
 }
 
 /** 某作者的 manifest 元信息（头像完整 URL 等）；供 UI 消费 */
 export function getNetworkPublisherMeta(publisherId: string): NetworkPublisherRef | null {
-  return getNetworkPublishers().find((r) => r.publisher.id === publisherId) ?? null
+  return defaultTo(getNetworkPublishers().find((r) => r.publisher.id === publisherId), null)
 }
 
 // ============================================ 消费侧薄 hook ============================================

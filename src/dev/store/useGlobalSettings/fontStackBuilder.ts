@@ -100,7 +100,7 @@ export const buildThemeFontStack = (
 ): string => {
   // 防御：英文槽不允许 CJK 字体——CSS 栈按字符先到先得，覆盖中文的字体排最前会
   // 截走所有中文渲染，令中文字体设置失效（UI 已过滤，这里兜底历史 localStorage 残留值）
-  const englishCoversChinese = isNotNil(WEBFONT_CATALOG[englishFontFamily ?? '']) && WEBFONT_CATALOG[englishFontFamily ?? ''].coversChinese;
+  const englishCoversChinese = isNotNil(WEBFONT_CATALOG[defaultTo(englishFontFamily, '')]) && WEBFONT_CATALOG[defaultTo(englishFontFamily, '')].coversChinese;
   const english = englishCoversChinese ? null : englishFontFamily;
 
   if (!chineseFontFamily) {

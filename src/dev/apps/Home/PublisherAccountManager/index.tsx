@@ -149,7 +149,7 @@ export default function PublisherAccountManager() {
             <BookCard
               key={publisher.publisherId}
               onClick={() => {
-                const latestId = getPublisherLatestArticleId(publisher.publisherId) ?? latestNetworkArticleId(publisher.publisherId)
+                const latestId = defaultTo(getPublisherLatestArticleId(publisher.publisherId), latestNetworkArticleId(publisher.publisherId))
                 if (latestId) {
                   navigate(`/view/${publisher.publisherId}/${latestId}`)
                 } else {

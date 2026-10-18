@@ -1,5 +1,6 @@
 import { atom, useAtomValue, useSetAtom } from 'jotai';
 import { atomWithStorage } from 'jotai/utils';
+import { defaultTo } from 'es-toolkit/compat';
 
 /**
  * ArticleViewer 布局常量
@@ -245,7 +246,7 @@ export function useArticleViewerStore() {
     setSideListShowAuthor,
     setSideListShowSubtitle,
     setSideListStampDetail,
-    togglePanelSection: (key: string) => setPanelSectionCollapsed(prev => ({ ...prev, [key]: !(prev[key] ?? true) })),
+    togglePanelSection: (key: string) => setPanelSectionCollapsed(prev => ({ ...prev, [key]: !defaultTo(prev[key], true) })),
     setActionPanelTab,
     setPreviewContentRef: (ref: HTMLDivElement | null) => { previewContentRefBox.current = ref; },
   };

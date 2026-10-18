@@ -3,6 +3,7 @@ import { ChevronLeft, ChevronRight } from "lucide-react"
 import { DayPicker } from "react-day-picker"
 import "react-day-picker/style.css"
 import { zhCN } from "date-fns/locale"
+import { defaultTo } from "es-toolkit/compat"
 
 import { cn } from "../../lib/utils.ts"
 import { buttonVariants } from "./button.tsx"
@@ -20,7 +21,7 @@ function Calendar({
   ...props
 }: CalendarProps) {
   const [currentMonth, setCurrentMonth] = React.useState<Date>(
-    monthProp ?? new Date()
+    defaultTo(monthProp, new Date())
   )
 
   React.useEffect(() => {

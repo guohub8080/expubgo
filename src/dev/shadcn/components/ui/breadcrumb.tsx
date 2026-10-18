@@ -1,5 +1,6 @@
 import * as React from "react"
 import { Slot } from "@radix-ui/react-slot"
+import { defaultTo } from "es-toolkit/compat"
 import { ChevronRight, MoreHorizontal } from "lucide-react"
 
 import { cn } from "../../lib/utils.ts"
@@ -75,7 +76,7 @@ function BreadcrumbSeparator({
       className={cn("[&>svg]:size-3.5", className)}
       {...props}
     >
-      {children ?? <ChevronRight />}
+      {defaultTo(children, <ChevronRight />)}
     </li>
   )
 }
