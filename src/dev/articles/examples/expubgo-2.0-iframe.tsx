@@ -52,17 +52,21 @@ const Article = () => (
     borderRadius: 14,
     overflow: 'hidden',
   }}>
-    <section style={{ backgroundColor: '#101418', color: '#f4f1ea', padding: '42px 24px 34px' }}>
-      <section style={{ fontSize: 42, fontWeight: 700, lineHeight: 1.15, letterSpacing: 1 }}>
-        ExPubGo 2.0
+    <section style={{ backgroundColor: '#fffdf8', padding: '44px 24px 32px' }}>
+      <section style={{ fontSize: 44, fontWeight: 800, lineHeight: 1.05, letterSpacing: -1, color: INK }}>
+        ExPubGo
       </section>
-      <section style={{ fontSize: 18, lineHeight: 1.6, color: '#d8d2c7', marginTop: 12 }}>
+      <section style={{ fontSize: 62, fontWeight: 800, lineHeight: 0.95, letterSpacing: -1, color: ACCENT }}>
+        2.0
+      </section>
+      <section style={{ fontSize: 18, lineHeight: 1.6, color: INK, marginTop: 14 }}>
         支持 iframe 网络文章
       </section>
-      <section style={{ fontSize: 14, lineHeight: 1.9, color: '#a8a29a', marginTop: 18 }}>
+      <section style={{ fontSize: 14, lineHeight: 1.9, color: MUTED, marginTop: 12 }}>
         本地 Publisher 保持不变，远程内容源以编译好的 HTML 在 iframe 中运行。
       </section>
     </section>
+    <section style={{ height: 1, backgroundColor: LINE }} />
 
     <section style={{ padding: '28px 18px 30px' }}>
       <section style={{ fontSize: 15.5, lineHeight: 2, color: '#333' }}>
