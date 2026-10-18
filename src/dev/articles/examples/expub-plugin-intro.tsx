@@ -165,7 +165,7 @@ const Article = () => (
 
       <SectionHead index="05" title="边界" />
       <section style={{ fontSize: 14, lineHeight: 1.95, color: MUTED }}>
-        插件只负责“送进编辑器”这一段：内容与标准件在 expub-tool，组件配方在 expub-svg，壳子与文章生产在 expubgo。
+        插件只负责“送进编辑器”这一段：内容与标准件在 expub-tool，组件配方在 expub-svg，宿主（ExPubGo）与文章生产在 expubgo。
         扩展完全本地运行，不收集用户数据；它与微信 / 腾讯官方无关。
       </section>
     </section>

@@ -71,7 +71,7 @@ const Article = () => (
         一个文章，多个平台版本
       </section>
       <section style={{ fontSize: 13.5, lineHeight: 1.9, color: MUTED, marginTop: 12 }}>
-        同一篇文章可以声明多个平台版本，在壳子里原地切换；不用复制源码，也不用为每个平台另开一篇。
+        同一篇文章可以声明多个平台版本，在宿主（ExPubGo）里原地切换；不用复制源码，也不用为每个平台另开一篇。
       </section>
 
       {/* 版本切换器示意 */}
@@ -176,8 +176,8 @@ const TITLE = buildExPubVariant({
 
       <Heading>怎么切换</Heading>
       <section style={{ fontSize: 14, lineHeight: 1.95, color: MUTED }}>
-        在壳子的平台选择器里切换版本：文章原地换值，不重载页面。
-        本地 Publisher 文章与网络 iframe 文章共用这套平台协议；选择器只显示文章自己声明的版本，壳子不写死平台清单。
+        在宿主的平台选择器里切换版本：文章原地换值，不重载页面。
+        本地 Publisher 文章与网络 iframe 文章共用这套平台协议；选择器只显示文章自己声明的版本，宿主不写死平台清单。
       </section>
 
       <Heading>适用场景</Heading>
@@ -188,7 +188,7 @@ const TITLE = buildExPubVariant({
 
       <Heading>边界</Heading>
       <section style={{ fontSize: 14, lineHeight: 1.95, color: MUTED }}>
-        文章不声明 platforms 就没有多版本选择器；平台键是开放的字符串，不在壳子里写死。
+        文章不声明 platforms 就没有多版本选择器；平台键是开放的字符串，不在宿主里写死。
         版本只解决“同一篇文章的多平台取值”，不替代文章本身的版本管理。
       </section>
     </section>

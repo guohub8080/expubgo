@@ -67,17 +67,17 @@ const Article = () => (
     <section style={{ padding: '28px 18px 30px' }}>
       <section style={{ fontSize: 15.5, lineHeight: 2, color: '#333' }}>
         这次升级只解决一件事：<span style={{ color: ACCENT, fontWeight: 600 }}>内容源与渲染方式解耦</span>。
-        文章可以在远程站点编译，由壳子通过 manifest 发现，再以 iframe 方式呈现；它和本地文章一样，进入同一个列表、同一个预览器、同一个操作面板。
+        文章可以在远程站点编译，由宿主（ExPubGo）通过 manifest 发现，再以 iframe 方式呈现；它和本地文章一样，进入同一个列表、同一个预览器、同一个操作面板。
       </section>
 
       <Rule />
 
       <SectionHead index="01" title="核心变化" />
-      <Change title="manifest 发现" desc="源站提供 manifest.json 和每篇文章的独立 HTML；壳子只负责发现、校验与路由，不再搬运源码。" />
+      <Change title="manifest 发现" desc="源站提供 manifest.json 和每篇文章的独立 HTML；宿主只负责发现、校验与路由，不再搬运源码。" />
       <Rule space={0} />
-      <Change title="iframe 渲染" desc="每篇文章在自己的 iframe 中运行，样式与脚本完全隔离，不会污染壳子页面，也不受壳子样式影响。" />
+      <Change title="iframe 渲染" desc="每篇文章在自己的 iframe 中运行，样式与脚本完全隔离，不会污染宿主页面，也不受宿主样式影响。" />
       <Rule space={0} />
-      <Change title="协议回路" desc="高度、元数据、图片点击、XRay、平台、时钟与触摸桥通过 postMessage 在壳子和源页之间往返。" />
+      <Change title="协议回路" desc="高度、元数据、图片点击、XRay、平台、时钟与触摸桥通过 postMessage 在宿主和源页之间往返。" />
       <Rule space={0} />
       <Change title="统一工作台" desc="网络文章与本地文章共用列表、预览、封面、复制和发送插件能力，操作习惯不需要分叉。" />
 
@@ -94,7 +94,7 @@ const Article = () => (
         <span style={{ color: INK, fontWeight: 700 }}>源站</span>
         {' → '}manifest.json 与编译后的文章 HTML
         <br />
-        <span style={{ color: INK, fontWeight: 700 }}>壳子</span>
+        <span style={{ color: INK, fontWeight: 700 }}>宿主</span>
         {' → '}拉取 manifest，注册 publisher 与文章
         <br />
         <span style={{ color: INK, fontWeight: 700 }}>iframe</span>
@@ -107,7 +107,7 @@ const Article = () => (
       <section style={{ fontSize: 13.5, lineHeight: 1.95, color: MUTED }}>
         height / meta / img-click / xray / platform / svg-clock / touch-bridge / get-html / inject
         <br />
-        源页上报自身状态，壳子下发控制命令；两边都不需要知道对方的技术栈。
+        源页上报自身状态，宿主下发控制命令；两边都不需要知道对方的技术栈。
       </section>
 
       <Rule />

@@ -132,7 +132,7 @@ const Article = () => (
           </tr>
           <tr>
             <PathCell>/protocol</PathCell>
-            <DescCell>词汇、请求应答 runtime、manifest、平台、时钟与源页 / 壳子接入器；零 React。</DescCell>
+            <DescCell>词汇、请求应答 runtime、manifest、平台、时钟与源页 / 宿主接入器；零 React。</DescCell>
           </tr>
           <tr>
             <PathCell>/protocol-hook</PathCell>
@@ -140,7 +140,7 @@ const Article = () => (
           </tr>
           <tr>
             <PathCell>/xray</PathCell>
-            <DescCell>useXRay、xrayStore 与解值函数，把布局数据接到壳子检查器。</DescCell>
+            <DescCell>useXRay、xrayStore 与解值函数，把布局数据接到宿主检查器。</DescCell>
           </tr>
           <tr>
             <PathCell>.</PathCell>
@@ -153,7 +153,7 @@ const Article = () => (
 
       <SectionHead index="03 / BOUNDARY" title="分层边界" />
       <section style={{ backgroundColor: PANEL, border: `1px solid ${BORDER}`, borderRadius: 8, padding: '14px 14px', fontSize: 13.5, lineHeight: 1.9, color: BODY }}>
-        tool 只放标准实现；微信兼容的组件配方在 expub-svg；壳子与文章生产工具在 expubgo；内容源在 fkg。
+        tool 只放标准实现；微信兼容的组件配方在 expub-svg；宿主（ExPubGo）与文章生产工具在 expubgo；内容源在 fkg。
         标准层不写平台私有适配，配方层不重复标准数学。
       </section>
 
@@ -177,7 +177,7 @@ import { useXRay } from '@guohub8080/expub-tool/xray'`}
 
       <SectionHead index="05 / STATUS" title="状态" />
       <section style={{ fontSize: 14, lineHeight: 1.95, color: MUTED }}>
-        当前主线 0.3.0。标准层、配方层与壳子已经分仓；协议与调参通道随 iframe 网络文章模式一起工作。
+        当前主线 0.3.0。标准层、配方层与宿主已经分仓；协议与调参通道随 iframe 网络文章模式一起工作。
         版本变更走 Conventional Commits，发布由 tag 触发 GitHub Actions。
       </section>
     </section>
