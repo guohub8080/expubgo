@@ -22,7 +22,7 @@ import { useArticleViewerStore, ARTICLE_VIEWER_LAYOUT } from '@apps/ArticleViewe
 import { getArticleByView } from '@dev/articles/articlesLoader';
 import { useNetworkSources } from '@dev/articles/networkSources';
 import { useXrayEntries } from '@guohub8080/expub-tool/xray';
-import { sendExPubSvgClock, sendExPubTouchBridge, requestExPubHtml, probeExPubExtension, sendExPubInject, PROTOCOL_VERSION } from '@guohub8080/expub-tool/protocol';
+import { sendExPubSvgClock, sendExPubTouchBridge, requestExPubHtml, probeExPubExtension, sendExPubInject, setExPubPlatform, PROTOCOL_VERSION } from '@guohub8080/expub-tool/protocol';
 import { useExPubSvgClock, useExPubImgClick } from '@guohub8080/expub-tool/protocol-hook';
 import { setXrayPanelHost } from '../XRayLayoutLayer';
 import { platformLabel, PLATFORM_DEFAULT } from '@apps/ArticleViewer/platforms';
@@ -791,6 +791,11 @@ export default function ActionPanel() {
   const activePlatform = availablePlatforms.includes(platform)
     ? platform
     : defaultTo(availablePlatforms[0], PLATFORM_DEFAULT);
+  // 本地文章直接读 protocol 平台 store：把当前文章的生效平台同步进去，
+  // 文章内的 useExPubPlatformView 才会随选择器切换重渲（网络 iframe 另有命令通道）。
+  useEffect(() => {
+    setExPubPlatform(activePlatform);
+  }, [activePlatform]);
   // 封面图设置弹窗与图片地址：域名必须是微信图床（mmbiz.qpic.cn，不限协议），
   // 校验通过后预览才生效；裁剪点位 = 微信官方归一化模型（picCrop_235_1 / picCrop_1_1，
   // [x1,y1,x2,y2] 0–1 相对原图），键缺失 = 官方默认居中，可原样直通插件 mp_editor_change_cover
