@@ -21,7 +21,7 @@ import { useArticleViewerStore, ARTICLE_VIEWER_LAYOUT } from '@apps/ArticleViewe
 import { getArticleByView } from '@dev/articles/articlesLoader';
 import { useNetworkSources } from '@dev/articles/networkSources';
 import { xrayStore } from '@guohub8080/expub-tool/xray';
-import { createExPubSvgClock, sendExPubSvgClock, sendExPubTouchBridge, requestExPubHtml, probeExPubExtension, sendExPubInject, subscribeExPubReports } from '@guohub8080/expub-tool/protocol';
+import { createExPubSvgClock, sendExPubSvgClock, sendExPubTouchBridge, requestExPubHtml, probeExPubExtension, sendExPubInject, subscribeExPubReports, PROTOCOL_VERSION } from '@guohub8080/expub-tool/protocol';
 import { setXrayPanelHost } from '../XRayLayoutLayer';
 import PanelTabBar from './PanelTabBar';
 import PanelCard from './PanelCard';
@@ -883,7 +883,7 @@ export default function ActionPanel() {
   /** 发送至插件：正文 HTML 与「复制富文本」同源（网络文章走 iframe 中继，本地走预览容器）；
    *  封面有效时随载荷携带——键名即 mp_editor_change_cover 的 picCrop 参数，插件侧原样消费 */
   const sendToPlugin = async () => {
-    if (pluginProbe !== 'ok' || sendToExPubWeChatPlugin) return;
+    if (pluginProbe !== 'ready' || sendToExPubWeChatPlugin) return;
     setSendToExPubWeChatPlugin(true);
     try {
       const networkHtml = article?._network ? await requestIframeArticleHtml() : null;
@@ -921,29 +921,45 @@ export default function ActionPanel() {
       setSendToExPubWeChatPlugin(false);
     }
   };
-  // 插件探测三态：probing（灰+转圈）/ ok（正常发送按钮）/ missing（未检测到，点击出安装说明）
-  const [pluginProbe, setPluginProbe] = useState<'probing' | 'ok' | 'missing'>('probing');
+  // 插件探测五态：probing / ready / missing / stale（内容脚本孤儿化）/ outdated（协议过旧）
+  const [pluginProbe, setPluginProbe] = useState<'probing' | 'ready' | 'missing' | 'stale' | 'outdated'>('probing');
   const [showPluginInstallDialog, setShowPluginInstallDialog] = useState(false);
+  // 手动「重新检测」重跑探测（nonce 变化重建 effect）
+  const [pluginProbeNonce, setPluginProbeNonce] = useState(0);
 
   // 探测：tool 的 hello（v4 消息名，插件回 hello-ack 带 protocolVersion/extVersion，零副作用）。
-  // 无回执 = 未装或旧版插件（v3 旧消息名不再兼容）；3 秒 CD 重探。
+  // 同页 postMessage 正常毫秒级回执；800ms 只兜主线程繁忙。missing 有限重试（1s/3s）
+  // 覆盖内容脚本注入时序，之后停止；stale/outdated 不重试，交给用户刷新/更新。
   // 探测与文章类型无关（任何文章都可发送至插件），不随文章切换重跑。
   useEffect(() => {
     let cancelled = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
-    const probe = async () => {
-      const result = await probeExPubExtension();
+    let attempts = 0;
+    setPluginProbe('probing');
+    const probeOnce = async (): Promise<'ready' | 'missing' | 'stale' | 'outdated'> => {
+      const result = await probeExPubExtension(800);
+      if (!result.present) return 'missing';
+      if (isNil(result.extVersion) || result.extVersion === '') return 'stale';
+      if (isNil(result.protocolVersion) || result.protocolVersion < PROTOCOL_VERSION) return 'outdated';
+      return 'ready';
+    };
+    const run = async () => {
+      attempts += 1;
+      const next = await probeOnce();
       if (cancelled) return;
-      if (result.present) {
-        setPluginProbe('ok');
-      } else {
-        setPluginProbe('missing');
-        timer = setTimeout(() => { if (!cancelled) probe(); }, 3000); // 3 秒 CD 重探
+      setPluginProbe(next);
+      if (next === 'missing' && attempts < 3) {
+        timer = setTimeout(() => { if (!cancelled) void run(); }, attempts === 1 ? 1000 : 3000);
       }
     };
-    probe();
+    void run();
     return () => { cancelled = true; if (timer) clearTimeout(timer); };
-  }, []);
+  }, [pluginProbeNonce]);
+
+  // 后台重试若探到 ready（内容脚本迟到），顺手关掉可能已打开的安装说明
+  useEffect(() => {
+    if (pluginProbe === 'ready') setShowPluginInstallDialog(false);
+  }, [pluginProbe]);
 
   // 网络文章(fkg 等内容源)的渲染 DOM 在跨域 iframe 里,父页只能抓到 iframe 标签——
   // 向 iframe 里的源页请求当前渲染的文章 DOM(协议 requestExPubHtml 往返;源页加载未
@@ -1772,13 +1788,14 @@ export default function ActionPanel() {
               {/* 第二行：发送至插件（上移一格至复制标题上方，站长定规） */}
               {/* 发送至插件：经 window.postMessage 交给 expub-wechat-plugin 扩展的 content script
                   （其监听后写 chrome.storage.pendingInject，微信编辑器侧「一键导入」消费）。
-                  三态：探测中（灰+转圈）/ 未检测到（点击出安装说明）/ 正常发送 */}
+                  五态：探测中（灰+转圈）/ 未检测到（安装说明）/ 需刷新（孤儿脚本）/
+                  需更新（协议过旧）/ 正常发送 */}
               <ButtonTableRow>
                 <ButtonGroupItem
                   className="h-11"
                   disabled={sendToExPubWeChatPlugin || pluginProbe === 'probing'}
                   onClick={() => {
-                    if (pluginProbe === 'missing') { setShowPluginInstallDialog(true); return; }
+                    if (pluginProbe !== 'ready') { setShowPluginInstallDialog(true); return; }
                     // 封面提示（不阻塞发送）：未配置 / 仅为前端调整（与文章声明不一致或文章未声明）
                     if (coverMissing) {
                       toast('未配置封面图：本次发送不携带封面，微信端需手动设置', { icon: '⚠️' });
@@ -1797,6 +1814,16 @@ export default function ActionPanel() {
                     <>
                       <PlugZap className="h-4 w-4" />
                       <span className="text-sm font-medium">未检测到ExPubGo助手插件</span>
+                    </>
+                  ) : pluginProbe === 'stale' ? (
+                    <>
+                      <RefreshCw className="h-4 w-4" />
+                      <span className="text-sm font-medium">插件已更新，请刷新页面</span>
+                    </>
+                  ) : pluginProbe === 'outdated' ? (
+                    <>
+                      <PlugZap className="h-4 w-4" />
+                      <span className="text-sm font-medium">插件版本过旧，请更新</span>
                     </>
                   ) : sendToExPubWeChatPlugin ? (
                     <>
@@ -1925,9 +1952,25 @@ export default function ActionPanel() {
             <Dialog open={showPluginInstallDialog} onOpenChange={setShowPluginInstallDialog}>
               <DialogContent aria-describedby={undefined} className="max-w-md">
                 <DialogHeader>
-                  <DialogTitle>安装 ExPubGo助手插件</DialogTitle>
+                  <DialogTitle>
+                    {pluginProbe === 'stale'
+                      ? '刷新页面以启用插件'
+                      : pluginProbe === 'outdated'
+                        ? '更新 ExPubGo助手插件'
+                        : '安装 ExPubGo助手插件'}
+                  </DialogTitle>
                 </DialogHeader>
                 <div className="space-y-2.5 py-2">
+                  {pluginProbe === 'stale' && (
+                    <p className="rounded-lg border border-amber-500/25 bg-amber-500/8 px-3 py-2 text-xs leading-relaxed text-amber-700 dark:text-amber-400">
+                      检测到当前页面的插件脚本是旧实例（扩展更新/重载后未刷新）。请先按 F5 刷新本页面，再点「重新检测插件」。
+                    </p>
+                  )}
+                  {pluginProbe === 'outdated' && (
+                    <p className="rounded-lg border border-amber-500/25 bg-amber-500/8 px-3 py-2 text-xs leading-relaxed text-amber-700 dark:text-amber-400">
+                      检测到旧版插件协议。请更新到最新版并刷新页面，再点「重新检测插件」。
+                    </p>
+                  )}
                   {/* 三个安装入口，整行卡片可点。R2 直链带版本号（桶 guohub-assets 的
                       expubgo/ 前缀）——插件升级时同步换 */}
                   {[
@@ -1989,6 +2032,17 @@ export default function ActionPanel() {
                   <p className="text-xs text-amber-600 dark:text-amber-400">
                     手机浏览器可能存在兼容性问题，推荐在电脑上使用。
                   </p>
+                  <Button
+                    variant="outline"
+                    className="w-full"
+                    onClick={() => {
+                      setShowPluginInstallDialog(false);
+                      setPluginProbeNonce((n) => n + 1);
+                    }}
+                  >
+                    <RefreshCw className="size-4" />
+                    重新检测插件
+                  </Button>
                 </div>
               </DialogContent>
             </Dialog>
