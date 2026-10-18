@@ -10,64 +10,49 @@ const articleMeta = {
   category: '默认分类',
 }
 
-const BG = '#0d1117'
-const PANEL = '#161b22'
-const DEEPER = '#010409'
-const BORDER = '#30363d'
-const TEXT = '#e6edf3'
-const BODY = '#c9d1d9'
-const MUTED = '#8b949e'
-const CYAN = '#22d3ee'
-const GREEN = '#7ee787'
+const WHITE = '#ffffff'
+const INK = '#0f172a'
+const MUTED = '#475569'
+const LINE = '#e2e8f0'
+const BLUE = '#2563eb'
+const SOFT = '#f8fafc'
+const SOFT_BLUE = '#eff6ff'
 
-const Rule: React.FC<{ space?: number }> = ({ space = 24 }) => (
-  <section style={{ height: 1, backgroundColor: BORDER, margin: `${space}px 0` }} />
-)
-
-const SectionHead: React.FC<{ index: string; title: string }> = ({ index, title }) => (
+const Row: React.FC<{ label: string; children: React.ReactNode }> = ({ label, children }) => (
   <>
-    <section style={{ fontSize: 10, letterSpacing: 2.5, color: GREEN, marginBottom: 6 }}>{index}</section>
-    <section style={{ fontSize: 23, fontWeight: 700, lineHeight: 1.4, color: TEXT, marginBottom: 12 }}>{title}</section>
+    <tr>
+      <td style={{ width: 104, padding: '18px 12px', verticalAlign: 'top', backgroundColor: SOFT }}>
+        <section style={{ fontSize: 10, letterSpacing: 2, color: BLUE }}>{label}</section>
+      </td>
+      <td style={{ padding: '18px 14px', verticalAlign: 'top', backgroundColor: WHITE }}>
+        {children}
+      </td>
+    </tr>
+    <tr>
+      <td colSpan={2} style={{ padding: 0 }}>
+        <section style={{ height: 1, backgroundColor: LINE }} />
+      </td>
+    </tr>
   </>
 )
 
-const PathCell: React.FC<{ children: React.ReactNode }> = ({ children }) => (
-  <td style={{
-    width: 104,
-    padding: '8px 10px',
-    border: `1px solid ${BORDER}`,
-    verticalAlign: 'top',
-    whiteSpace: 'nowrap',
-    backgroundColor: BG,
-  }}>
-    <code style={{ fontSize: 12.5, color: GREEN }}>{children}</code>
-  </td>
-)
-
-const DescCell: React.FC<{ children: React.ReactNode }> = ({ children }) => (
-  <td style={{
-    padding: '8px 10px',
-    border: `1px solid ${BORDER}`,
-    verticalAlign: 'top',
-    fontSize: 13,
-    lineHeight: 1.75,
-    color: BODY,
-    backgroundColor: BG,
-  }}>
-    {children}
-  </td>
+const Entry: React.FC<{ path: string; title: string; desc: string }> = ({ path, title, desc }) => (
+  <section style={{ marginBottom: 12 }}>
+    <code style={{ fontSize: 12.5, color: BLUE }}>{path}</code>
+    <section style={{ fontSize: 15, fontWeight: 700, color: INK, marginTop: 3, marginBottom: 2 }}>{title}</section>
+    <section style={{ fontSize: 13.5, lineHeight: 1.8, color: MUTED }}>{desc}</section>
+  </section>
 )
 
 const CodeBlock: React.FC<{ children: React.ReactNode }> = ({ children }) => (
   <pre style={{
-    backgroundColor: DEEPER,
-    border: `1px solid ${BORDER}`,
+    backgroundColor: SOFT_BLUE,
     borderRadius: 8,
-    padding: '13px 14px',
+    padding: '12px 14px',
     margin: '12px 0 0',
     fontSize: 12,
     lineHeight: 1.8,
-    color: BODY,
+    color: INK,
     whiteSpace: 'pre-wrap',
     wordBreak: 'break-word',
   }}>
@@ -76,111 +61,83 @@ const CodeBlock: React.FC<{ children: React.ReactNode }> = ({ children }) => (
 )
 
 const Article = () => (
-  <section style={{ backgroundColor: BG, color: TEXT, borderRadius: 14, overflow: 'hidden' }}>
-    <section style={{ padding: '36px 24px 28px' }}>
-      <section style={{ fontSize: 10, letterSpacing: 2.5, color: MUTED, marginBottom: 8 }}>
-        PACKAGE / STANDARD LAYER
+  <section style={{ backgroundColor: WHITE, color: INK, borderRadius: 14, overflow: 'hidden' }}>
+    <section style={{ height: 6, backgroundColor: BLUE }} />
+
+    <section style={{ padding: '38px 24px 28px' }}>
+      <section style={{ fontSize: 10, letterSpacing: 3, color: BLUE, marginBottom: 10 }}>
+        DOCUMENTATION / STANDARD LAYER
       </section>
-      <section style={{ fontSize: 12, color: GREEN, marginBottom: 14 }}>
-        @guohub8080/expub-tool
-      </section>
-      <section style={{ fontSize: 40, fontWeight: 800, lineHeight: 1.15, letterSpacing: 0.5, color: TEXT }}>
+      <section style={{ fontSize: 42, fontWeight: 800, lineHeight: 1.1, letterSpacing: -0.5, color: INK }}>
         ExPub Tool
       </section>
-      <section style={{ fontSize: 16, lineHeight: 1.7, color: BODY, marginTop: 10 }}>
+      <section style={{ marginTop: 10 }}>
+        <code style={{ fontSize: 13, color: BLUE, backgroundColor: SOFT_BLUE, padding: '2px 6px', borderRadius: 4 }}>
+          @guohub8080/expub-tool
+        </code>
+      </section>
+      <section style={{ fontSize: 16, lineHeight: 1.6, color: INK, marginTop: 12 }}>
         ExPub 生态的标准层工具库
       </section>
-      <section style={{ fontSize: 13.5, lineHeight: 1.9, color: MUTED, marginTop: 14 }}>
-        SMIL 按规范生成，协议只定义对话，组件只做基础封装。微信私有配方与实测规则留在配方层，不向上污染标准层。
+      <section style={{ fontSize: 14, lineHeight: 1.9, color: MUTED, marginTop: 12 }}>
+        SMIL 按规范生成，协议只定义对话，组件只做基础封装。
+        微信私有配方与实测规则留在配方层，不向上污染标准层。
       </section>
     </section>
 
-    <section style={{ height: 1, backgroundColor: BORDER }} />
+    <section style={{ height: 1, backgroundColor: LINE }} />
 
-    <section style={{ padding: '24px 18px 30px' }}>
-      <SectionHead index="01 / OVERVIEW" title="只做标准实现" />
-      <section style={{ fontSize: 14, lineHeight: 1.95, color: BODY }}>
-        包提供 ESM / CJS 与类型声明，按子路径 tree-shaking。React 为 peer dependency，
-        纯协议入口保持零 React；需要 React 的绑定单独放在 /protocol-hook 与 /xray。
-        CSS 侧内置 googleColors 与 tailwindColors 两套调色板。
-      </section>
+    <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+      <tbody>
+        <Row label="OVERVIEW">
+          <section style={{ fontSize: 14, lineHeight: 1.95, color: MUTED }}>
+            包提供 ESM / CJS 与类型声明，按子路径 tree-shaking。React 为 peer dependency，
+            纯协议入口保持零 React；需要 React 的绑定单独放在 /protocol-hook 与 /xray。
+            CSS 侧内置 googleColors 与 tailwindColors 两套调色板。
+          </section>
+        </Row>
 
-      <Rule />
+        <Row label="ENTRIES">
+          <Entry path="/smil" title="SMIL 动画生成" desc="timeline 编译、animate / animateTransform / set、bezier 缓动与 keySplines 预设。" />
+          <Entry path="/html" title="HTML 基础组件" desc="SectionEx / SpanEx / ImgEx / SvgEx——important 样式注入与编辑器基础封装。" />
+          <Entry path="/css" title="CSS 工具" desc="googleColors / tailwindColors 调色板，spacing / border 函数与 layout / size 预设。" />
+          <Entry path="/utils" title="工具与 hooks" desc="通用函数、DOM 辅助与 React hooks。" />
+          <Entry path="/protocol" title="文章交换协议" desc="词汇、请求应答 runtime、manifest、平台、时钟与源页 / 宿主接入器；零 React。" />
+          <Entry path="/protocol-hook" title="协议 React 绑定" desc="平台、高度、元数据、图片点击、XRay、事件与 SVG 时钟 hooks。" />
+          <Entry path="/xray" title="布局调参通道" desc="useXRay、xrayStore 与解值函数，把布局数据接到宿主检查器。" />
+          <Entry path="." title="主入口" desc="布局间距工具与 Provider 兼容导出。" />
+        </Row>
 
-      <SectionHead index="02 / ENTRIES" title="模块清单" />
-      <table style={{ width: '100%', borderCollapse: 'collapse' }}>
-        <tbody>
-          <tr>
-            <td style={{ padding: '7px 10px', border: `1px solid ${BORDER}`, backgroundColor: PANEL, fontSize: 10, letterSpacing: 2, color: MUTED }}>ENTRY</td>
-            <td style={{ padding: '7px 10px', border: `1px solid ${BORDER}`, backgroundColor: PANEL, fontSize: 10, letterSpacing: 2, color: MUTED }}>CAPABILITY</td>
-          </tr>
-          <tr>
-            <PathCell>/smil</PathCell>
-            <DescCell>timeline 编译、animate / animateTransform / set、bezier 缓动与 keySplines 预设。</DescCell>
-          </tr>
-          <tr>
-            <PathCell>/html</PathCell>
-            <DescCell>SectionEx / SpanEx / ImgEx / SvgEx——important 样式注入与编辑器基础封装。</DescCell>
-          </tr>
-          <tr>
-            <PathCell>/css</PathCell>
-            <DescCell>googleColors / tailwindColors 调色板，spacing / border 函数与 layout / size 预设。</DescCell>
-          </tr>
-          <tr>
-            <PathCell>/utils</PathCell>
-            <DescCell>通用函数、DOM 辅助与 React hooks。</DescCell>
-          </tr>
-          <tr>
-            <PathCell>/protocol</PathCell>
-            <DescCell>词汇、请求应答 runtime、manifest、平台、时钟与源页 / 宿主接入器；零 React。</DescCell>
-          </tr>
-          <tr>
-            <PathCell>/protocol-hook</PathCell>
-            <DescCell>平台、高度、元数据、图片点击、XRay、事件与 SVG 时钟 hooks。</DescCell>
-          </tr>
-          <tr>
-            <PathCell>/xray</PathCell>
-            <DescCell>useXRay、xrayStore 与解值函数，把布局数据接到宿主检查器。</DescCell>
-          </tr>
-          <tr>
-            <PathCell>.</PathCell>
-            <DescCell>主入口：布局间距工具与 Provider 兼容导出。</DescCell>
-          </tr>
-        </tbody>
-      </table>
+        <Row label="BOUNDARY">
+          <section style={{ fontSize: 14, lineHeight: 1.95, color: MUTED }}>
+            tool 只放标准实现；微信兼容的组件配方在 expub-svg；宿主（ExPubGo）与文章生产工具在 expubgo；内容源在 fkg。
+            标准层不写平台私有适配，配方层不重复标准数学。
+          </section>
+        </Row>
 
-      <Rule />
-
-      <SectionHead index="03 / BOUNDARY" title="分层边界" />
-      <section style={{ backgroundColor: PANEL, border: `1px solid ${BORDER}`, borderRadius: 8, padding: '14px 14px', fontSize: 13.5, lineHeight: 1.9, color: BODY }}>
-        tool 只放标准实现；微信兼容的组件配方在 expub-svg；宿主（ExPubGo）与文章生产工具在 expubgo；内容源在 fkg。
-        标准层不写平台私有适配，配方层不重复标准数学。
-      </section>
-
-      <Rule />
-
-      <SectionHead index="04 / INSTALL" title="安装" />
-      <section style={{ fontSize: 14, lineHeight: 1.95, color: BODY }}>
-        包发布在 GitHub Packages（不是 npmjs）。安装前在 .npmrc 配置 scope 与 read:packages PAT，然后：
-      </section>
-      <CodeBlock>
-        {`pnpm add @guohub8080/expub-tool
+        <Row label="INSTALL">
+          <section style={{ fontSize: 14, lineHeight: 1.95, color: MUTED }}>
+            包发布在 GitHub Packages（不是 npmjs）。安装前在 .npmrc 配置 scope 与 read:packages PAT，然后：
+          </section>
+          <CodeBlock>
+            {`pnpm add @guohub8080/expub-tool
 
 import { KEY_SPLINES_PRESETS, transformTranslate } from '@guohub8080/expub-tool/smil'
 import { SectionEx } from '@guohub8080/expub-tool/html'
 import { fetchExPubManifest } from '@guohub8080/expub-tool/protocol'
 import { useExPubPlatformView } from '@guohub8080/expub-tool/protocol-hook'
 import { useXRay } from '@guohub8080/expub-tool/xray'`}
-      </CodeBlock>
+          </CodeBlock>
+        </Row>
 
-      <Rule />
-
-      <SectionHead index="05 / STATUS" title="状态" />
-      <section style={{ fontSize: 14, lineHeight: 1.95, color: MUTED }}>
-        当前主线 0.3.0。标准层、配方层与宿主已经分仓；协议与调参通道随 iframe 网络文章模式一起工作。
-        版本变更走 Conventional Commits，发布由 tag 触发 GitHub Actions。
-      </section>
-    </section>
+        <Row label="STATUS">
+          <section style={{ fontSize: 14, lineHeight: 1.95, color: MUTED }}>
+            当前主线 0.3.0。标准层、配方层与宿主已经分仓；协议与调参通道随 iframe 网络文章模式一起工作。
+            版本变更走 Conventional Commits，发布由 tag 触发 GitHub Actions。
+          </section>
+        </Row>
+      </tbody>
+    </table>
   </section>
 )
 
