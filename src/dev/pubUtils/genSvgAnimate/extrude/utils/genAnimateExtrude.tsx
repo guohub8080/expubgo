@@ -8,7 +8,7 @@
 import { isUndefined } from 'es-toolkit/predicate';
 import { defaultTo } from 'es-toolkit/compat';
 import { genSvgKeySplines, SvgTimelineSegment } from '@pub-utils/genSvgKeySplines';
-import { easeCssOut } from '@guohub8080/expub-tool/smil';
+import { KEY_SPLINES_PRESETS } from '@guohub8080/expub-tool/smil';
 import { getSvgBegin } from '@pub-utils/common/getSvgBegin';
 import type { SvgBeginEventType } from '@pub-utils/common/getSvgBegin';
 
@@ -69,7 +69,7 @@ export const genAnimateExtrude = (options: extrudeOptions): {
 } => {
   // 生成宽度动画属性
   const widthTimeline: SvgTimelineSegment[] = options.timeline.map((segment) => ({
-    keySplines: defaultTo(segment.keySplines, easeCssOut()),
+    keySplines: defaultTo(segment.keySplines, KEY_SPLINES_PRESETS.STANDARD_OUT),
     toValue: `${100 * (segment.toHeight / options.initHeight)}%`,
     durationSeconds: segment.durationSeconds,
   }));

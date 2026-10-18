@@ -1,6 +1,6 @@
 import SectionEx from "@pub-html/basicEx/SectionEx";
 import { ReplayButton } from "../ReplayButton";
-import { transformTranslate, easeCssIn, easeCssOut } from "@guohub8080/expub-tool/smil";
+import { transformTranslate, KEY_SPLINES_PRESETS } from "@guohub8080/expub-tool/smil";
 
 export const EasingComparison = () => {
     return (
@@ -19,7 +19,7 @@ export const EasingComparison = () => {
                             {transformTranslate({
                                 initValue: { x: 0, y: 0 },
                                 timeline: [
-                                    { toRel: { x: 430, y: 0 }, durationSeconds: 2, keySplines: easeCssIn() }
+                                    { toRel: { x: 430, y: 0 }, durationSeconds: 2, keySplines: KEY_SPLINES_PRESETS.STANDARD_IN }
                                 ],
                                 isFreeze: true
                             })}
@@ -31,7 +31,7 @@ export const EasingComparison = () => {
                             {transformTranslate({
                                 initValue: { x: 0, y: 0 },
                                 timeline: [
-                                    { toRel: { x: 430, y: 0 }, durationSeconds: 2, keySplines: easeCssOut() }
+                                    { toRel: { x: 430, y: 0 }, durationSeconds: 2, keySplines: KEY_SPLINES_PRESETS.STANDARD_OUT }
                                 ],
                                 isFreeze: true
                             })}

@@ -52,7 +52,7 @@ export const icon = "BookOpen"
 每个动画函数都有 `native` 参数——传入原生 SMIL 元素的任意 JSX 属性，展开在函数生成的属性**之后**，同名属性直接覆盖生成值：
 
 ```typescript
-import { transformScale } from '@guohub8080/expub-tool/smil'
+import { transformScale, KEY_SPLINES_PRESETS } from '@guohub8080/expub-tool/smil'
 
 // 例：补 id 供脚本 beginElement 触发
 {transformScale({
@@ -161,7 +161,7 @@ import { transformScale } from '@guohub8080/expub-tool/smil'
   initValue: 1,
   pivot: [187, 60],
   timeline: [
-    { durationSeconds: 1.2, toAbs: 1.15, keySplines: getEaseBezier({ isIn: true, isOut: true }) },
+    { durationSeconds: 1.2, toAbs: 1.15, keySplines: KEY_SPLINES_PRESETS.STANDARD_IN_OUT },
     { durationSeconds: 1.2, toAbs: 1 }
   ],
   loopCount: 0
@@ -175,7 +175,7 @@ import { transformScale } from '@guohub8080/expub-tool/smil'
   initValue: 0,
   pivot: [187, 60],
   timeline: [
-    { durationSeconds: 0.6, toAbs: 1, keySplines: getEaseBezier({ isIn: true, isOut: true }) }
+    { durationSeconds: 0.6, toAbs: 1, keySplines: KEY_SPLINES_PRESETS.STANDARD_IN_OUT }
   ],
   loopCount: 1,
   isFreeze: true
@@ -188,7 +188,7 @@ import { transformScale } from '@guohub8080/expub-tool/smil'
 {transformRotate({
   pivot: [100, 100],
   timeline: [
-    { durationSeconds: 3, toAbs: 360, keySplines: getLinearBezier() }
+    { durationSeconds: 3, toAbs: 360, keySplines: KEY_SPLINES_PRESETS.LINEAR }
   ],
   loopCount: 0
 })}

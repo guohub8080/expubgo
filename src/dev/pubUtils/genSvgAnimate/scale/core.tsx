@@ -8,7 +8,7 @@ import { isArray, defaultTo } from 'es-toolkit/compat';
 import { genSvgKeySplines, SvgTimelineSegment } from '@pub-utils/genSvgKeySplines';
 import { ScaleAnimationConfig, ScaleOrigin } from './types.ts';
 import { ElementBoundsType, getOriginNumByText } from '@pub-utils/common/getElementBounds';
-import { easeCssInOut } from '@guohub8080/expub-tool/smil';
+import { KEY_SPLINES_PRESETS } from '@guohub8080/expub-tool/smil';
 import { assertNonEmptyArray } from '@pub-utils/common/arrayValidation';
 import { getSvgBegin } from '@pub-utils/common/getSvgBegin';
 
@@ -133,7 +133,7 @@ export function genAnimateScale(config: ScaleAnimationConfig) {
 
   // 使用 genSvgKeySplines 生成动画参数
   const scaleTimeline: SvgTimelineSegment[] = timeline.map((segment, index) => ({
-    keySplines: defaultTo(segment.keySplines, easeCssInOut()),
+    keySplines: defaultTo(segment.keySplines, KEY_SPLINES_PRESETS.STANDARD_IN_OUT),
     toValue: scales[index + 1],
     durationSeconds: segment.durationSeconds,
   }));

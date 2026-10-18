@@ -243,7 +243,7 @@ pivot 直接写目标坐标，不再需要 elementBounds：
 ### 7. 弹性旋转（先快后慢）
 
 ```tsx
-import { getEaseBezier } from '@guohub8080/expub-tool/smil';
+import { KEY_SPLINES_PRESETS } from '@guohub8080/expub-tool/smil';
 
 {transformRotate({
   initValue: 0,
@@ -251,7 +251,7 @@ import { getEaseBezier } from '@guohub8080/expub-tool/smil';
   timeline: [
     {
       toAbs: 180,
-      keySplines: getEaseBezier({ isIn: true, isOut: false }),  // ease-out
+      keySplines: KEY_SPLINES_PRESETS.STANDARD_IN,  // ease-in
       durationSeconds: 0.5
     }
   ]

@@ -239,14 +239,14 @@ interface OpacityKeyframe {
 ### 渐变消失（缓慢淡出）
 
 ```tsx
-import { getEaseBezier } from '@guohub8080/expub-tool/smil';
+import { KEY_SPLINES_PRESETS } from '@guohub8080/expub-tool/smil';
 
 {animateOpacity({
   initValue: 1,
   timeline: [
     {
       toAbs: 0,
-      keySplines: getEaseBezier({ isIn: true, isOut: false }),  // ease-out
+      keySplines: KEY_SPLINES_PRESETS.STANDARD_IN,  // ease-in
       durationSeconds: 2
     }
   ],

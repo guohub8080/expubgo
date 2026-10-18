@@ -474,7 +474,7 @@ buildTimeline({
 // Error: `totalDuration` must be greater than 0.
 ```
 
-> 注：`buildTimeline` 不校验 keySplines 的格式——写错格式的曲线不会被拦截，只在渲染时表现为异常缓动，请自行确保 `"x1 y1 x2 y2"` 四段数字格式（或直接用包内 `getEaseBezier` 等函数生成）。
+> 注：`buildTimeline` 不校验 keySplines 的格式——写错格式的曲线不会被拦截，只在渲染时表现为异常缓动，请自行确保 `"x1 y1 x2 y2"` 四段数字格式（或直接用包内 `KEY_SPLINES_PRESETS` 取值）。
 
 ---
 
@@ -483,18 +483,18 @@ buildTimeline({
 ### 与缓动函数配合
 
 ```tsx
-import { buildTimeline, getEaseBezier, getPowerBezier } from '@guohub8080/expub-tool/smil';
+import { buildTimeline, KEY_SPLINES_PRESETS } from '@guohub8080/expub-tool/smil';
 
 const keys = buildTimeline({
   initValue: 0,
   timeline: [
     {
-      keySplines: getEaseBezier({ isIn: true, isOut: true }),
+      keySplines: KEY_SPLINES_PRESETS.STANDARD_IN_OUT,
       toAbs: 100,
       durationSeconds: 2
     },
     {
-      keySplines: getPowerBezier({ power: 4, isIn: false, isOut: true }),
+      keySplines: KEY_SPLINES_PRESETS.QUART_OUT,
       toAbs: 200,
       durationSeconds: 3
     }

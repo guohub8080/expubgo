@@ -22,7 +22,7 @@ import React from 'react';
 import { isNil, isUndefined } from 'es-toolkit/predicate';
 import { defaultTo, isEmpty } from 'es-toolkit/compat';
 import {genSvgKeySplines, SvgTimelineSegment} from '@pub-utils/genSvgKeySplines';
-import { easeCssOut } from '@guohub8080/expub-tool/smil';
+import { KEY_SPLINES_PRESETS } from '@guohub8080/expub-tool/smil';
 import { getSvgBegin } from '@pub-utils/common/getSvgBegin';
 import type { SvgBeginEventType } from '@pub-utils/common/getSvgBegin';
 import SvgEx from "@pub-html/basicEx/SvgEx.tsx";
@@ -76,7 +76,7 @@ export const genAnimateExtrude = (props: extrudeOptions): React.ReactElement => 
   // 公式: targetPercent = initialPercent × (viewBoxH + additionalH) / viewBoxH
   // 简化: targetPercent = 100 × toHeight / initHeight
   const widthTimeline: SvgTimelineSegment[] = props.timeline.map((segment) => ({
-    keySplines: defaultTo(segment.keySplines, easeCssOut()),
+    keySplines: defaultTo(segment.keySplines, KEY_SPLINES_PRESETS.STANDARD_OUT),
     toValue: `${100 * (segment.toHeight / props.initHeight)}%`,
     durationSeconds: segment.durationSeconds,
   }));

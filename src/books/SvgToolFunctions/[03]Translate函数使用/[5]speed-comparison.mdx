@@ -61,13 +61,13 @@ transformTranslate({
 **代码示例：**
 
 ```tsx
-import { transformTranslate, getEaseBezier } from "@guohub8080/expub-tool/smil";
+import { transformTranslate, KEY_SPLINES_PRESETS } from "@guohub8080/expub-tool/smil";
 
 // 加速效果（先慢后快）
 transformTranslate({
   initValue: { x: 0, y: 0 },
   timeline: [
-    { toRel: { x: 430, y: 0 }, durationSeconds: 2, keySplines: getEaseBezier({ isIn: true }) }
+    { toRel: { x: 430, y: 0 }, durationSeconds: 2, keySplines: KEY_SPLINES_PRESETS.STANDARD_IN }
   ],
   isFreeze: true
 })
@@ -76,7 +76,7 @@ transformTranslate({
 transformTranslate({
   initValue: { x: 0, y: 0 },
   timeline: [
-    { toRel: { x: 430, y: 0 }, durationSeconds: 2, keySplines: getEaseBezier({ isOut: true }) }
+    { toRel: { x: 430, y: 0 }, durationSeconds: 2, keySplines: KEY_SPLINES_PRESETS.STANDARD_OUT }
   ],
   isFreeze: true
 })

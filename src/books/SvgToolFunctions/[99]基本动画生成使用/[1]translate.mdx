@@ -282,19 +282,19 @@ interface TranslateKeyframe {
 ### 配合贝塞尔缓动
 
 ```tsx
-import { getEaseBezier, getBounceBezier0_1 } from '@guohub8080/expub-tool/smil';
+import { KEY_SPLINES_PRESETS, getBounceOverflowKeySplines } from '@guohub8080/expub-tool/smil';
 
 {transformTranslate({
   initValue: { x: 0, y: 0 },
   timeline: [
     {
       toAbs: { x: 100, y: 0 },
-      keySplines: getEaseBezier({ isIn: true, isOut: true }),
+      keySplines: KEY_SPLINES_PRESETS.STANDARD_IN_OUT,
       durationSeconds: 1
     },
     {
       toAbs: { x: 100, y: 50 },
-      keySplines: getBounceBezier0_1(),
+      keySplines: getBounceOverflowKeySplines({ direction: 'inOut' }),
       durationSeconds: 1
     }
   ]
@@ -379,7 +379,7 @@ import { getEaseBezier, getBounceBezier0_1 } from '@guohub8080/expub-tool/smil';
 ### 完整示例：浮动的云朵
 
 ```tsx
-import { transformTranslate, getEaseBezier } from '@guohub8080/expub-tool/smil';
+import { transformTranslate, KEY_SPLINES_PRESETS } from '@guohub8080/expub-tool/smil';
 
 const FloatingCloud = () => {
   return (
@@ -397,7 +397,7 @@ const FloatingCloud = () => {
         timeline: [
           {
             toAbs: { x: 200, y: 0 },
-            keySplines: getEaseBezier({ isIn: true, isOut: false }),
+            keySplines: KEY_SPLINES_PRESETS.STANDARD_IN,
             durationSeconds: 10
           }
         ],

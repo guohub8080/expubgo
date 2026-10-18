@@ -366,7 +366,7 @@ pivot 直接写元素中心坐标，无需任何 CSS 配合：
 ### 弹性放大（先快后慢）
 
 ```tsx
-import { getBackBezier0_1 } from '@guohub8080/expub-tool/smil';
+import { getBackOverflowKeySplines } from '@guohub8080/expub-tool/smil';
 
 {transformScale({
   initValue: 0,
@@ -374,7 +374,7 @@ import { getBackBezier0_1 } from '@guohub8080/expub-tool/smil';
   timeline: [
     {
       toAbs: 1,
-      keySplines: getBackBezier0_1({ isOut: true, intensity: 0.55 }),  // 弹性效果（结尾过冲）
+      keySplines: getBackOverflowKeySplines({ direction: 'out', intensity: 0.55 }),  // 回弹效果（结尾过冲）
       durationSeconds: 0.6
     }
   ]

@@ -7,7 +7,7 @@ import { isUndefined } from 'es-toolkit/predicate';
 import { defaultTo } from 'es-toolkit/compat';
 import { genSvgKeySplines, SvgTimelineSegment } from '@pub-utils/genSvgKeySplines';
 import { OpacityAnimationConfig } from './types.ts';
-import { easeCssInOut } from '@guohub8080/expub-tool/smil';
+import { KEY_SPLINES_PRESETS } from '@guohub8080/expub-tool/smil';
 import { assertNonEmptyArray } from '@pub-utils/common/arrayValidation';
 import { getSvgBegin } from '@pub-utils/common/getSvgBegin';
 
@@ -87,7 +87,7 @@ export function genAnimateOpacity(config: OpacityAnimationConfig) {
 
   // 使用 genSvgKeySplines 生成动画参数
   const opacityTimeline: SvgTimelineSegment[] = timeline.map((segment, index) => ({
-    keySplines: defaultTo(segment.keySplines, easeCssInOut()),
+    keySplines: defaultTo(segment.keySplines, KEY_SPLINES_PRESETS.STANDARD_IN_OUT),
     toValue: opacities[index + 1],
     durationSeconds: segment.durationSeconds,
   }));
