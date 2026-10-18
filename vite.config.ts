@@ -251,7 +251,7 @@ function generatePublisherAliases(): Record<string, string> {
   // 静态别名 key 集合（避免与已有的 @dev/@apps 等冲突）
   const staticAliases = new Set([
     '@', '@dev', '@comps', '@apps', '@styles', '@assets',
-    '@utils', '@vite-dev', '@api', '@pub-html', '@pub-svg',
+    '@utils', '@vite-dev', '@api', '@pub-html',
     '@sns', '@pub-utils', '@svg-anim', '@svg-set',
     '@book-svg-tool', '@shadcn', '@books', '@articles',
     '@publishers', '@mdx', '@book-comps',
@@ -374,7 +374,6 @@ export const resolveAliasMap: Record<string, string> = {
   "@vite-dev": path.resolve(import.meta.dirname, "./src/dev/utils/vite-dev"),
   "@api": path.resolve(import.meta.dirname, "./src/dev/api"),
   "@pub-html": path.resolve(import.meta.dirname, "./src/dev/pubComponents/PureHTML"),
-  "@pub-svg": path.resolve(import.meta.dirname, "./src/dev/pubComponents/SVG"),
   "@sns": path.resolve(import.meta.dirname, "./src/dev/pubComponents/SnsTemplate"),
   "@pub-utils": path.resolve(import.meta.dirname, "./src/dev/pubUtils"),
   "@svg-anim": path.resolve(import.meta.dirname, "./src/dev/pubUtils/genSvgAnimate"),

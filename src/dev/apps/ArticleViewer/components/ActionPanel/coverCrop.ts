@@ -2,7 +2,7 @@ import type { CSSProperties } from 'react';
 
 /**
  * 微信封面归一化裁剪模型——共享工具（SideList 封面缩略图消费）。
- * ActionPanel/index.tsx 内有同源副本（编辑器/校验用，存量引用不改，对齐 getBezier 先例）。
+ * ActionPanel/index.tsx 内有同源副本（编辑器/校验用，存量引用不改）。
  */
 
 /** 微信封面裁剪框：归一化 [x1, y1, x2, y2]，0–1 相对原图——同微信 picCrop_235_1 / picCrop_1_1

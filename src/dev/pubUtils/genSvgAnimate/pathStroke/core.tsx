@@ -7,7 +7,7 @@ import { isUndefined, isNil } from 'es-toolkit/predicate';
 import { defaultTo, isEmpty } from 'es-toolkit/compat';
 import { genSvgKeySplines, SvgTimelineSegment } from '@pub-utils/genSvgKeySplines';
 import { PathStrokeAnimationConfig } from './types.ts';
-import { getLinearBezier } from '@pub-utils/getBezier';
+import { LINEAR_KEY_SPLINE } from '@guohub8080/expub-tool/smil';
 import { getSvgBegin } from '@pub-utils/common/getSvgBegin';
 
 /**
@@ -86,7 +86,7 @@ export function genAnimatePathStroke(
 
   // 使用 genSvgKeySplines 生成动画参数
   const offsetTimeline: SvgTimelineSegment[] = timeline.map((segment, index) => ({
-    keySplines: defaultTo(segment.keySplines, getLinearBezier()),
+    keySplines: defaultTo(segment.keySplines, LINEAR_KEY_SPLINE),
     toValue: offsets[index + 1],
     durationSeconds: segment.durationSeconds,
   }));

@@ -4,7 +4,7 @@
 
 import React from 'react';
 import { genAnimatePathStroke } from './core.tsx';
-import { getLinearBezier } from '@pub-utils/getBezier';
+import { LINEAR_KEY_SPLINE } from '@guohub8080/expub-tool/smil';
 
 /**
  * 生成简单的路径绘制动画（从头到尾）
@@ -23,7 +23,7 @@ export function genAnimatePathStrokeDraw(
   return genAnimatePathStroke({
     pathLength,
     timeline: [
-      { durationSeconds: duration, toValue: 0, keySplines: getLinearBezier() }
+      { durationSeconds: duration, toValue: 0, keySplines: LINEAR_KEY_SPLINE }
     ],
     loopCount: 1,
     element
@@ -55,7 +55,7 @@ export function genAnimatePathStrokeDrawClick(
     restart: 'never',
     timeline: [
       { durationSeconds: delayTime, toValue: pathLength },
-      { durationSeconds: drawTime, toValue: 0, keySplines: getLinearBezier() }
+      { durationSeconds: drawTime, toValue: 0, keySplines: LINEAR_KEY_SPLINE }
     ],
     loopCount: 1,
     element
@@ -80,7 +80,7 @@ export function genAnimatePathStrokeErase(
     pathLength,
     initOffset: 0,
     timeline: [
-      { durationSeconds: duration, toValue: pathLength, keySplines: getLinearBezier() }
+      { durationSeconds: duration, toValue: pathLength, keySplines: LINEAR_KEY_SPLINE }
     ],
     loopCount: 1,
     element
@@ -106,8 +106,8 @@ export function genAnimatePathStrokeLoop(
   return genAnimatePathStroke({
     pathLength,
     timeline: [
-      { durationSeconds: drawDuration, toValue: 0, keySplines: getLinearBezier() },
-      { durationSeconds: eraseDuration, toValue: pathLength, keySplines: getLinearBezier() }
+      { durationSeconds: drawDuration, toValue: 0, keySplines: LINEAR_KEY_SPLINE },
+      { durationSeconds: eraseDuration, toValue: pathLength, keySplines: LINEAR_KEY_SPLINE }
     ],
     loopCount: 0,
     element

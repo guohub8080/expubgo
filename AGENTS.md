@@ -210,7 +210,7 @@ window.parent.postMessage({ type: 'expub-event', name: 'article.second-screen', 
 
 在 `vite.config.ts`、`scripts/sync-publisher-tsconfig.cjs`（STATIC_PATHS → tsconfig.publisher.json）两处配置一致 —— 新增别名时两处都要同步。`tsconfig.app.json` extends `tsconfig.publisher.json` 自动继承。
 
-主要别名：`@` → `src/`，`@dev`、`@apps`、`@comps`、`@assets`、`@utils`、`@api`、`@styles`、`@shadcn`、`@books`、`@mdx`、`@pub-html`、`@pub-svg`、`@sns`、`@pub-utils`、`@svg-anim`、`@book-svg-tool`、`@book-comps`、`@articles`、`@publishers`，以及各 publisher 私有配置声明的动态别名。可解析扩展名 `[".ts", ".tsx", ".js", ".jsx", ".mdx", ".md"]`。
+主要别名：`@` → `src/`，`@dev`、`@apps`、`@comps`、`@assets`、`@utils`、`@api`、`@styles`、`@shadcn`、`@books`、`@mdx`、`@pub-html`、`@sns`、`@pub-utils`、`@svg-anim`、`@book-svg-tool`、`@book-comps`、`@articles`、`@publishers`，以及各 publisher 私有配置声明的动态别名。可解析扩展名 `[".ts", ".tsx", ".js", ".jsx", ".mdx", ".md"]`。
 
 ## 规范
 

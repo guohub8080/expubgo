@@ -80,5 +80,5 @@ src/
 
 - **状态管理**：统一 Jotai，禁止 Zustand；持久化用 atomWithStorage 一字段一 key
 - **工具库**：统一 es-toolkit，禁止 lodash（谓词走 `/predicate`，defaultTo/isArray 等走 `/compat`）
-- **导入**：使用路径别名（`@dev`、`@apps`、`@pub-svg` 等），禁止三层以上相对路径
+- **导入**：使用路径别名（`@dev`、`@apps` 等），禁止三层以上相对路径
 - **微信公众号兼容**：position/calc 会被过滤，叠加布局用负 margin；SVG 属性白名单见 pubUtils

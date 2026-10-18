@@ -26,7 +26,6 @@ const STATIC_PATHS = {
   "@api/*": ["./src/dev/api/*"],
   "@styles/*": ["./src/dev/styles/*"],
   "@pub-html/*": ["./src/dev/pubComponents/PureHTML/*"],
-  "@pub-svg/*": ["./src/dev/pubComponents/SVG/*"],
   "@sns/*": ["./src/dev/pubComponents/SnsTemplate/*"],
   "@pub-utils/*": ["src/dev/pubUtils/*"],
   "@svg-anim": ["src/dev/pubUtils/genSvgAnimate"],

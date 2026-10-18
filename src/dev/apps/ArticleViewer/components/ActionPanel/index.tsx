@@ -1689,7 +1689,7 @@ export default function ActionPanel() {
                                     <>下拉或 <kbd className={KBD}>‹</kbd> <kbd className={KBD}>›</kbd> 步进选择元素，自动滚动定位到画面。</>,
                                     <>X / Y / Scale / Rotation 数值精调；锁定后该项不再响应拖拽。</>,
                                     <>缩放不动点与旋转支点可分别指定：九宫格锚点，或输入元素本地坐标（viewBox 单位）自定义，默认 center。</>,
-                                    <>缓动曲线卡两态：预设态选缓动族与进入/退出缓动，自由态直接调 <kbd className={KBD}>x1/y1/x2/y2</kbd> 四数；<kbd className={KBD}>⇄</kbd> 一键互转。</>,
+                                    <>缓动曲线卡直接调 <kbd className={KBD}>x1/y1/x2/y2</kbd> 四数（曲线编辑器导出的两个中间控制点），面板只做数值输入与曲线预览。</>,
                                   ],
                                 },
                                 {

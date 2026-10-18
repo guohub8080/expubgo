@@ -8,7 +8,7 @@ import { isArray, defaultTo } from 'es-toolkit/compat';
 import { genSvgKeySplines, SvgTimelineSegment } from '@pub-utils/genSvgKeySplines';
 import { RotateAnimationConfig, RotateOrigin } from './types.ts';
 import { ElementBoundsType, getOriginNumByText } from '@pub-utils/common/getElementBounds';
-import { getLinearBezier } from '@pub-utils/getBezier';
+import { LINEAR_KEY_SPLINE } from '@guohub8080/expub-tool/smil';
 import { assertNonEmptyArray } from '@pub-utils/common/arrayValidation';
 import { getSvgBegin } from '@pub-utils/common/getSvgBegin';
 
@@ -132,7 +132,7 @@ export function genAnimateRotate(config: RotateAnimationConfig) {
 
   // 使用 genSvgKeySplines 生成动画参数
   const angleTimeline: SvgTimelineSegment[] = timeline.map((segment, index) => ({
-    keySplines: defaultTo(segment.keySplines, getLinearBezier()),
+    keySplines: defaultTo(segment.keySplines, LINEAR_KEY_SPLINE),
     toValue: angles[index + 1],
     durationSeconds: segment.durationSeconds,
   }));

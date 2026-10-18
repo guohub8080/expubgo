@@ -7,7 +7,7 @@ import { isUndefined } from 'es-toolkit/predicate';
 import { defaultTo } from 'es-toolkit/compat';
 import { genSvgKeySplines, SvgTimelineSegment } from '@pub-utils/genSvgKeySplines';
 import { SkewYAnimationConfig } from './types.ts';
-import { getEaseBezier } from '@pub-utils/getBezier';
+import { easeCssInOut } from '@guohub8080/expub-tool/smil';
 import { assertNonEmptyArray } from '@pub-utils/common/arrayValidation';
 import { getSvgBegin } from '@pub-utils/common/getSvgBegin';
 
@@ -68,7 +68,7 @@ export function genAnimateSkewY(config: SkewYAnimationConfig) {
 
   // 使用 genSvgKeySplines 生成动画参数
   const angleTimeline: SvgTimelineSegment[] = timeline.map((segment, index) => ({
-    keySplines: defaultTo(segment.keySplines, getEaseBezier({ isIn: true, isOut: true })),
+    keySplines: defaultTo(segment.keySplines, easeCssInOut()),
     toValue: angles[index + 1],
     durationSeconds: segment.durationSeconds,
   }));
