@@ -85,7 +85,7 @@ const GradientBackground: React.FC<{ config: typeof GRADIENT_CONFIGS[string]; cl
     <div
       className="absolute inset-0 opacity-100 animate-gradient-shift"
       style={{
-        background: `linear-gradient(${config.angle}deg, ${config.colors})`,
+        backgroundImage: `linear-gradient(${config.angle}deg, ${config.colors})`,
         backgroundSize: "400% 400%",
       }}
     />
