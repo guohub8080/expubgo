@@ -23,6 +23,7 @@ import {
 } from '@dev/articles/networkSources'
 import { patchNetworkArticle, ArticleData } from '@dev/articles/articlesLoader'
 import { platformAtom } from '@apps/ArticleViewer/store/useArticleViewerStore'
+import { platformLabel } from '@apps/ArticleViewer/platforms'
 
 export default function NetworkArticlePage() {
   const { netPublisher, netArticle } = useParams()
@@ -139,12 +140,19 @@ export default function NetworkArticlePage() {
   // 跨域 iframe 无法读取内容高度：源端上报前采用视口高 + 内部滚动兜底
   // 不加边框/圆角/底色包装：对齐本地文章路由的直挂形态（generateArticleRoutes 裸挂组件，无框）
   return (
-    <iframe
-      src={iframeSrc}
-      title={`${netPublisher}/${netArticle}`}
-      className="w-full"
-      style={{ height: isNotNil(reportedHeight) ? `${reportedHeight}px` : '75vh', minHeight: 480 }}
-      loading="lazy"
-    />
+    <div className="relative">
+      <iframe
+        src={iframeSrc}
+        title={`${netPublisher}/${netArticle}`}
+        className="w-full"
+        style={{ height: isNotNil(reportedHeight) ? `${reportedHeight}px` : '75vh', minHeight: 480 }}
+        loading="lazy"
+      />
+      {articlePlatforms.length > 0 && (
+        <div className="pointer-events-none absolute right-2 top-2 z-10 rounded-full bg-black/55 px-2.5 py-1 text-xs font-medium text-white shadow-sm">
+          {platformLabel(activePlatform)}
+        </div>
+      )}
+    </div>
   )
 }
