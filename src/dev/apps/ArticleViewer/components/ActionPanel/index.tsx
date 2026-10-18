@@ -1402,8 +1402,9 @@ export default function ActionPanel() {
             {actionPanelTab === 'article' && (<>
               {/* 平台版本：选项来自文章自声明（article.platforms），壳子不写死清单。
                   区块常驻——未声明平台 = 只有「默认」这一个版本，徽章以深灰显示「默认」
-                  （不报警、区别于可选平台的蓝色徽章），展开区只给多平台声明提示 */}
-              <div className="space-y-4 border-b px-5 pb-3">
+                  （不报警、区别于可选平台的蓝色徽章），展开区只给多平台声明提示。
+                  底距随折叠态联动：展开 pb-4（与头部下方 16px 对称），折叠回标准 pb-3 */}
+              <div className={cn('space-y-4 border-b px-5', platformCollapsed === true ? 'pb-3' : 'pb-4')}>
                 <SectionHead
                   title="平台版本"
                   value={availablePlatforms.length > 0 ? platformLabel(activePlatform) : '默认'}
