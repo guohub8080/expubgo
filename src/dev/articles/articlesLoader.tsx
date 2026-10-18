@@ -80,7 +80,7 @@ function validateArticleMeta(meta: Record<string, unknown>, filePath: string): A
   }
 
   if (!isString(meta.id) || meta.id.trim().length === 0) {
-    throw new Error(`[articlesLoader] ${filePath} 缺少 id：文章必须在源码中写死唯一 id（不再自动生成）`)
+    throw new Error(`[articlesLoader] ${filePath} 缺少 id：用 @guohub8080/expub-tool/protocol 的 createExPubArticleId() 生成一次并写死到源码（加载器不再自动生成）`)
   }
   const id = meta.id
 
