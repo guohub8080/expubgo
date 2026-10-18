@@ -44,7 +44,11 @@ const articleMeta = {
   author: 'guohub8080',
   tag: ['文档', '多版本', '平台'],
   category: '默认分类',
-  platforms: ['wechat', 'weibo', 'web'],
+  platforms: [
+    { key: 'wechat', name: '微信公众号' },
+    { key: 'weibo', name: '微博' },
+    { key: 'web', name: '网页' },
+  ],
 }
 
 const WHITE = '#ffffff'
@@ -196,11 +200,16 @@ const Article = () => {
 
         <Heading>怎么声明</Heading>
         <section style={{ fontSize: 14, lineHeight: 1.95, color: MUTED }}>
-          文章用 platforms 声明有哪些版本；platformConfig 提供每个版本的值，第一条是默认版，也是未命中平台时的回落目标。
+          文章用 platforms 声明有哪些版本：每个条目是 {'{ key, name? }'}，网络源的静态变体还可以带 html。
+          platformConfig 提供每个版本的值，第一条是默认版，也是未命中平台时的回落目标。
           文章组件用 useExPubPlatformView(PLATFORM_CONFIG) 读取当前平台；current.config 是当前版本的配置，current.is(key) 可判断是否命中某个平台。
         </section>
         <CodeBlock>
-          {`platforms: [wechat, weibo, web]
+          {`platforms: [
+  { key: 'wechat', name: '微信公众号' },
+  { key: 'weibo',  name: '微博' },
+  { key: 'web',    name: '网页' },
+]
 
 const PLATFORM_CONFIG = [
   { key: 'wechat', name: '微信公众号', title: '...', desc: '...', accent: '#4338ca' },
