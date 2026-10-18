@@ -14,7 +14,7 @@ import { Loader2, Unplug, Settings, RefreshCw } from 'lucide-react'
 import { useAtomValue } from 'jotai'
 import { isNotNil, isNil, isPlainObject, isString } from 'es-toolkit/predicate'
 import { defaultTo } from 'es-toolkit/compat'
-import { subscribeExPubReports } from '@guohub8080/expub-tool/protocol'
+import { subscribeExPubReports, sendExPubPlatform } from '@guohub8080/expub-tool/protocol'
 import {
   useNetworkManifests,
   useNetworkSources,
@@ -51,17 +51,45 @@ export default function NetworkArticlePage() {
   )
   const url = resolved?.url ?? null
   const sourceUrl = resolved?.sourceUrl ?? null
-  // 平台变体：壳子选择器存的是 key；只有文章声明了 platforms 才往 iframe URL 带
-  // ?platform=<key>（源页 initExPubPlatform 读取）。未声明平台 = 不传参，源页走默认版。
+  // 平台变体：URL 里的 ?platform= 只做首载种子（避免首屏默认版闪一下）；切换走
+  // expub-article-platform 命令，不重载 iframe。因此 src 只在文章 URL 变化时重算。
   const platform = useAtomValue(platformAtom)
   const articlePlatforms = defaultTo(resolved?.article.platforms, [])
   const activePlatform = articlePlatforms.includes(platform) ? platform : defaultTo(articlePlatforms[0], '')
+  const iframeRef = useRef<HTMLIFrameElement>(null)
+  const [renderedPlatform, setRenderedPlatform] = useState<string | null>(null)
   const iframeSrc = useMemo(() => {
     if (isNil(resolved)) return ''
     if (activePlatform === '') return resolved.url
     const separator = resolved.url.includes('?') ? '&' : '?'
     return `${resolved.url}${separator}platform=${encodeURIComponent(activePlatform)}`
-  }, [resolved, activePlatform])
+    // 平台变化不重算 src：用命令切换，避免整页重载；activePlatform 只作首载种子
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [resolved?.url])
+
+  // 平台切换：iframe 加载后发命令（含文章首载）；切平台只发命令、不改 src。
+  // 命令 ack 回源页实际供值键，徽章显示实际值（回落时能和选中值区分）。
+  useEffect(() => {
+    if (articlePlatforms.length === 0) return
+    setRenderedPlatform(null)
+    const iframe = iframeRef.current
+    if (!iframe) return
+    let cancelled = false
+    let attempt = 0
+    const sync = async () => {
+      if (cancelled || !iframe.contentWindow) return
+      const mine = ++attempt
+      const ack = await sendExPubPlatform(iframe.contentWindow, { platform: activePlatform })
+      if (cancelled || mine !== attempt) return
+      if (isNotNil(ack)) setRenderedPlatform(ack.platform)
+    }
+    void sync()
+    iframe.addEventListener('load', sync)
+    return () => {
+      cancelled = true
+      iframe.removeEventListener('load', sync)
+    }
+  }, [activePlatform, articlePlatforms.length, iframeSrc])
 
   // 源页上报订阅（协议 runtime：高度等高于内容 frame 内无滚动条，未上报回落视口高；
   //  meta 补齐 manifest 快照没覆盖的字段打进 articleMap）。origin 校验按本源清单
@@ -143,9 +171,11 @@ export default function NetworkArticlePage() {
 
   // 跨域 iframe 无法读取内容高度：源端上报前采用视口高 + 内部滚动兜底
   // 不加边框/圆角/底色包装：对齐本地文章路由的直挂形态（generateArticleRoutes 裸挂组件，无框）
+  const displayedPlatform = defaultTo(renderedPlatform, activePlatform)
   return (
     <div className="relative">
       <iframe
+        ref={iframeRef}
         src={iframeSrc}
         title={`${netPublisher}/${netArticle}`}
         className="w-full"
@@ -154,7 +184,7 @@ export default function NetworkArticlePage() {
       />
       {articlePlatforms.length > 0 && (
         <div className="pointer-events-none absolute right-2 top-2 z-10 rounded-full bg-black/55 px-2.5 py-1 text-xs font-medium text-white shadow-sm">
-          {platformLabel(activePlatform)}
+          {platformLabel(displayedPlatform)}
         </div>
       )}
     </div>
