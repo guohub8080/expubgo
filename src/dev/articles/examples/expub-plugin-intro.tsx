@@ -32,11 +32,11 @@ const SectionHead: React.FC<{ index: string; title: string }> = ({ index, title 
 const Dot: React.FC<{ color: string }> = ({ color }) => (
   <span style={{
     display: 'inline-block',
-    width: 8,
-    height: 8,
+    width: 12,
+    height: 12,
     borderRadius: 999,
     backgroundColor: color,
-    marginRight: 5,
+    marginRight: 7,
     verticalAlign: 'middle',
   }} />
 )
@@ -94,10 +94,10 @@ const Article = () => (
       overflow: 'hidden',
     }}>
       <section style={{ backgroundColor: '#f1ece2', padding: '9px 12px' }}>
-        <Dot color="#ef4444" />
-        <Dot color="#f59e0b" />
-        <Dot color="#22c55e" />
-        <span style={{ fontSize: 11, color: '#8a8175', marginLeft: 8, verticalAlign: 'middle' }}>
+        <Dot color="#ff5f57" />
+        <Dot color="#febc2e" />
+        <Dot color="#28c840" />
+        <span style={{ fontSize: 11, color: '#8a8175', marginLeft: 10, verticalAlign: 'middle' }}>
           ExPub Plugin
         </span>
       </section>
