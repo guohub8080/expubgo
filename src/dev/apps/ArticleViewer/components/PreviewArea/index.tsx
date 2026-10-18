@@ -2,7 +2,6 @@
 import { Outlet, useLocation } from 'react-router';
 import { useEffect, useRef } from 'react';
 import { useArticleViewerStore, ARTICLE_VIEWER_LAYOUT } from '@apps/ArticleViewer/store/useArticleViewerStore';
-import { getArticleByView } from '@dev/articles/articlesLoader';
 import XRayLayoutLayer from '../XRayLayoutLayer';
 
 /**
@@ -14,10 +13,6 @@ export default function PreviewArea() {
   const { previewWidth, previewPadding, previewBorderColor, previewBackgroundColor, setPreviewContentRef, previewRefreshNonce, svgXRay, previewScrollRestore, setPreviewScrollRestore, rememberScroll, rememberedScrollPos, setRememberedScrollPos } = useArticleViewerStore();
   const contentRef = useRef<HTMLDivElement>(null);
   const location = useLocation();
-  // 当前文章的 SVG 标记（与 ActionPanel 同逻辑：hash 解析 /view/:publisher/:id）
-  const publisherId = location.pathname.split('/')[2] ?? '';
-  const articleId = location.pathname.split('/')[3] ?? '';
-  const isSvgArticle = (articleId ? getArticleByView(publisherId, articleId) : undefined)?.isSvgArticle === true;
 
   // 刷新预览的滚动还原：nonce 变化（非首载）且带着还原位 → 等内容长回再跳回原阅读处。
   // 重挂载瞬间内容高度塌陷，窗口滚动被钳到顶；网络文章的 iframe 更是异步长高，rAF 轮询等
@@ -171,8 +166,8 @@ export default function PreviewArea() {
 
           {/* key=nonce：刷新预览时整棵文章子树按 React 正规流程重挂载（全新 DOM、
               SMIL 时间线与事件基归零），替代旧 innerHTML 手术 hack。
-              XRay 透视拖拽（isSvgArticle+开关）包裹文章层：框选 data-layout-key 元素可视化调位 */}
-          <XRayLayoutLayer active={isSvgArticle && svgXRay} rootRef={contentRef}>
+              XRay 透视拖拽（开关即可用，不区分 isSvgArticle）包裹文章层：框选 data-layout-key 元素可视化调位 */}
+          <XRayLayoutLayer active={svgXRay} rootRef={contentRef}>
           <article
             key={previewRefreshNonce}
             ref={contentRef}

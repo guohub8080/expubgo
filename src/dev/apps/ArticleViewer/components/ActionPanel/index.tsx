@@ -605,7 +605,6 @@ export default function ActionPanel() {
   const publisherId = location.pathname.split('/')[2] ?? '';
   const articleId = location.pathname.split('/')[3] ?? '';
   const article = articleId ? getArticleByView(publisherId, articleId) : undefined;
-  const isSvgArticle = article?.isSvgArticle === true;
 
   // XRay 通道订阅：文章没有 useXRay 绑定时，XRay 区只剩空状态红字提示
   //（三个颜色折叠区跟随隐藏——没有可调对象，颜色配置无意义）
@@ -621,7 +620,7 @@ export default function ActionPanel() {
   // 桥接合成的 touchend 同样冒泡，天然被引擎捕获。
   const bridgePressRef = useRef<{ target: Element; x: number; y: number } | null>(null);
   useEffect(() => {
-    if (!isSvgArticle || !svgMouseBridge) return;
+    if (!svgMouseBridge) return;
     const makeTouch = (type: 'touchstart' | 'touchend', target: Element, x: number, y: number) => {
       let ev: Event;
       try {
@@ -654,7 +653,7 @@ export default function ActionPanel() {
       document.removeEventListener('mousedown', onDown);
       document.removeEventListener('mouseup', onUp);
     };
-  }, [isSvgArticle, svgMouseBridge, previewContentRef]);
+  }, [svgMouseBridge, previewContentRef]);
 
   // 本地时钟引擎（协议）：集体定格/续播 + touchend 点击零点自动记录。getRoot 限定
   // 预览容器——面板自身图标的 svg 不连坐
@@ -682,7 +681,7 @@ export default function ActionPanel() {
   // iframe 源页可能在本次 effect 之后才挂载/重载：监听 load + 观察容器里的 iframe
   // 替换，挂载后再发一次；ack 超时（旧源不支持）只提示一次，避免开关看着生效实际没桥。
   useEffect(() => {
-    if (!isNetworkArticle || !isSvgArticle) return;
+    if (!isNetworkArticle) return;
     const container = previewContentRef.current;
     if (!container) return;
     let cancelled = false;
@@ -716,7 +715,7 @@ export default function ActionPanel() {
       current?.removeEventListener('load', sync);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [svgMouseBridge, isSvgArticle, article?.id]);
+  }, [svgMouseBridge, article?.id]);
 
   // 判断是否在移动端抽屉中（< 1024px 且抽屉打开）
   const [isMobileDrawer, setIsMobileDrawer] = useState(false);
@@ -1547,8 +1546,7 @@ export default function ActionPanel() {
                   </div>
                 )}
               </div>
-              {/* SVG 交互文章专属功能区（isSvgArticle=true 才显示） */}
-              {isSvgArticle && (
+              {/* SVG 功能区：不再区分 isSvgArticle，所有文章常驻（任意文章都可能含 SVG） */}
               <div className="space-y-4 border-b px-5 pb-3">
                 <SectionHead
                   title="SVG 专属配置"
@@ -1638,11 +1636,9 @@ export default function ActionPanel() {
                 )}
                 </>)}
               </div>
-              )}
               {/* XRay 透视拖拽（归「文章配置」Tab，与 SVG 专属配置平级）：head 右侧即开关；
                   开启后其操作面板（列表/精调/还原/复制）经 Portal 注入下方占位 div，随本栏滚动。
-                  pb-3 与其他区块同款：底距 12px，分隔线居中在上下内容之间 */}
-              {isSvgArticle && (
+                  pb-3 与其他区块同款：底距 12px，分隔线居中在上下内容之间。所有文章常驻 */}
               <div className="space-y-4 border-b px-5 pb-3">
                 <div className="flex items-center justify-between">
                   <Label className="text-sm font-medium flex items-center gap-1.5">
@@ -1769,7 +1765,6 @@ export default function ActionPanel() {
                     -mt-1：注入内容与上方间距收 16→12px，与线下 pb-3 对称 */}
                 {svgXRay && (<div ref={setXrayPanelHost} className="-mt-1" />)}
               </div>
-              )}
             </>)}
             {/* Tab=preview 第二段：图片弹出模拟（预览行为模拟，任意文章可用） */}
             {actionPanelTab === 'preview' && (<>

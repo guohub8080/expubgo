@@ -71,7 +71,7 @@ export default function SideList({ inDrawer = false }: SideListProps) {
     return match ? match[1] : null;
   }, [location.pathname]);
 
-  // 获取当前 publisher 的头像和圆角
+  // 获取当前 publisher 的头像和名称
   const currentPublisherInfo = useMemo(() => {
     if (!currentPublisher) return null;
 
@@ -79,7 +79,6 @@ export default function SideList({ inDrawer = false }: SideListProps) {
     if (currentPublisher === 'expubgo') {
       return {
         avatar: defaultPublisherConfig.avatar,
-        avatarRadius: defaultPublisherConfig.avatarRadius,
         publisherName: defaultPublisherConfig.publisherName,
       };
     }
@@ -91,7 +90,6 @@ export default function SideList({ inDrawer = false }: SideListProps) {
       if (config.publisherId === currentPublisher) {
         return {
           avatar: resolveAvatar(config.avatar, path),
-          avatarRadius: config.avatarRadius,
           publisherName: config.publisherName,
         };
       }
@@ -103,7 +101,6 @@ export default function SideList({ inDrawer = false }: SideListProps) {
       if (p) {
         return {
           avatar: p.avatar ? `${sourceUrl}/${p.avatar.replace(/^\.\//, '').replace(/^\/+/, '')}` : null,
-          avatarRadius: p.avatarRadius,
           publisherName: p.name,
         };
       }
@@ -205,7 +202,6 @@ export default function SideList({ inDrawer = false }: SideListProps) {
       publisherId: defaultPublisherConfig.publisherId,
       publisherName: defaultPublisherConfig.publisherName,
       avatar: defaultPublisherConfig.avatar,
-      avatarRadius: defaultPublisherConfig.avatarRadius,
       weight: (defaultPublisherConfig as unknown as Record<string, unknown>).weight as number || 0,
       theme: (defaultPublisherConfig as unknown as Record<string, unknown>).theme as { spine: [string, string]; cover: [string, string]; textColor?: string } | undefined,
     });
@@ -280,20 +276,15 @@ export default function SideList({ inDrawer = false }: SideListProps) {
                       src={currentPublisherInfo.avatar}
                       alt={currentPublisher || ''}
                       className="w-8 h-8 object-cover"
-                      style={{ borderRadius: currentPublisherInfo.avatarRadius || '9999px' }}
                     />
                   ) : (
-                    <div
-                      className="w-8 h-8 overflow-hidden"
-                      style={{ borderRadius: currentPublisherInfo.avatarRadius || '9999px' }}
-                    >
+                    <div className="w-8 h-8 overflow-hidden">
                       {currentPublisherInfo.avatar}
                     </div>
                   )
                 ) : (
                   <div
                     className="w-8 h-8 flex items-center justify-center bg-muted-foreground/20 text-muted-foreground text-sm font-medium"
-                    style={{ borderRadius: '9999px' }}
                   >
                     {(isString(currentPublisherInfo?.publisherName) ? currentPublisherInfo.publisherName : currentPublisherInfo?.publisherName?.join(''))?.[0] || '?'}
                   </div>
