@@ -1401,14 +1401,13 @@ export default function ActionPanel() {
             </>)}
             {/* Tab=article 渲染：封面图 + SVG 专属配置 + XRay 透视拖拽 */}
             {actionPanelTab === 'article' && (<>
-              {/* 平台：选项来自文章自声明（article.platforms），壳子不写死平台清单。
-                  区块常驻（平台是必有的配置面）——文章未声明时徽章亮橙色「未声明」并给出
-                  声明指引；折叠头和封面区一致（箭头点击展开），内部单选每平台一行 */}
+              {/* 平台（版本）：选项来自文章自声明（article.platforms），壳子不写死清单。
+                  区块常驻——未声明平台 = 只有「默认」这一个版本，徽章照常显示「默认」
+                  （不报警），展开区给一条禁用的默认行 + 多平台声明指引 */}
               <div className="space-y-4 border-b px-5 pb-3">
                 <SectionHead
                   title="平台"
-                  value={availablePlatforms.length > 0 ? platformLabel(activePlatform) : '未声明'}
-                  valueClassName={availablePlatforms.length > 0 ? undefined : 'bg-orange-500 text-white hover:bg-orange-500'}
+                  value={availablePlatforms.length > 0 ? platformLabel(activePlatform) : '默认'}
                   collapsed={platformCollapsed}
                   onToggle={() => setPlatformCollapsed(v => !v)}
                 />
@@ -1432,14 +1431,21 @@ export default function ActionPanel() {
                       ))}
                     </RadioGroup>
                   ) : (
-                    <div className="space-y-1.5 text-xs leading-relaxed text-muted-foreground">
-                      <p>本文未声明平台，壳子无法按平台取变体（渲染回落默认形态）。</p>
-                      <p>
-                        在文章 meta 中加入{' '}
+                    <div className="space-y-2">
+                      {/* 单版本态：默认行禁选（没有可选的多平台版本） */}
+                      <RadioGroup value={PLATFORM_DEFAULT} disabled className="gap-1">
+                        <Label className="flex items-center gap-2 rounded-md px-1 py-1.5 text-sm font-normal opacity-60">
+                          <RadioGroupItem value={PLATFORM_DEFAULT} />
+                          <span>默认</span>
+                          <span className="ml-auto font-mono text-[11px] text-muted-foreground">{PLATFORM_DEFAULT}</span>
+                        </Label>
+                      </RadioGroup>
+                      <p className="text-xs leading-relaxed text-muted-foreground">
+                        本文只有默认版本（未声明多平台变体）。在文章 meta 中加入{' '}
                         <code className="rounded bg-muted px-1 py-0.5 font-mono">
                           platforms: ['wechat', 'weibo']
                         </code>{' '}
-                        即可启用本区。
+                        即可提供多平台版本。
                       </p>
                     </div>
                   )
