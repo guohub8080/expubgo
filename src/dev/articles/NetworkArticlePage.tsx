@@ -56,7 +56,8 @@ export default function NetworkArticlePage() {
   // expub-article-platform 命令，不重载 iframe。因此 src 只在文章 URL 变化时重算。
   const platform = useAtomValue(platformAtom)
   const articlePlatforms = defaultTo(resolved?.article.platforms, [])
-  const activePlatform = articlePlatforms.includes(platform) ? platform : defaultTo(articlePlatforms[0], '')
+  const articlePlatformKeys = articlePlatforms.map((p) => isString(p) ? p : p.key)
+  const activePlatform = articlePlatformKeys.includes(platform) ? platform : defaultTo(articlePlatformKeys[0], '')
   const iframeRef = useRef<HTMLIFrameElement>(null)
   const [renderedPlatform, setRenderedPlatform] = useState<string | null>(null)
   const iframeSrc = useMemo(() => {

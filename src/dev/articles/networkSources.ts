@@ -19,6 +19,7 @@ import { defaultTo } from 'es-toolkit/compat'
 import toast from 'react-hot-toast'
 import { getDayjs } from '@utils/utDateTime/exDayjs'
 import { registerNetworkArticle, unregisterNetworkArticles, getLocalPublisherIds } from './articlesLoader'
+import type { T_PlatformDecl } from './articlesLoader'
 
 /** 网络源 placeholder 组件（文章渲染由 /view/:netPublisher/:netArticle 参数路由的 iframe 承接） */
 const NetworkArticleStub = () => null
@@ -79,8 +80,8 @@ export interface NetworkManifestArticle {
   }
   category?: string
   tag?: string[]
-  /** 文章声明的可用平台键（分平台渲染）：面板「平台」选择器的选项来源（开放字符串，壳子不解释语义） */
-  platforms?: string[]
+  /** 文章声明的平台版本（分平台渲染）：面板「平台」选择器的选项来源（字符串简写或 { key, name?, html? }） */
+  platforms?: T_PlatformDecl[]
   /** 编译好的文章 HTML 相对源根路径，如 articles/2026-09-18-post.html */
   html: string
 }

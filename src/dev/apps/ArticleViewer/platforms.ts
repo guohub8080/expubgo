@@ -1,4 +1,6 @@
 import { defaultTo } from 'es-toolkit/compat'
+import { isString } from 'es-toolkit/predicate'
+import type { T_PlatformDecl } from '@dev/articles/articlesLoader'
 
 /**
  * 目标平台（分平台渲染的目标维度）
@@ -25,3 +27,15 @@ const PLATFORM_LABELS: Record<string, string> = {
 
 /** 平台显示名：已登记走中文名，未登记原样回显键名 */
 export const platformLabel = (platform: string): string => defaultTo(PLATFORM_LABELS[platform], platform)
+
+export interface I_PlatformOption {
+  key: string
+  name: string
+}
+
+/** 平台声明归一化：字符串 → { key, name: 官方词表 }；对象 → { key, name: name ?? 词表 } */
+export function platformOptions(platforms?: readonly T_PlatformDecl[]): I_PlatformOption[] {
+  return (platforms ?? []).map((platform) => isString(platform)
+    ? { key: platform, name: platformLabel(platform) }
+    : { key: platform.key, name: defaultTo(platform.name, platformLabel(platform.key)) })
+}

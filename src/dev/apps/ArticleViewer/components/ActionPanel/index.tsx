@@ -25,7 +25,7 @@ import { useXrayEntries } from '@guohub8080/expub-tool/xray';
 import { sendExPubSvgClock, sendExPubTouchBridge, requestExPubHtml, probeExPubExtension, sendExPubInject, setExPubPlatform, PROTOCOL_VERSION } from '@guohub8080/expub-tool/protocol';
 import { useExPubSvgClock, useExPubImgClick } from '@guohub8080/expub-tool/protocol-hook';
 import { setXrayPanelHost } from '../XRayLayoutLayer';
-import { platformLabel, PLATFORM_DEFAULT } from '@apps/ArticleViewer/platforms';
+import { platformLabel, platformOptions, PLATFORM_DEFAULT } from '@apps/ArticleViewer/platforms';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuTrigger } from '@shadcn/components/ui/dropdown-menu.tsx';
 import PanelTabBar from './PanelTabBar';
 import PanelCard from './PanelCard';
@@ -788,9 +788,14 @@ export default function ActionPanel() {
   // 平台选择：选项=文章自声明（article.platforms），未声明则无多版本可选。
   // 当前选择命中声明就用它，否则回落声明首位（不隐式覆写持久化偏好）
   const availablePlatforms = defaultTo(article?.platforms, []);
-  const activePlatform = availablePlatforms.includes(platform)
+  const platformChoices = platformOptions(availablePlatforms);
+  const activePlatform = platformChoices.some((option) => option.key === platform)
     ? platform
-    : defaultTo(availablePlatforms[0], PLATFORM_DEFAULT);
+    : defaultTo(platformChoices[0]?.key, PLATFORM_DEFAULT);
+  const activePlatformName = defaultTo(
+    platformChoices.find((option) => option.key === activePlatform)?.name,
+    platformLabel(activePlatform),
+  );
   // 本地文章直接读 protocol 平台 store：把当前文章的生效平台同步进去，
   // 文章内的 useExPubPlatformView 才会随选择器切换重渲（网络 iframe 另有命令通道）。
   useEffect(() => {
@@ -1413,27 +1418,27 @@ export default function ActionPanel() {
                         <Badge
                           className={cn(
                             'text-xs bg-primary text-primary-foreground',
-                            availablePlatforms.length === 0 && 'bg-neutral-600 text-white hover:bg-neutral-600',
+                            platformChoices.length === 0 && 'bg-neutral-600 text-white hover:bg-neutral-600',
                           )}
                           style={{ fontFamily: 'var(--guohub-code-font-family)' }}
                         >
-                          {availablePlatforms.length > 0 ? platformLabel(activePlatform) : '默认'}
+                          {platformChoices.length > 0 ? activePlatformName : '默认'}
                         </Badge>
                         <MoreHorizontal className="size-4 text-muted-foreground" />
                       </div>
                     </button>
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="end" className="w-44">
-                    {availablePlatforms.length > 0 ? (
+                    {platformChoices.length > 0 ? (
                       <DropdownMenuGroup>
-                        {availablePlatforms.map((p) => (
+                        {platformChoices.map((option) => (
                           <DropdownMenuItem
-                            key={p}
+                            key={option.key}
                             className="cursor-pointer py-2.5 text-sm"
-                            onSelect={() => setPlatform(p)}
+                            onSelect={() => setPlatform(option.key)}
                           >
-                            <span>{platformLabel(p)}</span>
-                            {activePlatform === p && <Check className="ml-auto size-4" />}
+                            <span>{option.name}</span>
+                            {activePlatform === option.key && <Check className="ml-auto size-4" />}
                           </DropdownMenuItem>
                         ))}
                       </DropdownMenuGroup>
