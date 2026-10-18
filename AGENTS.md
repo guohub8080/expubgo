@@ -55,10 +55,11 @@ PUBLISHERS=<name> pnpm pkg  # 选择性构建：只打包指定 publisher 的单
 - `src/dev/articles/` —— 文章系统核心（articlesLoader、publisher 注册）
 
 > 微信交互组件/SMIL 生成器另有独立工具库 `@guohub8080/expub-tool`（私有，仓在 `/Users/guo/WebstormProjects/expub-tool`）。
-> - **正式消费（现行）**：package.json 依赖 `^0.2.0`，走 `.npmrc` 的 GitHub Packages 注册表；认证经环境变量 `NODE_AUTH_TOKEN`（classic PAT 勾 read:packages）——CI 工作流已引用 `secrets.NODE_AUTH_TOKEN`（需在仓库 Settings → Secrets and variables → Actions 配置），Cloudflare Pages 在项目环境变量配置；本地安装前 `export NODE_AUTH_TOKEN=<PAT>`。**禁止把 `link:` 写回 package.json**（CI 无隔壁仓库，链接悬空必炸）
-> - **本地敏捷开发**：临时叠加用 global link——expub-tool 仓内 `corepack pnpm link --global`，本仓 `pnpm link --global @guohub8080/expub-tool`（只改 node_modules 软链，不落 package.json）；expub-tool 改代码后 `corepack pnpm run build` 刷新 dist 本仓才可见；用完 `pnpm unlink --global` 恢复。详见该仓 AGENTS.md
+> - **协议单一事实源**：消息名 / `PROTOCOL_VERSION` / 载荷类型一律来自 `@guohub8080/expub-tool/protocol`（React 绑定在 `/protocol-hook`、调参通道在 `/xray`）；本仓与 expub-plugin 都只消费、不手抄，改协议先改 tool 再两边同步 bump
+> - **正式消费（现行）**：package.json 依赖 `^0.3.0`（`/protocol`、`/protocol-hook`、`/xray` 是 0.3.0 新增子路径，0.2.x 装不出本仓现在用的 API），走 `.npmrc` 的 GitHub Packages 注册表；认证经环境变量 `NODE_AUTH_TOKEN`（classic PAT 勾 read:packages）——CI 工作流已引用 `secrets.NODE_AUTH_TOKEN`（需在仓库 Settings → Secrets and variables → Actions 配置），Cloudflare Pages 在项目环境变量配置；本地安装前 `export NODE_AUTH_TOKEN=<PAT>`。**禁止把 `link:` 写进 package.json / 提交带 `link:` 的锁文件**（CI 无隔壁仓库，链接悬空必炸）
+> - **本地敏捷开发**：`pnpm-workspace.yaml` 里 `overrides: '@guohub8080/expub-tool': link:../expub-tool` 把依赖直指隔壁仓库（expub-plugin 同款机制，且其 override 不入库）；expub-tool 改代码后先 `pnpm run build` 刷新 dist，本仓才可见。**该 override 与随之写进 lockfile 的 `link:` 条目只属于本地链路，入库即 CI 悬空**
 > - 新代码优先从包导入（如 `@guohub8080/expub-tool/smil` 的 getEaseBezier）；`src/dev/pubUtils/getBezier` 是同源历史副本，存量引用不改
-> - **XRay 数据通道库体在 `@guohub8080/expub-tool/xray`**（useDevXRay/devLayoutStore/词典/解值器，迁入）：`src/dev/pubUtils/devLayout` 是宿主薄包装（`setXRayEnabled(import.meta.env.DEV)` 门控 + re-export），五个调用点 import 路径不变；库内不做 dev 门控（import.meta.env 烤进 dist 会带死生产值）
+> - **XRay 数据通道库体在 `@guohub8080/expub-tool/xray`**（`xrayStore`/`useXRay`/`useXrayEntries`/词典/解值器）：宿主直接 import（无薄包装层），面板 UI 由本仓 `XRayLayoutLayer` + `ActionPanel` 实现；库内不做 dev 门控（`import.meta.env` 烤进 dist 会带死生产值）
 > - link 走 realpath：若从包里引入 **React 组件** 出现 hooks 双实例报错，需在 vite.config.ts 加 `resolve.dedupe: ['react', 'react-dom']`（xray 迁入起包首次带 React 代码，dedupe 已常驻 vite.config）
 
 ### 路由
@@ -120,26 +121,36 @@ PUBLISHERS_MODE=include|exclude
 - **本地文章（编译进壳子）**：`export default { ...meta, jsx }`，meta 字段 = title/stamp(精确到秒)/id/subtitle?/author?/tag?/category?/**cover?**。MDX 文章的 frontmatter 由 loader 提取后走同一契约
 - **cover 双形态全兼容**：`{ url }` 或 `{ url, crops? }`——crops 键对齐微信 `picCrop_235_1`/`picCrop_1_1`（[x1,y1,x2,y2] 0–1 相对原图），缺 = 官方居中。`ArticleMeta.cover` 是壳内事实源
 - **网络文章双通道**：manifest（列表级快照，刷新前可用）+ iframe 元数据上报（源页一手声明，进文章后补齐），字段同上、白名单校验
-- **发送至插件的封面契约**：`pendingInject.cover = { oriImgUrl, picCrop_235_1?, picCrop_1_1? }`——oriImgUrl 必须 mmbiz 域（发送侧校验），crops 条件携带（缺则不发）。单一事实源 = 插件仓 `lib/messages.ts` 的 `InjectCover`，四种组合（双缺/只大图/只小图/双全）插件各有消化路径
+- **发送至插件的封面契约**：`pendingInject.cover = { oriImgUrl, picCrop_235_1?, picCrop_1_1? }`——oriImgUrl 必须 mmbiz 域（发送侧校验），crops 条件携带（缺则不发）。单一事实源 = tool 的 `I_InjectCover`（插件仓 `lib/messages.ts` 只 re-export，不手抄），四种组合（双缺/只大图/只小图/双全）插件各有消化路径
 
-**iframe 协议族**（postMessage，origin 校验文章源域）：
+**iframe 协议族**（postMessage，origin 校验文章源域；消息名 / 载荷类型 / `PROTOCOL_VERSION`（当前 v4）全部以 `@guohub8080/expub-tool/protocol` 为准）：
 
 | 消息 | 方向 | 用途 |
 |---|---|---|
 | `expub-article-height` | 源页→壳 | 内容高度上报（等高渲染，无内部滚动条） |
-| `expub-article-img-click` | 源页→壳 | 图片点击上报（壳子弹全屏查看器） |
-| `expub-article-get-html` → `expub-article-html` | 壳↔源 | 复制富文本/HTML 源码取渲染 DOM（reqId 对应） |
-| `expub-article-svg-control` → `-ack` | 壳↔源 | SVG 时间线控制（freeze/resume/bridge 经 postMessage 交源页执行并回执 applied 数）——网络文章的 SVG 在跨源 iframe 里，壳子的冻结时间/鼠标桥 DOM 操作够不到 |
 | `expub-article-meta` | 源页→壳 | 文章元数据一手上报（cover/subtitle/title/tag 白名单打进 articleMap） |
-| `expubgo-plugin-hello` → `-ack` | 壳↔插件 content script | 插件存在探测（带 protocolVersion/extVersion） |
-| `expubgo-plugin-inject` → `-ack` | 壳↔插件 | 发送文章载荷（title/subtitle/html/cover/articleId） |
+| `expub-article-img-click` | 源页→壳 | 已登记事件（专用消息）：图片点击上报（壳子弹全屏查看器） |
+| `expub-article-xray-entries` | 源页→壳 | 已登记事件（专用消息）：xray 调参条目快照（条目变化整包重发） |
+| `expub-article-get-html` → `expub-article-get-html-ack` | 壳↔源 | 取当前渲染 HTML 源码（reqId 配对；ack 带实际供值条目的 platform 键） |
+| `expub-article-platform` → `expub-article-platform-ack` | 壳↔源 | 运行时切平台（不重载 iframe；ack 回实际供值条目键 + applied/error） |
+| `expub-article-svg-clock` → `-ack` | 壳↔源 | SVG 时钟 freeze/unfreeze（freeze 可带 sec 原子定格到零点后第 X 秒；ack 回 applied svg 数）——网络文章的 SVG 在跨源 iframe 里，壳子的冻结 DOM 操作够不到 |
+| `expub-touch-bridge` → `-ack` | 壳↔源 | 触摸桥开关（宽屏下鼠标语义选择：原生 click / 合成 touch，默认关；回显生效状态） |
+| `expub-article-xray-update` → `-ack` | 壳↔源 | xray 调参写回（patch 字段写回 / reset 回原值 / persist 落盘；ack applied/error） |
+| `expub-event` | 源页→壳 | **开放事件信封**：只承载未登记的 name（源站自定义事件，detail 任意可序列化）；已登记事件走各自专用消息，塞进信封会抛错 |
+| `expub-plugin-hello` → `-ack` | 壳↔插件 content script | 插件存在探测（ack 带 protocolVersion/extVersion，与数据通道解耦） |
+| `expub-plugin-inject` → `-ack` | 壳↔插件 | 发送文章载荷（title/subtitle/html/articleId/timestamp/cover，reqId 配对） |
 
 **源页侧上报示例**（任何方案，只要按形状发消息即可）：
 
 ```ts
 // 元数据（bundle 就绪后发一次）
 window.parent.postMessage({ type: 'expub-article-meta', meta: { title, subtitle, cover, tag } }, '*')
+
+// 自定义事件：未登记 name 走开放信封（源站可自由发明，无需协议发版）
+window.parent.postMessage({ type: 'expub-event', name: 'article.second-screen', detail: { pct: 50 } }, '*')
 ```
+
+已登记事件（img-click / xray-entries）源站侧由 `mountExPubSource` 自动走专用消息；手写发送时照专用消息形状（`expub-article-img-click` / `expub-article-xray-entries`），`reportEvent` 塞已登记 name 会直接抛错。
 
 **协议要点**：
 
