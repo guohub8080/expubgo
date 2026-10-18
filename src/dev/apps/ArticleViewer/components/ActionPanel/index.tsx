@@ -23,7 +23,7 @@ import { getArticleByView } from '@dev/articles/articlesLoader';
 import { useNetworkSources } from '@dev/articles/networkSources';
 import { useXrayEntries } from '@guohub8080/expub-tool/xray';
 import { sendExPubSvgClock, sendExPubTouchBridge, requestExPubHtml, probeExPubExtension, sendExPubInject, PROTOCOL_VERSION } from '@guohub8080/expub-tool/protocol';
-import { useExPubSvgClock, useExPubReports } from '@guohub8080/expub-tool/protocol-hook';
+import { useExPubSvgClock, useExPubImgClick } from '@guohub8080/expub-tool/protocol-hook';
 import { setXrayPanelHost } from '../XRayLayoutLayer';
 import { platformLabel, PLATFORM_DEFAULT } from '@apps/ArticleViewer/platforms';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuTrigger } from '@shadcn/components/ui/dropdown-menu.tsx';
@@ -734,10 +734,8 @@ export default function ActionPanel() {
   const networkOrigins = networkSources.map((s) => {
     try { return new URL(s.url).origin; } catch { return ''; }
   }).filter(Boolean);
-  useExPubReports({
-    onImgClick: ({ src }) => {
-      if (/^https?:\/\//.test(src)) setImgPopSrc(src);
-    },
+  useExPubImgClick(({ src }) => {
+    if (/^https?:\/\//.test(src)) setImgPopSrc(src);
   }, { enabled: imgPopSim, trustedOrigins: networkOrigins });
 
   useEffect(() => {
