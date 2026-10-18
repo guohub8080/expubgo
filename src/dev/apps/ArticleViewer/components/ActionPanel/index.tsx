@@ -1417,13 +1417,13 @@ export default function ActionPanel() {
                     <RadioGroup
                       value={activePlatform}
                       onValueChange={setPlatform}
-                      className="gap-1"
+                      className="gap-2"
                     >
                       {availablePlatforms.map((p) => (
                         <Label
                           key={p}
                           htmlFor={`platform-option-${p}`}
-                          className="flex cursor-pointer items-center gap-2 rounded-md px-1 py-1.5 text-sm font-normal hover:bg-muted/60"
+                          className="flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-sm font-normal hover:bg-muted/60"
                         >
                           <RadioGroupItem id={`platform-option-${p}`} value={p} />
                           <span>{platformLabel(p)}</span>
