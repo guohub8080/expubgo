@@ -81,7 +81,9 @@ export default function NetworkArticlePage() {
       const mine = ++attempt
       const ack = await sendExPubPlatform(iframe.contentWindow, { platform: activePlatform })
       if (cancelled || mine !== attempt) return
-      if (isNotNil(ack)) setRenderedPlatform(ack.platform)
+      // default 可能是文章 bundle 尚未就位（配置还没交给 mount）；此时徽章保持选中值，
+      // 等文章就绪后再次切换/命令会拿到真实供值键。真实回落键（web 等）照常采用。
+      if (isNotNil(ack) && ack.platform !== 'default') setRenderedPlatform(ack.platform)
     }
     void sync()
     iframe.addEventListener('load', sync)
