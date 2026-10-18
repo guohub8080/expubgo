@@ -1,5 +1,5 @@
 /** @jsxImportSource react */
-import React, { useState, useEffect, useRef, useMemo, useSyncExternalStore } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { useLocation } from 'react-router';
 import { Copy, FileCode, Check, X, RefreshCw, RotateCcw, Pause, Play, Type, Text, Scan, Shapes, ChevronDown, ChevronRight, HelpCircle, Loader2, Send, PlugZap, Crop, Image as ImageIcon, ArrowUpLeft, ArrowDownRight, Images, MoreHorizontal } from 'lucide-react';
@@ -21,8 +21,9 @@ import { cn } from '@shadcn/lib/utils.ts';
 import { useArticleViewerStore, ARTICLE_VIEWER_LAYOUT } from '@apps/ArticleViewer/store/useArticleViewerStore';
 import { getArticleByView } from '@dev/articles/articlesLoader';
 import { useNetworkSources } from '@dev/articles/networkSources';
-import { xrayStore } from '@guohub8080/expub-tool/xray';
-import { createExPubSvgClock, sendExPubSvgClock, sendExPubTouchBridge, requestExPubHtml, probeExPubExtension, sendExPubInject, subscribeExPubReports, PROTOCOL_VERSION } from '@guohub8080/expub-tool/protocol';
+import { useXrayEntries } from '@guohub8080/expub-tool/xray';
+import { sendExPubSvgClock, sendExPubTouchBridge, requestExPubHtml, probeExPubExtension, sendExPubInject, PROTOCOL_VERSION } from '@guohub8080/expub-tool/protocol';
+import { useExPubSvgClock, useExPubReports } from '@guohub8080/expub-tool/protocol-hook';
 import { setXrayPanelHost } from '../XRayLayoutLayer';
 import { platformLabel, PLATFORM_DEFAULT } from '@apps/ArticleViewer/platforms';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuTrigger } from '@shadcn/components/ui/dropdown-menu.tsx';
@@ -608,8 +609,8 @@ export default function ActionPanel() {
 
   // XRay 通道订阅：文章没有 useXRay 绑定时，XRay 区只剩空状态红字提示
   //（三个颜色折叠区跟随隐藏——没有可调对象，颜色配置无意义）
-  useSyncExternalStore(xrayStore.subscribeEntries, xrayStore.getEntriesVersion)
-  const hasXrayEntries = xrayStore.getEntries().length > 0
+  const xrayEntries = useXrayEntries()
+  const hasXrayEntries = xrayEntries.length > 0
 
   // SVG 交互：鼠标事件桥（桌面 mousedown/up → touchstart/end，本页 DOM 版——网络文章的桥在源页）
   // 配对语义（同真实触摸）：touchstart 记录目标，touchend 派发给同一目标；
@@ -655,12 +656,9 @@ export default function ActionPanel() {
     };
   }, [svgMouseBridge, previewContentRef]);
 
-  // 本地时钟引擎（协议）：集体定格/续播 + touchend 点击零点自动记录。getRoot 限定
-  // 预览容器——面板自身图标的 svg 不连坐
-  const localClock = useMemo(() => createExPubSvgClock({ getRoot: () => previewContentRef.current }), [previewContentRef]);
-
-  // 组件卸载释放引擎的 document 级 touchend 监听（重挂载/切文章不累积监听）
-  useEffect(() => () => localClock.dispose(), [localClock]);
+  // 本地时钟引擎（协议 hook）：集体定格/续播 + touchend 点击零点自动记录。getRoot 限定
+  // 预览容器——面板自身图标的 svg 不连坐；挂载创建、卸载销毁由 hook 负责
+  const localClock = useExPubSvgClock({ getRoot: () => previewContentRef.current });
 
   // 网络文章的时钟/触摸桥命令（协议：svg-clock / touch-bridge）——跨源 iframe 摸不到，
   // 经协议交源页执行。sendExPubSvgClock 往返直接带回 applied 条数（不再盲发假成功）
@@ -731,8 +729,17 @@ export default function ActionPanel() {
 
   // 图片弹出模拟：点击预览区内真 <img> → 全屏查看器（模拟微信阅读端行为，任意文章可用）。
   // svg 背景图不是 img 标签，天然不触发——与微信一致；监听挂 document 存活于刷新重挂载。
-  // 网络文章走跨域 iframe，click 事件出不来——源页经事件信封上报（onImgClick），
-  // 此处收消息补弹；origin 只放行已连接内容源。
+  // 网络文章走跨域 iframe，click 事件出不来——源页经事件信封上报（onImgClick）；
+  // origin 只放行已连接内容源，由 protocol-hook 的 useExPubReports 统一订阅/取消。
+  const networkOrigins = networkSources.map((s) => {
+    try { return new URL(s.url).origin; } catch { return ''; }
+  }).filter(Boolean);
+  useExPubReports({
+    onImgClick: ({ src }) => {
+      if (/^https?:\/\//.test(src)) setImgPopSrc(src);
+    },
+  }, { enabled: imgPopSim, trustedOrigins: networkOrigins });
+
   useEffect(() => {
     if (!imgPopSim) return;
     const onClick = (e: MouseEvent) => {
@@ -746,22 +753,9 @@ export default function ActionPanel() {
       const src = img.getAttribute('src');
       if (src) setImgPopSrc(src);
     };
-    // 网络文章走跨域 iframe，click 事件出不来——源页经协议事件信封上报（onImgClick
-    // 类型化解包），origin 只放行已连接内容源（trustedOrigins 按本源清单）
-    const networkOrigins = networkSources.map((s) => {
-      try { return new URL(s.url).origin } catch { return '' }
-    }).filter(Boolean);
-    const cancelReports = subscribeExPubReports({
-      onImgClick: ({ src }) => {
-        if (/^https?:\/\//.test(src)) setImgPopSrc(src);
-      },
-    }, { trustedOrigins: networkOrigins });
     document.addEventListener('click', onClick);
-    return () => {
-      cancelReports();
-      document.removeEventListener('click', onClick);
-    };
-  }, [imgPopSim, previewContentRef, networkSources]);
+    return () => document.removeEventListener('click', onClick);
+  }, [imgPopSim, previewContentRef]);
 
   // Esc 关闭查看器
   useEffect(() => {
@@ -1432,7 +1426,7 @@ export default function ActionPanel() {
                         {availablePlatforms.map((p) => (
                           <DropdownMenuItem
                             key={p}
-                            className="py-2.5 text-sm"
+                            className="cursor-pointer py-2.5 text-sm"
                             onSelect={() => setPlatform(p)}
                           >
                             <span>{platformLabel(p)}</span>
