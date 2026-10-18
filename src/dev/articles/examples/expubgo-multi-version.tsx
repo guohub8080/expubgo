@@ -19,7 +19,7 @@ const PLATFORM_CONFIG: T_PlatformConfig<T_PlatformValues> = [
     title: '微信公众号版',
     desc: '按公众号阅读节奏排版，标题、图片与 CTA 都取自本版本。',
     detail: '公众号版本适合长文阅读：段落更紧凑，强调色更克制，结尾留出固定的关注引导。',
-    accent: '#16a34a',
+    accent: '#a3b899',
   },
   {
     key: 'weibo',
@@ -28,7 +28,7 @@ const PLATFORM_CONFIG: T_PlatformConfig<T_PlatformValues> = [
     title: '微博版',
     desc: '更短的开头、更直接的信息流文案，强调色换成微博红。',
     detail: '微博版本把开头压到最短，图片比例更适合信息流；同一套结构，只替换文案与强调色。',
-    accent: '#dc2626',
+    accent: '#d8aaa8',
   },
   {
     key: 'web',
@@ -37,7 +37,7 @@ const PLATFORM_CONFIG: T_PlatformConfig<T_PlatformValues> = [
     title: '网页版',
     desc: '完整说明、更宽松的段落，适合独立页面阅读。',
     detail: '网页版本保留完整上下文，段落更宽松，适合从搜索引擎或独立站点直接打开。',
-    accent: '#2563eb',
+    accent: '#aebbd0',
   },
 ]
 
@@ -55,12 +55,17 @@ const articleMeta = {
   ],
 }
 
-const OFFWHITE = '#fbfaf7'
+const OFFWHITE = '#fcfbf6'
 const WHITE = '#ffffff'
-const INK = '#111111'
-const MUTED = '#6b6b6b'
-const LINE = '#e5e0d5'
-const YELLOW = '#facc15'
+const INK = '#332f27'
+const MUTED = '#6f695f'
+const LINE = '#e5ddcc'
+const ACCENT = '#d9a514'
+const HEADER = '#f5d76e'
+const ACTIVE_BG = '#fdf4cf'
+const ACTIVE_BORDER = '#e3c45a'
+const ACTIVE_ACCENT = '#d9a514'
+const SOFT = '#fbf6e8'
 
 const Rule: React.FC<{ space?: number }> = ({ space = 20 }) => (
   <section style={{ height: 1, backgroundColor: LINE, margin: `${space}px 0` }} />
@@ -68,7 +73,7 @@ const Rule: React.FC<{ space?: number }> = ({ space = 20 }) => (
 
 const Heading: React.FC<{ children: React.ReactNode }> = ({ children }) => (
   <>
-    <section style={{ width: 28, height: 4, backgroundColor: YELLOW, marginTop: 34, marginBottom: 10 }} />
+    <section style={{ width: 28, height: 4, backgroundColor: ACCENT, marginTop: 34, marginBottom: 10 }} />
     <section style={{ fontSize: 24, fontWeight: 800, lineHeight: 1.35, color: INK, marginBottom: 12 }}>
       {children}
     </section>
@@ -77,20 +82,20 @@ const Heading: React.FC<{ children: React.ReactNode }> = ({ children }) => (
 
 const Edition: React.FC<{ index: string; name: string; desc: string; accent: string; active: boolean }> = ({ index, name, desc, accent, active }) => (
   <section style={{
-    backgroundColor: active ? INK : WHITE,
-    border: `1px solid ${active ? INK : LINE}`,
+    backgroundColor: active ? ACTIVE_BG : WHITE,
+    border: `1px solid ${active ? ACTIVE_BORDER : LINE}`,
     borderRadius: 12,
     padding: '16px 16px 15px',
     marginBottom: 10,
   }}>
-    <section style={{ width: 28, height: 3, backgroundColor: active ? YELLOW : accent, marginBottom: 10 }} />
-    <section style={{ fontSize: 10, letterSpacing: 2, color: active ? YELLOW : MUTED, marginBottom: 5 }}>
+    <section style={{ width: 28, height: 3, backgroundColor: active ? ACTIVE_ACCENT : accent, marginBottom: 10 }} />
+    <section style={{ fontSize: 10, letterSpacing: 2, color: active ? '#8a6d12' : MUTED, marginBottom: 5 }}>
       EDITION {index}{active ? ' / CURRENT' : ''}
     </section>
-    <section style={{ fontSize: 22, fontWeight: 800, lineHeight: 1.3, color: active ? YELLOW : INK, marginBottom: 5 }}>
+    <section style={{ fontSize: 22, fontWeight: 800, lineHeight: 1.3, color: INK, marginBottom: 5 }}>
       {name}
     </section>
-    <section style={{ fontSize: 13.5, lineHeight: 1.85, color: active ? '#d4d4d4' : MUTED }}>
+    <section style={{ fontSize: 13.5, lineHeight: 1.85, color: MUTED }}>
       {desc}
     </section>
   </section>
@@ -98,7 +103,7 @@ const Edition: React.FC<{ index: string; name: string; desc: string; accent: str
 
 const Api: React.FC<{ name: string; desc: string }> = ({ name, desc }) => (
   <section style={{ padding: '9px 0' }}>
-    <code style={{ fontSize: 12.5, color: INK, backgroundColor: '#fff7d6', padding: '2px 6px', borderRadius: 4 }}>
+    <code style={{ fontSize: 12.5, color: INK, backgroundColor: SOFT, padding: '2px 6px', borderRadius: 4 }}>
       {name}
     </code>
     <section style={{ fontSize: 13.5, lineHeight: 1.8, color: MUTED, marginTop: 4 }}>{desc}</section>
@@ -107,7 +112,7 @@ const Api: React.FC<{ name: string; desc: string }> = ({ name, desc }) => (
 
 const CodeBlock: React.FC<{ children: React.ReactNode }> = ({ children }) => (
   <pre style={{
-    backgroundColor: '#fff7d6',
+    backgroundColor: SOFT,
     border: `1px solid ${LINE}`,
     borderRadius: 8,
     padding: '12px 14px',
@@ -129,7 +134,7 @@ const Article = () => {
   return (
     <section style={{ backgroundColor: OFFWHITE, color: INK, borderRadius: 14, overflow: 'hidden' }}>
       {/* 黄色版次头 */}
-      <section style={{ backgroundColor: YELLOW, padding: '38px 24px 30px', color: INK }}>
+      <section style={{ backgroundColor: HEADER, padding: '38px 24px 30px', color: INK }}>
         <section style={{ fontSize: 10, letterSpacing: 3, marginBottom: 10 }}>
           MULTI-EDITION / PLATFORM VERSIONS
         </section>
@@ -144,13 +149,14 @@ const Article = () => {
         </section>
 
         <section style={{
-          backgroundColor: INK,
-          color: YELLOW,
+          backgroundColor: SOFT,
+          color: INK,
+          border: `1px solid ${LINE}`,
           borderRadius: 8,
           padding: '10px 12px',
           marginTop: 16,
         }}>
-          <section style={{ fontSize: 9, letterSpacing: 2 }}>CURRENT EDITION</section>
+          <section style={{ fontSize: 9, letterSpacing: 2, color: ACCENT }}>CURRENT EDITION</section>
           <section style={{ fontSize: 15, fontWeight: 700, marginTop: 3 }}>
             {current.config.title}
           </section>
@@ -201,9 +207,9 @@ const Article = () => {
         </section>
         <CodeBlock>
           {`const PLATFORM_CONFIG: T_PlatformConfig<T_Values> = [
-  { key: 'wechat', name: '微信公众号', title: '...', detail: '...', accent: '#16a34a' },
-  { key: 'weibo',  name: '微博',     title: '...', detail: '...', accent: '#dc2626' },
-  { key: 'web',    name: '网页',     title: '...', detail: '...', accent: '#2563eb' },
+  { key: 'wechat', name: '微信公众号', title: '...', detail: '...', accent: '#a3b899' },
+  { key: 'weibo',  name: '微博',     title: '...', detail: '...', accent: '#d8aaa8' },
+  { key: 'web',    name: '网页',     title: '...', detail: '...', accent: '#aebbd0' },
 ]`}
         </CodeBlock>
 
@@ -231,7 +237,7 @@ const Article = () => {
           padding: '14px 14px',
           marginBottom: 10,
         }}>
-          <section style={{ width: 24, height: 3, backgroundColor: YELLOW, marginBottom: 9 }} />
+          <section style={{ width: 24, height: 3, backgroundColor: ACCENT, marginBottom: 9 }} />
           <section style={{ fontSize: 16, fontWeight: 700, marginBottom: 4 }}>本地 Publisher 文章</section>
           <section style={{ fontSize: 13.5, lineHeight: 1.85, color: MUTED }}>
             platforms 写在 ArticleMeta 里，由 expubgo 加载器校验并生成选择器；平台切换直接同步宿主内的 protocol store。
@@ -243,7 +249,7 @@ const Article = () => {
           borderRadius: 10,
           padding: '14px 14px',
         }}>
-          <section style={{ width: 24, height: 3, backgroundColor: INK, marginBottom: 9 }} />
+          <section style={{ width: 24, height: 3, backgroundColor: ACTIVE_ACCENT, marginBottom: 9 }} />
           <section style={{ fontSize: 16, fontWeight: 700, marginBottom: 4 }}>网络 iframe 文章</section>
           <section style={{ fontSize: 13.5, lineHeight: 1.85, color: MUTED }}>
             platforms 写在 manifest 里，形状与本地文章一致；宿主切换时向 iframe 发平台命令，源页重渲，不重载整页。
