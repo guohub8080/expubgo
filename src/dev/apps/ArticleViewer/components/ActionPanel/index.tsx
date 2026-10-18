@@ -25,6 +25,7 @@ import { xrayStore } from '@guohub8080/expub-tool/xray';
 import { createExPubSvgClock, sendExPubSvgClock, sendExPubTouchBridge, requestExPubHtml, probeExPubExtension, sendExPubInject, subscribeExPubReports, PROTOCOL_VERSION } from '@guohub8080/expub-tool/protocol';
 import { setXrayPanelHost } from '../XRayLayoutLayer';
 import { platformLabel, PLATFORM_DEFAULT } from '@apps/ArticleViewer/platforms';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger } from '@shadcn/components/ui/dropdown-menu.tsx';
 import PanelTabBar from './PanelTabBar';
 import PanelCard from './PanelCard';
 import { NumberField, NumberFieldGroup, NumberFieldDecrement, NumberFieldIncrement, NumberFieldInput } from '@shadcn/components/ui/number-field.tsx';
@@ -792,13 +793,12 @@ export default function ActionPanel() {
   const [sendToExPubWeChatPlugin, setSendToExPubWeChatPlugin] = useState(false);
   // 封面图折叠区（占位，功能待实现）——默认折叠只留区块头
   const [coverCollapsed, setCoverCollapsed] = useState(true);
-  // 平台选择：选项=文章自声明（article.platforms），未声明则不出现本区块。
+  // 平台选择：选项=文章自声明（article.platforms），未声明则无多版本可选。
   // 当前选择命中声明就用它，否则回落声明首位（不隐式覆写持久化偏好）
   const availablePlatforms = article?.platforms ?? [];
   const activePlatform = availablePlatforms.includes(platform)
     ? platform
     : defaultTo(availablePlatforms[0], PLATFORM_DEFAULT);
-  const [platformCollapsed, setPlatformCollapsed] = useState(true);
   // 封面图设置弹窗与图片地址：域名必须是微信图床（mmbiz.qpic.cn，不限协议），
   // 校验通过后预览才生效；裁剪点位 = 微信官方归一化模型（picCrop_235_1 / picCrop_1_1，
   // [x1,y1,x2,y2] 0–1 相对原图），键缺失 = 官方默认居中，可原样直通插件 mp_editor_change_cover
@@ -1400,44 +1400,46 @@ export default function ActionPanel() {
             {/* Tab=article 渲染：封面图 + SVG 专属配置 + XRay 透视拖拽 */}
             {actionPanelTab === 'article' && (<>
               {/* 平台版本：选项来自文章自声明（article.platforms），壳子不写死清单。
-                  区块常驻——未声明平台 = 只有「默认」这一个版本，徽章以深灰显示「默认」
-                  （不报警、区别于可选平台的蓝色徽章）。多平台态用一行分段控件（省空间、
-                  比竖排单选更紧凑），未声明态只留一句提示 */}
-              <div className="space-y-3 border-b px-5 pb-3">
-                <SectionHead
-                  title="平台版本"
-                  value={availablePlatforms.length > 0 ? platformLabel(activePlatform) : '默认'}
-                  valueClassName={availablePlatforms.length > 0 ? undefined : 'bg-neutral-600 text-white hover:bg-neutral-600'}
-                  collapsed={platformCollapsed}
-                  onToggle={() => setPlatformCollapsed(v => !v)}
-                />
-                {platformCollapsed !== true && (
-                  availablePlatforms.length > 0 ? (
-                    <div className="flex flex-wrap items-center gap-1 rounded-lg bg-muted/40 p-1">
-                      {availablePlatforms.map((p) => (
-                        <Button
-                          key={p}
-                          type="button"
-                          size="sm"
-                          variant={activePlatform === p ? 'default' : 'ghost'}
+                  头部本身即下拉选择器（点开是带对勾的平台菜单，单选）——常态只占一行，
+                  不再需要展开区；未声明平台 = 只有「默认」一个版本（深灰徽章），菜单里
+                  以一句禁用项说明，不报警 */}
+              <div className="border-b px-5 pb-3">
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <button
+                      type="button"
+                      aria-label="选择平台版本"
+                      className="flex w-full cursor-pointer select-none items-center justify-between"
+                    >
+                      <Label className="text-sm font-medium">平台版本</Label>
+                      <div className="flex items-center gap-1">
+                        <Badge
                           className={cn(
-                            'h-6 px-2.5 text-xs',
-                            activePlatform === p
-                              ? 'bg-primary text-primary-foreground hover:bg-primary/90'
-                              : 'hover:bg-muted',
+                            'text-xs bg-primary text-primary-foreground',
+                            availablePlatforms.length === 0 && 'bg-neutral-600 text-white hover:bg-neutral-600',
                           )}
-                          onClick={() => setPlatform(p)}
+                          style={{ fontFamily: 'var(--guohub-code-font-family)' }}
                         >
-                          {platformLabel(p)}
-                        </Button>
-                      ))}
-                    </div>
-                  ) : (
-                    <p className="text-xs leading-relaxed text-muted-foreground">
-                      本文未声明多平台变体
-                    </p>
-                  )
-                )}
+                          {availablePlatforms.length > 0 ? platformLabel(activePlatform) : '默认'}
+                        </Badge>
+                        <ChevronDown className="size-4 text-muted-foreground" />
+                      </div>
+                    </button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end" className="w-44">
+                    {availablePlatforms.length > 0 ? (
+                      <DropdownMenuRadioGroup value={activePlatform} onValueChange={setPlatform}>
+                        {availablePlatforms.map((p) => (
+                          <DropdownMenuRadioItem key={p} value={p}>
+                            {platformLabel(p)}
+                          </DropdownMenuRadioItem>
+                        ))}
+                      </DropdownMenuRadioGroup>
+                    ) : (
+                      <DropdownMenuItem disabled>本文未声明多平台变体</DropdownMenuItem>
+                    )}
+                  </DropdownMenuContent>
+                </DropdownMenu>
               </div>
 
               {/* 封面图：文章封面配置区（微信归一化裁剪模型），默认折叠只留区块头 */}
