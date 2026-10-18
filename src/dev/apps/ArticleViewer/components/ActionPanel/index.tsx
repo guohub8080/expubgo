@@ -1401,17 +1401,19 @@ export default function ActionPanel() {
             </>)}
             {/* Tab=article 渲染：封面图 + SVG 专属配置 + XRay 透视拖拽 */}
             {actionPanelTab === 'article' && (<>
-              {/* 平台：选项来自文章自声明（article.platforms），壳子不写死平台清单——
-                  未声明则不出现本区块；折叠头和封面区一致（箭头点击展开），内部单选每平台一行 */}
-              {availablePlatforms.length > 0 && (
-                <div className="space-y-4 border-b px-5 pb-3">
-                  <SectionHead
-                    title="平台"
-                    value={platformLabel(activePlatform)}
-                    collapsed={platformCollapsed}
-                    onToggle={() => setPlatformCollapsed(v => !v)}
-                  />
-                  {platformCollapsed !== true && (
+              {/* 平台：选项来自文章自声明（article.platforms），壳子不写死平台清单。
+                  区块常驻（平台是必有的配置面）——文章未声明时徽章亮橙色「未声明」并给出
+                  声明指引；折叠头和封面区一致（箭头点击展开），内部单选每平台一行 */}
+              <div className="space-y-4 border-b px-5 pb-3">
+                <SectionHead
+                  title="平台"
+                  value={availablePlatforms.length > 0 ? platformLabel(activePlatform) : '未声明'}
+                  valueClassName={availablePlatforms.length > 0 ? undefined : 'bg-orange-500 text-white hover:bg-orange-500'}
+                  collapsed={platformCollapsed}
+                  onToggle={() => setPlatformCollapsed(v => !v)}
+                />
+                {platformCollapsed !== true && (
+                  availablePlatforms.length > 0 ? (
                     <RadioGroup
                       value={activePlatform}
                       onValueChange={setPlatform}
@@ -1429,9 +1431,20 @@ export default function ActionPanel() {
                         </Label>
                       ))}
                     </RadioGroup>
-                  )}
-                </div>
-              )}
+                  ) : (
+                    <div className="space-y-1.5 text-xs leading-relaxed text-muted-foreground">
+                      <p>本文未声明平台，壳子无法按平台取变体（渲染回落默认形态）。</p>
+                      <p>
+                        在文章 meta 中加入{' '}
+                        <code className="rounded bg-muted px-1 py-0.5 font-mono">
+                          platforms: ['wechat', 'weibo']
+                        </code>{' '}
+                        即可启用本区。
+                      </p>
+                    </div>
+                  )
+                )}
+              </div>
 
               {/* 封面图：文章封面配置区（微信归一化裁剪模型），默认折叠只留区块头 */}
               <div className="space-y-4 border-b px-5 pb-3">
