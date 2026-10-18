@@ -102,6 +102,7 @@ const Article = () => (
       <section style={{ fontSize: 14, lineHeight: 1.95, color: BODY }}>
         包提供 ESM / CJS 与类型声明，按子路径 tree-shaking。React 为 peer dependency，
         纯协议入口保持零 React；需要 React 的绑定单独放在 /protocol-hook 与 /xray。
+        CSS 侧内置 googleColors 与 tailwindColors 两套调色板。
       </section>
 
       <Rule />
@@ -123,7 +124,7 @@ const Article = () => (
           </tr>
           <tr>
             <PathCell>/css</PathCell>
-            <DescCell>颜色表、CSS 函数与预设，覆盖公众号排版常用值。</DescCell>
+            <DescCell>googleColors / tailwindColors 调色板，spacing / border 函数与 layout / size 预设。</DescCell>
           </tr>
           <tr>
             <PathCell>/utils</PathCell>
