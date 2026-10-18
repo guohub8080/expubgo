@@ -11,7 +11,9 @@
 import React, { useEffect, useMemo, useState } from 'react'
 import { useParams, Link } from 'react-router'
 import { Loader2, Unplug, Settings, RefreshCw } from 'lucide-react'
+import { useAtomValue } from 'jotai'
 import { isNotNil, isNil, isPlainObject, isString } from 'es-toolkit/predicate'
+import { defaultTo } from 'es-toolkit/compat'
 import { subscribeExPubReports } from '@guohub8080/expub-tool/protocol'
 import {
   useNetworkManifests,
@@ -20,6 +22,7 @@ import {
   refreshNetworkSources,
 } from '@dev/articles/networkSources'
 import { patchNetworkArticle, ArticleData } from '@dev/articles/articlesLoader'
+import { platformAtom } from '@apps/ArticleViewer/store/useArticleViewerStore'
 
 export default function NetworkArticlePage() {
   const { netPublisher, netArticle } = useParams()
@@ -43,6 +46,17 @@ export default function NetworkArticlePage() {
   )
   const url = resolved?.url ?? null
   const sourceUrl = resolved?.sourceUrl ?? null
+  // 平台变体：壳子选择器存的是 key；只有文章声明了 platforms 才往 iframe URL 带
+  // ?platform=<key>（源页 initExPubPlatform 读取）。未声明平台 = 不传参，源页走默认版。
+  const platform = useAtomValue(platformAtom)
+  const articlePlatforms = defaultTo(resolved?.article.platforms, [])
+  const activePlatform = articlePlatforms.includes(platform) ? platform : defaultTo(articlePlatforms[0], '')
+  const iframeSrc = useMemo(() => {
+    if (isNil(resolved)) return ''
+    if (activePlatform === '') return resolved.url
+    const separator = resolved.url.includes('?') ? '&' : '?'
+    return `${resolved.url}${separator}platform=${encodeURIComponent(activePlatform)}`
+  }, [resolved, activePlatform])
 
   // 源页上报订阅（协议 runtime：高度等高于内容 frame 内无滚动条，未上报回落视口高；
   //  meta 补齐 manifest 快照没覆盖的字段打进 articleMap）。origin 校验按本源清单
@@ -70,8 +84,8 @@ export default function NetworkArticlePage() {
     }, { trustedOrigins: [sourceOrigin] })
   }, [url, sourceUrl, netPublisher, netArticle])
 
-  // 换文章时清掉旧高度（等新源页重新上报）
-  useEffect(() => { setReportedHeight(null) }, [url])
+  // 换文章/换平台时清掉旧高度（等新源页重新上报）
+  useEffect(() => { setReportedHeight(null) }, [iframeSrc])
 
   if (reconnecting && !url) {
     return (
@@ -126,7 +140,7 @@ export default function NetworkArticlePage() {
   // 不加边框/圆角/底色包装：对齐本地文章路由的直挂形态（generateArticleRoutes 裸挂组件，无框）
   return (
     <iframe
-      src={url}
+      src={iframeSrc}
       title={`${netPublisher}/${netArticle}`}
       className="w-full"
       style={{ height: isNotNil(reportedHeight) ? `${reportedHeight}px` : '75vh', minHeight: 480 }}
