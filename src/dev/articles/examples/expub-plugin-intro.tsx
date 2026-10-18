@@ -97,9 +97,6 @@ const Article = () => (
         <Dot color="#ff5f57" />
         <Dot color="#febc2e" />
         <Dot color="#28c840" />
-        <span style={{ fontSize: 11, color: '#8a8175', marginLeft: 10, verticalAlign: 'middle' }}>
-          ExPub Plugin
-        </span>
       </section>
       <section style={{ padding: '24px 20px 22px' }}>
         <section style={{ fontSize: 10, letterSpacing: 3, color: TEAL, marginBottom: 8 }}>
