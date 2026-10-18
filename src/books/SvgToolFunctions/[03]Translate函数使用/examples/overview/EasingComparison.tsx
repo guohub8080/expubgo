@@ -1,6 +1,7 @@
 import SectionEx from "@pub-html/basicEx/SectionEx";
 import { ReplayButton } from "../ReplayButton";
-import { transformTranslate, getEaseBezier } from "@guohub8080/expub-tool/smil";
+import { transformTranslate } from "@guohub8080/expub-tool/smil";
+import { getEaseBezier } from "@pub-utils/getBezier";
 
 export const EasingComparison = () => {
     return (

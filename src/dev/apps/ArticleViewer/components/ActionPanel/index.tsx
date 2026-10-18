@@ -602,7 +602,7 @@ export default function ActionPanel() {
   const article = articleId ? getArticleByView(publisherId, articleId) : undefined;
   const isSvgArticle = article?.isSvgArticle === true;
 
-  // XRay 通道订阅：文章没有 useDevXRay 绑定时，XRay 区只剩空状态红字提示
+  // XRay 通道订阅：文章没有 useXRay 绑定时，XRay 区只剩空状态红字提示
   //（三个颜色折叠区跟随隐藏——没有可调对象，颜色配置无意义）
   useSyncExternalStore(xrayStore.subscribeEntries, xrayStore.getEntriesVersion)
   const hasXrayEntries = xrayStore.getEntries().length > 0
@@ -985,7 +985,7 @@ export default function ActionPanel() {
         return;
       }
 
-      // useDevXRay 绑定只经 React ref（非 DOM 属性）+ 通道活值回流，预览 DOM 即文章原样
+      // useXRay 绑定只经 React ref（非 DOM 属性）+ 通道活值回流，预览 DOM 即文章原样
       // ——复制零过滤（预览页纯度原则：唯一合法变换 = 无变换）
       const htmlContent = sourceEl.innerHTML;
       const blob = new Blob([htmlContent], { type: 'text/html' });
@@ -1613,10 +1613,10 @@ export default function ActionPanel() {
                         </DialogHeader>
                         <div className="space-y-4 text-sm">
                           <div>
-                            <div className="mb-1.5 text-xs font-semibold text-muted-foreground">文章接入（useDevXRay）</div>
+                            <div className="mb-1.5 text-xs font-semibold text-muted-foreground">文章接入（useXRay）</div>
                             <ul className="space-y-1.5 leading-relaxed">
                               <li>
-                                在文章渲染体组件内调用 <code className="rounded bg-muted px-1 py-0.5 font-mono text-xs">{'const { xRayProperties, ref } = useDevXRay(数据条目)'}</code>——数据条目传引用（字面量先提成常量，保证单一数据源）。
+                                在文章渲染体组件内调用 <code className="rounded bg-muted px-1 py-0.5 font-mono text-xs">{'const { xRayProperties, ref } = useXRay(数据条目)'}</code>——数据条目传引用（字面量先提成常量，保证单一数据源）。
                               </li>
                               <li>
                                 把 <code className="rounded bg-muted px-1 py-0.5 font-mono text-xs">xRayProperties</code> 展开写进目标元素的 style，<code className="rounded bg-muted px-1 py-0.5 font-mono text-xs">ref</code> 挂到同一元素（g/rect/image/text…）——该元素即被登记为可调图层。
