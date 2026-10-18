@@ -67,15 +67,6 @@ const articleMap = new Map<string, ArticleData>()
 
 // ============================================ 工具函数 ============================================
 
-function generateUUID(): string {
-  // 生成 32 位大写十六进制 UUID（无连字符）
-  return 'xxxxxxxxxxxx4xxxyxxxxxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
-    const r = (Math.random() * 16) | 0
-    const v = c === 'x' ? r : (r & 0x3) | 0x8
-    return v.toString(16).toUpperCase()
-  })
-}
-
 function validateArticleMeta(meta: Record<string, unknown>, filePath: string): ArticleMeta | null {
   // 检查必填字段
   if (!meta.title || !isString(meta.title)) {
@@ -88,10 +79,10 @@ function validateArticleMeta(meta: Record<string, unknown>, filePath: string): A
     return null
   }
 
-  let id = meta.id
-  if (!id || !isString(id)) {
-    id = generateUUID()
+  if (!isString(meta.id) || meta.id.trim().length === 0) {
+    throw new Error(`[articlesLoader] ${filePath} 缺少 id：文章必须在源码中写死唯一 id（不再自动生成）`)
   }
+  const id = meta.id
 
   return {
     title: meta.title as string,
@@ -256,7 +247,7 @@ function scanFile(
     // MDX 文件导出的是变量，不是默认对象
     const title = module.title
     const stamp = module.stamp
-    const id = module.id || generateUUID()
+    const id = module.id
     const subtitle = module.subtitle
     const cover = module.cover
     const author = module.author
