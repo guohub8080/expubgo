@@ -51,6 +51,12 @@ jspm_packages/
 # TypeScript cache
 *.tsbuildinfo
 
+# tsc 编译 vite 配置产生的中间文件（tsconfig.node.json 的 emit 产物）
+vite.config.js
+vite.config.d.ts
+vite.prerender.config.js
+vite.prerender.config.d.ts
+
 # Optional npm cache directory
 .npm
 

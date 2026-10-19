@@ -73,15 +73,6 @@ function postInlineAssetsPlugin(): Plugin {
 
       let html = fs.readFileSync(htmlPath, 'utf-8')
 
-      // 单文件模式：移除对 fonts/fonts.css 的 <link> 引用。
-      // 该文件在源码 index.html 中被硬编码引入，但 fonts/ 目录实际不存在（死链），
-      // 且 removeFontFacesPlugin 已删除所有 @font-face，单文件产物不需要外部字体。
-      // 不清理的话，双击打开（file://）会因找不到 fonts.css 而报错。
-      if (/<link[^>]+href=["']\.?\/?fonts\/fonts\.css["'][^>]*>/i.test(html)) {
-        html = html.replace(/<link[^>]+href=["']\.?\/?fonts\/fonts\.css["'][^>]*>\s*/gi, '')
-        console.log('[post-inline] removed dead link: fonts/fonts.css')
-      }
-
       const assetsDir = path.join(distDir, 'assets')
       if (!fs.existsSync(assetsDir)) {
         fs.writeFileSync(htmlPath, html)
@@ -140,16 +131,6 @@ function postInlineAssetsPlugin(): Plugin {
       }
 
       fs.writeFileSync(htmlPath, html)
-
-      // 删除 fonts/ 目录：源码 index.html 引用的 ./fonts/fonts.css 是死链（fonts/ 不存在），
-      // vite build 仍会创建一个空的 fonts/ 占位目录，单文件模式下无意义，直接删除。
-      const fontsDir = path.join(distDir, 'fonts')
-      if (fs.existsSync(fontsDir)) {
-        try {
-          fs.rmSync(fontsDir, { recursive: true, force: true })
-          console.log('[post-inline] removed dead dir: fonts/')
-        } catch { /* ignore */ }
-      }
 
       // 删除已经被内联的外部资源文件
       for (const f of replacedFiles) {

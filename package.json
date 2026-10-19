@@ -19,8 +19,6 @@
     "gh": "pnpm run build:github-pages",
     "lint": "eslint . --ext ts,tsx --report-unused-disable-directives --max-warnings 0",
     "preview": "vite preview --configLoader native",
-    "font:split": "node scripts/fontSplit.mjs",
-    "font:split:all": "node scripts/fontSplit.mjs",
     "_pkg": "node scripts/sync-publisher-tsconfig.cjs && node scripts/generate-publisher-branches.cjs && NODE_ENV=production SINGLE_FILE=true vite build --configLoader native",
     "pkg:site": "pnpm run _pkg",
     "pkg": "pnpm run _pkg"
@@ -158,7 +156,6 @@
     "@typescript-eslint/eslint-plugin": "^7.18.0",
     "@typescript-eslint/parser": "^7.18.0",
     "@vitejs/plugin-react": "^6.1.1",
-    "cn-font-split": "^7.3.0",
     "eslint": "^8.57.1",
     "eslint-plugin-react-hooks": "^4.6.2",
     "eslint-plugin-react-refresh": "^0.4.23",
