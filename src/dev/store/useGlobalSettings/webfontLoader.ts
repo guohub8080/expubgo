@@ -46,8 +46,8 @@ const WEBFONT_CDN_SOURCES = [
   'https://assets.guohub.top/font',
   'https://guohub-fonts.pages.dev',
   'https://guohub8080.github.io/guohub-fonts',
-  'https://cdn.jsdelivr.net/gh/guohub8080/guohub-fonts@v1.3.1',
-  'https://fastly.jsdelivr.net/gh/guohub8080/guohub-fonts@v1.3.1',
+  'https://cdn.jsdelivr.net/gh/guohub8080/guohub-fonts@v1.4',
+  'https://fastly.jsdelivr.net/gh/guohub8080/guohub-fonts@v1.4',
 ] as const
 
 /**
