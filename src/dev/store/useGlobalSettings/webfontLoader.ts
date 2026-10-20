@@ -78,7 +78,9 @@ const WEBFONT_REGISTRY: Record<string, WebFontDef> = {
   // ---- CJK（cn-font-split 分片 / 小体积直存） ----
   'minsans-v': { path: 'cjk/minsans/result.css' },
   'syht-cn-v': { path: 'cjk/syht-cn/result.css' },
+  'syht-jp-v': { path: 'cjk/syht-jp/result.css' },
   'syst-cn-v': { path: 'cjk/syst-cn/result.css' },
+  'syst-jp-v': { path: 'cjk/syst-jp/result.css' },
   'smiley-sans': { path: 'cjk/smiley-sans/smiley-sans.css' },
   // ---- 拉丁/等宽（fontsource 分片） ----
   'jb-mono': { path: 'english/jb-mono/jb-mono.css' },

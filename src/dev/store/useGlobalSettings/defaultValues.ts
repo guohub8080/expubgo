@@ -16,7 +16,7 @@ export const DEFAULT_VALUES = {
   chineseFontFamily: 'minsans-v',
   englishFontFamily: null, // 跟随中文
   codeFontFamily: 'jb-mono', // JetBrains Mono（访客可在 Settings 里自行切换）
-  japaneseFontFamily: null, // 跟随中文（JP 字族已从字体仓库移除，中文场景用不上）
+  japaneseFontFamily: null, // 跟随中文；日文专用字形（syht-jp-v / syst-jp-v）按需加载
 
   // 字体权重默认值 - 全局设置（body 使用 font-normal）
   // Tailwind 字重类默认值
