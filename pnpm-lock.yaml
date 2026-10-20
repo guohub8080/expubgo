@@ -32,6 +32,9 @@ importers:
       '@guohub8080/expub-tool':
         specifier: link:../expub-tool
         version: link:../expub-tool
+      '@guohub8080/guohub-suitekit':
+        specifier: link:../guohub-suitekit/packages/guohub-suitekit
+        version: link:../guohub-suitekit/packages/guohub-suitekit
       '@headlessui/react':
         specifier: ^2.2.9
         version: 2.2.9(react-dom@19.2.6(react@19.2.6))(react@19.2.6)

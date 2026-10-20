@@ -1,0 +1,12 @@
+{
+  "$schema": "./node_modules/@guohub8080/guohub-suitekit/schema/guohub-suitekit.config.schema.json",
+  "schemaVersion": 1,
+  "role": "site",
+  "name": "expubgo",
+  "suitekitVersion": "0.1.0",
+  "webfont": {
+    "catalogFilter": {
+      "exclude": ["syht-jp-v", "syst-jp-v", "gentium-book-plus"]
+    }
+  }
+}

@@ -10,7 +10,7 @@ export const DEFAULT_VALUES = {
   // 字体默认值 —— 站长优先字体在这里配置
   // 中文默认 minsans-v（MiSans VF，真实多字重）；其余 null 走系统栈，访客可在 Settings 里自行切换
   // 想让站点默认呈现某个 web 字体（渐进增强：CSS 懒注入 + swap，不阻塞渲染），
-  // 改成对应 family 名即可（注册表见 webfontLoader.ts）：
+  // 改成对应 family 名即可（注册表见 @guohub8080/guohub-suitekit/webfont 与 guohub-suitekit.config.json）：
   // CJK：'minsans-v' / 'syht-cn-v' / 'syst-cn-v'；拉丁 VF：'inter-v' / 'source-sans-3-v' /
   // 'source-serif-4-v' / 'cascadia-mono-v' 等；静态：'ibm-plex-sans' / 'jb-mono' 等
   chineseFontFamily: 'minsans-v',

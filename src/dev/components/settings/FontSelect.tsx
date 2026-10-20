@@ -1,10 +1,10 @@
 /**
- * 字体选择下拉：从 webfontCatalog 目录生成分组选项
+ * 字体选择下拉：从站点 webfont kit 目录生成分组选项
  *
  * - restrict：限定可选的 category（如代码字体只列 monospace + CJK 兜底）
  * - followValue / followLabel：提供「跟随」语义的默认项（传 null 则不显示该项）
  * - systemValue：提供「系统默认」退出项
- * - 选中非系统/follow 的值时，值本身就是 webfontLoader 注册表的 family key，
+ * - 选中非系统/follow 的值时，值本身就是 webfont kit 注册表的 family key，
  *   懒加载由 GlobalSettingsEffects → ensureWebfont 自动完成
  */
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from '@shadcn/components/ui/select.tsx'

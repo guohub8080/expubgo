@@ -43,4 +43,4 @@ if (rootEl.dataset.prerendered === 'true') {
 }
 
 // web 字体不再在此处加载：默认系统字体栈零流量，
-// 启用了 web 字体时由 GlobalSettingsEffects 按族懒注入（见 webfontLoader.ts）
+// 启用了 web 字体时由 GlobalSettingsEffects 按族懒注入（见 src/dev/siteWebfont.ts）
