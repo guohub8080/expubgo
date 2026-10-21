@@ -4,7 +4,7 @@ import { useWindowScroll } from "@uidotdev/usehooks"
 import { useWindowSize } from "react-use"
 import { BookText, BookOpen, PanelLeftOpen, PanelLeftClose, PanelRightOpen, PanelRightClose } from "lucide-react"
 import { IoLogoGithub } from "react-icons/io5"
-import { GuohubSiteNavPanel } from "@guohub8080/guohub-suitekit/site"
+import { GuohubIconBox, GuohubSiteNavPanel } from "@guohub8080/guohub-suitekit/site"
 import logoUrl from "@assets/svgs/logoSvg/favicon.svg"
 import PureText from "@assets/svgs/logoSvg/PureText.tsx"
 import useGlobalSettings from "@dev/store/useGlobalSettings"
@@ -189,12 +189,9 @@ export default function Navigation() {
                     }}
                   >
                     {currentNavItem?.icon ? (
-                      <div
-                        className="w-4 h-4 flex items-center justify-center"
-                        style={{ color: currentNavItem.color }}
-                      >
+                      <GuohubIconBox size={16} color={currentNavItem.color}>
                         {currentNavItem.icon}
-                      </div>
+                      </GuohubIconBox>
                     ) : null}
                     <div className="h-5 flex items-center justify-center">{pageTitle}</div>
                   </div>
@@ -222,12 +219,9 @@ export default function Navigation() {
                     }}
                   >
                     {currentNavItem?.icon ? (
-                      <div
-                        className="w-4 h-4 flex items-center justify-center"
-                        style={{ color: currentNavItem.color }}
-                      >
+                      <GuohubIconBox size={16} color={currentNavItem.color}>
                         {currentNavItem.icon}
-                      </div>
+                      </GuohubIconBox>
                     ) : null}
                     <div className="h-5 flex items-center justify-center">{pageTitle}</div>
                   </div>

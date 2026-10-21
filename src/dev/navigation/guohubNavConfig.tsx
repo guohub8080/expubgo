@@ -32,20 +32,15 @@ import { WechatCoverIcon } from '@apps/WechatCoverMaker/icon'
 import { publisherNavItems } from '@dev/tools/publisherToolsLoader.tsx'
 import routerPaths from '@dev/router/paths.ts'
 
-function icon(node: React.ReactNode): React.ReactNode {
-  return <span className="block w-full h-full">{node}</span>
-}
-
 const mainGroup: GuohubSiteNavGroup = {
   id: 'main',
-  collapsible: false,
   items: [
     {
       id: 'home',
       title: '主页',
       description: '返回首页',
       href: `/${routerPaths.home}/`,
-      icon: icon(<HomeIcon className="w-full h-full" />),
+      icon: <HomeIcon className="w-full h-full" />,
       color: '#3b82f6',
     },
     {
@@ -53,7 +48,7 @@ const mainGroup: GuohubSiteNavGroup = {
       title: '设置',
       description: '个性化设置和偏好配置',
       href: `/${routerPaths.settings}`,
-      icon: icon(<SettingsIcon className="w-full h-full" />),
+      icon: <SettingsIcon className="w-full h-full" />,
       color: '#607D8B',
     },
     {
@@ -61,7 +56,7 @@ const mainGroup: GuohubSiteNavGroup = {
       title: 'GitHub',
       description: '访问项目仓库',
       href: 'https://github.com/guohub8080',
-      icon: icon(<IoLogoGithub className="w-full h-full" />),
+      icon: <IoLogoGithub className="w-full h-full" />,
       color: '#24292e',
     },
   ],
@@ -70,7 +65,7 @@ const mainGroup: GuohubSiteNavGroup = {
 const contentGroup: GuohubSiteNavGroup = {
   id: 'content',
   title: '内容与手册',
-  icon: icon(<BookOpen className="w-full h-full" />),
+  icon: <BookOpen className="w-full h-full" />,
   accent: '#4585F5',
   items: [
     {
@@ -78,7 +73,7 @@ const contentGroup: GuohubSiteNavGroup = {
       title: '浏览文章',
       description: '可复制到公众号或其他平台',
       href: `/${routerPaths.articleviewer}`,
-      icon: icon(<FileText className="w-full h-full" />),
+      icon: <FileText className="w-full h-full" />,
       color: '#2589FF',
     },
     {
@@ -86,7 +81,7 @@ const contentGroup: GuohubSiteNavGroup = {
       title: userDocumentConfig.title,
       description: defaultTo(userDocumentConfig.description, ''),
       href: `/${routerPaths.userDoc}`,
-      icon: icon(userDocumentConfig.icon),
+      icon: userDocumentConfig.icon,
       color: '#4585F5',
     },
     {
@@ -94,7 +89,7 @@ const contentGroup: GuohubSiteNavGroup = {
       title: svgToolFunctionsConfig.title,
       description: '动画效果、组件使用',
       href: `/${routerPaths.svgToolFunctions}`,
-      icon: icon(svgToolFunctionsConfig.icon),
+      icon: svgToolFunctionsConfig.icon,
       color: '#3b82f6',
     },
     {
@@ -102,7 +97,7 @@ const contentGroup: GuohubSiteNavGroup = {
       title: svgComponentsDocConfig.title,
       description: defaultTo(svgComponentsDocConfig.description, ''),
       href: `/${routerPaths.svgComponentsDoc}`,
-      icon: icon(svgComponentsDocConfig.icon),
+      icon: svgComponentsDocConfig.icon,
       color: '#11AA66',
     },
   ],
@@ -111,7 +106,7 @@ const contentGroup: GuohubSiteNavGroup = {
 const toolsGroup: GuohubSiteNavGroup = {
   id: 'tools',
   title: '工具箱',
-  icon: icon(<Wrench className="w-full h-full" />),
+  icon: <Wrench className="w-full h-full" />,
   accent: '#E0A800',
   items: [
     {
@@ -119,7 +114,7 @@ const toolsGroup: GuohubSiteNavGroup = {
       title: '微信封面制作',
       description: '公众号封面图制作工具',
       href: `/${routerPaths.wechatCoverMaker}`,
-      icon: icon(<WechatCoverIcon className="w-full h-full" />),
+      icon: <WechatCoverIcon className="w-full h-full" />,
       color: '#639B77',
     },
     {
@@ -127,7 +122,7 @@ const toolsGroup: GuohubSiteNavGroup = {
       title: '色彩工具',
       description: '色彩搭配和调色板工具',
       href: `/${routerPaths.color}`,
-      icon: icon(<Palette className="w-full h-full" />),
+      icon: <Palette className="w-full h-full" />,
       color: '#E65100',
     },
     {
@@ -135,7 +130,7 @@ const toolsGroup: GuohubSiteNavGroup = {
       title: '阴影工具',
       description: '可视化阴影调节工具',
       href: `/${routerPaths.shadowTool}`,
-      icon: icon(<Square className="w-full h-full" />),
+      icon: <Square className="w-full h-full" />,
       color: '#607D8B',
     },
     {
@@ -143,7 +138,7 @@ const toolsGroup: GuohubSiteNavGroup = {
       title: '组件转换',
       description: '将原生 svg 转为 React 函数组件',
       href: `/${routerPaths.svgReact}`,
-      icon: icon(<Code2 className="w-full h-full" />),
+      icon: <Code2 className="w-full h-full" />,
       color: '#2589FF',
     },
     {
@@ -151,7 +146,7 @@ const toolsGroup: GuohubSiteNavGroup = {
       title: '转化 class 样式',
       description: '将 class 样式转化为 inline style',
       href: `/${routerPaths.classInline}`,
-      icon: icon(<CodeXml className="w-full h-full" />),
+      icon: <CodeXml className="w-full h-full" />,
       color: '#C2185B',
     },
     {
@@ -159,7 +154,7 @@ const toolsGroup: GuohubSiteNavGroup = {
       title: '3D 旋转工具',
       description: '3D CSS 可视化生成',
       href: `/${routerPaths.rotate3d}`,
-      icon: icon(<Box className="w-full h-full" />),
+      icon: <Box className="w-full h-full" />,
       color: '#5286FA',
     },
   ],
@@ -168,7 +163,7 @@ const toolsGroup: GuohubSiteNavGroup = {
 const publisherGroup: GuohubSiteNavGroup = {
   id: 'publisher',
   title: 'Publisher 工具',
-  icon: icon(<Package className="w-full h-full" />),
+  icon: <Package className="w-full h-full" />,
   accent: '#7C4DFF',
   items: publisherNavItems,
 }
