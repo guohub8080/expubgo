@@ -336,6 +336,11 @@ export default function Navigation() {
         onOpenChange={setIsNavigationPanelOpen}
         title="导航"
         sheetSide="left"
+        style={
+          isWideScreen
+            ? undefined
+            : { width: 'min(300px, 85vw)' }
+        }
       >
         <NavigationPanel
           onNavigate={() => setIsNavigationPanelOpen(false)}
