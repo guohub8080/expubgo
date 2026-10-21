@@ -5,8 +5,8 @@
  */
 
 import { addLog } from '@dev/store/useConsoleLogStore';
-import { isString, isPlainObject } from 'es-toolkit/predicate';
-import { isArray } from 'es-toolkit/compat';
+import { formatConsoleArgs } from '@guohub8080/guohub-suitekit/errors';
+import { isString } from 'es-toolkit/predicate';
 import type { ConsoleLogEntry } from '@dev/store/useConsoleLogStore';
 
 class ConsoleLogger {
@@ -50,20 +50,9 @@ class ConsoleLogger {
         // 调用原始方法
         originalFn.apply(console, args);
 
-        // 格式化消息
-        const message = args.map(arg => {
-          if (arg instanceof Error) {
-            return arg.stack || arg.message;
-          }
-          if (isPlainObject(arg) || isArray(arg)) {
-            try {
-              return JSON.stringify(arg, null, 2);
-            } catch {
-              return String(arg);
-            }
-          }
-          return String(arg);
-        }).join(' ');
+        // 格式化消息；Map/Set/循环引用/class 实例/DOM 节点都不会退化成
+        // `[object Object]`，超长内容会显式标记截断长度。
+        const message = formatConsoleArgs(args);
 
         // 尝试解析错误位置（仅对 error）
         let url = window.location.href;
@@ -73,9 +62,10 @@ class ConsoleLogger {
         if (level === 'error' && argHasStackTrace(args)) {
           const stackMatch = message.match(/at\s+(.+?)\s+\((.+?):(\d+):(\d+)\)/);
           if (stackMatch) {
-            [, , url, line, column] = stackMatch;
-            line = parseInt(line);
-            column = parseInt(column);
+            const [, , matchedUrl, matchedLine, matchedColumn] = stackMatch;
+            url = matchedUrl;
+            line = parseInt(matchedLine, 10);
+            column = parseInt(matchedColumn, 10);
           }
         }
 
