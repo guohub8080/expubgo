@@ -7,6 +7,7 @@ import type {
   BookLoader,
 } from '@comps/layout/BookLayout/types/BookLoader.ts'
 import { HeadingNumberProvider } from '@dev/components/mdx/contexts/HeadingNumberContext.tsx'
+import { LoadingFallback } from '../router/routeComponents.tsx'
 import { ExBookGoPage } from './ExBookGoPage.tsx'
 
 /**
@@ -49,6 +50,15 @@ export function generateExBookGoRoutes(
   return [
     {
       path: loader.config.slug,
+      // 仅在 book 路由加载套件样式；Home/Settings/view 不加载 exbookgo.css。
+      // suitekit.css 内部仍用低优先级 layer 隔离，避免覆盖站点 utilities。
+      loader: async () => {
+        await import('../styles/suitekit.css')
+        return null
+      },
+      // loader 让该路由参与数据路由 hydration；补 fallback 避免
+      // “No HydrateFallback element provided” 警告。
+      HydrateFallback: LoadingFallback,
       element: (
         <BookLayoutConfigProvider basePrefix={basePrefix}>
           <HeadingNumberProvider>

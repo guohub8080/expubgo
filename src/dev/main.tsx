@@ -7,7 +7,6 @@ migrateZustandStorage();
 
 import React from 'react'
 import ReactDOM from 'react-dom/client'
-import "./styles/suitekit.css"
 import "./styles/global.css"
 import App from "./App.tsx";
 import { logger } from './utils/logger';
