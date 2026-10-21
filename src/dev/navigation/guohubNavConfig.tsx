@@ -7,14 +7,17 @@
  * - publisher 工具作为独立分组追加，不复用 Home CardData
  */
 import {
+  BookOpen,
   Box,
   Code2,
   CodeXml,
   FileText,
   Home as HomeIcon,
   Palette,
+  Package,
   Settings as SettingsIcon,
   Square,
+  Wrench,
 } from 'lucide-react'
 import { IoLogoGithub } from 'react-icons/io5'
 import type {
@@ -35,7 +38,7 @@ function icon(node: React.ReactNode): React.ReactNode {
 
 const mainGroup: GuohubSiteNavGroup = {
   id: 'main',
-  title: '导航',
+  collapsible: false,
   items: [
     {
       id: 'home',
@@ -67,6 +70,8 @@ const mainGroup: GuohubSiteNavGroup = {
 const contentGroup: GuohubSiteNavGroup = {
   id: 'content',
   title: '内容与手册',
+  icon: icon(<BookOpen className="w-full h-full" />),
+  accent: '#4585F5',
   items: [
     {
       id: 'editor',
@@ -106,6 +111,8 @@ const contentGroup: GuohubSiteNavGroup = {
 const toolsGroup: GuohubSiteNavGroup = {
   id: 'tools',
   title: '工具箱',
+  icon: icon(<Wrench className="w-full h-full" />),
+  accent: '#E0A800',
   items: [
     {
       id: 'wechat-cover-maker',
@@ -161,6 +168,8 @@ const toolsGroup: GuohubSiteNavGroup = {
 const publisherGroup: GuohubSiteNavGroup = {
   id: 'publisher',
   title: 'Publisher 工具',
+  icon: icon(<Package className="w-full h-full" />),
+  accent: '#7C4DFF',
   items: publisherNavItems,
 }
 
