@@ -322,3 +322,25 @@
     @apply bg-background text-foreground;
   }
 }
+
+/*
+ * SuiteKit token 桥接：suite 组件只读 --guohub-*，
+ * 值一律跟随 expubgo 现有主题变量，避免两边各存一份值。
+ * 放在最后，确保覆盖 tokens.css 的 light/dark 默认值。
+ */
+:root {
+  --guohub-color-background: var(--color-background);
+  --guohub-color-foreground: var(--color-foreground);
+  --guohub-color-card: var(--color-card);
+  --guohub-color-border: var(--color-border);
+  --guohub-color-muted-foreground: var(--color-muted-foreground);
+  --guohub-color-primary: var(--color-primary);
+  --guohub-color-primary-foreground: var(--color-primary-foreground);
+  --guohub-color-sidebar: var(--color-sidebar);
+  --guohub-color-sidebar-foreground: var(--color-sidebar-foreground);
+  --guohub-color-sidebar-accent: var(--color-sidebar-accent);
+  --guohub-color-sidebar-border: var(--color-sidebar-border);
+  --guohub-color-sidebar-ring: var(--color-sidebar-ring);
+  --guohub-exbookgo-sidebar-item-color: var(--color-sidebar-foreground);
+  --guohub-nav-height: 56px;
+}

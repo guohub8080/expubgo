@@ -4,8 +4,7 @@ import { Navigate, type RouteObject } from 'react-router'
 import MainLayout from '../components/layout/MainLayout'
 import Home from '../apps/Home'
 import Settings from '../apps/Settings'
-import { generateUserDocumentRoutes } from "@books/UserDocument/data/userDocumentLoader";
-import { generateSvgToolFunctionsRoutes } from "@books/SvgToolFunctions/data/svgToolFunctionsLoader";
+import { exBookGoLoaders, generateExBookGoRoutes } from "@dev/exbookgo";
 import { generateSvgComponentsDocRoutes } from "@books/SvgComponentsDoc/data/svgComponentsDocLoader";
 import { generateArticleRoutes } from "@dev/articles/articlesLoader";
 import { generatePublisherToolRoutes } from "@dev/tools/publisherToolsLoader";
@@ -46,8 +45,7 @@ export const mainRoutes: RouteObject[] = [
                 path: "home",
                 element: <Home />
             },
-            ...generateUserDocumentRoutes(),
-            ...generateSvgToolFunctionsRoutes(),
+            ...exBookGoLoaders.flatMap((loader) => generateExBookGoRoutes(loader)),
             ...generateSvgComponentsDocRoutes(),
             ...generatePublisherToolRoutes(),
             {

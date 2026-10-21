@@ -68,24 +68,31 @@ PUBLISHERS=<name> pnpm pkg  # 选择性构建：只打包指定 publisher 的单
 
 **懒加载约定**：Home、Settings、MainLayout（含 Navigation）首屏急加载；其余页面一律 `lazy()` + `Suspense`（Lazy 包装 + LoadingFallback）。未匹配路由重定向到 `/home/`。
 
-### Book loader 模式（核心内容系统）
+### Book 系统（ExBookGo）
 
-`src/books/{Name}/` 下每本书的约定结构：
+`UserDocument` / `SvgToolFunctions` 已迁到 suite 的 `createExBookGo`：
+
+- 统一 loader：`src/dev/exbookgo/books.tsx`
+- 路由生成：`src/dev/exbookgo/routes.tsx`
+- 页面桥接：`src/dev/exbookgo/ExBookGoPage.tsx`
+- 布局 preset：`src/dev/exbookgo/layout.ts`（expubgo 自己的 735/650/280/15/40；suite 不知道这些值）
+
+`books` 的 key 是书根，value 是该书的 `import.meta.glob`；只有列出的书会被解析。书根内约定：
 
 ```
 src/books/{Name}/
-  [01]CategorySlug/
-    [01]article-slug.tsx      # 也可以是 .md / .mdx
-    info.tsx                  # 导出 { slug, icon? }
-  data/
-    info.tsx                  # 书的配置（title, slug, icon, description）
-    {name}Loader.tsx          # generateXxxRoutes() 实现
+  info.tsx                    # 书籍配置（default export）
+  [NN]Category/
+    info.tsx                  # 章节配置
+    [N]article.tsx            # 也可以是 .md / .mdx
 ```
 
-loader 使用 `import.meta.glob("../**/*.{tsx,md,mdx}")`，解析 `[order]slug` 的目录/文件命名，按分类分组、排序，输出 `RouteObject[]`。新增内容时**必须严格遵循 `[NN]slug` 顺序命名** —— 它直接决定排序。
-
-- **TSX 文章**必须 `export default { title: string, jsx: ReactNode }`
-- **MD/MDX 文章**通过 `MDXProviderWrapper` 渲染，使用来自 `@mdx` 的样式化组件
+- 书籍配置固定 `info.tsx`，必须 `default export`；`data/` 只放站点自己的配置/组件，不参与 suite 解析。
+- TSX 文章默认导出组件，也兼容旧 `{ title, jsx }`；MD/MDX 由站点 `renderArticle` 包 `MDXProviderWrapper`。
+- 新增/迁移一本书：在 `books.tsx` 增加书根 key + 该书自己的 glob；无需手写 loader。
+- 布局默认值由 `EXPUBGO_LAYOUT_PRESET` 提供，`ExBookGoPage` 用 `resolveGuohubLayout` 合并 Settings；不要把 expubgo 的数值写回 suite。
+- `SvgComponentsDoc` 暂留旧 `BookLayout`/loader，后续再迁。
+- **CSS 顺序**：`src/dev/main.tsx` 必须先 import `./styles/global.css`，再 import `@guohub8080/guohub-suitekit/exbookgo.css`。反过来会让 Tailwind v4 的 layer 顺序变成 `theme → utilities` 后再追加 `base`，preflight 会压掉所有间距/边框工具类。`--guohub-*` 在 `global.css` 末尾 alias 到站点 `--color-*`。
 
 ### 文章系统（expubgo 特有）
 
