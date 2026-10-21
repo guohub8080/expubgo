@@ -95,7 +95,7 @@ src/books/{Name}/
 - `SvgComponentsDoc` 暂留旧 `BookLayout`/loader，后续再迁。
 - **CSS 隔离**：`src/dev/styles/suitekit.css` 用 `@layer guohub-suitekit, theme, base, components, utilities` 把套件 CSS 压到最低优先级；且它只由 book 父路由的 `loader` 动态 import，不进入 `main.tsx`，所以 Home/Settings/view 初始 CSS 不含套件样式。这样套件的 `.border-b` 等通用 utilities 不会覆盖站点响应式类（曾把 ActionPanel 头部 `lg:border-b-0` 盖掉）。`--guohub-*` 在 `global.css` 末尾 alias 到站点 `--color-*`。
 - **Navbar modal**：`Navigation` 仍保留品牌/胶囊/actions/book-toc；中间导航面板已改用 suite `GuohubSiteNavPanel`，遮罩、modal/sheet、portal、ESC、body 锁滚动由套件负责。
-- **Navbar items**：`src/dev/navigation/navConfig.tsx` 是独立配置，和 Home cards 解耦；`NavigationPanel` 只负责点击导航，渲染交给 `GuohubSiteNavList`；publisher 工具用 `publisherNavItems` 作为独立分组。
+- **Navbar items**：`src/dev/navigation/guohub-naviconfig.tsx` 是独立配置，和 Home cards 解耦；`NavigationPanel` 只负责点击导航，渲染交给 `GuohubSiteNavList`；publisher 工具用 `publisherNavItems` 作为独立分组。
 
 ### 文章系统（expubgo 特有）
 

@@ -165,7 +165,7 @@ const publisherGroup: GuohubSiteNavGroup = {
 }
 
 /** navbar 面板的分组；空组自动忽略。 */
-export const navGroups: GuohubSiteNavGroup[] = [
+export const guohubNavGroups: GuohubSiteNavGroup[] = [
   mainGroup,
   contentGroup,
   toolsGroup,
@@ -179,11 +179,11 @@ function normalizeHref(href: string): string {
 }
 
 /** 按当前路径找 navbar 条目；用于 center 胶囊的标题/图标。 */
-export function findNavItemByPath(
+export function findGuohubNavItemByPath(
   pathname: string,
 ): GuohubSiteNavItem | null {
   const current = normalizeHref(pathname)
-  const candidates = navGroups
+  const candidates = guohubNavGroups
     .flatMap((group) => group.items)
     .filter(
       (item): item is GuohubSiteNavItem & { href: string } =>

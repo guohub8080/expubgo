@@ -11,7 +11,7 @@ import useGlobalSettings from "@dev/store/useGlobalSettings"
 import { useArticleViewerStore, ARTICLE_VIEWER_LAYOUT } from "@apps/ArticleViewer/store/useArticleViewerStore"
 import NavigationPanel from "./NavigationPanel.tsx"
 import { cn } from "@shadcn/lib/utils.ts"
-import { findNavItemByPath } from "@dev/navigation/navConfig.tsx"
+import { findGuohubNavItemByPath } from "@dev/navigation/guohub-naviconfig.tsx"
 
 export default function Navigation() {
   const navigate = useNavigate()
@@ -61,8 +61,8 @@ export default function Navigation() {
     return () => window.removeEventListener('resize', checkDrawerMode)
   }, [LEFT_DRAWER_BREAKPOINT, RIGHT_DRAWER_BREAKPOINT])
 
-  // 页面标题/图标来自 navbar 自己的 navConfig，不再读取 Home cards。
-  const currentNavItem = findNavItemByPath(location.pathname)
+  // 页面标题/图标来自 navbar 自己的 guohub-naviconfig，不再读取 Home cards。
+  const currentNavItem = findGuohubNavItemByPath(location.pathname)
   const pageTitle = (() => {
     if (isHomePage) return ''
 

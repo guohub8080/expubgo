@@ -3,14 +3,14 @@
  *
  * 只负责点击行为：站内导航、外链打开、关闭面板。
  * 分组和列表渲染由 suite 的 GuohubSiteNavList 负责；
- * 配置来自 @dev/navigation/navConfig，而不是 Home cards。
+ * 配置来自 @dev/navigation/guohub-naviconfig，而不是 Home cards。
  */
 import { useNavigate } from 'react-router'
 import {
   GuohubSiteNavList,
   type GuohubSiteNavItem,
 } from '@guohub8080/guohub-suitekit/site'
-import { navGroups } from '@dev/navigation/navConfig.tsx'
+import { guohubNavGroups } from '@dev/navigation/guohub-naviconfig.tsx'
 
 interface NavigationPanelProps {
   onNavigate?: () => void
@@ -34,5 +34,5 @@ export default function NavigationPanel({
     onNavigate?.()
   }
 
-  return <GuohubSiteNavList groups={navGroups} onSelect={handleSelect} />
+  return <GuohubSiteNavList groups={guohubNavGroups} onSelect={handleSelect} />
 }
