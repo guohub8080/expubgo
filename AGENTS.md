@@ -70,14 +70,15 @@ PUBLISHERS=<name> pnpm pkg  # 选择性构建：只打包指定 publisher 的单
 
 ### Book 系统（ExBookGo）
 
-`UserDocument` / `SvgToolFunctions` 已迁到 suite 的 `createExBookGo`：
+`UserDocument` / `SvgToolFunctions` 已迁到 suite 的 `createExBookGoManifest` + `loadExBookGoBook`：
 
-- 统一 loader：`src/dev/exbookgo/books.tsx`
+- 路由骨架/manifest：`src/dev/exbookgo/books.tsx`
 - 路由生成：`src/dev/exbookgo/routes.tsx`
+- book loader 结果/子路由 context：`src/dev/exbookgo/ExBookGoRoute.tsx`
 - 页面桥接：`src/dev/exbookgo/ExBookGoPage.tsx`
 - 布局 preset：`src/dev/exbookgo/layout.ts`（expubgo 自己的 735/650/280/15/40；suite 不知道这些值）
 
-`books` 的 key 是书根，value 是该书的 `import.meta.glob`；只有列出的书会被解析。书根内约定：
+启动时只同步加载书根/章节 info 和文章 loader key；文章正文由 book 父路由 loader 里的 `loadExBookGoBook` 异步加载。因此 Home/Settings/view 的主 bundle 不含 book 正文。书根内约定：
 
 ```
 src/books/{Name}/

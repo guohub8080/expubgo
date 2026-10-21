@@ -1,71 +1,30 @@
 import { Navigate, type RouteObject } from 'react-router'
-import type { ExBookGoLoader } from '@guohub8080/guohub-suitekit/exbookgo'
-import ArticleContent from '@comps/layout/BookLayout/ArticleContent.tsx'
-import { BookLayoutConfigProvider } from '@comps/layout/BookLayout/internal/BookLayoutContext.tsx'
-import type {
-  BookCategory,
-  BookLoader,
-} from '@comps/layout/BookLayout/types/BookLoader.ts'
-import { HeadingNumberProvider } from '@dev/components/mdx/contexts/HeadingNumberContext.tsx'
+import {
+  loadExBookGoBook,
+  type ExBookGoManifestBook,
+} from '@guohub8080/guohub-suitekit/exbookgo'
 import { LoadingFallback } from '../router/routeComponents.tsx'
-import { ExBookGoPage } from './ExBookGoPage.tsx'
-
-/**
- * ArticleContent 仍按旧 BookLoader 消费；先用薄适配层包住，
- * 这样第一次迁移只替换 book 布局/加载，不动文章正文 UI。
- */
-function toLegacyBookLoader(loader: ExBookGoLoader): BookLoader {
-  const categories: BookCategory[] = loader.categories.map((category) => ({
-    categoryName: category.title,
-    categoryPath: category.slug,
-    categoryOrder: category.order,
-    icon: category.icon as BookCategory['icon'],
-    articles: category.articles,
-  }))
-  const allArticles = loader.getAllArticles()
-
-  return {
-    config: {
-      title: loader.config.title,
-      slug: loader.config.slug,
-      description: loader.config.description,
-      icon: () => loader.config.icon ?? null,
-    },
-    categories,
-    getAllArticles: () => allArticles,
-    getCurrentArticle: (path) => loader.getCurrentArticle(path),
-    getNavigationData: () => ({ categories, allArticles }),
-    initializeBookState() {},
-  }
-}
+import { renderExBookGoArticle } from './books.tsx'
+import { ExBookGoArticle, ExBookGoRoute } from './ExBookGoRoute.tsx'
 
 export function generateExBookGoRoutes(
-  loader: ExBookGoLoader,
+  book: ExBookGoManifestBook,
 ): RouteObject[] {
-  const legacyLoader = toLegacyBookLoader(loader)
-  const basePrefix = `/${loader.config.slug}`
-  const articles = loader.getAllArticles()
-  const firstArticle = articles[0]
+  const basePrefix = `/${book.config.slug}`
+  const firstArticle = book.chapters.flatMap((chapter) => chapter.articles)[0]
 
   return [
     {
-      path: loader.config.slug,
-      // 仅在 book 路由加载套件样式；Home/Settings/view 不加载 exbookgo.css。
-      // suitekit.css 内部仍用低优先级 layer 隔离，避免覆盖站点 utilities。
+      path: book.config.slug,
+      // 进入 book 才加载套件 CSS + 文章正文模块；Home/Settings/view 不触发。
       loader: async () => {
         await import('../styles/suitekit.css')
-        return null
+        const loader = await loadExBookGoBook(book, renderExBookGoArticle)
+        return { loader }
       },
-      // loader 让该路由参与数据路由 hydration；补 fallback 避免
-      // “No HydrateFallback element provided” 警告。
+      // loader 让该路由参与数据路由 hydration；补 fallback 避免警告。
       HydrateFallback: LoadingFallback,
-      element: (
-        <BookLayoutConfigProvider basePrefix={basePrefix}>
-          <HeadingNumberProvider>
-            <ExBookGoPage loader={loader} />
-          </HeadingNumberProvider>
-        </BookLayoutConfigProvider>
-      ),
+      element: <ExBookGoRoute basePrefix={basePrefix} />,
       children: [
         {
           index: true,
@@ -77,14 +36,10 @@ export function generateExBookGoRoutes(
             </div>
           ),
         },
-        ...loader.categories.flatMap((category) =>
-          category.articles.map((article) => ({
+        ...book.chapters.flatMap((chapter) =>
+          chapter.articles.map((article) => ({
             path: article.routePath,
-            element: (
-              <ArticleContent loader={legacyLoader}>
-                {article.content}
-              </ArticleContent>
-            ),
+            element: <ExBookGoArticle routePath={article.routePath} />,
           })),
         ),
       ],
