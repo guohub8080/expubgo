@@ -1,15 +1,14 @@
 import { useState, useEffect, useRef } from "react"
-import { createPortal } from "react-dom"
 import { useNavigate, useLocation } from "react-router"
 import { useWindowScroll } from "@uidotdev/usehooks"
 import { useWindowSize } from "react-use"
-import { BookText, BookOpen, PanelLeftOpen, PanelLeftClose, PanelRightOpen, PanelRightClose, X } from "lucide-react"
+import { BookText, BookOpen, PanelLeftOpen, PanelLeftClose, PanelRightOpen, PanelRightClose } from "lucide-react"
 import { IoLogoGithub } from "react-icons/io5"
+import { GuohubSiteNavPanel } from "@guohub8080/guohub-suitekit/site"
 import logoUrl from "@assets/svgs/logoSvg/favicon.svg"
 import PureText from "@assets/svgs/logoSvg/PureText.tsx"
 import useGlobalSettings from "@dev/store/useGlobalSettings"
 import { useArticleViewerStore, ARTICLE_VIEWER_LAYOUT } from "@apps/ArticleViewer/store/useArticleViewerStore"
-import { Sheet, SheetContent, SheetTitle, SheetDescription } from "@shadcn/components/ui/sheet.tsx"
 import NavigationPanel from "./NavigationPanel.tsx"
 import { cn } from "@shadcn/lib/utils.ts"
 import { allCards } from "@apps/Home/cardsConfig.tsx"
@@ -115,11 +114,6 @@ export default function Navigation() {
   const [pillHidden, setPillHidden] = useState(false)
   const openTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
-  // portal 挂载守卫：SSR/预渲染期渲染 null（modal 初始即闭合不可见，视觉无差），
-  // 水合后 effect 置位再挂 portal——勿用 document 存在性判断（Node 预渲染有 DOM 垫片会误判）
-  const [portalMounted, setPortalMounted] = useState(false)
-  useEffect(() => { setPortalMounted(true) }, [])
-
   // 宽屏打开序列：先藏胶囊，再开 modal（由胶囊 onClick 调用）
   const openNavModal = () => {
     if (isNavigationPanelOpen) return
@@ -143,37 +137,19 @@ export default function Navigation() {
     if (openTimerRef.current) clearTimeout(openTimerRef.current)
   }, [])
 
-  // 宽屏 modal：ESC 关闭（打开等待期内按 ESC 取消打开并复原胶囊）
+  // 宽屏：打开等待期内按 ESC 取消打开并复原胶囊。
+  // 面板已打开后的 ESC/遮罩/body 锁滚动由 GuohubSiteNavPanel 统一处理。
   useEffect(() => {
     if (!isWideScreen) return
     const onKey = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape') return
-      if (openTimerRef.current) {
-        clearTimeout(openTimerRef.current)
-        openTimerRef.current = null
-        setPillHidden(false)
-        return
-      }
-      setIsNavigationPanelOpen(false)
+      if (e.key !== 'Escape' || !openTimerRef.current) return
+      clearTimeout(openTimerRef.current)
+      openTimerRef.current = null
+      setPillHidden(false)
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [isWideScreen, setIsNavigationPanelOpen])
-
-  // 宽屏 modal：打开时锁定 body 滚动 + 等宽 padding 补偿（成熟库标准方案，react-remove-scroll/Bootstrap 同款）——
-  // header 及其 absolute 胶囊是文档流尺寸，补偿后宽度稳定，滚动条消失不再引起任何跳变
-  useEffect(() => {
-    if (!isWideScreen || !isNavigationPanelOpen) return
-    const prevOverflow = document.body.style.overflow
-    const prevPad = document.body.style.paddingRight
-    const scrollbarWidth = window.innerWidth - document.documentElement.clientWidth
-    document.body.style.overflow = 'hidden'
-    if (scrollbarWidth > 0) document.body.style.paddingRight = `${scrollbarWidth}px`
-    return () => {
-      document.body.style.overflow = prevOverflow
-      document.body.style.paddingRight = prevPad
-    }
-  }, [isWideScreen, isNavigationPanelOpen])
+  }, [isWideScreen])
 
   return (
     <header
@@ -262,50 +238,6 @@ export default function Navigation() {
                     })()}
                     <div className="h-5 flex items-center justify-center">{pageTitle}</div>
                   </div>
-                  {/* 居中 modal（iOS 风格）：全屏毛玻璃遮罩 + 居中卡片，常驻 DOM 用 opacity/scale 过渡 */}
-                  {!portalMounted ? null : createPortal(
-                    <>
-                      <div
-                        className="fixed inset-0 z-40 bg-black/25 backdrop-blur-xl transition-opacity duration-300"
-                        style={{
-                          opacity: isNavigationPanelOpen ? 1 : 0,
-                          pointerEvents: isNavigationPanelOpen ? 'auto' : 'none',
-                        }}
-                        onClick={() => setIsNavigationPanelOpen(false)}
-                      />
-                      <div className="fixed inset-0 z-50 flex items-center justify-center pointer-events-none p-4">
-                        <div
-                          role="dialog"
-                          aria-modal="true"
-                          aria-label="站点导航"
-                          className={cn(
-                            "pointer-events-auto w-[640px] max-w-full max-h-[82vh] flex flex-col overflow-hidden rounded-2xl border border-border/50 bg-background shadow-2xl transition-all duration-300 ease-out",
-                            // 内部细滚动条（伪元素作用于面板的 overflow-y-auto，需用后代选择器）
-                            "[&_*::-webkit-scrollbar]:w-1.5 [&_*::-webkit-scrollbar-track]:transparent [&_*::-webkit-scrollbar-thumb]:rounded-full [&_*::-webkit-scrollbar-thumb]:bg-muted-foreground/30 [&_*::-webkit-scrollbar-thumb]:hover:bg-muted-foreground/50"
-                          )}
-                          style={{
-                            opacity: isNavigationPanelOpen ? 1 : 0,
-                            transform: isNavigationPanelOpen ? 'scale(1) translateY(0)' : 'scale(0.95) translateY(12px)',
-                            pointerEvents: isNavigationPanelOpen ? 'auto' : 'none',
-                          }}
-                        >
-                          {/* 标题栏：滚动时保持置顶 */}
-                          <div className="flex items-center justify-between shrink-0 px-5 py-4 border-b border-border/50">
-                            <span className="text-base font-medium">导航</span>
-                            <button
-                              onClick={() => setIsNavigationPanelOpen(false)}
-                              className="size-7 flex items-center justify-center rounded-md text-muted-foreground hover:text-foreground hover:bg-accent transition-colors cursor-pointer"
-                              aria-label="关闭导航"
-                            >
-                              <X className="size-4" />
-                            </button>
-                          </div>
-                          <NavigationPanel onNavigate={() => setIsNavigationPanelOpen(false)} />
-                        </div>
-                      </div>
-                    </>,
-                    document.body
-                  )}
                 </>
               ) : (
                 <>
@@ -350,13 +282,6 @@ export default function Navigation() {
                     })()}
                     <div className="h-5 flex items-center justify-center">{pageTitle}</div>
                   </div>
-                  <Sheet open={isNavigationPanelOpen} onOpenChange={setIsNavigationPanelOpen}>
-                    <SheetContent side="left" className="w-[300px] p-0 overflow-y-auto" hideClose>
-                      <SheetTitle className="sr-only">导航菜单</SheetTitle>
-                      <SheetDescription className="sr-only">浏览并跳转到各个功能页面</SheetDescription>
-                      <NavigationPanel onNavigate={() => setIsNavigationPanelOpen(false)} />
-                    </SheetContent>
-                  </Sheet>
                 </>
               )}
             </div>
@@ -455,6 +380,19 @@ export default function Navigation() {
           </div>
         </div>
       </div>
+
+      <GuohubSiteNavPanel
+        open={isNavigationPanelOpen}
+        mode={isWideScreen ? 'modal' : 'sheet'}
+        onOpenChange={setIsNavigationPanelOpen}
+        title="导航"
+        sheetSide="left"
+        style={isWideScreen ? undefined : { width: '300px' }}
+      >
+        <NavigationPanel
+          onNavigate={() => setIsNavigationPanelOpen(false)}
+        />
+      </GuohubSiteNavPanel>
     </header>
   )
 }
