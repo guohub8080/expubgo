@@ -12,3 +12,10 @@
  */
 @layer guohub-suitekit, theme, base, components, utilities;
 @import "@guohub8080/guohub-suitekit/exbookgo.css" layer(guohub-suitekit);
+
+/* book-only token：只随 suitekit.css 在 book 路由加载。 */
+@layer guohub-suitekit {
+  :root {
+    --guohub-exbookgo-sidebar-item-color: var(--color-sidebar-foreground);
+  }
+}

@@ -341,6 +341,5 @@
   --guohub-color-sidebar-accent: var(--color-sidebar-accent);
   --guohub-color-sidebar-border: var(--color-sidebar-border);
   --guohub-color-sidebar-ring: var(--color-sidebar-ring);
-  --guohub-exbookgo-sidebar-item-color: var(--color-sidebar-foreground);
   --guohub-nav-height: 56px;
 }
