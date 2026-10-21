@@ -92,7 +92,7 @@ src/books/{Name}/
 - 新增/迁移一本书：在 `books.tsx` 增加书根 key + 该书自己的 glob；无需手写 loader。
 - 布局默认值由 `EXPUBGO_LAYOUT_PRESET` 提供，`ExBookGoPage` 用 `resolveGuohubLayout` 合并 Settings；不要把 expubgo 的数值写回 suite。
 - `SvgComponentsDoc` 暂留旧 `BookLayout`/loader，后续再迁。
-- **CSS 顺序**：`src/dev/main.tsx` 必须先 import `./styles/global.css`，再 import `@guohub8080/guohub-suitekit/exbookgo.css`。反过来会让 Tailwind v4 的 layer 顺序变成 `theme → utilities` 后再追加 `base`，preflight 会压掉所有间距/边框工具类。`--guohub-*` 在 `global.css` 末尾 alias 到站点 `--color-*`。
+- **CSS 隔离**：`src/dev/styles/suitekit.css` 用 `@layer guohub-suitekit, theme, base, components, utilities` 把套件 CSS 压到最低优先级；`main.tsx` 先 import `suitekit.css`，再 import 站点 `global.css`。这样套件的 `.border-b` 等通用 utilities 不会覆盖站点响应式类（曾把 ActionPanel 头部 `lg:border-b-0` 盖掉）。`--guohub-*` 在 `global.css` 末尾 alias 到站点 `--color-*`。
 
 ### 文章系统（expubgo 特有）
 

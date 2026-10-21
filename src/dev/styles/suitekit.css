@@ -1,0 +1,14 @@
+/*
+ * SuiteKit 样式隔离层。
+ *
+ * 套件 CSS 里包含 Tailwind utilities（比如 .border-b、.flex），
+ * 如果和站点 utilities 同层后加载，会覆盖站点的响应式类（曾有 ActionPanel
+ * 头部被 .border-b 盖掉、lg:border-b-0 失效的问题）。
+ *
+ * 这里把套件整体压到最低优先级的 guohub-suitekit layer：
+ * - 站点 theme/base/components/utilities 始终优先
+ * - 套件自己的类在站点没有定义时仍然生效
+ * - 不改变套件组件内部的 --guohub-* / Tailwind 变量消费
+ */
+@layer guohub-suitekit, theme, base, components, utilities;
+@import "@guohub8080/guohub-suitekit/exbookgo.css" layer(guohub-suitekit);
