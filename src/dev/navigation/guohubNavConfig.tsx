@@ -164,13 +164,19 @@ const publisherGroup: GuohubSiteNavGroup = {
   items: publisherNavItems,
 }
 
-/** navbar 面板的分组；空组自动忽略。 */
-export const guohubNavGroups: GuohubSiteNavGroup[] = [
-  mainGroup,
-  contentGroup,
-  toolsGroup,
-  publisherGroup,
-].filter((group) => group.items.length > 0)
+export interface GuohubNavConfig {
+  groups: GuohubSiteNavGroup[]
+}
+
+/** navbar 面板配置；空组自动忽略。 */
+export const guohubNavConfig: GuohubNavConfig = {
+  groups: [
+    mainGroup,
+    contentGroup,
+    toolsGroup,
+    publisherGroup,
+  ].filter((group) => group.items.length > 0),
+}
 
 function normalizeHref(href: string): string {
   if (href.startsWith('http')) return href
@@ -183,7 +189,7 @@ export function findGuohubNavItemByPath(
   pathname: string,
 ): GuohubSiteNavItem | null {
   const current = normalizeHref(pathname)
-  const candidates = guohubNavGroups
+  const candidates = guohubNavConfig.groups
     .flatMap((group) => group.items)
     .filter(
       (item): item is GuohubSiteNavItem & { href: string } =>
