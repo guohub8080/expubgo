@@ -1,7 +1,7 @@
 import { MousePointer } from "lucide-react";
-import type { CategoryInfo } from "../data/svgToolFunctionsLoader.tsx";
+import type { ExBookGoChapterInfo } from '@guohub8080/guohub-suitekit/exbookgo';
 
-const info: CategoryInfo = {
+const info: ExBookGoChapterInfo = {
   icon: MousePointer,
   slug: "slide-effect",
 };

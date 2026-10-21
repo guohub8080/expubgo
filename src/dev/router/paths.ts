@@ -28,6 +28,7 @@ const routerPaths = {
   articleviewer: "view",
   color: "color",
   classInline: "class-inline",
+  svgReact: "svg-react",
 
   // 外部链接
   github: "https://github.com/guohub8080/expubgo",

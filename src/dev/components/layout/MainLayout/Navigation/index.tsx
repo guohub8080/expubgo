@@ -11,7 +11,7 @@ import useGlobalSettings from "@dev/store/useGlobalSettings"
 import { useArticleViewerStore, ARTICLE_VIEWER_LAYOUT } from "@apps/ArticleViewer/store/useArticleViewerStore"
 import NavigationPanel from "./NavigationPanel.tsx"
 import { cn } from "@shadcn/lib/utils.ts"
-import { allCards } from "@apps/Home/cardsConfig.tsx"
+import { findNavItemByPath } from "@dev/navigation/navConfig.tsx"
 
 export default function Navigation() {
   const navigate = useNavigate()
@@ -61,52 +61,23 @@ export default function Navigation() {
     return () => window.removeEventListener('resize', checkDrawerMode)
   }, [LEFT_DRAWER_BREAKPOINT, RIGHT_DRAWER_BREAKPOINT])
 
-  // 获取当前页面 title - 从 Home 卡片配置中匹配
-  const [pageTitle, setPageTitle] = useState<string>('')
+  // 页面标题/图标来自 navbar 自己的 navConfig，不再读取 Home cards。
+  const currentNavItem = findNavItemByPath(location.pathname)
+  const pageTitle = (() => {
+    if (isHomePage) return ''
 
-  useEffect(() => {
-    if (isHomePage) {
-      setPageTitle('')
-      return
-    }
+    if (currentNavItem?.title) return currentNavItem.title
 
-    // 从 Home 卡片配置中匹配当前路径
-    const currentPath = location.pathname.replace(/^#/, '').replace(/\/$/, '') || '/'
+    // 未配置的路径：从最后一段推断一个标题
+    const pathParts = location.pathname.split('/').filter(Boolean)
+    if (pathParts.length === 0) return ''
 
-    // 查找匹配的卡片
-    const matchedCard = allCards.find(card => {
-      // 处理卡片 href
-      let cardPath = card.href
-      // 移除开头的 # 和 /
-      cardPath = cardPath.replace(/^#?\/?/, '/')
-      // 确保以 / 开头
-      if (!cardPath.startsWith('/')) {
-        cardPath = '/' + cardPath
-      }
-      // 移除末尾的 /
-      cardPath = cardPath.replace(/\/$/, '') || '/'
-
-      // 精确匹配或路径匹配
-      return cardPath === currentPath || currentPath.startsWith(cardPath + '/')
-    })
-
-    if (matchedCard) {
-      setPageTitle(matchedCard.title)
-    } else {
-      // 如果找不到匹配的卡片，从路径推断
-      const pathParts = location.pathname.split('/').filter(Boolean)
-      if (pathParts.length > 0) {
-        const lastPart = pathParts[pathParts.length - 1]
-        const inferredTitle = lastPart
-          .split('-')
-          .map(word => word.charAt(0).toUpperCase() + word.slice(1))
-          .join(' ')
-        setPageTitle(inferredTitle)
-      } else {
-        setPageTitle('')
-      }
-    }
-  }, [location.pathname, isHomePage])
+    const lastPart = pathParts[pathParts.length - 1]
+    return lastPart
+      .split('-')
+      .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
+      .join(' ')
+  })()
 
   // —— 胶囊/ modal 两阶段时序编排 ——
   // 打开：胶囊先极速淡出（75ms），90ms 时 modal 才弹出；关闭：modal 完全淡完（300ms），330ms 时胶囊才回来
@@ -217,25 +188,14 @@ export default function Navigation() {
                       }
                     }}
                   >
-                    {(() => {
-                      const matchedCard = allCards.find(card => {
-                        let cardPath = card.href.replace(/^#?\/?/, '/');
-                        if (!cardPath.startsWith('/')) {
-                          cardPath = '/' + cardPath;
-                        }
-                        cardPath = cardPath.replace(/\/$/, '') || '/';
-                        const currentPath = location.pathname.replace(/^#/, '').replace(/\/$/, '') || '/';
-                        return cardPath === currentPath || currentPath.startsWith(cardPath + '/');
-                      });
-                      if (matchedCard?.icon) {
-                        return (
-                          <div className="w-4 h-4 flex items-center justify-center" style={{ color: matchedCard.color }}>
-                            {matchedCard.icon}
-                          </div>
-                        );
-                      }
-                      return null;
-                    })()}
+                    {currentNavItem?.icon ? (
+                      <div
+                        className="w-4 h-4 flex items-center justify-center"
+                        style={{ color: currentNavItem.color }}
+                      >
+                        {currentNavItem.icon}
+                      </div>
+                    ) : null}
                     <div className="h-5 flex items-center justify-center">{pageTitle}</div>
                   </div>
                 </>
@@ -261,25 +221,14 @@ export default function Navigation() {
                       }
                     }}
                   >
-                    {(() => {
-                      const matchedCard = allCards.find(card => {
-                        let cardPath = card.href.replace(/^#?\/?/, '/');
-                        if (!cardPath.startsWith('/')) {
-                          cardPath = '/' + cardPath;
-                        }
-                        cardPath = cardPath.replace(/\/$/, '') || '/';
-                        const currentPath = location.pathname.replace(/^#/, '').replace(/\/$/, '') || '/';
-                        return cardPath === currentPath || currentPath.startsWith(cardPath + '/');
-                      });
-                      if (matchedCard?.icon) {
-                        return (
-                          <div className="w-4 h-4 flex items-center justify-center" style={{ color: matchedCard.color }}>
-                            {matchedCard.icon}
-                          </div>
-                        );
-                      }
-                      return null;
-                    })()}
+                    {currentNavItem?.icon ? (
+                      <div
+                        className="w-4 h-4 flex items-center justify-center"
+                        style={{ color: currentNavItem.color }}
+                      >
+                        {currentNavItem.icon}
+                      </div>
+                    ) : null}
                     <div className="h-5 flex items-center justify-center">{pageTitle}</div>
                   </div>
                 </>

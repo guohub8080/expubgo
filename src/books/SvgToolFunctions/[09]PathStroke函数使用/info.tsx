@@ -1,7 +1,7 @@
 import { PenTool } from "lucide-react";
-import type { CategoryInfo } from "../data/svgToolFunctionsLoader.tsx";
+import type { ExBookGoChapterInfo } from '@guohub8080/guohub-suitekit/exbookgo';
 
-export const categoryInfo: CategoryInfo = {
+export const categoryInfo: ExBookGoChapterInfo = {
     icon: PenTool,
     slug: "func-pathstroke"
 };

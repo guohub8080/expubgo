@@ -167,15 +167,32 @@ function renderToolIcon(entry: PublisherToolEntry): React.ReactNode {
     )
 }
 
-/** 给首页 cardsConfig.tsx 用：把所有工具转成 CardData[] */
-export const publisherToolCards: CardData[] = toolEntries.map(entry => ({
+/**
+ * 导航条目（独立于首页 CardData）。
+ * 首页卡片和 navbar item 是两套配置，只有 publisher 工具数据同源。
+ */
+export interface PublisherNavItem {
+    id: string
+    title: string
+    description: string
+    icon: React.ReactNode
+    href: string
+    color: string
+}
+
+export const publisherNavItems: PublisherNavItem[] = toolEntries.map(entry => ({
     id: `pub-tool-${entry.publisherId}-${entry.toolId}`,
-    column: 'tools',
     title: entry.config.title,
     description: entry.config.description,
     icon: renderToolIcon(entry),
     href: entry.routePath,
     color: entry.config.color,
+}))
+
+/** 给首页 cardsConfig.tsx 用：把导航条目转成 CardData[] */
+export const publisherToolCards: CardData[] = publisherNavItems.map(item => ({
+    ...item,
+    column: 'tools',
 }))
 
 // ============================================ 导出：路由 ============================================

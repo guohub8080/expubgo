@@ -39,9 +39,10 @@ const userDocumentChapterInfoModules = import.meta.glob<ExBookGoModule>(
   '/src/books/UserDocument/*/info.tsx',
   { eager: true },
 )
-const userDocumentArticleModules = import.meta.glob<ExBookGoModule>(
+const userDocumentArticleModules = import.meta.glob<ExBookGoModule>([
   '/src/books/UserDocument/*/*.{tsx,md,mdx}',
-)
+  '!**/info.tsx',
+])
 
 const svgToolFunctionsInfoModules = import.meta.glob<ExBookGoModule>(
   '/src/books/SvgToolFunctions/info.tsx',
@@ -51,9 +52,10 @@ const svgToolFunctionsChapterInfoModules = import.meta.glob<ExBookGoModule>(
   '/src/books/SvgToolFunctions/*/info.tsx',
   { eager: true },
 )
-const svgToolFunctionsArticleModules = import.meta.glob<ExBookGoModule>(
+const svgToolFunctionsArticleModules = import.meta.glob<ExBookGoModule>([
   '/src/books/SvgToolFunctions/*/*.{tsx,md,mdx}',
-)
+  '!**/info.tsx',
+])
 
 /** MDX 文章包 MDXProvider；TSX 直接走 suite 默认渲染。 */
 export const renderExBookGoArticle: ExBookGoArticleRenderer = ({
