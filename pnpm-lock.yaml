@@ -29,7 +29,7 @@ importers:
       '@emotion/react':
         specifier: ^11.14.0
         version: 11.14.0(@types/react@19.2.15)(react@19.2.6)(supports-color@7.2.0)
-      '@expub8080/expub-suitekit':
+      '@guohub8080/expub-suitekit':
         specifier: link:../expub-suitekit/packages/expub-suitekit
         version: link:../expub-suitekit/packages/expub-suitekit
       '@guohub8080/expub-tool':

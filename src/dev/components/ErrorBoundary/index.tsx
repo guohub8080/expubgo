@@ -3,7 +3,7 @@ import { useLocation } from "react-router";
 import {
   ExPubErrorBoundary,
   parseErrorStack,
-} from "@expub8080/expub-suitekit/errors";
+} from "@guohub8080/expub-suitekit/errors";
 import { getLogs } from "@dev/store/useConsoleLogStore";
 import { logger } from "@dev/utils/logger";
 

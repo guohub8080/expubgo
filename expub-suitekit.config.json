@@ -1,5 +1,5 @@
 {
-  "$schema": "./node_modules/@expub8080/expub-suitekit/schema/expub-suitekit.config.schema.json",
+  "$schema": "./node_modules/@guohub8080/expub-suitekit/schema/expub-suitekit.config.schema.json",
   "schemaVersion": 1,
   "role": "site",
   "name": "expubgo",

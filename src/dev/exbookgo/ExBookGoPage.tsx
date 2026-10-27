@@ -10,9 +10,9 @@ import {
   ExBookGoLayout,
   ExBookGoSidebar,
   ExBookGoSideFrame,
-} from '@expub8080/expub-suitekit/exbookgo'
-import type { ExBookGoLoader } from '@expub8080/expub-suitekit/exbookgo'
-import { resolveExPubLayout } from '@expub8080/expub-suitekit/layout'
+} from '@guohub8080/expub-suitekit/exbookgo'
+import type { ExBookGoLoader } from '@guohub8080/expub-suitekit/exbookgo'
+import { resolveExPubLayout } from '@guohub8080/expub-suitekit/layout'
 import {
   Sheet,
   SheetContent,

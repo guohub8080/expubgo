@@ -2,7 +2,7 @@ import { Navigate, type RouteObject } from 'react-router'
 import {
   loadExBookGoBook,
   type ExBookGoManifestBook,
-} from '@expub8080/expub-suitekit/exbookgo'
+} from '@guohub8080/expub-suitekit/exbookgo'
 import { LoadingFallback } from '../router/routeComponents.tsx'
 import { renderExBookGoArticle } from './books.tsx'
 import { ExBookGoArticle, ExBookGoRoute } from './ExBookGoRoute.tsx'

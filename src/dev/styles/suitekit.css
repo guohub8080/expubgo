@@ -11,7 +11,7 @@
  * - 不改变套件组件内部的 --expub-* / Tailwind 变量消费
  */
 @layer expub-suitekit, theme, base, components, utilities;
-@import "@expub8080/expub-suitekit/exbookgo.css" layer(expub-suitekit);
+@import "@guohub8080/expub-suitekit/exbookgo.css" layer(expub-suitekit);
 
 /* book-only token：只随 suitekit.css 在 book 路由加载。 */
 @layer expub-suitekit {

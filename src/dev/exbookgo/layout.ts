@@ -1,4 +1,4 @@
-import type { ExPubLayoutOverrides } from '@expub8080/expub-suitekit/layout'
+import type { ExPubLayoutOverrides } from '@guohub8080/expub-suitekit/layout'
 
 /**
  * expubgo 自己的 book/nav 布局 preset。

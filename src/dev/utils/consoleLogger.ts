@@ -10,7 +10,7 @@
  */
 
 import { addLog } from '@dev/store/useConsoleLogStore';
-import { ExPubConsoleLogger } from '@expub8080/expub-suitekit/errors';
+import { ExPubConsoleLogger } from '@guohub8080/expub-suitekit/errors';
 import { isString } from 'es-toolkit/predicate';
 import type { ConsoleLogEntry } from '@dev/store/useConsoleLogStore';
 

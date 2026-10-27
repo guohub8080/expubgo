@@ -23,7 +23,7 @@ import { IoLogoGithub } from 'react-icons/io5'
 import type {
   ExPubSiteNavGroup,
   ExPubSiteNavItem,
-} from '@expub8080/expub-suitekit/site'
+} from '@guohub8080/expub-suitekit/site'
 import { defaultTo } from 'es-toolkit/compat'
 import { userDocumentConfig } from '@books/UserDocument/data/info.tsx'
 import { svgToolFunctionsConfig } from '@book-svg-tool/data/info.tsx'
