@@ -98,7 +98,7 @@ export const OklchSliders: React.FC<OklchSlidersProps> = ({ hex, onColorChange, 
         {/* 小数位数控制 */}
         <div className="flex items-center gap-2">
           <span className="text-xs font-medium text-zinc-600 dark:text-zinc-400">小数位数</span>
-          <span className="text-sm font-mono text-zinc-600 bg-zinc-100 dark:bg-zinc-900/30 px-2 py-1 rounded" style={{ fontFamily: 'var(--guohub-theme-font-family)' }}>
+          <span className="text-sm font-mono text-zinc-600 bg-zinc-100 dark:bg-zinc-900/30 px-2 py-1 rounded" style={{ fontFamily: 'var(--expub-theme-font-family)' }}>
             {decimalPlaces} 位
           </span>
           <input
@@ -122,10 +122,10 @@ export const OklchSliders: React.FC<OklchSlidersProps> = ({ hex, onColorChange, 
           <div className="flex items-center justify-between mb-2">
             <span className="text-xs font-medium text-gray-600 dark:text-gray-400">Lightness</span>
             <div className="flex items-center gap-2">
-              <span className="text-sm font-mono text-gray-600 bg-gray-100 dark:bg-gray-900/30 px-2 py-1 rounded" style={{ fontFamily: 'var(--guohub-theme-font-family)' }}>
+              <span className="text-sm font-mono text-gray-600 bg-gray-100 dark:bg-gray-900/30 px-2 py-1 rounded" style={{ fontFamily: 'var(--expub-theme-font-family)' }}>
                 {(oklchValues.l * 100).toFixed(0)}%
               </span>
-              <span className="text-sm font-mono text-white bg-gray-600 px-2 py-1 rounded" style={{ fontFamily: 'var(--guohub-theme-font-family)' }}>
+              <span className="text-sm font-mono text-white bg-gray-600 px-2 py-1 rounded" style={{ fontFamily: 'var(--expub-theme-font-family)' }}>
                 {oklchValues.l.toFixed(decimalPlaces)}
               </span>
             </div>
@@ -151,7 +151,7 @@ export const OklchSliders: React.FC<OklchSlidersProps> = ({ hex, onColorChange, 
           <div className="flex items-center justify-between mb-2">
             <span className="text-xs font-medium text-cyan-600 dark:text-cyan-400">Chroma</span>
             <div className="flex items-center gap-2">
-              <span className="text-sm font-mono text-white bg-cyan-600 px-2 py-1 rounded" style={{ fontFamily: 'var(--guohub-theme-font-family)' }}>
+              <span className="text-sm font-mono text-white bg-cyan-600 px-2 py-1 rounded" style={{ fontFamily: 'var(--expub-theme-font-family)' }}>
                 {oklchValues.c.toFixed(decimalPlaces)}
               </span>
             </div>
@@ -177,10 +177,10 @@ export const OklchSliders: React.FC<OklchSlidersProps> = ({ hex, onColorChange, 
           <div className="flex items-center justify-between mb-2">
             <span className="text-xs font-medium text-teal-600 dark:text-teal-400">Hue</span>
             <div className="flex items-center gap-2">
-              <span className="text-sm font-mono text-teal-600 bg-teal-100 dark:bg-teal-900/30 px-2 py-1 rounded" style={{ fontFamily: 'var(--guohub-theme-font-family)' }}>
+              <span className="text-sm font-mono text-teal-600 bg-teal-100 dark:bg-teal-900/30 px-2 py-1 rounded" style={{ fontFamily: 'var(--expub-theme-font-family)' }}>
                 {(oklchValues.h / 3.6).toFixed(0)}%
               </span>
-              <span className="text-sm font-mono text-white bg-teal-600 px-2 py-1 rounded" style={{ fontFamily: 'var(--guohub-theme-font-family)' }}>
+              <span className="text-sm font-mono text-white bg-teal-600 px-2 py-1 rounded" style={{ fontFamily: 'var(--expub-theme-font-family)' }}>
                 {oklchValues.h.toFixed(decimalPlaces)}°
               </span>
             </div>

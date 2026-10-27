@@ -6,7 +6,7 @@ import {
 import { useLoaderData } from 'react-router'
 import type {
   ExBookGoLoader,
-} from '@guohub8080/guohub-suitekit/exbookgo'
+} from '@expub8080/expub-suitekit/exbookgo'
 import ArticleContent from '@comps/layout/BookLayout/ArticleContent.tsx'
 import { BookLayoutConfigProvider } from '@comps/layout/BookLayout/internal/BookLayoutContext.tsx'
 import type {

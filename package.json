@@ -47,7 +47,7 @@
     "@dnd-kit/utilities": "^3.2.2",
     "@emotion/react": "^11.14.0",
     "@guohub8080/expub-tool": "^0.3.0",
-    "@guohub8080/guohub-suitekit": "link:../guohub-suitekit/packages/guohub-suitekit",
+    "@expub8080/expub-suitekit": "link:../expub-suitekit/packages/expub-suitekit",
     "@headlessui/react": "^2.2.9",
     "@heroicons/react": "^2.2.0",
     "@icons-pack/react-simple-icons": "^13.8.0",

@@ -111,7 +111,7 @@ function SectionHead({ title, value, collapsed, onToggle, valueClassName, icon }
     >
       <Label className="text-sm font-medium flex items-center gap-1.5">{icon}{title}</Label>
       <div className="flex items-center gap-1">
-        <Badge className={cn('text-xs bg-primary text-primary-foreground', valueClassName)} style={{ fontFamily: 'var(--guohub-code-font-family)' }}>
+        <Badge className={cn('text-xs bg-primary text-primary-foreground', valueClassName)} style={{ fontFamily: 'var(--expub-code-font-family)' }}>
           {value}
         </Badge>
         {collapsed
@@ -333,7 +333,7 @@ function CoverCropEditor({ label, description, aspect, url, crop, onChange, onIm
             {isNotNil(description) && <p className="text-[11px] text-muted-foreground">{description}</p>}
           </div>
         </div>
-        <span className="shrink-0 rounded-md bg-muted px-2 py-0.5 text-[11px] text-muted-foreground" style={{ fontFamily: 'var(--guohub-code-font-family)' }}>
+        <span className="shrink-0 rounded-md bg-muted px-2 py-0.5 text-[11px] text-muted-foreground" style={{ fontFamily: 'var(--expub-code-font-family)' }}>
           {aspect} : 1
         </span>
       </div>
@@ -444,14 +444,14 @@ function CoverCropEditor({ label, description, aspect, url, crop, onChange, onIm
                     }}
                     onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); }}
                     className="h-full w-full min-w-0 flex-1 bg-transparent text-center text-xs outline-none focus-visible:bg-accent/50 disabled:opacity-50 not-first:border-l not-first:border-border"
-                    style={{ fontFamily: 'var(--guohub-code-font-family)' }}
+                    style={{ fontFamily: 'var(--expub-code-font-family)' }}
                   />
                 );
               })}
             </div>
             <div className="mt-1 flex items-center justify-center gap-1 text-[11px] text-foreground/70">
               {gi === 0 ? <ArrowUpLeft className="size-3" /> : <ArrowDownRight className="size-3" />}
-              <span style={{ fontFamily: 'var(--guohub-code-font-family)' }}>{gi === 0 ? '左上 (X1, Y1)' : '右下 (X2, Y2)'}</span>
+              <span style={{ fontFamily: 'var(--expub-code-font-family)' }}>{gi === 0 ? '左上 (X1, Y1)' : '右下 (X2, Y2)'}</span>
             </div>
           </div>
         ))}
@@ -527,7 +527,7 @@ function XRayColorSection({ title, collapsed, onToggle, color, onChange, opacity
                     value={color.toUpperCase()}
                     onChange={(e: React.ChangeEvent<HTMLInputElement>) => onChange(e.target.value.toUpperCase())}
                     className="text-sm flex-1"
-                    style={{ fontFamily: 'var(--guohub-code-font-family)' }}
+                    style={{ fontFamily: 'var(--expub-code-font-family)' }}
                     placeholder="#1976D2"
                   />
                 </div>
@@ -545,7 +545,7 @@ function XRayColorSection({ title, collapsed, onToggle, color, onChange, opacity
                 step={5}
                 className="flex-1"
               />
-              <span className="w-9 shrink-0 text-right text-xs text-muted-foreground" style={{ fontFamily: 'var(--guohub-code-font-family)' }}>{opacity}%</span>
+              <span className="w-9 shrink-0 text-right text-xs text-muted-foreground" style={{ fontFamily: 'var(--expub-code-font-family)' }}>{opacity}%</span>
             </div>
           )}
         </div>
@@ -1155,7 +1155,7 @@ export default function ActionPanel() {
                     step={10}
                     className="w-full"
                   />
-                  <div className="flex items-center justify-between text-xs text-muted-foreground" style={{ fontFamily: 'var(--guohub-code-font-family)' }}>
+                  <div className="flex items-center justify-between text-xs text-muted-foreground" style={{ fontFamily: 'var(--expub-code-font-family)' }}>
                     <span>{ARTICLE_VIEWER_LAYOUT.PREVIEW_MIN_WIDTH}</span>
                     <span>{previewMaxAvailableWidth}</span>
                   </div>
@@ -1174,7 +1174,7 @@ export default function ActionPanel() {
                     step={5}
                     className="w-full"
                   />
-                  <div className="flex items-center justify-between text-xs text-muted-foreground" style={{ fontFamily: 'var(--guohub-code-font-family)' }}>
+                  <div className="flex items-center justify-between text-xs text-muted-foreground" style={{ fontFamily: 'var(--expub-code-font-family)' }}>
                     <span>0</span>
                     <span>100</span>
                   </div>
@@ -1420,7 +1420,7 @@ export default function ActionPanel() {
                             'text-xs bg-primary text-primary-foreground',
                             platformChoices.length === 0 && 'bg-neutral-600 text-white hover:bg-neutral-600',
                           )}
-                          style={{ fontFamily: 'var(--guohub-code-font-family)' }}
+                          style={{ fontFamily: 'var(--expub-code-font-family)' }}
                         >
                           {platformChoices.length > 0 ? activePlatformName : '默认'}
                         </Badge>
@@ -2134,11 +2134,11 @@ export default function ActionPanel() {
                       ) : coverImgStatus.state === 'loading' ? (
                         <><Loader2 className="size-3.5 animate-spin" /><span className="text-muted-foreground">验证中</span></>
                       ) : coverImgStatus.state === 'ok' ? (
-                        <><Check className="size-3.5 text-primary" /><span className="font-mono text-[11px] text-primary" style={{ fontFamily: 'var(--guohub-code-font-family)' }}>{coverImgStatus.w} × {coverImgStatus.h}</span></>
+                        <><Check className="size-3.5 text-primary" /><span className="font-mono text-[11px] text-primary" style={{ fontFamily: 'var(--expub-code-font-family)' }}>{coverImgStatus.w} × {coverImgStatus.h}</span></>
                       ) : coverImgStatus.state === 'error' ? (
                         <><X className="size-3.5 text-destructive" /><span className="text-destructive">加载失败</span></>
                       ) : (
-                        <span className="font-mono text-[11px] text-muted-foreground/50" style={{ fontFamily: 'var(--guohub-code-font-family)' }}>— × —</span>
+                        <span className="font-mono text-[11px] text-muted-foreground/50" style={{ fontFamily: 'var(--expub-code-font-family)' }}>— × —</span>
                       )}
                     </div>
                   </div>

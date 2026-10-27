@@ -43,7 +43,7 @@ PUBLISHERS=<name> pnpm pkg  # 选择性构建：只打包指定 publisher 的单
 - **SSR 构建**（`vite.prerender.config.ts`）：别名/define 与浏览器构建共享（`vite.config.ts` 导出），`dedupe: ['react','react-dom']` 必抄（link 包双 React 实例坑），`ssr.noExternal: true`（前端 ESM 包的无扩展名导入 Node 解析不了）
 - **Node 垫片**（`scripts/prerender/shims.node.ts`）：window/document/navigator 等最小桩（es-toolkit 规范：defaultTo/isNil），必须保持 entry.server 的第一条 import
 
-**组件约定**：`createPortal` 在 SSR 里直接抛错——portal 组件必须挂载守卫（`useState(false)` + `useEffect` 置位，SSR 渲染 null），参照 `BookSide.tsx`；套件 `GuohubSiteNavPanel` 已内置守卫；**不要**用 `!isUndefined(document)` 判断（预渲染 Node 有 DOM 垫片，判断会误判）。
+**组件约定**：`createPortal` 在 SSR 里直接抛错——portal 组件必须挂载守卫（`useState(false)` + `useEffect` 置位，SSR 渲染 null），参照 `BookSide.tsx`；套件 `ExPubSiteNavPanel` 已内置守卫；**不要**用 `!isUndefined(document)` 判断（预渲染 Node 有 DOM 垫片，判断会误判）。
 
 ## 架构
 
@@ -91,11 +91,11 @@ src/books/{Name}/
 - 书籍配置固定 `info.tsx`，必须 `default export`；`data/` 只放站点自己的配置/组件，不参与 suite 解析。
 - TSX 文章默认导出组件，也兼容旧 `{ title, jsx }`；MD/MDX 由站点 `renderArticle` 包 `MDXProviderWrapper`。
 - 新增/迁移一本书：在 `books.tsx` 增加书根 key + 该书自己的 glob；无需手写 loader。
-- 布局默认值由 `EXPUBGO_LAYOUT_PRESET` 提供，`ExBookGoPage` 用 `resolveGuohubLayout` 合并 Settings；不要把 expubgo 的数值写回 suite。
+- 布局默认值由 `EXPUBGO_LAYOUT_PRESET` 提供，`ExBookGoPage` 用 `resolveExPubLayout` 合并 Settings；不要把 expubgo 的数值写回 suite。
 - `SvgComponentsDoc` 暂留旧 `BookLayout`/loader，后续再迁。
-- **CSS 隔离**：`src/dev/styles/suitekit.css` 用 `@layer guohub-suitekit, theme, base, components, utilities` 把套件 CSS 压到最低优先级；且它只由 book 父路由的 `loader` 动态 import，不进入 `main.tsx`，所以 Home/Settings/view 初始 CSS 不含套件样式。这样套件的 `.border-b` 等通用 utilities 不会覆盖站点响应式类（曾把 ActionPanel 头部 `lg:border-b-0` 盖掉）。`--guohub-*` 在 `global.css` 末尾 alias 到站点 `--color-*`。
-- **Navbar modal**：`Navigation` 仍保留品牌/胶囊/actions/book-toc；中间导航面板已改用 suite `GuohubSiteNavPanel`，遮罩、modal/sheet、portal、ESC、body 锁滚动由套件负责。
-- **Navbar items**：`src/dev/navigation/guohubNavConfig.tsx` 是独立配置，和 Home cards 解耦；`NavigationPanel` 只负责点击导航，渲染交给 `GuohubSiteNavList`；publisher 工具用 `publisherNavItems` 作为独立分组。
+- **CSS 隔离**：`src/dev/styles/suitekit.css` 用 `@layer expub-suitekit, theme, base, components, utilities` 把套件 CSS 压到最低优先级；且它只由 book 父路由的 `loader` 动态 import，不进入 `main.tsx`，所以 Home/Settings/view 初始 CSS 不含套件样式。这样套件的 `.border-b` 等通用 utilities 不会覆盖站点响应式类（曾把 ActionPanel 头部 `lg:border-b-0` 盖掉）。`--expub-*` 在 `global.css` 末尾 alias 到站点 `--color-*`。
+- **Navbar modal**：`Navigation` 仍保留品牌/胶囊/actions/book-toc；中间导航面板已改用 suite `ExPubSiteNavPanel`，遮罩、modal/sheet、portal、ESC、body 锁滚动由套件负责。
+- **Navbar items**：`src/dev/navigation/expubNavConfig.tsx` 是独立配置，和 Home cards 解耦；`NavigationPanel` 只负责点击导航，渲染交给 `ExPubSiteNavList`；publisher 工具用 `publisherNavItems` 作为独立分组。
 
 ### 文章系统（expubgo 特有）
 

@@ -82,7 +82,7 @@ export const HslSliders: React.FC<HslSlidersProps> = ({ hex, onColorChange, enab
         <div className="space-y-2">
           <div className="flex items-center justify-between mb-2">
             <span className="text-xs font-medium text-purple-600 dark:text-purple-400">Hue</span>
-            <span className="text-sm font-mono text-white bg-purple-600 px-2 py-1 rounded" style={{ fontFamily: 'var(--guohub-theme-font-family)' }}>
+            <span className="text-sm font-mono text-white bg-purple-600 px-2 py-1 rounded" style={{ fontFamily: 'var(--expub-theme-font-family)' }}>
               {hslValues.h}°
             </span>
           </div>
@@ -105,7 +105,7 @@ export const HslSliders: React.FC<HslSlidersProps> = ({ hex, onColorChange, enab
         <div className="space-y-2">
           <div className="flex items-center justify-between mb-2">
             <span className="text-xs font-medium text-pink-600 dark:text-pink-400">Saturation</span>
-            <span className="text-sm font-mono text-white bg-pink-600 px-2 py-1 rounded" style={{ fontFamily: 'var(--guohub-theme-font-family)' }}>
+            <span className="text-sm font-mono text-white bg-pink-600 px-2 py-1 rounded" style={{ fontFamily: 'var(--expub-theme-font-family)' }}>
               {hslValues.s}%
             </span>
           </div>
@@ -128,7 +128,7 @@ export const HslSliders: React.FC<HslSlidersProps> = ({ hex, onColorChange, enab
         <div className="space-y-2">
           <div className="flex items-center justify-between mb-2">
             <span className="text-xs font-medium text-indigo-600 dark:text-indigo-400">Lightness</span>
-            <span className="text-sm font-mono text-white bg-indigo-600 px-2 py-1 rounded" style={{ fontFamily: 'var(--guohub-theme-font-family)' }}>
+            <span className="text-sm font-mono text-white bg-indigo-600 px-2 py-1 rounded" style={{ fontFamily: 'var(--expub-theme-font-family)' }}>
               {hslValues.l}%
             </span>
           </div>

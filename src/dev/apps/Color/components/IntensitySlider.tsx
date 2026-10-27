@@ -98,10 +98,10 @@ export const IntensitySlider: React.FC<IntensitySliderProps> = ({ hex, onColorCh
         <div className="flex items-center justify-between mb-2">
           <span className="text-xs font-medium text-yellow-600 dark:text-yellow-400">强度</span>
           <div className="flex items-center gap-2">
-            <span className="text-xs font-mono text-yellow-600 bg-yellow-100 dark:bg-yellow-900/30 px-2 py-1 rounded" style={{ fontFamily: 'var(--guohub-theme-font-family)' }}>
+            <span className="text-xs font-mono text-yellow-600 bg-yellow-100 dark:bg-yellow-900/30 px-2 py-1 rounded" style={{ fontFamily: 'var(--expub-theme-font-family)' }}>
               {intensityValue}%
             </span>
-            <span className="text-xs font-mono text-white bg-yellow-600 px-2 py-1 rounded" style={{ fontFamily: 'var(--guohub-theme-font-family)' }}>
+            <span className="text-xs font-mono text-white bg-yellow-600 px-2 py-1 rounded" style={{ fontFamily: 'var(--expub-theme-font-family)' }}>
               {(intensityValue / 100).toFixed(2)}
             </span>
           </div>

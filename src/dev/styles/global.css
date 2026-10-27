@@ -12,13 +12,13 @@
   --radius: 0.625rem;
 
   /* 主题字体变量 */
-  --guohub-theme-font-family: minsans-v, "Noto Sans SC", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "WenQuanYi Micro Hei", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --expub-theme-font-family: minsans-v, "Noto Sans SC", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "WenQuanYi Micro Hei", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
 
   /* 代码字体变量 */
-  --guohub-code-font-family: jb-mono, ui-monospace, SFMono-Regular, Consolas, Liberation Mono, Menlo, monospace;
+  --expub-code-font-family: jb-mono, ui-monospace, SFMono-Regular, Consolas, Liberation Mono, Menlo, monospace;
 
   /* 日文字体变量（其他东亚字体） */
-  --guohub-jp-font-family: minsans-v, "Noto Sans SC", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "WenQuanYi Micro Hei", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --expub-jp-font-family: minsans-v, "Noto Sans SC", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "WenQuanYi Micro Hei", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
 
   /* Logo颜色变量 - 亮色模式 */
   --logo-main-color: rgb(48, 48, 48);
@@ -117,7 +117,7 @@
 
   body {
     @apply text-foreground;
-    font-family: var(--guohub-theme-font-family);
+    font-family: var(--expub-theme-font-family);
     font-weight: var(--font-normal);
   }
 
@@ -203,17 +203,17 @@
 
 /* 主题字体类 */
 .theme-font-family {
-  font-family: var(--guohub-theme-font-family);
+  font-family: var(--expub-theme-font-family);
 }
 
 /* 代码字体类 */
 .code-font-family {
-  font-family: var(--guohub-code-font-family);
+  font-family: var(--expub-code-font-family);
 }
 
 /* 日文字体类 */
 .jp-font {
-  font-family: var(--guohub-jp-font-family) !important;
+  font-family: var(--expub-jp-font-family) !important;
 }
 
 /* 导航面板动画 - 移除缩放效果 */
@@ -324,22 +324,22 @@
 }
 
 /*
- * SuiteKit token 桥接：suite 组件只读 --guohub-*，
+ * SuiteKit token 桥接：suite 组件只读 --expub-*，
  * 值一律跟随 expubgo 现有主题变量，避免两边各存一份值。
  * 放在最后，确保覆盖 tokens.css 的 light/dark 默认值。
  */
 :root {
-  --guohub-color-background: var(--color-background);
-  --guohub-color-foreground: var(--color-foreground);
-  --guohub-color-card: var(--color-card);
-  --guohub-color-border: var(--color-border);
-  --guohub-color-muted-foreground: var(--color-muted-foreground);
-  --guohub-color-primary: var(--color-primary);
-  --guohub-color-primary-foreground: var(--color-primary-foreground);
-  --guohub-color-sidebar: var(--color-sidebar);
-  --guohub-color-sidebar-foreground: var(--color-sidebar-foreground);
-  --guohub-color-sidebar-accent: var(--color-sidebar-accent);
-  --guohub-color-sidebar-border: var(--color-sidebar-border);
-  --guohub-color-sidebar-ring: var(--color-sidebar-ring);
-  --guohub-nav-height: 56px;
+  --expub-color-background: var(--color-background);
+  --expub-color-foreground: var(--color-foreground);
+  --expub-color-card: var(--color-card);
+  --expub-color-border: var(--color-border);
+  --expub-color-muted-foreground: var(--color-muted-foreground);
+  --expub-color-primary: var(--color-primary);
+  --expub-color-primary-foreground: var(--color-primary-foreground);
+  --expub-color-sidebar: var(--color-sidebar);
+  --expub-color-sidebar-foreground: var(--color-sidebar-foreground);
+  --expub-color-sidebar-accent: var(--color-sidebar-accent);
+  --expub-color-sidebar-border: var(--color-sidebar-border);
+  --expub-color-sidebar-ring: var(--color-sidebar-ring);
+  --expub-nav-height: 56px;
 }

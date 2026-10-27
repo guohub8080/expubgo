@@ -3,14 +3,14 @@
  * 从应用启动就开始记录所有控制台输出
  * 使用 Jotai atom 存储日志
  *
- * 捕获机制在 suite 的 GuohubConsoleLogger；这里只负责：
+ * 捕获机制在 suite 的 ExPubConsoleLogger；这里只负责：
  * - 把 record 写进 expubgo 的 useConsoleLogStore
  * - 从错误堆栈补 url/line/column
  * - 挂到 window 方便调试
  */
 
 import { addLog } from '@dev/store/useConsoleLogStore';
-import { GuohubConsoleLogger } from '@guohub8080/guohub-suitekit/errors';
+import { ExPubConsoleLogger } from '@expub8080/expub-suitekit/errors';
 import { isString } from 'es-toolkit/predicate';
 import type { ConsoleLogEntry } from '@dev/store/useConsoleLogStore';
 
@@ -56,7 +56,7 @@ if (hasWindow) {
   previous?.restore?.();
 }
 
-export const globalConsoleLogger = new GuohubConsoleLogger({
+export const globalConsoleLogger = new ExPubConsoleLogger({
   sink: ({ args, message, level, timestamp }) => {
     const location = parseLocation(args, message, level);
     addLog({

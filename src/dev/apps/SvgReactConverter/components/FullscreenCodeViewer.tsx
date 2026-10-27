@@ -138,7 +138,7 @@ const FullscreenCodeViewer: React.FC<FullscreenCodeViewerProps> = ({
                 language={language}
                 style={vscDarkPlus}
                 customStyle={{
-                  fontFamily: 'var(--guohub-code-font-family) !important',
+                  fontFamily: 'var(--expub-code-font-family) !important',
                   fontSize: '14px',
                   backgroundColor: 'transparent',
                   height: '100%',
@@ -156,7 +156,7 @@ const FullscreenCodeViewer: React.FC<FullscreenCodeViewerProps> = ({
                 CodeTag="code"
                 codeTagProps={{
                   style: {
-                    fontFamily: 'var(--guohub-code-font-family) !important',
+                    fontFamily: 'var(--expub-code-font-family) !important',
                   }
                 }}
               >

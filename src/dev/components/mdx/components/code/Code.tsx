@@ -16,7 +16,7 @@ const Code: React.FC<CodeProps> = ({ children, ...props }) => {
     <code
       className="bg-pink-100 dark:bg-pink-950 dark:text-pink-300 mx-0.5 text-pink-600 px-1.5 rounded-sm !text-sm"
       style={{
-        fontFamily: 'var(--guohub-code-font-family) !important',
+        fontFamily: 'var(--expub-code-font-family) !important',
         // 像文字一样参与行内排版：随 justify 折行、不产生独立收缩盒
         //（inline-block 会让整块成为 justify 的最小单元，换行后原行被撑散）
         display: 'inline',

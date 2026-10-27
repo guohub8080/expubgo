@@ -76,7 +76,7 @@ function SourceHeader({ url, online, refreshing, onRefresh, onRemove }: {
       </span>
       <span
         className="text-xs text-muted-foreground truncate flex-1 min-w-0"
-        style={{ fontFamily: 'var(--guohub-code-font-family)' }}
+        style={{ fontFamily: 'var(--expub-code-font-family)' }}
         title={url}
       >
         {url}
@@ -162,7 +162,7 @@ const NetworkSourcesSettings: React.FC = () => {
           placeholder="http://localhost:6799"
           spellCheck={false}
           className="pl-3 text-[13px]"
-          style={{ fontFamily: 'var(--guohub-code-font-family)' }}
+          style={{ fontFamily: 'var(--expub-code-font-family)' }}
         />
         <Button onClick={handleAdd} disabled={adding || input.trim() === ''} variant="outline">
           {adding ? <Loader2 className="size-4 animate-spin" /> : <Plus className="size-4" />}

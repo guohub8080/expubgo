@@ -4,14 +4,14 @@ import { useWindowScroll } from "@uidotdev/usehooks"
 import { useWindowSize } from "react-use"
 import { BookText, BookOpen, PanelLeftOpen, PanelLeftClose, PanelRightOpen, PanelRightClose } from "lucide-react"
 import { IoLogoGithub } from "react-icons/io5"
-import { GuohubIconBox, GuohubSiteNavPanel } from "@guohub8080/guohub-suitekit/site"
+import { ExPubIconBox, ExPubSiteNavPanel } from "@expub8080/expub-suitekit/site"
 import logoUrl from "@assets/svgs/logoSvg/favicon.svg"
 import PureText from "@assets/svgs/logoSvg/PureText.tsx"
 import useGlobalSettings from "@dev/store/useGlobalSettings"
 import { useArticleViewerStore, ARTICLE_VIEWER_LAYOUT } from "@apps/ArticleViewer/store/useArticleViewerStore"
 import NavigationPanel from "./NavigationPanel.tsx"
 import { cn } from "@shadcn/lib/utils.ts"
-import { findGuohubNavItemByPath } from "@dev/navigation/guohubNavConfig.tsx"
+import { findExPubNavItemByPath } from "@dev/navigation/expubNavConfig.tsx"
 
 export default function Navigation() {
   const navigate = useNavigate()
@@ -61,8 +61,8 @@ export default function Navigation() {
     return () => window.removeEventListener('resize', checkDrawerMode)
   }, [LEFT_DRAWER_BREAKPOINT, RIGHT_DRAWER_BREAKPOINT])
 
-  // 页面标题/图标来自 navbar 自己的 guohubNavConfig，不再读取 Home cards。
-  const currentNavItem = findGuohubNavItemByPath(location.pathname)
+  // 页面标题/图标来自 navbar 自己的 expubNavConfig，不再读取 Home cards。
+  const currentNavItem = findExPubNavItemByPath(location.pathname)
   const pageTitle = (() => {
     if (isHomePage) return ''
 
@@ -109,7 +109,7 @@ export default function Navigation() {
   }, [])
 
   // 宽屏：打开等待期内按 ESC 取消打开并复原胶囊。
-  // 面板已打开后的 ESC/遮罩/body 锁滚动由 GuohubSiteNavPanel 统一处理。
+  // 面板已打开后的 ESC/遮罩/body 锁滚动由 ExPubSiteNavPanel 统一处理。
   useEffect(() => {
     if (!isWideScreen) return
     const onKey = (e: KeyboardEvent) => {
@@ -189,9 +189,9 @@ export default function Navigation() {
                     }}
                   >
                     {currentNavItem?.icon ? (
-                      <GuohubIconBox size={16} color={currentNavItem.color}>
+                      <ExPubIconBox size={16} color={currentNavItem.color}>
                         {currentNavItem.icon}
-                      </GuohubIconBox>
+                      </ExPubIconBox>
                     ) : null}
                     <div className="h-5 flex items-center justify-center">{pageTitle}</div>
                   </div>
@@ -219,9 +219,9 @@ export default function Navigation() {
                     }}
                   >
                     {currentNavItem?.icon ? (
-                      <GuohubIconBox size={16} color={currentNavItem.color}>
+                      <ExPubIconBox size={16} color={currentNavItem.color}>
                         {currentNavItem.icon}
-                      </GuohubIconBox>
+                      </ExPubIconBox>
                     ) : null}
                     <div className="h-5 flex items-center justify-center">{pageTitle}</div>
                   </div>
@@ -324,7 +324,7 @@ export default function Navigation() {
         </div>
       </div>
 
-      <GuohubSiteNavPanel
+      <ExPubSiteNavPanel
         open={isNavigationPanelOpen}
         mode={isWideScreen ? 'modal' : 'sheet'}
         onOpenChange={setIsNavigationPanelOpen}
@@ -339,7 +339,7 @@ export default function Navigation() {
         <NavigationPanel
           onNavigate={() => setIsNavigationPanelOpen(false)}
         />
-      </GuohubSiteNavPanel>
+      </ExPubSiteNavPanel>
     </header>
   )
 }

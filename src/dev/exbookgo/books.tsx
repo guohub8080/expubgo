@@ -14,7 +14,7 @@ import {
   type ExBookGoArticleRenderer,
   type ExBookGoManifestBook,
   type ExBookGoModule,
-} from '@guohub8080/guohub-suitekit/exbookgo'
+} from '@expub8080/expub-suitekit/exbookgo'
 import { MDXProviderWrapper } from '@dev/components/mdx/index.ts'
 
 const USER_DOCUMENT_ROOT = '/src/books/UserDocument'

@@ -1,9 +1,9 @@
 import type { ReactNode } from "react";
 import { useLocation } from "react-router";
 import {
-  GuohubErrorBoundary,
+  ExPubErrorBoundary,
   parseErrorStack,
-} from "@guohub8080/guohub-suitekit/errors";
+} from "@expub8080/expub-suitekit/errors";
 import { getLogs } from "@dev/store/useConsoleLogStore";
 import { logger } from "@dev/utils/logger";
 
@@ -16,7 +16,7 @@ interface PreviewErrorBoundaryProps {
  * 站点适配层：把 expubgo 的控制台 store、logger 和路由接到
  * suite 的通用错误边界上。
  *
- * 错误界面由 suite 的 GuohubErrorFallback 提供；
+ * 错误界面由 suite 的 ExPubErrorFallback 提供；
  * expubgo 不再维护自己的 ErrorDisplay。
  */
 export default function PreviewErrorBoundary(
@@ -26,7 +26,7 @@ export default function PreviewErrorBoundary(
   const location = useLocation();
 
   return (
-    <GuohubErrorBoundary
+    <ExPubErrorBoundary
       getLogs={getLogs}
       resetKeys={[location.pathname]}
       title={errorTitle}
@@ -41,6 +41,6 @@ export default function PreviewErrorBoundary(
       }}
     >
       {children}
-    </GuohubErrorBoundary>
+    </ExPubErrorBoundary>
   );
 }

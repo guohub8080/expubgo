@@ -1,6 +1,6 @@
 import { Activity } from "lucide-react";
 
-import type { ExBookGoChapterInfo } from '@guohub8080/guohub-suitekit/exbookgo';
+import type { ExBookGoChapterInfo } from '@expub8080/expub-suitekit/exbookgo';
 
 export const categoryInfo: ExBookGoChapterInfo = {
     icon: Activity,

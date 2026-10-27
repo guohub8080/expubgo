@@ -40,7 +40,7 @@ export const CopyButton: React.FC<CopyButtonProps> = ({ value, children, classNa
           ? 'bg-green-50 hover:bg-green-100 text-green-700'
           : 'bg-white hover:bg-gray-50 text-gray-900'
       } ${className}`}
-      style={{ fontFamily: 'var(--guohub-theme-font-family)' }}
+      style={{ fontFamily: 'var(--expub-theme-font-family)' }}
     >
       {isCopying ? (
         <>

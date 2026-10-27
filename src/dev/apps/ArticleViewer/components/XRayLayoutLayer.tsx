@@ -149,13 +149,13 @@ function InspectorFieldRow({ fieldLabel, fieldName, value, step, min, max, onVal
     >
       <span
         className={`flex w-20 items-center justify-center border-r border-input bg-muted text-xs text-muted-foreground select-none ${inGroup ? 'rounded-tl-md' : 'rounded-l-md'}`}
-        style={{ fontFamily: 'var(--guohub-code-font-family)' }}
+        style={{ fontFamily: 'var(--expub-code-font-family)' }}
       >
         {fieldLabel}
       </span>
       <NumberField value={value} onValueChange={(nextValue) => onValueChange(step === 1 ? Math.round(Number(defaultTo(nextValue, 0))) : Number(defaultTo(nextValue, value)) || value)} step={step} min={fieldMin} max={fieldMax} className="min-w-0 flex-1">
         <NumberFieldGroup className="h-full w-full rounded-none border-0 bg-transparent px-0 shadow-none focus-within:border-transparent focus-within:ring-0">
-          <NumberFieldInput aria-label={fieldLabel} className="h-full rounded-none pl-2.5 text-sm" style={{ fontFamily: 'var(--guohub-code-font-family)' }} />
+          <NumberFieldInput aria-label={fieldLabel} className="h-full rounded-none pl-2.5 text-sm" style={{ fontFamily: 'var(--expub-code-font-family)' }} />
           <NumberFieldIncrement className="rounded-tr-none" />
           <NumberFieldDecrement className="rounded-br-none" />
         </NumberFieldGroup>
@@ -170,7 +170,7 @@ function StringFieldRow({ fieldLabel, value, onValueChange }: { fieldLabel: stri
     <div className="flex h-8 items-stretch overflow-hidden rounded-md border border-input bg-transparent shadow-xs transition-[color,box-shadow] focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/50">
       <span
         className="flex w-20 items-center justify-center border-r border-input bg-muted text-xs text-muted-foreground select-none rounded-l-md"
-        style={{ fontFamily: 'var(--guohub-code-font-family)' }}
+        style={{ fontFamily: 'var(--expub-code-font-family)' }}
       >
         {fieldLabel}
       </span>
@@ -179,7 +179,7 @@ function StringFieldRow({ fieldLabel, value, onValueChange }: { fieldLabel: stri
         value={value}
         onChange={(event) => onValueChange(event.target.value)}
         className="h-full min-w-0 flex-1 rounded-none border-0 bg-transparent pl-2.5 text-sm outline-none"
-        style={{ fontFamily: 'var(--guohub-code-font-family)' }}
+        style={{ fontFamily: 'var(--expub-code-font-family)' }}
       />
     </div>
   )
@@ -197,7 +197,7 @@ function TinyNumberField({ value, onValue, ariaLabel, step = 1, min, max }: { va
   return (
     <NumberField value={value} onValueChange={(nextValue) => onValue(step >= 1 ? Math.round(Number(defaultTo(nextValue, value))) : Math.round(Number(defaultTo(nextValue, value)) * 1000) / 1000)} step={step} min={min} max={max} className="min-w-0 flex-1">
       <NumberFieldGroup className="h-8 w-full rounded-md shadow-none">
-        <NumberFieldInput aria-label={ariaLabel} className="h-full rounded-md pl-2.5 text-sm shadow-none" style={{ fontFamily: 'var(--guohub-code-font-family)' }} />
+        <NumberFieldInput aria-label={ariaLabel} className="h-full rounded-md pl-2.5 text-sm shadow-none" style={{ fontFamily: 'var(--expub-code-font-family)' }} />
         <NumberFieldIncrement />
         <NumberFieldDecrement />
       </NumberFieldGroup>
@@ -229,7 +229,7 @@ function PivotCard({ fieldLabel, pivotField, elementWidth, elementHeight, onPivo
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
       <div className="flex items-center justify-between gap-2">
-        <span className="text-xs font-medium select-none" style={{ fontFamily: 'var(--guohub-code-font-family)' }}>
+        <span className="text-xs font-medium select-none" style={{ fontFamily: 'var(--expub-code-font-family)' }}>
           {fieldLabel} Pivot：{isAnchorForm ? PIVOT_ANCHOR_CN[pivotField.preset] : ''}
         </span>
         <button
@@ -291,8 +291,8 @@ function PivotCard({ fieldLabel, pivotField, elementWidth, elementHeight, onPivo
             })}
           </div>
           <div className="flex min-w-0 flex-1 flex-col" style={{ justifyContent: 'space-evenly' }}>
-            <span className="text-sm text-muted-foreground select-none" style={{ fontFamily: 'var(--guohub-code-font-family)' }}>X {Math.round(displayPoint.x)}</span>
-            <span className="text-sm text-muted-foreground select-none" style={{ fontFamily: 'var(--guohub-code-font-family)' }}>Y {Math.round(displayPoint.y)}</span>
+            <span className="text-sm text-muted-foreground select-none" style={{ fontFamily: 'var(--expub-code-font-family)' }}>X {Math.round(displayPoint.x)}</span>
+            <span className="text-sm text-muted-foreground select-none" style={{ fontFamily: 'var(--expub-code-font-family)' }}>Y {Math.round(displayPoint.y)}</span>
           </div>
         </div>
       )}
@@ -325,7 +325,7 @@ function KeySplinesCard({ fieldLabel, field, onPointChange }: {
   return (
     <div style={{ padding: '8px 32px 12px', display: 'flex', flexDirection: 'column', gap: 8 }}>
       <div className="flex items-center justify-between gap-2">
-        <span className="text-xs font-medium select-none" style={{ fontFamily: 'var(--guohub-code-font-family)' }}>
+        <span className="text-xs font-medium select-none" style={{ fontFamily: 'var(--expub-code-font-family)' }}>
           {fieldLabel}
         </span>
       </div>
@@ -556,7 +556,7 @@ export default function XRayLayoutLayer({
                     background: isLocked ? 'var(--color-muted-foreground)' : isSelected ? xraySelectedColor : xrayFrameColor,
                     color: isLocked ? '#fff' : isLightHex(isSelected ? xraySelectedColor : xrayFrameColor) ? '#000' : '#fff',
                     fontSize: 10, lineHeight: '14px', padding: '0 4px',
-                    borderRadius: '3px 3px 0 0', whiteSpace: 'nowrap', pointerEvents: 'none', fontFamily: 'var(--guohub-code-font-family)',
+                    borderRadius: '3px 3px 0 0', whiteSpace: 'nowrap', pointerEvents: 'none', fontFamily: 'var(--expub-code-font-family)',
                   }}
                 >
                   {entry.key}
@@ -567,7 +567,7 @@ export default function XRayLayoutLayer({
         </div>
       )}
       {active && createPortal(
-        <div style={{ fontSize: 12, display: 'flex', flexDirection: 'column', gap: 16, fontFamily: 'var(--guohub-code-font-family)' }}>
+        <div style={{ fontSize: 12, display: 'flex', flexDirection: 'column', gap: 16, fontFamily: 'var(--expub-code-font-family)' }}>
           {/* 面板主体注入 ActionPanel XRay 区的宿主 div（随操作栏滚动）；
               宿主不存在（如移动端抽屉收起）时兜底挂 body 临时可用。
               空状态只是一句灰色提示（不带「图层选择与属性」标题）；使用说明在区头部 ? 弹窗 */}
@@ -588,12 +588,12 @@ export default function XRayLayoutLayer({
               >
                 <ComboboxTrigger
                   className="flex h-8 min-w-0 flex-1 items-center justify-between gap-2 rounded-md border border-input bg-transparent px-3 text-sm shadow-xs"
-                  style={{ fontFamily: 'var(--guohub-code-font-family)', cursor: 'pointer' }}
+                  style={{ fontFamily: 'var(--expub-code-font-family)', cursor: 'pointer' }}
                   aria-label="选择元素"
                 >
                   <span className={`truncate ${isNil(selectedKey) ? 'text-muted-foreground' : ''}`}>{defaultTo(selectedEntry?.key, '选择元素')}</span>
                 </ComboboxTrigger>
-                <ComboboxContent anchor={selectionRowRef} className="min-w-0" style={{ fontFamily: 'var(--guohub-code-font-family)' }}>
+                <ComboboxContent anchor={selectionRowRef} className="min-w-0" style={{ fontFamily: 'var(--expub-code-font-family)' }}>
                   <ComboboxInput placeholder="搜索元素…" showTrigger={false} aria-label="搜索元素" />
                   <ComboboxList className="p-0 pb-1">
                     {groupEntries(entries).map(([groupName, groupList]) => (

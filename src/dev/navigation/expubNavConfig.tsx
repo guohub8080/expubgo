@@ -21,9 +21,9 @@ import {
 } from 'lucide-react'
 import { IoLogoGithub } from 'react-icons/io5'
 import type {
-  GuohubSiteNavGroup,
-  GuohubSiteNavItem,
-} from '@guohub8080/guohub-suitekit/site'
+  ExPubSiteNavGroup,
+  ExPubSiteNavItem,
+} from '@expub8080/expub-suitekit/site'
 import { defaultTo } from 'es-toolkit/compat'
 import { userDocumentConfig } from '@books/UserDocument/data/info.tsx'
 import { svgToolFunctionsConfig } from '@book-svg-tool/data/info.tsx'
@@ -32,7 +32,7 @@ import { WechatCoverIcon } from '@apps/WechatCoverMaker/icon'
 import { publisherNavItems } from '@dev/tools/publisherToolsLoader.tsx'
 import routerPaths from '@dev/router/paths.ts'
 
-const mainGroup: GuohubSiteNavGroup = {
+const mainGroup: ExPubSiteNavGroup = {
   id: 'main',
   items: [
     {
@@ -62,7 +62,7 @@ const mainGroup: GuohubSiteNavGroup = {
   ],
 }
 
-const contentGroup: GuohubSiteNavGroup = {
+const contentGroup: ExPubSiteNavGroup = {
   id: 'content',
   title: '内容与手册',
   icon: <BookOpen className="w-full h-full" />,
@@ -103,7 +103,7 @@ const contentGroup: GuohubSiteNavGroup = {
   ],
 }
 
-const toolsGroup: GuohubSiteNavGroup = {
+const toolsGroup: ExPubSiteNavGroup = {
   id: 'tools',
   title: '工具箱',
   icon: <Wrench className="w-full h-full" />,
@@ -160,7 +160,7 @@ const toolsGroup: GuohubSiteNavGroup = {
   ],
 }
 
-const publisherGroup: GuohubSiteNavGroup = {
+const publisherGroup: ExPubSiteNavGroup = {
   id: 'publisher',
   title: 'Publisher 工具',
   icon: <Package className="w-full h-full" />,
@@ -168,12 +168,12 @@ const publisherGroup: GuohubSiteNavGroup = {
   items: publisherNavItems,
 }
 
-export interface GuohubNavConfig {
-  groups: GuohubSiteNavGroup[]
+export interface ExPubNavConfig {
+  groups: ExPubSiteNavGroup[]
 }
 
 /** navbar 面板配置；空组自动忽略。 */
-export const guohubNavConfig: GuohubNavConfig = {
+export const expubNavConfig: ExPubNavConfig = {
   groups: [
     mainGroup,
     contentGroup,
@@ -189,14 +189,14 @@ function normalizeHref(href: string): string {
 }
 
 /** 按当前路径找 navbar 条目；用于 center 胶囊的标题/图标。 */
-export function findGuohubNavItemByPath(
+export function findExPubNavItemByPath(
   pathname: string,
-): GuohubSiteNavItem | null {
+): ExPubSiteNavItem | null {
   const current = normalizeHref(pathname)
-  const candidates = guohubNavConfig.groups
+  const candidates = expubNavConfig.groups
     .flatMap((group) => group.items)
     .filter(
-      (item): item is GuohubSiteNavItem & { href: string } =>
+      (item): item is ExPubSiteNavItem & { href: string } =>
         typeof item.href === 'string' && !item.href.startsWith('http'),
     )
     .sort(

@@ -190,7 +190,7 @@ const CssInputCard: React.FC<CssInputCardProps> = ({ onOpenFullscreen }) => {
               language="css"
               style={vscDarkPlus}
               customStyle={{
-                fontFamily: 'var(--guohub-code-font-family) !important',
+                fontFamily: 'var(--expub-code-font-family) !important',
                 fontSize: '14px',
                 backgroundColor: 'transparent',
                 minHeight: '100%',
@@ -214,7 +214,7 @@ const CssInputCard: React.FC<CssInputCardProps> = ({ onOpenFullscreen }) => {
             placeholder="粘贴CSS代码到这里..."
             className="block w-full h-full p-3 border-0 resize-none font-mono text-sm bg-transparent focus:outline-none overflow-auto"
             style={{
-              fontFamily: 'var(--guohub-code-font-family)',
+              fontFamily: 'var(--expub-code-font-family)',
             }}
           />
         )}

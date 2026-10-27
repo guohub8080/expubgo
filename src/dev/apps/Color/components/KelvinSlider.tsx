@@ -157,10 +157,10 @@ export const KelvinSlider: React.FC<KelvinSliderProps> = ({ hex, onColorChange, 
         <div className="flex items-center justify-between mb-2">
           <span className="text-xs font-medium text-orange-600 dark:text-orange-400">色温 (Kelvin)</span>
           <div className="flex items-center gap-2">
-            <span className="text-xs font-mono text-orange-600 bg-orange-100 dark:bg-orange-900/30 px-2 py-1 rounded" style={{ fontFamily: 'var(--guohub-theme-font-family)' }}>
+            <span className="text-xs font-mono text-orange-600 bg-orange-100 dark:bg-orange-900/30 px-2 py-1 rounded" style={{ fontFamily: 'var(--expub-theme-font-family)' }}>
               {kelvinValue < 4000 ? '暖光' : kelvinValue < 6500 ? '中性' : '冷光'}
             </span>
-            <span className="text-xs font-mono text-white bg-orange-600 px-2 py-1 rounded" style={{ fontFamily: 'var(--guohub-theme-font-family)' }}>
+            <span className="text-xs font-mono text-white bg-orange-600 px-2 py-1 rounded" style={{ fontFamily: 'var(--expub-theme-font-family)' }}>
               {kelvinValue}K
             </span>
           </div>

@@ -220,11 +220,11 @@ export function GlobalSettingsEffects() {
 	// 字体变化 → CSS 变量 + 按族懒注入 web 字体
 	useEffect(() => {
 		const themeFontStack = buildThemeFontStack(chineseFontFamily, englishFontFamily)
-		document.documentElement.style.setProperty('--guohub-theme-font-family', themeFontStack)
+		document.documentElement.style.setProperty('--expub-theme-font-family', themeFontStack)
 		const codeFontStack = buildCodeFontStack(codeFontFamily, themeFontStack, chineseFontFamily, englishFontFamily)
-		document.documentElement.style.setProperty('--guohub-code-font-family', codeFontStack)
+		document.documentElement.style.setProperty('--expub-code-font-family', codeFontStack)
 		const japaneseFontStack = buildJapaneseFontStack(japaneseFontFamily, chineseFontFamily)
-		document.documentElement.style.setProperty('--guohub-jp-font-family', japaneseFontStack)
+		document.documentElement.style.setProperty('--expub-jp-font-family', japaneseFontStack)
 
 		// 免流量：只为当前实际启用的 web 字体族注入 CSS（默认全系统栈 = 零字体流量）
 		for (const family of [chineseFontFamily, englishFontFamily, codeFontFamily, japaneseFontFamily]) {

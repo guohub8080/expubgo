@@ -207,7 +207,7 @@ const SvgInputEditor: React.FC<SvgInputEditorProps> = ({ onOpenFullscreen }) => 
                 language="xml"
                 style={vscDarkPlus}
                 customStyle={{
-                  fontFamily: 'var(--guohub-code-font-family) !important',
+                  fontFamily: 'var(--expub-code-font-family) !important',
                   fontSize: '14px',
                   backgroundColor: 'transparent',
                   minHeight: '100%',
@@ -222,7 +222,7 @@ const SvgInputEditor: React.FC<SvgInputEditorProps> = ({ onOpenFullscreen }) => 
                 CodeTag="code"
                 codeTagProps={{
                   style: {
-                    fontFamily: 'var(--guohub-code-font-family) !important',
+                    fontFamily: 'var(--expub-code-font-family) !important',
                   }
                 }}
               >
@@ -236,7 +236,7 @@ const SvgInputEditor: React.FC<SvgInputEditorProps> = ({ onOpenFullscreen }) => 
               placeholder="粘贴SVG代码到这里..."
               className="w-full h-full p-3 border-0 resize-none font-mono text-sm bg-transparent focus:outline-none"
               style={{
-                fontFamily: 'var(--guohub-code-font-family)',
+                fontFamily: 'var(--expub-code-font-family)',
               }}
             />
           )}

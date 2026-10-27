@@ -83,10 +83,10 @@ export const RgbSliders: React.FC<RgbSlidersProps> = ({ hex, onColorChange, enab
           <div className="flex items-center justify-between mb-2">
             <span className="text-xs font-medium text-red-600 dark:text-red-400">Red</span>
             <div className="flex items-center gap-2">
-              <span className="text-sm font-mono text-red-600 bg-red-100 dark:bg-red-900/30 px-2 py-1 rounded" style={{ fontFamily: 'var(--guohub-theme-font-family)' }}>
+              <span className="text-sm font-mono text-red-600 bg-red-100 dark:bg-red-900/30 px-2 py-1 rounded" style={{ fontFamily: 'var(--expub-theme-font-family)' }}>
                 HEX: {rgbValues.r.toString(16).padStart(2, '0').toUpperCase()}
               </span>
-              <span className="text-sm font-mono text-white bg-red-600 px-2 py-1 rounded" style={{ fontFamily: 'var(--guohub-theme-font-family)' }}>
+              <span className="text-sm font-mono text-white bg-red-600 px-2 py-1 rounded" style={{ fontFamily: 'var(--expub-theme-font-family)' }}>
                 {rgbValues.r}
               </span>
             </div>
@@ -111,10 +111,10 @@ export const RgbSliders: React.FC<RgbSlidersProps> = ({ hex, onColorChange, enab
           <div className="flex items-center justify-between mb-2">
             <span className="text-xs font-medium text-green-600 dark:text-green-400">Green</span>
             <div className="flex items-center gap-2">
-              <span className="text-sm font-mono text-green-600 bg-green-100 dark:bg-green-900/30 px-2 py-1 rounded" style={{ fontFamily: 'var(--guohub-theme-font-family)' }}>
+              <span className="text-sm font-mono text-green-600 bg-green-100 dark:bg-green-900/30 px-2 py-1 rounded" style={{ fontFamily: 'var(--expub-theme-font-family)' }}>
                 HEX: {rgbValues.g.toString(16).padStart(2, '0').toUpperCase()}
               </span>
-              <span className="text-sm font-mono text-white bg-green-600 px-2 py-1 rounded" style={{ fontFamily: 'var(--guohub-theme-font-family)' }}>
+              <span className="text-sm font-mono text-white bg-green-600 px-2 py-1 rounded" style={{ fontFamily: 'var(--expub-theme-font-family)' }}>
                 {rgbValues.g}
               </span>
             </div>
@@ -139,10 +139,10 @@ export const RgbSliders: React.FC<RgbSlidersProps> = ({ hex, onColorChange, enab
           <div className="flex items-center justify-between mb-2">
             <span className="text-xs font-medium text-blue-600 dark:text-blue-400">Blue</span>
             <div className="flex items-center gap-2">
-              <span className="text-sm font-mono text-blue-600 bg-blue-100 dark:bg-blue-900/30 px-2 py-1 rounded" style={{ fontFamily: 'var(--guohub-theme-font-family)' }}>
+              <span className="text-sm font-mono text-blue-600 bg-blue-100 dark:bg-blue-900/30 px-2 py-1 rounded" style={{ fontFamily: 'var(--expub-theme-font-family)' }}>
                 HEX: {rgbValues.b.toString(16).padStart(2, '0').toUpperCase()}
               </span>
-              <span className="text-sm font-mono text-white bg-blue-600 px-2 py-1 rounded" style={{ fontFamily: 'var(--guohub-theme-font-family)' }}>
+              <span className="text-sm font-mono text-white bg-blue-600 px-2 py-1 rounded" style={{ fontFamily: 'var(--expub-theme-font-family)' }}>
                 {rgbValues.b}
               </span>
             </div>

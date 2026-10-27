@@ -410,7 +410,7 @@ export const IroLayoutExamples: React.FC<IroLayoutExamplesProps> = ({
                   transform: enableAlpha ? 'translateX(0)' : 'translateX(10px)',
                   visibility: enableAlpha ? 'visible' : 'hidden'
                 }}>
-                  <span className="text-sm font-mono text-white bg-gray-600 px-2 py-1 rounded" style={{ fontFamily: 'var(--guohub-theme-font-family)' }}>
+                  <span className="text-sm font-mono text-white bg-gray-600 px-2 py-1 rounded" style={{ fontFamily: 'var(--expub-theme-font-family)' }}>
                     {Math.round(alpha * 100)}%
                   </span>
                 </div>

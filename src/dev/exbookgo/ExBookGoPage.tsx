@@ -10,9 +10,9 @@ import {
   ExBookGoLayout,
   ExBookGoSidebar,
   ExBookGoSideFrame,
-} from '@guohub8080/guohub-suitekit/exbookgo'
-import type { ExBookGoLoader } from '@guohub8080/guohub-suitekit/exbookgo'
-import { resolveGuohubLayout } from '@guohub8080/guohub-suitekit/layout'
+} from '@expub8080/expub-suitekit/exbookgo'
+import type { ExBookGoLoader } from '@expub8080/expub-suitekit/exbookgo'
+import { resolveExPubLayout } from '@expub8080/expub-suitekit/layout'
 import {
   Sheet,
   SheetContent,
@@ -88,7 +88,7 @@ export function ExBookGoPage(props: { loader: ExBookGoLoader }) {
     bookUniMargin,
     navigationHeight,
   } = useGlobalSettings()
-  const layout = resolveGuohubLayout({
+  const layout = resolveExPubLayout({
     navigationHeight,
     exbookgo: {
       contentWidth: bookContentWidth,

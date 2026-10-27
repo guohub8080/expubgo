@@ -1,10 +1,10 @@
-import type { GuohubLayoutOverrides } from '@guohub8080/guohub-suitekit/layout'
+import type { ExPubLayoutOverrides } from '@expub8080/expub-suitekit/layout'
 
 /**
  * expubgo 自己的 book/nav 布局 preset。
  *
  * 这些是 expubgo 长期调校后的值，不属于 suite；
- * suite 只提供中性默认，ExBookGoPage 用 resolveGuohubLayout 合并它们和 Settings。
+ * suite 只提供中性默认，ExBookGoPage 用 resolveExPubLayout 合并它们和 Settings。
  */
 export const EXPUBGO_LAYOUT_PRESET = {
   /** 导航栏高度（px）；同时驱动 navbar 和 book 侧栏顶部偏移。 */
@@ -23,4 +23,4 @@ export const EXPUBGO_LAYOUT_PRESET = {
     /** 书页移动布局断点（视口宽，px）。 */
     mobileBreakpoint: 650,
   },
-} as const satisfies GuohubLayoutOverrides
+} as const satisfies ExPubLayoutOverrides

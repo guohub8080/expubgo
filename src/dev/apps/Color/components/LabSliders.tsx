@@ -165,10 +165,10 @@ export const LabSliders: React.FC<LabSlidersProps> = ({ hex, onColorChange, enab
           <div className="flex items-center justify-between mb-2">
             <span className="text-xs font-medium text-amber-600 dark:text-amber-400">Lightness</span>
             <div className="flex items-center gap-2">
-              <span className="text-sm font-mono text-amber-600 bg-amber-100 dark:bg-amber-900/30 px-2 py-1 rounded" style={{ fontFamily: 'var(--guohub-theme-font-family)' }}>
+              <span className="text-sm font-mono text-amber-600 bg-amber-100 dark:bg-amber-900/30 px-2 py-1 rounded" style={{ fontFamily: 'var(--expub-theme-font-family)' }}>
                 {(labValues.l / 100 * 100).toFixed(0)}%
               </span>
-              <span className="text-sm font-mono text-white bg-amber-600 px-2 py-1 rounded" style={{ fontFamily: 'var(--guohub-theme-font-family)' }}>
+              <span className="text-sm font-mono text-white bg-amber-600 px-2 py-1 rounded" style={{ fontFamily: 'var(--expub-theme-font-family)' }}>
                 {labValues.l.toFixed(2)}
               </span>
             </div>
@@ -194,7 +194,7 @@ export const LabSliders: React.FC<LabSlidersProps> = ({ hex, onColorChange, enab
           <div className="flex items-center justify-between mb-2">
             <span className="text-xs font-medium text-emerald-600 dark:text-emerald-400">a* (绿-红)</span>
             <div className="flex items-center gap-2">
-              <span className="text-sm font-mono text-white bg-emerald-600 px-2 py-1 rounded" style={{ fontFamily: 'var(--guohub-theme-font-family)' }}>
+              <span className="text-sm font-mono text-white bg-emerald-600 px-2 py-1 rounded" style={{ fontFamily: 'var(--expub-theme-font-family)' }}>
                 {labValues.a.toFixed(1)}
               </span>
             </div>
@@ -220,7 +220,7 @@ export const LabSliders: React.FC<LabSlidersProps> = ({ hex, onColorChange, enab
           <div className="flex items-center justify-between mb-2">
             <span className="text-xs font-medium text-blue-600 dark:text-blue-400">b* (蓝-黄)</span>
             <div className="flex items-center gap-2">
-              <span className="text-sm font-mono text-white bg-blue-600 px-2 py-1 rounded" style={{ fontFamily: 'var(--guohub-theme-font-family)' }}>
+              <span className="text-sm font-mono text-white bg-blue-600 px-2 py-1 rounded" style={{ fontFamily: 'var(--expub-theme-font-family)' }}>
                 {labValues.b.toFixed(1)}
               </span>
             </div>

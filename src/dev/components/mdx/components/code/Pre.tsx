@@ -72,12 +72,12 @@ const Pre: React.FC<PreProps> = ({ children }) => {
         padding: '1rem',
         fontSize: '0.875rem',
         lineHeight: '1.625',
-        fontFamily: 'var(--guohub-code-font-family)',
+        fontFamily: 'var(--expub-code-font-family)',
         borderRadius: 0,
       },
       'code[class*="language-"]': {
         ...vscDarkPlus['code[class*="language-"]'],
-        fontFamily: 'var(--guohub-code-font-family)',
+        fontFamily: 'var(--expub-code-font-family)',
       },
     };
 

@@ -86,7 +86,7 @@ const CodeEditorCard: React.FC<CodeEditorCardProps> = ({
                 language={language}
                 style={vscDarkPlus}
                 customStyle={{
-                  fontFamily: 'var(--guohub-code-font-family) !important',
+                  fontFamily: 'var(--expub-code-font-family) !important',
                   fontSize: '14px',
                   backgroundColor: 'transparent',
                   minHeight: '100%',
@@ -101,7 +101,7 @@ const CodeEditorCard: React.FC<CodeEditorCardProps> = ({
                 CodeTag="code"
                 codeTagProps={{
                   style: {
-                    fontFamily: 'var(--guohub-code-font-family) !important',
+                    fontFamily: 'var(--expub-code-font-family) !important',
                   }
                 }}
               >
@@ -116,7 +116,7 @@ const CodeEditorCard: React.FC<CodeEditorCardProps> = ({
               readOnly={readOnly}
               className="w-full h-full p-3 border-0 resize-none font-mono text-sm bg-transparent focus:outline-none"
               style={{
-                fontFamily: 'var(--guohub-code-font-family)',
+                fontFamily: 'var(--expub-code-font-family)',
               }}
             />
           )}
