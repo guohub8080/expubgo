@@ -6,7 +6,6 @@ import React, { useState } from "react"
 import { useNavigate } from "react-router"
 import Hero from "./Hero"
 import PublisherAccountManager from "./PublisherAccountManager"
-import NetworkStatusCard from "./NetworkStatusCard"
 import {
   KanbanProvider,
   KanbanBoard,
@@ -90,9 +89,6 @@ export default function Home() {
             </KanbanProvider>
         </div>
       </div>
-
-      {/* 网络源未连接常态卡片（右下角悬停，点击引导进设置） */}
-      <NetworkStatusCard />
 
       {/* 页脚 */}
       <footer className="w-full bg-neutral-800 text-neutral-300">

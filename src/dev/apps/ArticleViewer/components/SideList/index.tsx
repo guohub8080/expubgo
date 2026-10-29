@@ -402,8 +402,10 @@ export default function SideList({ inDrawer = false }: SideListProps) {
               <h3 className="text-base font-semibold">切换发布者</h3>
             </div>
 
-            {/* 书本卡片 - 滚动区域贴边 */}
-            <div className="flex flex-wrap justify-center gap-x-8 gap-y-10 px-6 pt-6 pb-10 overflow-y-auto" style={{ maxHeight: 'calc(80vh - 56px)' }}>
+            {/* 书本卡片 - 滚动区域贴边（区域上下 padding 对称）；
+                wrapper 内按「书 + 篇数徽章」整体垂直居中：整体高 = 155(书) + 32(徽章悬出) = 187，
+                (215 − 187) / 2 = 14 → pt-3.5，整体上下各 14px */}
+            <div className="flex flex-wrap justify-center gap-x-8 gap-y-10 px-6 pt-6 pb-6 overflow-y-auto" style={{ maxHeight: 'calc(80vh - 56px)' }}>
               {allPublishers.map((pub, index) => {
                 const defaultThemes: { spine: [string, string]; cover: [string, string] }[] = [
                   { spine: ['#b07a7a', '#c49272'], cover: ['#fff5f5', '#fff7ed'] },
@@ -418,7 +420,7 @@ export default function SideList({ inDrawer = false }: SideListProps) {
                   <div
                     key={pub.publisherId}
                     className={cn(
-                      "flex flex-col items-center rounded-xl cursor-pointer transition-all duration-300 pt-4 pl-2 pr-4",
+                      "flex flex-col items-center rounded-xl cursor-pointer transition-all duration-300 pt-3.5 pl-2 pr-4",
                       isCurrent ? "selected-glow" : "hover:bg-muted/40"
                     )}
                     style={{

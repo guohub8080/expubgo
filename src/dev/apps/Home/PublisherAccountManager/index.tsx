@@ -7,6 +7,7 @@ import { getPublisherLatestArticleId, getArticleListItems } from "@dev/articles/
 import defaultPublisherConfig from "@dev/articles/default.publisher.tsx"
 import { publisherConfigModules, publisherImageModules } from "@dev/articles/publisherBranches.generated"
 import { useNetworkManifests } from "@dev/articles/networkSources"
+import NetworkStatusCard from "@dev/apps/Home/NetworkStatusCard"
 import googleColors from "@dev/styles/static/googleColors.ts"
 
 interface PublisherTheme {
@@ -123,15 +124,18 @@ export default function PublisherAccountManager() {
 
   return (
     <div className="flex flex-col items-center gap-8 mt-8">
-      {/* Publisher 提示胶囊 */}
-      <div className="flex items-center gap-2 px-4 py-1.5 rounded-full bg-primary/10 border border-primary/20 text-primary">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-          <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
-          <circle cx="9" cy="7" r="4" />
-          <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
-          <path d="M16 3.13a4 4 0 0 1 0 7.75" />
-        </svg>
-        <span className="text-xs font-medium">推文发布者</span>
+      {/* Publisher 提示胶囊 + 未连接内容源胶囊（网络源连接失败时出现，点按进设置） */}
+      <div className="flex items-center justify-center gap-2 flex-wrap">
+        <div className="flex items-center gap-2 px-4 py-1.5 rounded-full bg-primary/10 border border-primary/20 text-primary">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+            <circle cx="9" cy="7" r="4" />
+            <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
+            <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+          </svg>
+          <span className="text-xs font-medium">推文发布者</span>
+        </div>
+        <NetworkStatusCard />
       </div>
 
       {/* 书本风格卡片 */}

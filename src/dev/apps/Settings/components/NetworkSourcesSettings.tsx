@@ -18,6 +18,7 @@ import {
   useNetworkSources,
   useNetworkManifests,
   useNetworkSourceActions,
+  useNetworkSourceStatuses,
   refreshNetworkSources,
   networkPublisherNameToString,
 } from '@dev/articles/networkSources'
@@ -55,21 +56,26 @@ function PublisherEntry({ publisherId, name, avatar, articleCount, firstArticleI
 }
 
 /** 源信息行（分组头）：状态点 + 地址小字 + 操作；底部满宽分割线紧贴行底（分组头与首条目间不留空隙） */
-function SourceHeader({ url, online, refreshing, onRefresh, onRemove }: {
+function SourceHeader({ url, online, failed, refreshing, onRefresh, onRemove }: {
   url: string
   online: boolean
+  /** 本会话重连失败（红点；原因显示在下方作者条目区） */
+  failed?: boolean
   refreshing: boolean
   onRefresh: () => void
   onRemove: () => void
 }) {
+  const dotTitle = failed ? '连接失败（点重连重试）' : online ? '已连接' : '待连接（点重连拉取）'
   return (
     <div className="flex items-center gap-2 px-3.5 pt-2 pb-1.5 border-b border-border/70">
-      <span className="relative flex size-2 shrink-0" title={online ? '已连接' : '待连接（点重连拉取）'}>
+      <span className="relative flex size-2 shrink-0" title={dotTitle}>
         {online ? (
           <>
             <span className="absolute inline-flex size-full rounded-full bg-emerald-400/60 animate-ping" />
             <span className="relative inline-flex size-2 rounded-full bg-emerald-500" />
           </>
+        ) : failed ? (
+          <span className="relative inline-flex size-2 rounded-full bg-red-500" />
         ) : (
           <span className="relative inline-flex size-2 rounded-full bg-muted-foreground/30" />
         )}
@@ -96,6 +102,7 @@ function SourceHeader({ url, online, refreshing, onRefresh, onRemove }: {
 const NetworkSourcesSettings: React.FC = () => {
   const sources = useNetworkSources()
   const manifests = useNetworkManifests()
+  const statuses = useNetworkSourceStatuses()
   const { add, remove, refresh } = useNetworkSourceActions()
 
   const [input, setInput] = useState('http://localhost:6799')
@@ -206,6 +213,8 @@ const NetworkSourcesSettings: React.FC = () => {
           <div className="rounded-xl border border-border bg-card overflow-hidden [&>*:last-child]:before:hidden">
             {sources.map((s) => {
               const manifest = manifests[s.url]
+              const status = statuses[s.url]
+              const failed = status?.state === 'error'
               const entries: React.ReactNode[] = []
               if (manifest && manifest.publishers.length > 0) {
                 manifest.publishers.forEach((p, idx) => {
@@ -226,8 +235,20 @@ const NetworkSourcesSettings: React.FC = () => {
                 })
               } else {
                 entries.push(
-                  <div key={`${s.url}:loading`} className="relative px-3.5 py-2.5 text-xs text-muted-foreground flex items-center gap-1.5">
-                    {manifest ? '该源没有作者（manifest.publishers 为空）' : (<><Loader2 className="size-3 animate-spin" />正在拉取作者清单…</>)}
+                  <div key={`${s.url}:state`} className="relative px-3.5 py-2.5 text-xs text-muted-foreground flex items-start gap-1.5">
+                    {failed ? (
+                      // 本会话重连失败：直接亮失败原因（不再挂「正在拉取」的假转圈）
+                      <>
+                        <AlertCircle className="size-3 shrink-0 mt-0.5 text-red-500" />
+                        <span className="text-red-600 dark:text-red-400 break-all leading-relaxed">
+                          {status?.message}
+                        </span>
+                      </>
+                    ) : manifest ? (
+                      '该源没有作者（manifest.publishers 为空）'
+                    ) : (
+                      <><Loader2 className="size-3 animate-spin shrink-0 mt-0.5" />正在拉取作者清单…</>
+                    )}
                   </div>,
                 )
               }
@@ -236,6 +257,7 @@ const NetworkSourcesSettings: React.FC = () => {
                   <SourceHeader
                     url={s.url}
                     online={!isNil(manifest)}
+                    failed={failed}
                     refreshing={refreshingUrl === s.url}
                     onRefresh={() => handleRefresh(s.url)}
                     onRemove={() => remove(s.url)}
