@@ -146,7 +146,7 @@ export async function fetchNetworkManifest(sourceUrl: string): Promise<NetworkMa
     : errors[0]?.match(/HTTP 5\d+/)
       ? '（源服务器内部错误，请检查源端终端日志）'
       : errors[0]?.includes('Failed to fetch') || errors[0]?.includes('NetworkError') || errors[0]?.includes('fetch')
-        ? '（无法连接源——网络不可达或源未开 CORS，本机源请用 http://localhost:<端口>）'
+        ? '（无法连接源或未开 CORS）'
         : ''
   throw new NetworkSourceError(`${errors.join('；')}${statusHint}`)
 }
