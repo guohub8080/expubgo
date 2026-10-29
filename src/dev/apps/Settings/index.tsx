@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardAction } from '@shadcn/components/ui/card.tsx';
 import { Button } from '@shadcn/components/ui/button.tsx';
 import { Badge } from '@shadcn/components/ui/badge.tsx';
@@ -7,7 +7,7 @@ import { FontSelect } from '@dev/components/settings/FontSelect';
 import { Slider } from '@shadcn/components/ui/slider.tsx';
 import useGlobalSettings from '@dev/store/useGlobalSettings';
 import type { ThemeMode, BackgroundMode } from '@dev/store/useGlobalSettings/types';
-import { useNavigate } from 'react-router';
+import { useLocation, useNavigate } from 'react-router';
 import { isNil } from 'es-toolkit/predicate';
 import { isEmpty } from 'es-toolkit/compat';
 import { ArrowLeft } from 'lucide-react';
@@ -63,6 +63,13 @@ const Settings: React.FC = () => {
     }
   };
 
+  // 深链引导：#network-sources 锚点滚动到「网页连接」分区（首页未连接卡片的点击入口）
+  const location = useLocation();
+  useEffect(() => {
+    if (location.hash !== '#network-sources') return;
+    document.getElementById('network-sources')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }, [location.hash]);
+
   return (
     <div className="max-w-4xl mx-auto p-6">
       {/* 返回按钮 - 左上角 */}
@@ -87,8 +94,8 @@ const Settings: React.FC = () => {
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* 网页连接（网络内容源）——整行宽度 */}
-        <Card className="lg:col-span-2 pb-4">
+        {/* 网页连接（网络内容源）——整行宽度；id 供首页未连接卡片锚点深链 */}
+        <Card id="network-sources" className="lg:col-span-2 pb-4 scroll-mt-6">
           <CardHeader>
             <CardTitle className="text-xl">网页连接</CardTitle>
             <CardDescription>

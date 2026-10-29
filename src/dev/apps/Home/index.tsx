@@ -6,6 +6,7 @@ import React, { useState } from "react"
 import { useNavigate } from "react-router"
 import Hero from "./Hero"
 import PublisherAccountManager from "./PublisherAccountManager"
+import NetworkStatusCard from "./NetworkStatusCard"
 import {
   KanbanProvider,
   KanbanBoard,
@@ -17,7 +18,6 @@ import { CardData, columns, initialCards } from "./cardsConfig.tsx"
 export default function Home() {
   const [cards, setCards] = useState<CardData[]>(initialCards);
   const navigate = useNavigate();
-  const ICP_LINK = "https://beian.miit.gov.cn/";
   
   const handleCardClick = (href: string) => {
     // 如果是外部链接，在新窗口打开
@@ -90,6 +90,9 @@ export default function Home() {
             </KanbanProvider>
         </div>
       </div>
+
+      {/* 网络源未连接常态卡片（右下角悬停，点击引导进设置） */}
+      <NetworkStatusCard />
 
       {/* 页脚 */}
       <footer className="w-full bg-neutral-800 text-neutral-300">

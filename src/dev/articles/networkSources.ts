@@ -16,7 +16,6 @@ import { atomWithStorage } from 'jotai/utils'
 import { isNil } from 'es-toolkit/predicate'
 import { fetchExPubManifest } from '@guohub8080/expub-tool/protocol'
 import { defaultTo } from 'es-toolkit/compat'
-import toast from 'react-hot-toast'
 import { getDayjs } from '@utils/utDateTime/exDayjs'
 import { registerNetworkArticle, unregisterNetworkArticles, getLocalPublisherIds } from './articlesLoader'
 import type { T_PlatformDecl } from './articlesLoader'
@@ -126,6 +125,17 @@ export const networkSourcesAtom = atomWithStorage<NetworkSource[]>('network-sour
 
 /** 各源最近一次成功拉取的 manifest（内存态；刷新后由重连/访问时重新拉取） */
 export const networkManifestsAtom = atom<Record<string, NetworkManifest>>({})
+
+/** 源连接状态（内存态，会话级）：key 为规范化源根地址。
+ *  启动恢复/重连失败不再 toast 打扰，改记录于此，由首页常态小卡片
+ *  （NetworkStatusCard）柔性提示并引导进设置页处理。 */
+export interface NetworkSourceStatus {
+  state: 'pending' | 'ok' | 'error'
+  /** state === 'error' 时的人话失败原因 */
+  message?: string
+}
+
+export const networkSourceStatusAtom = atom<Record<string, NetworkSourceStatus>>({})
 
 // ============================================ 协议校验与拉取 ============================================
 
@@ -278,6 +288,7 @@ export function addNetworkSource(sourceUrl: string): Promise<NetworkManifest> {
     const store = getDefaultStore()
     store.set(networkSourcesAtom, [...readPersistedSources(), { url: root, addedAt: Date.now() }])
     store.set(networkManifestsAtom, { ...store.get(networkManifestsAtom), [root]: manifest })
+    store.set(networkSourceStatusAtom, { ...store.get(networkSourceStatusAtom), [root]: { state: 'ok' } })
     syncManifestToArticleMap(root, manifest)
     return manifest
   })
@@ -292,23 +303,46 @@ export function removeNetworkSource(sourceUrl: string): void {
   const manifests = { ...store.get(networkManifestsAtom) }
   delete manifests[root]
   store.set(networkManifestsAtom, manifests)
+  const statuses = { ...store.get(networkSourceStatusAtom) }
+  delete statuses[root]
+  store.set(networkSourceStatusAtom, statuses)
   unregisterNetworkArticles(root)
 }
 
-/** 重连某个已存源（刷新其 manifest 缓存并同步 articleMap）；失败抛错，不影响已存列表。
+/** 重连某个已存源（刷新其 manifest 缓存并同步 articleMap）；失败写入 networkSourceStatusAtom
+ *  并抛错（不 toast——首页常态卡片柔性提示，设置页有自己的反馈条），不影响已存列表。
  *  串行执行；撞车直接拒绝刷新并保留旧 manifest（不允许带病写入，否则路由按
  *  publisher+article 解析时会出现两个源争同一路径）。 */
 export function refreshNetworkSource(sourceUrl: string): Promise<NetworkManifest> {
   const root = normalizeSourceUrl(sourceUrl)
+  const store = getDefaultStore()
+  const setStatus = (status: NetworkSourceStatus) => {
+    store.set(networkSourceStatusAtom, { ...store.get(networkSourceStatusAtom), [root]: status })
+  }
+  setStatus({ state: 'pending' })
   return enqueueSourceMutation(async () => {
     const manifest = await refreshSourceNow(root)
     if (isNil(manifest)) throw new NetworkSourceError('该源已移除，刷新已取消')
     return manifest
-  }).catch((error: unknown) => {
-    const message = error instanceof Error ? error.message : String(error)
-    toast.error(message, { duration: 8000 })
-    throw error
-  })
+  }).then(
+    (manifest) => {
+      setStatus({ state: 'ok' })
+      return manifest
+    },
+    (error: unknown) => {
+      const message = error instanceof Error ? error.message : String(error)
+      // 拉取期间源被移除：错误对已不存在的源无意义，清状态而非记失败
+      if (isSourcePersisted(root)) {
+        setStatus({ state: 'error', message })
+      } else {
+        const next = { ...store.get(networkSourceStatusAtom) }
+        delete next[root]
+        store.set(networkSourceStatusAtom, next)
+      }
+      console.error(`[network-source] 重连失败 ${root}：${message}`)
+      throw error
+    },
+  )
 }
 
 /** 重连某批源（刷新其 manifest 缓存）；失败抛错，不影响已存列表 */
@@ -392,6 +426,10 @@ export function useNetworkSources() {
 
 export function useNetworkManifests() {
   return useAtomValue(networkManifestsAtom)
+}
+
+export function useNetworkSourceStatuses() {
+  return useAtomValue(networkSourceStatusAtom)
 }
 
 export function useNetworkSourceActions() {
