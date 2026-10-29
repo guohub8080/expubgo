@@ -336,6 +336,7 @@
   --expub-color-muted-foreground: var(--color-muted-foreground);
   --expub-color-primary: var(--color-primary);
   --expub-color-primary-foreground: var(--color-primary-foreground);
+  --expub-color-destructive: var(--color-destructive);
   --expub-color-sidebar: var(--color-sidebar);
   --expub-color-sidebar-foreground: var(--color-sidebar-foreground);
   --expub-color-sidebar-accent: var(--color-sidebar-accent);
