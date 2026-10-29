@@ -293,6 +293,7 @@ window.parent.postMessage({ type: 'expub-event', name: 'article.second-screen', 
 
 ### 已知坑（实测踩过）
 
+- **corepack shim 残留会自写 `packageManager` 字段**（10-29 实测）：node 升到 26（fnm 接管）后，PATH 里旧 Homebrew node 23 Cellar 的 corepack shim（`/opt/homebrew/Cellar/node/23.11.0/bin/pnpm`）仍打头——它见项目无 `packageManager` 就 auto-pin 写入 `pnpm@12.10.0`，还在 pnpm-lock.yaml 头部插 `packageManagerDependencies` + `@pnpm/exe.*@12.10.0` 平台包块，且 corepack 缓存拉取失败后直接 `Cannot find module .../corepack/v1/pnpm/12.10.0/bin/pnpm.cjs` 崩掉。修法：`git restore package.json pnpm-lock.yaml`（node_modules 的 `.modules.yaml` 记录上次写入者，未变即无需重装）+ 旧 Cellar 里 `corepack disable` + 当前 node `npm i -g pnpm@10.23.0`。症状「pnpm 全线报 MODULE_NOT_FOUND / package.json 冒出 packageManager」先查 `which -a pnpm`。机器上仍残留两个 12.10.0（`/opt/homebrew/bin/pnpm`、`~/Library/pnpm/bin/pnpm`），均被 PATH 更前的 fnm 全局压制，留着无害但别误用。
 - **Mimosa hook 会拦截 commit**：高危误报（如构建产物里的模式匹配）或预存问题会阻断提交。工作区根目录的 `.mimosa/`、`.video_agent/` 已 gitignore；被拦时按 hook 提示修复后重试。`git add -A` 不会加它们（已忽略）。
 - **根 `tsconfig.json` 是 solution 式空壳**（files:[] + references）：`npx tsc --noEmit`（无 -p）检查不到任何东西；真实验证必须 `npx tsc --noEmit -p tsconfig.app.json`。
 - **预存类型错误尾巴**：src 下有约 158 个预存 tsc 错误（PropsSettings 的防御性字段、书籍示例与当前 lib API 的偏差等）。验证标准是**不新增**，顺手修复欢迎。
