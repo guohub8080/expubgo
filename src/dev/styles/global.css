@@ -7,9 +7,8 @@
 /* 自定义 dark 变体：使用 data-theme 属性而不是 class */
 @custom-variant dark (&:is([data-theme="dark"] *));
 
-/* 套件背景样式（含 aurora/gradientShift 动画与 data-theme dark 变体），
-   替代原 AuroraBackground/styles.css 的全局引入 */
-@import "@guohub8080/expub-suitekit/site.css" layer(expub-suitekit);
+/* 套件背景样式（独立 ./background 模块：含 aurora/gradientShift 动画与 data-theme dark 变体）*/
+@import "@guohub8080/expub-suitekit/background.css" layer(expub-suitekit);
 
 @theme {
   --radius: 0.625rem;

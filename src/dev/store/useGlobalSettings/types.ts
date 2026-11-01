@@ -1,4 +1,4 @@
-import type { ExPubSiteBackgroundType } from '@guohub8080/expub-suitekit/site';
+import type { ExPubBackgroundType } from '@guohub8080/expub-suitekit/background';
 /** 具体主题；每个主题在 themes.css 里定义一套 --color-*。 */
 export type BaseTheme =
   /** 亮色主题。 */
@@ -23,7 +23,7 @@ export type ThemeMode = BaseTheme | 'system';
 
 /** 动态背景类型；`theme` 表示跟随当前主题。 */
 /** 背景类型；单一来源是套件的 ExPubSiteBackgroundType。 */
-export type BackgroundMode = ExPubSiteBackgroundType;
+export type BackgroundMode = ExPubBackgroundType;
 
 /**
  * 全局设置类型定义

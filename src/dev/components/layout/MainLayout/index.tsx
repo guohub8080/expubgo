@@ -7,15 +7,15 @@ import React, { useEffect } from "react";
 import { Outlet, useLocation } from "react-router";
 import Navigation from "./Navigation";
 import PreviewErrorBoundary from "../../ErrorBoundary";
-import { ExPubSiteBackground, EXPUB_SITE_BACKGROUND_TYPES } from "@guohub8080/expub-suitekit/site";
-import type { ExPubSiteBackgroundType } from "@guohub8080/expub-suitekit/site";
+import { ExPubBackground, EXPUB_BACKGROUND_TYPES } from "@guohub8080/expub-suitekit/background";
+import type { ExPubBackgroundType } from "@guohub8080/expub-suitekit/background";
 import useGlobalSettings from "../../../store/useGlobalSettings";
 
 const MainLayout = () => {
   const location = useLocation();
   const { setLastVisitedUrl, mainBackground } = useGlobalSettings();
   // 类型清单单一来源：套件导出；未知值回退 theme（套件内部还有一层同样回退）
-  const safeBackground: ExPubSiteBackgroundType = EXPUB_SITE_BACKGROUND_TYPES.includes(mainBackground)
+  const safeBackground: ExPubBackgroundType = EXPUB_BACKGROUND_TYPES.includes(mainBackground)
     ? mainBackground
     : 'theme';
 
@@ -30,7 +30,7 @@ const MainLayout = () => {
   return (
     <div className="min-h-screen">
       {/* 背景 - 全屏固定背景，固定在最底层 */}
-      <ExPubSiteBackground type={safeBackground} />
+      <ExPubBackground type={safeBackground} />
       
       {/* 内容层 - 在背景之上 */}
       <div className="relative z-10">
