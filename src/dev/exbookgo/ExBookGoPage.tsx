@@ -13,7 +13,7 @@ import {
 } from '@guohub8080/expub-suitekit/exbookgo'
 import type { ExBookGoLoader } from '@guohub8080/expub-suitekit/exbookgo'
 import { resolveExPubLayout } from '@guohub8080/expub-suitekit/layout'
-import { ExBookGoSideSheet } from '@guohub8080/expub-suitekit/navigator'
+import { ExBookGoTocPanel } from '@guohub8080/expub-suitekit/navigator'
 import useGlobalSettings, {
   globalSettingsStore,
 } from '@dev/store/useGlobalSettings'
@@ -47,11 +47,11 @@ function ExBookGoMobileSide(props: {
   }
 
   return (
-    <ExBookGoSideSheet
+    <ExBookGoTocPanel
       open={isBookTocShow}
       onOpenChange={setIsBookTocShow}
       width={bookSideWidth}
-      title="目录"
+     
     >
       <ExBookGoSidebar
         loader={loader}
@@ -60,7 +60,7 @@ function ExBookGoMobileSide(props: {
         variant="sidebar"
         paddingBlock={0}
       />
-    </ExBookGoSideSheet>
+    </ExBookGoTocPanel>
   )
 }
 
