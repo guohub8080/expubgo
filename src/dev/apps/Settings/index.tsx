@@ -27,8 +27,6 @@ const Settings: React.FC = () => {
     setTheme,
     mainBackground,
     setMainBackground,
-    mainBackgroundColor,
-    setMainBackgroundColor,
     chineseFontFamily,
     englishFontFamily,
     codeFontFamily,
@@ -212,59 +210,6 @@ const Settings: React.FC = () => {
                   </span>
                 </button>
               ))}
-
-              {/* 任意颜色 + 透明：套件 type='color' */}
-              <div className="col-span-5 grid grid-cols-2 gap-2">
-                <button
-                  type="button"
-                  className={cn(
-                    'group relative h-9 w-full rounded-xl transition-all duration-200 overflow-hidden',
-                    mainBackground === 'color' && mainBackgroundColor !== 'transparent'
-                      ? 'ring-2 ring-primary ring-offset-2'
-                      : 'hover:-translate-y-0.5'
-                  )}
-                >
-                  <div
-                    className="absolute inset-0"
-                    style={{
-                      backgroundColor:
-                        mainBackgroundColor === 'transparent'
-                          ? 'repeating-conic-gradient(#e5e7eb 0% 25%, #ffffff 0% 50%) 50% / 8px 8px'
-                          : mainBackgroundColor,
-                    }}
-                  />
-                  <span className="relative z-10 text-[10px] font-semibold px-1.5 py-0.5 rounded bg-black/30 text-white">
-                    任意颜色
-                  </span>
-                  <input
-                    type="color"
-                    value={mainBackgroundColor === 'transparent' ? '#0b0d12' : mainBackgroundColor}
-                    onChange={(e) => {
-                      setMainBackground('color');
-                      setMainBackgroundColor(e.target.value);
-                    }}
-                    className="absolute inset-0 z-20 opacity-0 cursor-pointer"
-                    aria-label="选择背景颜色"
-                  />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setMainBackground('color');
-                    setMainBackgroundColor('transparent');
-                  }}
-                  className={cn(
-                    'group relative h-9 w-full rounded-xl transition-all duration-200 overflow-hidden border border-dashed border-border',
-                    mainBackground === 'color' && mainBackgroundColor === 'transparent'
-                      ? 'ring-2 ring-primary ring-offset-2'
-                      : 'hover:-translate-y-0.5'
-                  )}
-                >
-                  <span className="relative z-10 text-[10px] font-semibold px-1.5 py-0.5 rounded bg-black/10 text-muted-foreground">
-                    透明
-                  </span>
-                </button>
-              </div>
             </div>
           </CardContent>
         </Card>

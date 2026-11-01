@@ -12,7 +12,6 @@ export const DEFAULT_VALUES = {
 
   /** 背景类型；默认 theme，表示跟随当前主题。可选值见 BackgroundMode。 */
   mainBackground: 'theme' as const,
-  mainBackgroundColor: 'transparent' as const,
 
   /**
    * 导航栏高度（px）。
