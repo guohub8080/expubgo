@@ -395,7 +395,7 @@ const mainConfig = defineConfig({
     isSingleFile && inlineSvgPlugin(),
     react(),
     tailwindcss(),
-    expubMdx({ providerImportSource: '@mdx-js/react' }),
+    expubMdx(),
     isProduction && terser(), // 只在生产环境下使用 terser 压缩
     isSingleFile && viteSingleFile({
       // 只内联 JS 和 CSS，图片字体等资源保留为外部文件

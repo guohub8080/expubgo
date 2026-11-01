@@ -17,10 +17,12 @@ import {
 } from '@guohub8080/expub-suitekit/exbookgo'
 import { ExPubMdxRenderer } from '@guohub8080/expub-suitekit/mdx'
 import { isNotNil } from 'es-toolkit/predicate'
-import { MDXComponents, MDXProviderWrapper } from '@dev/components/mdx/index.ts'
+import type { ComponentType, ElementType } from 'react'
+import { MDXComponents } from '@dev/components/mdx/index.ts'
 
 const USER_DOCUMENT_ROOT = '/src/books/UserDocument'
 const SVG_TOOL_FUNCTIONS_ROOT = '/src/books/SvgToolFunctions'
+const SVG_COMPONENTS_DOC_ROOT = '/src/books/SvgComponentsDoc'
 
 // 每本书两个 glob：info eager（路由骨架）+ 文章 lazy（正文不进主包）。
 // 层级区分不需要做——suite 在遍历里按深度分流（书/章 info、文件/文件夹文章），
@@ -41,12 +43,21 @@ const svgToolFunctionsArticleModules = import.meta.glob<ExBookGoModule>(
   '/src/books/SvgToolFunctions/**/*.{tsx,jsx,md,mdx}',
 )
 
+const svgComponentsDocInfoModules = import.meta.glob<ExBookGoModule>(
+  '/src/books/SvgComponentsDoc/**/info.tsx',
+  { eager: true },
+)
+const svgComponentsDocArticleModules = import.meta.glob<ExBookGoModule>(
+  '/src/books/SvgComponentsDoc/**/*.{tsx,jsx,md,mdx}',
+)
+
 /**
  * 文章渲染适配：
  * - HAST 半成品（expubMdx 附加导出，运行时子集内的文章）走套件渲染器，
- *   皮肤 = 站点 MDXComponents + 文章自身的 JSX 组件绑定表，可运行时切换/自动编号。
+ *   皮肤 = 站点 MDXComponents + 文章自身的 JSX 绑定表，可运行时切换/自动编号。
  * - TSX 直接走 suite 默认渲染。
- * - 无 hast 的交互型 MDX（表达式过重，插件置 null）兜底 MDXProvider + 编译组件。
+ * - 无 hast 的交互型 MDX（表达式过重，插件置 null）走编译组件，
+ *   皮肤用组件的 components prop（产物原生支持，不需要 MDXProvider）。
  */
 export const renderExBookGoArticle: ExBookGoArticleRenderer = ({
   module,
@@ -67,7 +78,14 @@ export const renderExBookGoArticle: ExBookGoArticleRenderer = ({
     )
   }
 
-  return <MDXProviderWrapper>{renderDefault()}</MDXProviderWrapper>
+  const CompiledArticle = module.default as ComponentType<{
+    components?: Record<string, ElementType>
+  }>
+  return (
+    <div className="max-w-none">
+      <CompiledArticle components={MDXComponents} />
+    </div>
+  )
 }
 
 /** 启动时的书路由骨架；文章正文仍为 lazy loader。 */
@@ -83,6 +101,11 @@ export const exBookGoManifest: ExBookGoManifestBook[] =
         root: SVG_TOOL_FUNCTIONS_ROOT,
         infoModules: svgToolFunctionsInfoModules,
         articleModules: svgToolFunctionsArticleModules,
+      },
+      {
+        root: SVG_COMPONENTS_DOC_ROOT,
+        infoModules: svgComponentsDocInfoModules,
+        articleModules: svgComponentsDocArticleModules,
       },
     ],
   })

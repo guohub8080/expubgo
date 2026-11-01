@@ -3,11 +3,7 @@
  * 展示如何使用 SVG 图标，并提供效果预览
  */
 
-const articleMeta = {
-    title: "SVG 图标组件",
-    author: "ExPubGo",
-    tag: ["组件", "SVG", "图标"],
-}
+import { defineExBookGoArticle } from '@guohub8080/expub-suitekit/exbookgo';
 
 const SvgIconExample = () => {
     return (
@@ -106,7 +102,7 @@ const SvgIconExample = () => {
     );
 };
 
-export default {
-    jsx: <SvgIconExample />,
-    ...articleMeta
-}
+export default defineExBookGoArticle({
+    title: "SVG 图标组件",
+    jsx: SvgIconExample,
+})

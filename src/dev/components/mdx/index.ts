@@ -3,8 +3,6 @@
  * 包含组件映射、提供者和工具函数
  */
 
-import React from 'react';
-import { MDXProvider } from '@mdx-js/react';
 import {
   H1, H2, H3, H4,
   Paragraph, Strong, Em, Link,
@@ -12,7 +10,7 @@ import {
   Code, Pre,
   Img,
   Blockquote, Hr,
-  Table, Th, Td
+  Table, Thead, Tbody, Tr, Th, Td
 } from './components';
 
 // 自定义的 MDX 组件，使用 Tailwind 样式，支持深色模式
@@ -50,22 +48,6 @@ export const MDXComponents = {
   th: Th,
   td: Td,
 };
-
-// MDX 提供者包装器组件
-interface MDXProviderWrapperProps {
-  children: React.ReactNode;
-}
-
-export const MDXProviderWrapper: React.FC<MDXProviderWrapperProps> = ({ children }) => {
-  return React.createElement(
-    MDXProvider,
-    { components: MDXComponents },
-    React.createElement('div', { className: 'max-w-none' }, children)
-  );
-};
-
-// 导出工具函数
-export { extractTitleFromMDX, detectFileType, processDocumentContent, useMDXTitle } from './utils';
 
 // 导出所有组件（按需使用）
 export * from './components';

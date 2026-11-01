@@ -4,7 +4,6 @@ import MainLayout from '../components/layout/MainLayout'
 import Home from '../apps/Home'
 import Settings from '../apps/Settings'
 import { exBookGoManifest, generateExBookGoRoutes } from "@dev/exbookgo";
-import { generateSvgComponentsDocRoutes } from "@books/SvgComponentsDoc/data/svgComponentsDocLoader";
 import { generateArticleRoutes } from "@dev/articles/articlesLoader";
 import { generatePublisherToolRoutes } from "@dev/tools/publisherToolsLoader";
 import { Lazy, resilientLazy } from './routeComponents'
@@ -45,7 +44,6 @@ export const mainRoutes: RouteObject[] = [
                 element: <Home />
             },
             ...exBookGoManifest.flatMap((book) => generateExBookGoRoutes(book)),
-            ...generateSvgComponentsDocRoutes(),
             ...generatePublisherToolRoutes(),
             {
                 path: "settings",
