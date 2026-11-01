@@ -1,4 +1,3 @@
-import React, { lazy } from 'react'
 import { isNil, isNotNil } from 'es-toolkit/predicate'
 import { Navigate, type RouteObject } from 'react-router'
 import MainLayout from '../components/layout/MainLayout'
@@ -8,23 +7,23 @@ import { exBookGoManifest, generateExBookGoRoutes } from "@dev/exbookgo";
 import { generateSvgComponentsDocRoutes } from "@books/SvgComponentsDoc/data/svgComponentsDocLoader";
 import { generateArticleRoutes } from "@dev/articles/articlesLoader";
 import { generatePublisherToolRoutes } from "@dev/tools/publisherToolsLoader";
-import { Lazy } from './routeComponents'
+import { Lazy, resilientLazy } from './routeComponents'
 import NotFound from '../apps/NotFound'
 import routerPaths from './paths'
 
 // 直接加载：Home、Settings、MainLayout（含 Navigation）首屏必须就位
 // 其他页面懒加载
-const Color = lazy(() => import('../apps/Color'))
-const ShadowTool = lazy(() => import('../apps/ShadowTool'))
-const Rotate3D = lazy(() => import('../apps/Rotate3D'))
-const WechatCoverMaker = lazy(() => import('../apps/WechatCoverMaker'))
-const SvgReactConverter = lazy(() => import('../apps/SvgReactConverter'))
-const ClassToInline = lazy(() => import('../apps/ClassToInline'))
-const ArticleViewer = lazy(() => import('../apps/ArticleViewer'))
-const EmptyArticle = lazy(() => import('../apps/ArticleViewer/components/EmptyArticle'))
+const Color = resilientLazy(() => import('../apps/Color'))
+const ShadowTool = resilientLazy(() => import('../apps/ShadowTool'))
+const Rotate3D = resilientLazy(() => import('../apps/Rotate3D'))
+const WechatCoverMaker = resilientLazy(() => import('../apps/WechatCoverMaker'))
+const SvgReactConverter = resilientLazy(() => import('../apps/SvgReactConverter'))
+const ClassToInline = resilientLazy(() => import('../apps/ClassToInline'))
+const ArticleViewer = resilientLazy(() => import('../apps/ArticleViewer'))
+const EmptyArticle = resilientLazy(() => import('../apps/ArticleViewer/components/EmptyArticle'))
 // 网络连接制度：一键连接页 + 网络源文章 iframe 渲染页（见 AGENTS.md「网络连接制度」）
-const ConnectPage = lazy(() => import('../apps/Connect'))
-const NetworkArticlePage = lazy(() => import('@dev/articles/NetworkArticlePage'))
+const ConnectPage = resilientLazy(() => import('../apps/Connect'))
+const NetworkArticlePage = resilientLazy(() => import('@dev/articles/NetworkArticlePage'))
 
 //
 // 路由树本体（纯数据 + JSX 元素，与运行环境无关）：
