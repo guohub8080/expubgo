@@ -100,7 +100,7 @@ export default function Home() {
             <span className="text-center leading-relaxed max-w-xs text-neutral-500">
               基于 React + TypeScript + Vite 的可扩展内容定制化框架
               <br />
-              通过 Channels 机制接入多个内容源，
+              通过 Publisher 机制接入多个内容源，
               <br />
               提供文章预览、创作者工具箱等一站式服务
               <br />
@@ -117,7 +117,7 @@ export default function Home() {
                 },
                 {
                   icon: <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>,
-                  title: 'Channels 扩展',
+                  title: 'Publisher 扩展',
                   desc: '多账号独立管理，内容隔离'
                 },
                 {
