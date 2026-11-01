@@ -25,8 +25,8 @@ const Settings: React.FC = () => {
   const {
     theme,
     setTheme,
-    mainDynamicBackround,
-    setMainDynamicBackround,
+    mainBackground,
+    setMainBackground,
     chineseFontFamily,
     englishFontFamily,
     codeFontFamily,
@@ -171,10 +171,10 @@ const Settings: React.FC = () => {
                 <button
                   key={item.value}
                   type="button"
-                  onClick={() => setMainDynamicBackround(item.value as BackgroundMode)}
+                  onClick={() => setMainBackground(item.value as BackgroundMode)}
                   className={cn(
                     'group relative h-9 w-full rounded-xl transition-all duration-200 overflow-hidden',
-                    mainDynamicBackround === item.value
+                    mainBackground === item.value
                       ? 'ring-2 ring-primary ring-offset-2'
                       : 'hover:-translate-y-0.5'
                   )}
@@ -196,10 +196,10 @@ const Settings: React.FC = () => {
                 <button
                   key={item.value}
                   type="button"
-                  onClick={() => setMainDynamicBackround(item.value as BackgroundMode)}
+                  onClick={() => setMainBackground(item.value as BackgroundMode)}
                   className={cn(
                     'group relative h-9 w-full rounded-xl transition-all duration-200 overflow-hidden',
-                    mainDynamicBackround === item.value
+                    mainBackground === item.value
                       ? 'ring-2 ring-primary ring-offset-2'
                       : 'hover:-translate-y-0.5'
                   )}

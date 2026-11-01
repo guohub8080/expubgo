@@ -1,3 +1,5 @@
+/* 套件样式隔离层：声明必须先于 tailwindcss 的层，确保 expub-suitekit 优先级最低 */
+@layer expub-suitekit, theme, base, components, utilities;
 @import "tailwindcss";
 @plugin "tailwindcss-animate";
 @import "./theme/themes.css";
@@ -5,8 +7,9 @@
 /* 自定义 dark 变体：使用 data-theme 属性而不是 class */
 @custom-variant dark (&:is([data-theme="dark"] *));
 
-/* 分拆文件引入组件特定的动画样式 - 保持 global.css 整洁 */
-@import "@shadcn/components/background/AuroraBackground/styles.css";
+/* 套件背景样式（含 aurora/gradientShift 动画与 data-theme dark 变体），
+   替代原 AuroraBackground/styles.css 的全局引入 */
+@import "@guohub8080/expub-suitekit/site.css" layer(expub-suitekit);
 
 @theme {
   --radius: 0.625rem;

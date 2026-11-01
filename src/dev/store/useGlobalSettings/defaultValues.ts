@@ -10,8 +10,8 @@ export const DEFAULT_VALUES = {
   /** 主题模式；默认 light。可选 light/dark/retro/midnight/forest/caramel/mist/ocean/system。 */
   theme: 'light' as const,
 
-  /** 动态背景类型；默认 theme，表示跟随当前主题。可选值见 BackgroundMode。 */
-  mainDynamicBackround: 'theme' as const,
+  /** 背景类型；默认 theme，表示跟随当前主题。可选值见 BackgroundMode。 */
+  mainBackground: 'theme' as const,
 
   /**
    * 导航栏高度（px）。

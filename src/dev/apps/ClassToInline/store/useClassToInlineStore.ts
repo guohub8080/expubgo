@@ -1,7 +1,7 @@
 import { atom, useAtomValue, useSetAtom } from 'jotai';
 import { atomWithStorage } from 'jotai/utils';
 
-// ────── 输入内容（持久化；旧 zustand key class-to-inline-store 由 migrateZustandStorage 迁移）──────
+// ────── 输入内容（持久化）──────
 export const htmlInputAtom = atomWithStorage<string>('class-to-inline.htmlInput', '');
 export const cssInputAtom = atomWithStorage<string>('class-to-inline.cssInput', '');
 

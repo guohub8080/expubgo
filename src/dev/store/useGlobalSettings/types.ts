@@ -1,3 +1,4 @@
+import type { ExPubSiteBackgroundType } from '@guohub8080/expub-suitekit/site';
 /** 具体主题；每个主题在 themes.css 里定义一套 --color-*。 */
 export type BaseTheme =
   /** 亮色主题。 */
@@ -21,37 +22,8 @@ export type BaseTheme =
 export type ThemeMode = BaseTheme | 'system';
 
 /** 动态背景类型；`theme` 表示跟随当前主题。 */
-export type BackgroundMode =
-  /** 跟随主题的默认背景。 */
-  | 'theme'
-  /** 极光渐变。 */
-  | 'aurora'
-  /** 海洋渐变。 */
-  | 'gradient-ocean'
-  /** 森林渐变。 */
-  | 'gradient-forest'
-  /** 黄昏渐变。 */
-  | 'gradient-dusk'
-  /** 午夜渐变。 */
-  | 'gradient-midnight'
-  /** 余烬渐变。 */
-  | 'gradient-ember'
-  /** 星云渐变。 */
-  | 'gradient-nebula'
-  /** 深渊渐变。 */
-  | 'gradient-abyss'
-  /** 森林纯色。 */
-  | 'solid-forest'
-  /** 酒红纯色。 */
-  | 'solid-wine'
-  /** 暖白纯色。 */
-  | 'solid-warmWhite'
-  /** 浅灰纯色。 */
-  | 'solid-lightGray'
-  /** 冷蓝纯色。 */
-  | 'solid-coolBlue'
-  /** 玫瑰纯色。 */
-  | 'solid-rose';
+/** 背景类型；单一来源是套件的 ExPubSiteBackgroundType。 */
+export type BackgroundMode = ExPubSiteBackgroundType;
 
 /**
  * 全局设置类型定义
@@ -74,7 +46,7 @@ export interface GlobalSettingsState {
    * 动态背景类型。
    * theme = 跟随主题；其它值是具体背景预设；持久化字段。
    */
-  mainDynamicBackround: BackgroundMode;
+  mainBackground: BackgroundMode;
 
   /** 设置动态背景。 */
   setMainDynamicBackround: (bg: BackgroundMode) => void;

@@ -47,7 +47,18 @@ const setupSystemThemeListener = (theme: ThemeMode) => {
 const st = <T,>(key: string, def: T) => atomWithStorage<T>(`global-settings.${key}`, def);
 
 export const themeAtom = st<ThemeMode>('theme', DEFAULT_VALUES.theme);
-export const mainDynamicBackroundAtom = st<BackgroundMode>('mainDynamicBackround', DEFAULT_VALUES.mainDynamicBackround);
+// 旧拼写 key 一次性迁移（mainDynamicBackround → mainBackground）
+const legacyBackgroundKey = 'global-settings.mainDynamicBackround'
+const backgroundKey = 'global-settings.mainBackground'
+const legacyBackgroundRaw = globalThis.localStorage?.getItem(legacyBackgroundKey)
+if (legacyBackgroundRaw !== null) {
+  if (globalThis.localStorage.getItem(backgroundKey) === null) {
+    globalThis.localStorage.setItem(backgroundKey, legacyBackgroundRaw)
+  }
+  globalThis.localStorage.removeItem(legacyBackgroundKey)
+}
+
+export const mainBackgroundAtom = st<BackgroundMode>('mainBackground', DEFAULT_VALUES.mainBackground);
 export const navigationHeightAtom = st<number>('navigationHeight', DEFAULT_VALUES.navigationHeight);
 export const chineseFontFamilyAtom = st<string | null>('chineseFontFamily', DEFAULT_VALUES.chineseFontFamily);
 export const englishFontFamilyAtom = st<string | null>('englishFontFamily', DEFAULT_VALUES.englishFontFamily);
@@ -88,7 +99,7 @@ export const globalSettingsStore = {
 // ============================================================
 export default function useGlobalSettings() {
 	const theme = useAtomValue(themeAtom)
-	const mainDynamicBackround = useAtomValue(mainDynamicBackroundAtom)
+	const mainBackground = useAtomValue(mainBackgroundAtom)
 	const navigationHeight = useAtomValue(navigationHeightAtom)
 	const chineseFontFamily = useAtomValue(chineseFontFamilyAtom)
 	const englishFontFamily = useAtomValue(englishFontFamilyAtom)
@@ -114,7 +125,7 @@ export default function useGlobalSettings() {
 	function setAtom(a: any, v: unknown) { getDefaultStore().set(a, v) }
 
 	return {
-		theme, mainDynamicBackround, navigationHeight,
+		theme, mainBackground, navigationHeight,
 		chineseFontFamily, englishFontFamily, codeFontFamily, japaneseFontFamily,
 		fontWeightLight, fontWeightNormal, fontWeightMedium, fontWeightSemibold, fontWeightBold,
 		articleLineHeight,
@@ -128,7 +139,7 @@ export default function useGlobalSettings() {
 			applyTheme(newTheme); setupSystemThemeListener(newTheme)
 			s.set(themeAtom, newTheme)
 		},
-		setMainDynamicBackround: (bg: BackgroundMode) => setAtom(mainDynamicBackroundAtom, bg),
+		setMainBackground: (bg: BackgroundMode) => setAtom(mainBackgroundAtom, bg),
 		setNavigationHeight: (h: number) => setAtom(navigationHeightAtom, h),
 		setChineseFontFamily: (f: string | null) => setAtom(chineseFontFamilyAtom, f),
 		setEnglishFontFamily: (f: string | null) => setAtom(englishFontFamilyAtom, f),
@@ -153,7 +164,7 @@ export default function useGlobalSettings() {
 		resetStore: () => {
 			const s = getDefaultStore()
 			s.set(themeAtom, DEFAULT_VALUES.theme)
-			s.set(mainDynamicBackroundAtom, DEFAULT_VALUES.mainDynamicBackround)
+			s.set(mainBackgroundAtom, DEFAULT_VALUES.mainBackground)
 			s.set(navigationHeightAtom, DEFAULT_VALUES.navigationHeight)
 			s.set(chineseFontFamilyAtom, DEFAULT_VALUES.chineseFontFamily)
 			s.set(englishFontFamilyAtom, DEFAULT_VALUES.englishFontFamily)

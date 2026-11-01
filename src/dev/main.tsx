@@ -1,10 +1,6 @@
 // 首先引入全局控制台日志捕获器（必须在最前面）
 import './utils/consoleLogger';
 
-// 一次性迁移 Zustand persist 的单 key 到 Jotai 的多 key（必须在 React 挂载、任何 atom 读 storage 前）
-import { migrateZustandStorage } from './utils/migrateZustandStorage';
-migrateZustandStorage();
-
 import React from 'react'
 import ReactDOM from 'react-dom/client'
 import "./styles/global.css"

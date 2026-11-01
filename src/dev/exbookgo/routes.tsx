@@ -18,7 +18,7 @@ export function generateExBookGoRoutes(
       path: book.config.slug,
       // 进入 book 才加载套件 CSS + 文章正文模块；Home/Settings/view 不触发。
       loader: async () => {
-        await import('../styles/suitekit.css')
+        await import('../styles/expub-suitekit.css')
         const loader = await loadExBookGoBook(book, renderExBookGoArticle)
         return { loader }
       },

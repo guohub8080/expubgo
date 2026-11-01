@@ -7,32 +7,17 @@ import React, { useEffect } from "react";
 import { Outlet, useLocation } from "react-router";
 import Navigation from "./Navigation";
 import PreviewErrorBoundary from "../../ErrorBoundary";
-import MainBG, { type BackgroundType } from "../MainBG";
+import { ExPubSiteBackground, EXPUB_SITE_BACKGROUND_TYPES } from "@guohub8080/expub-suitekit/site";
+import type { ExPubSiteBackgroundType } from "@guohub8080/expub-suitekit/site";
 import useGlobalSettings from "../../../store/useGlobalSettings";
 
 const MainLayout = () => {
   const location = useLocation();
-  const { setLastVisitedUrl, mainDynamicBackround } = useGlobalSettings();
-  const allowed: BackgroundType[] = [
-    "theme",
-    "aurora",
-    "gradient-ocean",
-    "gradient-forest",
-    "gradient-dusk",
-    "gradient-midnight",
-    "gradient-ember",
-    "gradient-nebula",
-    "gradient-abyss",
-    "solid-forest",
-    "solid-wine",
-    "solid-warmWhite",
-    "solid-lightGray",
-    "solid-coolBlue",
-    "solid-rose",
-  ];
-  const safeBackground: BackgroundType = allowed.includes(mainDynamicBackround as BackgroundType)
-    ? (mainDynamicBackround as BackgroundType)
-    : "gradient";
+  const { setLastVisitedUrl, mainBackground } = useGlobalSettings();
+  // 类型清单单一来源：套件导出；未知值回退 theme（套件内部还有一层同样回退）
+  const safeBackground: ExPubSiteBackgroundType = EXPUB_SITE_BACKGROUND_TYPES.includes(mainBackground)
+    ? mainBackground
+    : 'theme';
 
   // 记录访问路径（排除 settings 页面）
   useEffect(() => {
@@ -45,7 +30,7 @@ const MainLayout = () => {
   return (
     <div className="min-h-screen">
       {/* 背景 - 全屏固定背景，固定在最底层 */}
-      <MainBG type={safeBackground} />
+      <ExPubSiteBackground type={safeBackground} />
       
       {/* 内容层 - 在背景之上 */}
       <div className="relative z-10">
