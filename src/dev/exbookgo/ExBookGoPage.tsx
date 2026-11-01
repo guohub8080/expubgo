@@ -1,4 +1,4 @@
-import { ExBookGoSidebar } from '@guohub8080/expub-suitekit/layout'
+import { ExBookGoSidebar } from '@guohub8080/expub-suitekit/exbookgo'
 import {
   useCallback,
   useEffect,
@@ -13,7 +13,7 @@ import {
 } from '@guohub8080/expub-suitekit/exbookgo'
 import type { ExBookGoLoader } from '@guohub8080/expub-suitekit/exbookgo'
 import { resolveExPubLayout } from '@guohub8080/expub-suitekit/layout'
-import { ExBookGoMobileTocPanel } from '@guohub8080/expub-suitekit/layout'
+import { ExBookGoMobileTocPanel } from '@guohub8080/expub-suitekit/exbookgo'
 import useGlobalSettings, {
   globalSettingsStore,
 } from '@dev/store/useGlobalSettings'
