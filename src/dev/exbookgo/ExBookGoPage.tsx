@@ -13,13 +13,7 @@ import {
 } from '@guohub8080/expub-suitekit/exbookgo'
 import type { ExBookGoLoader } from '@guohub8080/expub-suitekit/exbookgo'
 import { resolveExPubLayout } from '@guohub8080/expub-suitekit/layout'
-import {
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetHeader,
-  SheetTitle,
-} from '@shadcn/components/ui/sheet.tsx'
+import { ExBookGoSideSheet } from '@guohub8080/expub-suitekit/navigator'
 import useGlobalSettings, {
   globalSettingsStore,
 } from '@dev/store/useGlobalSettings'
@@ -53,25 +47,20 @@ function ExBookGoMobileSide(props: {
   }
 
   return (
-    <Sheet open={isBookTocShow} onOpenChange={setIsBookTocShow}>
-      <SheetContent
-        side="right"
-        className="p-0 overflow-hidden border-l bg-sidebar text-sidebar-foreground [&>button]:flex [&>button]:items-center [&>button]:justify-center [&>button]:size-8 [&>button_svg]:size-5 [&>button]:top-3 [&>button]:right-3"
-        style={{ width: `${bookSideWidth}px`, maxWidth: '85vw' }}
-      >
-        <SheetHeader className="sr-only">
-          <SheetTitle>目录</SheetTitle>
-          <SheetDescription>书籍章节导航</SheetDescription>
-        </SheetHeader>
-        <ExBookGoSidebar
-          loader={loader}
-          activeRoutePath={activeRoutePath}
-          onNavigate={handleNavigate}
-          variant="sidebar"
-          paddingBlock={0}
-        />
-      </SheetContent>
-    </Sheet>
+    <ExBookGoSideSheet
+      open={isBookTocShow}
+      onOpenChange={setIsBookTocShow}
+      width={bookSideWidth}
+      title="目录"
+    >
+      <ExBookGoSidebar
+        loader={loader}
+        activeRoutePath={activeRoutePath}
+        onNavigate={handleNavigate}
+        variant="sidebar"
+        paddingBlock={0}
+      />
+    </ExBookGoSideSheet>
   )
 }
 
