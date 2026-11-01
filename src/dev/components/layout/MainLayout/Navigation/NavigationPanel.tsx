@@ -9,7 +9,7 @@ import { useNavigate } from 'react-router'
 import {
   ExPubNavList,
   type ExPubNavItem,
-} from '@guohub8080/expub-suitekit/navigator'
+} from '@guohub8080/expub-suitekit/layout'
 import { expubNavConfig } from '@dev/navigation/expubNavConfig.tsx'
 
 interface NavigationPanelProps {
