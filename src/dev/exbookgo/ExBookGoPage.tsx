@@ -9,11 +9,11 @@ import { Outlet, useLocation, useNavigate } from 'react-router'
 import { useWindowSize } from 'react-use'
 import {
   ExBookGoLayout,
-  ExBookGoSideFrame,
+  ExBookGoWideTocFrame,
 } from '@guohub8080/expub-suitekit/exbookgo'
 import type { ExBookGoLoader } from '@guohub8080/expub-suitekit/exbookgo'
 import { resolveExPubLayout } from '@guohub8080/expub-suitekit/layout'
-import { ExBookGoTocPanel } from '@guohub8080/expub-suitekit/navigator'
+import { ExBookGoMobileTocPanel } from '@guohub8080/expub-suitekit/navigator'
 import useGlobalSettings, {
   globalSettingsStore,
 } from '@dev/store/useGlobalSettings'
@@ -47,7 +47,7 @@ function ExBookGoMobileSide(props: {
   }
 
   return (
-    <ExBookGoTocPanel
+    <ExBookGoMobileTocPanel
       open={isBookTocShow}
       onOpenChange={setIsBookTocShow}
       width={bookSideWidth}
@@ -60,7 +60,7 @@ function ExBookGoMobileSide(props: {
         variant="sidebar"
         paddingBlock={0}
       />
-    </ExBookGoTocPanel>
+    </ExBookGoMobileTocPanel>
   )
 }
 
@@ -127,17 +127,17 @@ export function ExBookGoPage(props: { loader: ExBookGoLoader }) {
       sideWidth={layout.exbookgo.sideWidth}
       margin={layout.exbookgo.margin}
       mobileBreakpoint={layout.exbookgo.mobileBreakpoint}
-      side={
-        <ExBookGoSideFrame navigationHeight={layout.navigationHeight}>
+      wideToc={
+        <ExBookGoWideTocFrame navigationHeight={layout.navigationHeight}>
           <ExBookGoSidebar
             loader={loader}
             activeRoutePath={activeRoutePath}
             onNavigate={handleNavigate}
             paddingBlock={layout.exbookgo.margin}
           />
-        </ExBookGoSideFrame>
+        </ExBookGoWideTocFrame>
       }
-      mobileSide={
+      mobileToc={
         <ExBookGoMobileSide
           loader={loader}
           activeRoutePath={activeRoutePath}
