@@ -20,42 +20,24 @@ import { MDXProviderWrapper } from '@dev/components/mdx/index.ts'
 const USER_DOCUMENT_ROOT = '/src/books/UserDocument'
 const SVG_TOOL_FUNCTIONS_ROOT = '/src/books/SvgToolFunctions'
 
-function requireModule(
-  modules: Record<string, ExBookGoModule>,
-  path: string,
-): ExBookGoModule {
-  const module = modules[path]
-  if (!module) {
-    throw new Error(`缺少书籍模块：${path}`)
-  }
-  return module
-}
-
+// 每本书两个 glob：info eager（路由骨架）+ 文章 lazy（正文不进主包）。
+// 层级区分不需要做——suite 在遍历里按深度分流（书/章 info、文件/文件夹文章），
+// info.tsx 混进文章表也会被自然忽略。
 const userDocumentInfoModules = import.meta.glob<ExBookGoModule>(
-  '/src/books/UserDocument/info.tsx',
+  '/src/books/UserDocument/**/info.tsx',
   { eager: true },
 )
-const userDocumentChapterInfoModules = import.meta.glob<ExBookGoModule>(
-  '/src/books/UserDocument/*/info.tsx',
-  { eager: true },
+const userDocumentArticleModules = import.meta.glob<ExBookGoModule>(
+  '/src/books/UserDocument/**/*.{tsx,jsx,md,mdx}',
 )
-const userDocumentArticleModules = import.meta.glob<ExBookGoModule>([
-  '/src/books/UserDocument/*/*.{tsx,md,mdx}',
-  '!**/info.tsx',
-])
 
 const svgToolFunctionsInfoModules = import.meta.glob<ExBookGoModule>(
-  '/src/books/SvgToolFunctions/info.tsx',
+  '/src/books/SvgToolFunctions/**/info.tsx',
   { eager: true },
 )
-const svgToolFunctionsChapterInfoModules = import.meta.glob<ExBookGoModule>(
-  '/src/books/SvgToolFunctions/*/info.tsx',
-  { eager: true },
+const svgToolFunctionsArticleModules = import.meta.glob<ExBookGoModule>(
+  '/src/books/SvgToolFunctions/**/*.{tsx,jsx,md,mdx}',
 )
-const svgToolFunctionsArticleModules = import.meta.glob<ExBookGoModule>([
-  '/src/books/SvgToolFunctions/*/*.{tsx,md,mdx}',
-  '!**/info.tsx',
-])
 
 /** MDX 文章包 MDXProvider；TSX 直接走 suite 默认渲染。 */
 export const renderExBookGoArticle: ExBookGoArticleRenderer = ({
@@ -74,20 +56,12 @@ export const exBookGoManifest: ExBookGoManifestBook[] =
     books: [
       {
         root: USER_DOCUMENT_ROOT,
-        info: requireModule(
-          userDocumentInfoModules,
-          `${USER_DOCUMENT_ROOT}/info.tsx`,
-        ),
-        chapterInfoModules: userDocumentChapterInfoModules,
+        infoModules: userDocumentInfoModules,
         articleModules: userDocumentArticleModules,
       },
       {
         root: SVG_TOOL_FUNCTIONS_ROOT,
-        info: requireModule(
-          svgToolFunctionsInfoModules,
-          `${SVG_TOOL_FUNCTIONS_ROOT}/info.tsx`,
-        ),
-        chapterInfoModules: svgToolFunctionsChapterInfoModules,
+        infoModules: svgToolFunctionsInfoModules,
         articleModules: svgToolFunctionsArticleModules,
       },
     ],
