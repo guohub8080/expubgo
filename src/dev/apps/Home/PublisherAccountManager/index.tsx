@@ -313,12 +313,12 @@ export function BookCard({
                 src={avatar}
                 alt={isString(name) ? name : name.join('')}
                 className="w-[64px] h-[64px] object-cover group-hover:scale-105 transition-transform duration-300"
-                style={{ borderRadius: avatarRadius || '12px' }}
+                style={{ borderRadius: defaultTo(avatarRadius, 0) }}
               />
             ) : (
               <div
                 className="w-[64px] h-[64px] group-hover:scale-105 transition-transform duration-300"
-                style={{ borderRadius: avatarRadius || '12px' }}
+                style={{ borderRadius: defaultTo(avatarRadius, 0) }}
               >
                 {avatar}
               </div>
@@ -326,7 +326,7 @@ export function BookCard({
           ) : (
             <div
               className="w-[64px] h-[64px] flex items-center justify-center text-white text-xl font-medium group-hover:scale-105 transition-transform duration-300"
-              style={{ background: spineGrad, borderRadius: avatarRadius || '12px' }}
+              style={{ background: spineGrad, borderRadius: defaultTo(avatarRadius, 0) }}
             >
               {initial}
             </div>

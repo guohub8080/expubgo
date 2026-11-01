@@ -93,7 +93,7 @@ export interface NetworkManifestPublisher {
   name: string | string[]
   /** 头像相对源根路径，可选 */
   avatar?: string
-  /** 头像圆角，可选（'999px'=圆形；缺省壳子按 12px 圆角矩形渲染） */
+  /** 头像圆角，可选（'999px'=圆形；未声明 = 0 方角，与本地 publisher 一致） */
   avatarRadius?: string
   /** 书本卡片主题色（对齐现有 BookCard 的 PublisherTheme） */
   theme?: {
