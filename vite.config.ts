@@ -4,8 +4,7 @@ import { defineConfig, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import terser from '@rollup/plugin-terser'
-import mdx from '@mdx-js/rollup'
-import remarkGfm from 'remark-gfm'
+import { expubMdx } from '@guohub8080/expub-suitekit/mdx/plugin'
 import { viteSingleFile } from 'vite-plugin-singlefile'
 
 const isProduction = process.env.NODE_ENV === 'production';
@@ -396,15 +395,7 @@ const mainConfig = defineConfig({
     isSingleFile && inlineSvgPlugin(),
     react(),
     tailwindcss(),
-    mdx({
-      // MDX 配置选项
-      remarkPlugins: [remarkGfm], // 支持 GitHub Flavored Markdown (表格、删除线等)
-      rehypePlugins: [],
-      // 指定MDX组件映射
-      providerImportSource: '@mdx-js/react',
-      // 支持 TSX 文件
-      include: ['**/*.{md,mdx,tsx}'],
-    }),
+    expubMdx({ providerImportSource: '@mdx-js/react' }),
     isProduction && terser(), // 只在生产环境下使用 terser 压缩
     isSingleFile && viteSingleFile({
       // 只内联 JS 和 CSS，图片字体等资源保留为外部文件

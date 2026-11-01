@@ -15,7 +15,9 @@ import {
   type ExBookGoManifestBook,
   type ExBookGoModule,
 } from '@guohub8080/expub-suitekit/exbookgo'
-import { MDXProviderWrapper } from '@dev/components/mdx/index.ts'
+import { ExPubMdxRenderer } from '@guohub8080/expub-suitekit/mdx'
+import { isNotNil } from 'es-toolkit/predicate'
+import { MDXComponents, MDXProviderWrapper } from '@dev/components/mdx/index.ts'
 
 const USER_DOCUMENT_ROOT = '/src/books/UserDocument'
 const SVG_TOOL_FUNCTIONS_ROOT = '/src/books/SvgToolFunctions'
@@ -39,16 +41,34 @@ const svgToolFunctionsArticleModules = import.meta.glob<ExBookGoModule>(
   '/src/books/SvgToolFunctions/**/*.{tsx,jsx,md,mdx}',
 )
 
-/** MDX 文章包 MDXProvider；TSX 直接走 suite 默认渲染。 */
+/**
+ * 文章渲染适配：
+ * - HAST 半成品（expubMdx 附加导出，运行时子集内的文章）走套件渲染器，
+ *   皮肤 = 站点 MDXComponents + 文章自身的 JSX 组件绑定表，可运行时切换/自动编号。
+ * - TSX 直接走 suite 默认渲染。
+ * - 无 hast 的交互型 MDX（表达式过重，插件置 null）兜底 MDXProvider + 编译组件。
+ */
 export const renderExBookGoArticle: ExBookGoArticleRenderer = ({
+  module,
   fileType,
+  title,
   renderDefault,
-}) =>
-  fileType === 'tsx' ? (
-    renderDefault()
-  ) : (
-    <MDXProviderWrapper>{renderDefault()}</MDXProviderWrapper>
-  )
+}) => {
+  if (fileType === 'tsx' || fileType === 'jsx') return <>{renderDefault()}</>
+
+  if (isNotNil(module.hast)) {
+    return (
+      <ExPubMdxRenderer
+        hast={module.hast}
+        components={{ ...MDXComponents, ...module.mdxComponents }}
+        scope={{ title }}
+        className="max-w-none"
+      />
+    )
+  }
+
+  return <MDXProviderWrapper>{renderDefault()}</MDXProviderWrapper>
+}
 
 /** 启动时的书路由骨架；文章正文仍为 lazy loader。 */
 export const exBookGoManifest: ExBookGoManifestBook[] =
