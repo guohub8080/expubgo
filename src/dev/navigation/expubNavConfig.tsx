@@ -21,9 +21,9 @@ import {
 } from 'lucide-react'
 import { IoLogoGithub } from 'react-icons/io5'
 import type {
-  ExPubSiteNavGroup,
-  ExPubSiteNavItem,
-} from '@guohub8080/expub-suitekit/site'
+  ExPubNavGroup,
+  ExPubNavItem,
+} from '@guohub8080/expub-suitekit/navigator'
 import { defaultTo } from 'es-toolkit/compat'
 import { userDocumentConfig } from '@books/UserDocument/data/info.tsx'
 import { svgToolFunctionsConfig } from '@book-svg-tool/data/info.tsx'
@@ -32,7 +32,7 @@ import { WechatCoverIcon } from '@apps/WechatCoverMaker/icon'
 import { publisherNavItems } from '@dev/tools/publisherToolsLoader.tsx'
 import routerPaths from '@dev/router/paths.ts'
 
-const mainGroup: ExPubSiteNavGroup = {
+const mainGroup: ExPubNavGroup = {
   id: 'main',
   items: [
     {
@@ -62,7 +62,7 @@ const mainGroup: ExPubSiteNavGroup = {
   ],
 }
 
-const contentGroup: ExPubSiteNavGroup = {
+const contentGroup: ExPubNavGroup = {
   id: 'content',
   title: '内容与手册',
   icon: <BookOpen className="w-full h-full" />,
@@ -103,7 +103,7 @@ const contentGroup: ExPubSiteNavGroup = {
   ],
 }
 
-const toolsGroup: ExPubSiteNavGroup = {
+const toolsGroup: ExPubNavGroup = {
   id: 'tools',
   title: '工具箱',
   icon: <Wrench className="w-full h-full" />,
@@ -160,7 +160,7 @@ const toolsGroup: ExPubSiteNavGroup = {
   ],
 }
 
-const publisherGroup: ExPubSiteNavGroup = {
+const publisherGroup: ExPubNavGroup = {
   id: 'publisher',
   title: 'Publisher 工具',
   icon: <Package className="w-full h-full" />,
@@ -169,7 +169,7 @@ const publisherGroup: ExPubSiteNavGroup = {
 }
 
 export interface ExPubNavConfig {
-  groups: ExPubSiteNavGroup[]
+  groups: ExPubNavGroup[]
 }
 
 /** navbar 面板配置；空组自动忽略。 */
@@ -191,12 +191,12 @@ function normalizeHref(href: string): string {
 /** 按当前路径找 navbar 条目；用于 center 胶囊的标题/图标。 */
 export function findExPubNavItemByPath(
   pathname: string,
-): ExPubSiteNavItem | null {
+): ExPubNavItem | null {
   const current = normalizeHref(pathname)
   const candidates = expubNavConfig.groups
     .flatMap((group) => group.items)
     .filter(
-      (item): item is ExPubSiteNavItem & { href: string } =>
+      (item): item is ExPubNavItem & { href: string } =>
         typeof item.href === 'string' && !item.href.startsWith('http'),
     )
     .sort(

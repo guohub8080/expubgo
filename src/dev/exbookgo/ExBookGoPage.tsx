@@ -1,3 +1,4 @@
+import { ExBookGoSidebar } from '@guohub8080/expub-suitekit/navigator'
 import {
   useCallback,
   useEffect,
@@ -8,7 +9,6 @@ import { Outlet, useLocation, useNavigate } from 'react-router'
 import { useWindowSize } from 'react-use'
 import {
   ExBookGoLayout,
-  ExBookGoSidebar,
   ExBookGoSideFrame,
 } from '@guohub8080/expub-suitekit/exbookgo'
 import type { ExBookGoLoader } from '@guohub8080/expub-suitekit/exbookgo'

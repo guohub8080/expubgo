@@ -4,7 +4,8 @@ import { useWindowScroll } from "@uidotdev/usehooks"
 import { useWindowSize } from "react-use"
 import { BookText, BookOpen, PanelLeftOpen, PanelLeftClose, PanelRightOpen, PanelRightClose } from "lucide-react"
 import { IoLogoGithub } from "react-icons/io5"
-import { ExPubIconBox, ExPubSiteNavPanel } from "@guohub8080/expub-suitekit/site"
+import { ExPubIconBox } from "@guohub8080/expub-suitekit/iconbox"
+import { ExPubNavPanel } from "@guohub8080/expub-suitekit/navigator"
 import logoUrl from "@assets/svgs/logoSvg/favicon.svg"
 import PureText from "@assets/svgs/logoSvg/PureText.tsx"
 import useGlobalSettings from "@dev/store/useGlobalSettings"
@@ -109,7 +110,7 @@ export default function Navigation() {
   }, [])
 
   // 宽屏：打开等待期内按 ESC 取消打开并复原胶囊。
-  // 面板已打开后的 ESC/遮罩/body 锁滚动由 ExPubSiteNavPanel 统一处理。
+  // 面板已打开后的 ESC/遮罩/body 锁滚动由 ExPubNavPanel 统一处理。
   useEffect(() => {
     if (!isWideScreen) return
     const onKey = (e: KeyboardEvent) => {
@@ -324,7 +325,7 @@ export default function Navigation() {
         </div>
       </div>
 
-      <ExPubSiteNavPanel
+      <ExPubNavPanel
         open={isNavigationPanelOpen}
         mode={isWideScreen ? 'modal' : 'sheet'}
         onOpenChange={setIsNavigationPanelOpen}
@@ -339,7 +340,7 @@ export default function Navigation() {
         <NavigationPanel
           onNavigate={() => setIsNavigationPanelOpen(false)}
         />
-      </ExPubSiteNavPanel>
+      </ExPubNavPanel>
     </header>
   )
 }

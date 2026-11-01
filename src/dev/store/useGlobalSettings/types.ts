@@ -22,7 +22,7 @@ export type BaseTheme =
 export type ThemeMode = BaseTheme | 'system';
 
 /** 动态背景类型；`theme` 表示跟随当前主题。 */
-/** 背景类型；单一来源是套件的 ExPubSiteBackgroundType。 */
+/** 背景类型；单一来源是套件的 ExPubBackgroundType。 */
 export type BackgroundMode = ExPubBackgroundType;
 
 /**
