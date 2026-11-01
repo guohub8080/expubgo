@@ -59,6 +59,7 @@ if (legacyBackgroundRaw !== null) {
 }
 
 export const mainBackgroundAtom = st<BackgroundMode>('mainBackground', DEFAULT_VALUES.mainBackground);
+export const mainBackgroundColorAtom = st<string>('mainBackgroundColor', DEFAULT_VALUES.mainBackgroundColor);
 export const navigationHeightAtom = st<number>('navigationHeight', DEFAULT_VALUES.navigationHeight);
 export const chineseFontFamilyAtom = st<string | null>('chineseFontFamily', DEFAULT_VALUES.chineseFontFamily);
 export const englishFontFamilyAtom = st<string | null>('englishFontFamily', DEFAULT_VALUES.englishFontFamily);
@@ -100,6 +101,7 @@ export const globalSettingsStore = {
 export default function useGlobalSettings() {
 	const theme = useAtomValue(themeAtom)
 	const mainBackground = useAtomValue(mainBackgroundAtom)
+	const mainBackgroundColor = useAtomValue(mainBackgroundColorAtom)
 	const navigationHeight = useAtomValue(navigationHeightAtom)
 	const chineseFontFamily = useAtomValue(chineseFontFamilyAtom)
 	const englishFontFamily = useAtomValue(englishFontFamilyAtom)
@@ -125,7 +127,7 @@ export default function useGlobalSettings() {
 	function setAtom(a: any, v: unknown) { getDefaultStore().set(a, v) }
 
 	return {
-		theme, mainBackground, navigationHeight,
+		theme, mainBackground, mainBackgroundColor, navigationHeight,
 		chineseFontFamily, englishFontFamily, codeFontFamily, japaneseFontFamily,
 		fontWeightLight, fontWeightNormal, fontWeightMedium, fontWeightSemibold, fontWeightBold,
 		articleLineHeight,
@@ -140,6 +142,7 @@ export default function useGlobalSettings() {
 			s.set(themeAtom, newTheme)
 		},
 		setMainBackground: (bg: BackgroundMode) => setAtom(mainBackgroundAtom, bg),
+		setMainBackgroundColor: (c: string) => setAtom(mainBackgroundColorAtom, c),
 		setNavigationHeight: (h: number) => setAtom(navigationHeightAtom, h),
 		setChineseFontFamily: (f: string | null) => setAtom(chineseFontFamilyAtom, f),
 		setEnglishFontFamily: (f: string | null) => setAtom(englishFontFamilyAtom, f),
@@ -165,6 +168,7 @@ export default function useGlobalSettings() {
 			const s = getDefaultStore()
 			s.set(themeAtom, DEFAULT_VALUES.theme)
 			s.set(mainBackgroundAtom, DEFAULT_VALUES.mainBackground)
+			s.set(mainBackgroundColorAtom, DEFAULT_VALUES.mainBackgroundColor)
 			s.set(navigationHeightAtom, DEFAULT_VALUES.navigationHeight)
 			s.set(chineseFontFamilyAtom, DEFAULT_VALUES.chineseFontFamily)
 			s.set(englishFontFamilyAtom, DEFAULT_VALUES.englishFontFamily)

@@ -13,7 +13,7 @@ import useGlobalSettings from "../../../store/useGlobalSettings";
 
 const MainLayout = () => {
   const location = useLocation();
-  const { setLastVisitedUrl, mainBackground } = useGlobalSettings();
+  const { setLastVisitedUrl, mainBackground, mainBackgroundColor } = useGlobalSettings();
   // 类型清单单一来源：套件导出；未知值回退 theme（套件内部还有一层同样回退）
   const safeBackground: ExPubSiteBackgroundType = EXPUB_SITE_BACKGROUND_TYPES.includes(mainBackground)
     ? mainBackground
@@ -30,7 +30,7 @@ const MainLayout = () => {
   return (
     <div className="min-h-screen">
       {/* 背景 - 全屏固定背景，固定在最底层 */}
-      <ExPubSiteBackground type={safeBackground} />
+      <ExPubSiteBackground type={safeBackground} color={mainBackgroundColor} />
       
       {/* 内容层 - 在背景之上 */}
       <div className="relative z-10">

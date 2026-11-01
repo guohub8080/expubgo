@@ -47,6 +47,8 @@ export interface GlobalSettingsState {
    * theme = 跟随主题；其它值是具体背景预设；持久化字段。
    */
   mainBackground: BackgroundMode;
+  /** type='color' 时的任意颜色值；'transparent' 表示透明背景。 */
+  mainBackgroundColor: string;
 
   /** 设置动态背景。 */
   setMainDynamicBackround: (bg: BackgroundMode) => void;
