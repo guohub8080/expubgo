@@ -6,6 +6,7 @@ import { Card } from '@shadcn/components/ui/card.tsx';
 import { Dialog, DialogContent, DialogTitle } from '@shadcn/components/ui/dialog.tsx';
 import { cn } from '@shadcn/lib/utils.ts';
 import { isString, isNotNil } from 'es-toolkit/predicate';
+import { defaultTo } from 'es-toolkit/compat';
 import { BookCard } from '@apps/Home/PublisherAccountManager/index.tsx';
 import { getArticleListItems, ArticleListItem, getPublisherLatestArticleId } from '@dev/articles/articlesLoader';
 import { getDayjs } from '@dev/utils/utDateTime/exDayjs';
@@ -79,6 +80,7 @@ export default function SideList({ inDrawer = false }: SideListProps) {
     if (currentPublisher === 'expubgo') {
       return {
         avatar: defaultPublisherConfig.avatar,
+        avatarRadius: (defaultPublisherConfig as unknown as Record<string, unknown>).avatarRadius as string | undefined,
         publisherName: defaultPublisherConfig.publisherName,
       };
     }
@@ -90,6 +92,7 @@ export default function SideList({ inDrawer = false }: SideListProps) {
       if (config.publisherId === currentPublisher) {
         return {
           avatar: resolveAvatar(config.avatar, path),
+          avatarRadius: config.avatarRadius,
           publisherName: config.publisherName,
         };
       }
@@ -101,6 +104,7 @@ export default function SideList({ inDrawer = false }: SideListProps) {
       if (p) {
         return {
           avatar: p.avatar ? `${sourceUrl}/${p.avatar.replace(/^\.\//, '').replace(/^\/+/, '')}` : null,
+          avatarRadius: p.avatarRadius,
           publisherName: p.name,
         };
       }
@@ -269,22 +273,27 @@ export default function SideList({ inDrawer = false }: SideListProps) {
                 onClick={() => setShowPublisherDialog(true)}
                 className="flex items-center gap-2 cursor-pointer rounded-xl px-3 py-1.5 -ml-1.5 transition-colors duration-200 hover:bg-foreground/5"
               >
-                {/* Publisher 头像 */}
+                {/* Publisher 头像：圆角跟随 publisher 声明的 avatarRadius（书本封面同源数据），未声明 = 0 方角 */}
                 {currentPublisherInfo?.avatar ? (
                   isString(currentPublisherInfo.avatar) ? (
                     <img
                       src={currentPublisherInfo.avatar}
                       alt={currentPublisher || ''}
                       className="w-8 h-8 object-cover"
+                      style={{ borderRadius: defaultTo(currentPublisherInfo.avatarRadius, 0) }}
                     />
                   ) : (
-                    <div className="w-8 h-8 overflow-hidden">
+                    <div
+                      className="w-8 h-8 overflow-hidden"
+                      style={{ borderRadius: defaultTo(currentPublisherInfo.avatarRadius, 0) }}
+                    >
                       {currentPublisherInfo.avatar}
                     </div>
                   )
                 ) : (
                   <div
                     className="w-8 h-8 flex items-center justify-center bg-muted-foreground/20 text-muted-foreground text-sm font-medium"
+                    style={{ borderRadius: defaultTo(currentPublisherInfo?.avatarRadius, 0) }}
                   >
                     {(isString(currentPublisherInfo?.publisherName) ? currentPublisherInfo.publisherName : currentPublisherInfo?.publisherName?.join(''))?.[0] || '?'}
                   </div>
