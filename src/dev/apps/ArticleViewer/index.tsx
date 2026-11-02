@@ -167,8 +167,9 @@ export default function ArticleViewer() {
         </SheetContent>
       </Sheet>
 
-      {/* 三栏容器 - 根据显示栏数动态居中。间距统一 bookUniMargin（与书页 BookLayout 同源：
-          中缝 gap、侧栏左右外缘、侧栏上下留白全部一个值，Settings 里调一处全局生效） */}
+      {/* 三栏容器 - 根据显示栏数动态居中。间距统一 bookUniMargin（与套件书页
+          EXBOOKGO_DEFAULTS.margin 同源：中缝 gap、侧栏左右外缘、侧栏上下留白全部一个值，
+          Settings 里调一处全局生效） */}
       <div
         className="flex w-full relative"
         style={{
