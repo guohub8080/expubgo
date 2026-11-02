@@ -1,3 +1,4 @@
+import { useExBookGoToc } from '@guohub8080/expub-suitekit/exbookgo'
 import { useState, useEffect, useRef } from "react"
 import { useNavigate, useLocation } from "react-router"
 import { useWindowScroll } from "@uidotdev/usehooks"
@@ -18,7 +19,8 @@ export default function Navigation() {
   const navigate = useNavigate()
   const location = useLocation()
 
-  const { navigationHeight, isBookTocShow, toggleBookTocShow, isBookPage, isNavigationPanelOpen, setIsNavigationPanelOpen } = useGlobalSettings()
+  const { navigationHeight, isNavigationPanelOpen, setIsNavigationPanelOpen } = useGlobalSettings()
+  const { active: isBookPage, visible: isBookTocShow, toggle: toggleBookTocShow } = useExBookGoToc()
 
   const [{ y: scrollY }] = useWindowScroll()
 

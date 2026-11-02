@@ -5,6 +5,7 @@ import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import terser from '@rollup/plugin-terser'
 import { expubMdx } from '@guohub8080/expub-suitekit/mdx/plugin'
+import { exBookGo } from '@guohub8080/expub-suitekit/exbookgo/plugin'
 import { viteSingleFile } from 'vite-plugin-singlefile'
 
 const isProduction = process.env.NODE_ENV === 'production';
@@ -396,6 +397,13 @@ const mainConfig = defineConfig({
     react(),
     tailwindcss(),
     expubMdx(),
+    exBookGo({
+      books: [
+        'src/books/UserDocument',
+        'src/books/SvgToolFunctions',
+        'src/books/SvgComponentsDoc',
+      ],
+    }),
     isProduction && terser(), // 只在生产环境下使用 terser 压缩
     isSingleFile && viteSingleFile({
       // 只内联 JS 和 CSS，图片字体等资源保留为外部文件
