@@ -70,26 +70,18 @@ export const fontWeightMediumAtom = st<number>('fontWeightMedium', DEFAULT_VALUE
 export const fontWeightSemiboldAtom = st<number>('fontWeightSemibold', DEFAULT_VALUES.fontWeightSemibold);
 export const fontWeightBoldAtom = st<number>('fontWeightBold', DEFAULT_VALUES.fontWeightBold);
 export const articleLineHeightAtom = st<number>('articleLineHeight', DEFAULT_VALUES.articleLineHeight);
-export const bookSideWidthAtom = st<number>('bookSideWidth', DEFAULT_VALUES.bookSideWidth);
-export const bookContentWidthAtom = st<number>('bookContentWidth', DEFAULT_VALUES.bookContentWidth);
-export const bookContentPaddingAtom = st<number>('bookContentPadding', DEFAULT_VALUES.bookContentPadding);
-export const bookUniMarginAtom = st<number>('bookUniMargin', DEFAULT_VALUES.bookUniMargin);
-export const isBookTocShowAtom = st<boolean>('isBookTocShow', DEFAULT_VALUES.isBookTocShow);
 
 // 纯内存字段（不持久化）
-export const isBookPageAtom = atom<boolean>(DEFAULT_VALUES.isBookPage);
 export const lastVisitedUrlAtom = atom<string>(DEFAULT_VALUES.lastVisitedUrl);
 export const isNavigationPanelOpenAtom = atom<boolean>(DEFAULT_VALUES.isNavigationPanelOpen);
 
 // ============================================================
-// 非 React 调用兼容（books loader 用 globalSettingsStore.getState().setIsBookPage）
 // ============================================================
 export const globalSettingsStore = {
 	getState() {
 		const s = getDefaultStore()
 		return {
-			setIsBookPage: (v: boolean) => s.set(isBookPageAtom, v),
-		}
+			}
 	},
 }
 
@@ -111,12 +103,6 @@ export default function useGlobalSettings() {
 	const fontWeightSemibold = useAtomValue(fontWeightSemiboldAtom)
 	const fontWeightBold = useAtomValue(fontWeightBoldAtom)
 	const articleLineHeight = useAtomValue(articleLineHeightAtom)
-	const bookSideWidth = useAtomValue(bookSideWidthAtom)
-	const bookContentWidth = useAtomValue(bookContentWidthAtom)
-	const bookContentPadding = useAtomValue(bookContentPaddingAtom)
-	const bookUniMargin = useAtomValue(bookUniMarginAtom)
-	const isBookTocShow = useAtomValue(isBookTocShowAtom)
-	const isBookPage = useAtomValue(isBookPageAtom)
 	const lastVisitedUrl = useAtomValue(lastVisitedUrlAtom)
 	const isNavigationPanelOpen = useAtomValue(isNavigationPanelOpenAtom)
 
@@ -129,8 +115,7 @@ export default function useGlobalSettings() {
 		chineseFontFamily, englishFontFamily, codeFontFamily, japaneseFontFamily,
 		fontWeightLight, fontWeightNormal, fontWeightMedium, fontWeightSemibold, fontWeightBold,
 		articleLineHeight,
-		bookSideWidth, bookContentWidth, bookContentPadding, bookUniMargin,
-		isBookTocShow, isBookPage, lastVisitedUrl, isNavigationPanelOpen,
+		lastVisitedUrl, isNavigationPanelOpen,
 
 		setTheme: (t: ThemeMode) => { applyTheme(t); setupSystemThemeListener(t); setAtom(themeAtom, t) },
 		toggleTheme: () => {
@@ -151,13 +136,6 @@ export default function useGlobalSettings() {
 		setFontWeightSemibold: (w: number) => setAtom(fontWeightSemiboldAtom, w),
 		setFontWeightBold: (w: number) => setAtom(fontWeightBoldAtom, w),
 		setArticleLineHeight: (h: number) => setAtom(articleLineHeightAtom, h),
-		setBookSideWidth: (w: number) => setAtom(bookSideWidthAtom, w),
-		setBookContentWidth: (w: number) => setAtom(bookContentWidthAtom, w),
-		setBookContentPadding: (p: number) => setAtom(bookContentPaddingAtom, p),
-		setBookUniMargin: (g: number) => setAtom(bookUniMarginAtom, g),
-		setIsBookTocShow: (s: boolean) => setAtom(isBookTocShowAtom, s),
-		toggleBookTocShow: () => { const st = getDefaultStore(); st.set(isBookTocShowAtom, !st.get(isBookTocShowAtom)) },
-		setIsBookPage: (b: boolean) => setAtom(isBookPageAtom, b),
 		setLastVisitedUrl: (u: string) => setAtom(lastVisitedUrlAtom, u),
 		setIsNavigationPanelOpen: (o: boolean) => setAtom(isNavigationPanelOpenAtom, o),
 		toggleNavigationPanel: () => { const st = getDefaultStore(); st.set(isNavigationPanelOpenAtom, !st.get(isNavigationPanelOpenAtom)) },
@@ -176,11 +154,6 @@ export default function useGlobalSettings() {
 			s.set(fontWeightSemiboldAtom, DEFAULT_VALUES.fontWeightSemibold)
 			s.set(fontWeightBoldAtom, DEFAULT_VALUES.fontWeightBold)
 			s.set(articleLineHeightAtom, DEFAULT_VALUES.articleLineHeight)
-			s.set(bookSideWidthAtom, DEFAULT_VALUES.bookSideWidth)
-			s.set(bookContentWidthAtom, DEFAULT_VALUES.bookContentWidth)
-			s.set(bookContentPaddingAtom, DEFAULT_VALUES.bookContentPadding)
-			s.set(bookUniMarginAtom, DEFAULT_VALUES.bookUniMargin)
-			s.set(isBookTocShowAtom, DEFAULT_VALUES.isBookTocShow)
 		},
 		resetFontSettings: () => {
 			const s = getDefaultStore()
@@ -194,14 +167,6 @@ export default function useGlobalSettings() {
 			s.set(fontWeightSemiboldAtom, DEFAULT_VALUES.fontWeightSemibold)
 			s.set(fontWeightBoldAtom, DEFAULT_VALUES.fontWeightBold)
 			s.set(articleLineHeightAtom, DEFAULT_VALUES.articleLineHeight)
-		},
-		resetBookSettings: () => {
-			const s = getDefaultStore()
-			s.set(bookSideWidthAtom, DEFAULT_VALUES.bookSideWidth)
-			s.set(bookContentWidthAtom, DEFAULT_VALUES.bookContentWidth)
-			s.set(bookContentPaddingAtom, DEFAULT_VALUES.bookContentPadding)
-			s.set(bookUniMarginAtom, DEFAULT_VALUES.bookUniMargin)
-			s.set(isBookTocShowAtom, DEFAULT_VALUES.isBookTocShow)
 		},
 	}
 }

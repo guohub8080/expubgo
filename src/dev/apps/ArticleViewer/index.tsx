@@ -25,7 +25,10 @@ import useGlobalSettings from '@dev/store/useGlobalSettings';
  */
 export default function ArticleViewer() {
   // 获取导航栏高度
-  const { navigationHeight, bookUniMargin } = useGlobalSettings();
+  const { navigationHeight } = useGlobalSettings();
+
+// viewer 自有统一间距（与书页设置无关，自成一套）
+const VIEWER_UNI_MARGIN = 15;
 
   // 检测是否应该使用抽屉模式
   // <1340px 左侧使用抽屉（避免挤压中间预览区），<1024px 左右都使用抽屉
@@ -167,9 +170,8 @@ export default function ArticleViewer() {
         </SheetContent>
       </Sheet>
 
-      {/* 三栏容器 - 根据显示栏数动态居中。间距统一 bookUniMargin（与套件书页
-          EXBOOKGO_DEFAULTS.margin 同源：中缝 gap、侧栏左右外缘、侧栏上下留白全部一个值，
-          Settings 里调一处全局生效） */}
+      {/* 三栏容器 - 根据显示栏数动态居中。间距统一 VIEWER_UNI_MARGIN（viewer 自有值：中缝 gap、
+          侧栏左右外缘、侧栏上下留白全部一个值） */}
       <div
         className="flex w-full relative"
         style={{
@@ -177,7 +179,7 @@ export default function ArticleViewer() {
             visibleColumns === 2 ? '1200px' :
               '800px',
           justifyContent: 'center',
-          gap: bookUniMargin,
+          gap: VIEWER_UNI_MARGIN,
         }}
       >
         {/* 左栏：文章列表 - sticky 定位。padding 只留外缘与上下（uni）；内侧（右）贴齐——
@@ -190,9 +192,9 @@ export default function ArticleViewer() {
               height: `calc(100vh - ${navigationHeight}px)`,
               top: `${navigationHeight}px`,
               zIndex: 40,
-              paddingLeft: bookUniMargin,
-              paddingTop: bookUniMargin,
-              paddingBottom: bookUniMargin,
+              paddingLeft: VIEWER_UNI_MARGIN,
+              paddingTop: VIEWER_UNI_MARGIN,
+              paddingBottom: VIEWER_UNI_MARGIN,
             }}
           >
             <SideList />
@@ -211,7 +213,7 @@ export default function ArticleViewer() {
           <PreviewArea />
         </main>
 
-        {/* 右栏：操作功能 - sticky 定位（上下与右侧留白同 bookUniMargin） */}
+        {/* 右栏：操作功能 - sticky 定位（上下与右侧留白同 VIEWER_UNI_MARGIN） */}
         {showRightColumn && (
           <aside
             className="flex-shrink-0 sticky flex flex-col"
@@ -220,9 +222,9 @@ export default function ArticleViewer() {
               maxHeight: `calc(100vh - ${navigationHeight}px)`,
               top: `${navigationHeight}px`,
               zIndex: 40,
-              paddingTop: bookUniMargin,
-              paddingBottom: bookUniMargin,
-              paddingRight: bookUniMargin,
+              paddingTop: VIEWER_UNI_MARGIN,
+              paddingBottom: VIEWER_UNI_MARGIN,
+              paddingRight: VIEWER_UNI_MARGIN,
             }}
           >
             {/* 面板卡片由 ActionPanel 自持（Tab 栏骑卡片上方，卡片不封顶=无 head） */}

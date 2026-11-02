@@ -1,4 +1,3 @@
-import { EXBOOKGO_DEFAULTS } from '@guohub8080/expub-suitekit/exbookgo'
 
 /**
  * 全局设置默认值。
@@ -79,46 +78,11 @@ export const DEFAULT_VALUES = {
    */
   articleLineHeight: 30,
 
-  /**
-   * 书籍侧栏宽度（px）。
-   * 同时用于桌面 fixed 侧栏和移动 Sheet；Settings 范围 200-400。
-   * 默认来自 expubgo preset（280）。
-   */
-  bookSideWidth: EXBOOKGO_DEFAULTS.sideWidth,
 
-  /**
-   * 书籍目录打开时的正文内容宽（px）。
-   * Settings 范围 600-1200；默认来自 expubgo preset（735）。
-   */
-  bookContentWidth: EXBOOKGO_DEFAULTS.contentWidth,
 
-  /**
-   * 文章内容区内部 padding（px）。
-   * 只影响文章正文与卡片边缘的距离；Settings 范围 10-60。
-   * 默认来自 expubgo preset（40）。
-   */
-  bookContentPadding: EXBOOKGO_DEFAULTS.padding,
 
-  /**
-   * 书籍统一边距（px）。
-   * 同时作为内容行对视口的安全边距和侧栏与正文之间的缝；Settings 范围 0-40。
-   * 默认来自 expubgo preset（15）。
-   */
-  bookUniMargin: EXBOOKGO_DEFAULTS.margin,
 
-  /**
-   * 书籍目录是否可见。
-   * 桌面控制 fixed 侧栏显隐；移动端控制目录 Sheet 的 open。
-   * 默认 true。
-   */
-  isBookTocShow: true,
 
-  /**
-   * 当前是否在书籍页面。
-   * 运行时标记，由 ExBookGoPage 挂载/卸载维护；不用于持久化偏好。
-   * 默认 false。
-   */
-  isBookPage: false,
 
   /**
    * 最后访问的站内路径（含 search/hash）。

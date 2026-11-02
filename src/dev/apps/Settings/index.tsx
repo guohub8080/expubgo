@@ -6,6 +6,7 @@ import { cn } from '@shadcn/lib/utils.ts';
 import { FontSelect } from '@dev/components/settings/FontSelect';
 import { Slider } from '@shadcn/components/ui/slider.tsx';
 import useGlobalSettings from '@dev/store/useGlobalSettings';
+import { EXBOOKGO_SETTINGS_FIELDS, useExBookGoSettings } from '@guohub8080/expub-suitekit/exbookgo'
 import type { ThemeMode, BackgroundMode } from '@dev/store/useGlobalSettings/types';
 import { useLocation, useNavigate } from 'react-router';
 import { isNil } from 'es-toolkit/predicate';
@@ -36,10 +37,6 @@ const Settings: React.FC = () => {
     fontWeightSemibold,
     fontWeightBold,
     lastVisitedUrl,
-    bookSideWidth,
-    bookContentWidth,
-    bookContentPadding,
-    bookUniMargin,
     setChineseFontFamily,
     setEnglishFontFamily,
     setCodeFontFamily,
@@ -48,13 +45,9 @@ const Settings: React.FC = () => {
     setFontWeightMedium,
     setFontWeightSemibold,
     setFontWeightBold,
-    setBookSideWidth,
-    setBookContentWidth,
-    setBookContentPadding,
-    setBookUniMargin,
     resetFontSettings,
-    resetBookSettings,
-  } = useGlobalSettings();
+  } = useGlobalSettings()
+  const { values: exBookGo, setValue: setExBookGoSetting, reset: resetBookSettings } = useExBookGoSettings();
 
   // 返回上次浏览的页面
   const handleBackToLastVisited = () => {
@@ -240,14 +233,14 @@ const Settings: React.FC = () => {
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
                   <label className="text-sm font-medium">侧边栏宽度</label>
-                  <Badge variant="secondary">{bookSideWidth}px</Badge>
+                  <Badge variant="secondary">{exBookGo.sideWidth}px</Badge>
                 </div>
                 <Slider
-                  value={[bookSideWidth]}
-                  onValueChange={(value) => setBookSideWidth(value[0])}
-                  min={200}
-                  max={400}
-                  step={10}
+                  value={[exBookGo.sideWidth]}
+                  onValueChange={(value) => setExBookGoSetting('sideWidth', value[0])}
+                  min={EXBOOKGO_SETTINGS_FIELDS.sideWidth.min}
+                  max={EXBOOKGO_SETTINGS_FIELDS.sideWidth.max}
+                  step={EXBOOKGO_SETTINGS_FIELDS.sideWidth.step}
                   className="w-full"
                 />
                 <p className="text-xs text-muted-foreground">
@@ -259,14 +252,14 @@ const Settings: React.FC = () => {
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
                   <label className="text-sm font-medium">内容区宽度</label>
-                  <Badge variant="secondary">{bookContentWidth}px</Badge>
+                  <Badge variant="secondary">{exBookGo.contentWidth}px</Badge>
                 </div>
                 <Slider
-                  value={[bookContentWidth]}
-                  onValueChange={(value) => setBookContentWidth(value[0])}
-                  min={600}
-                  max={1200}
-                  step={10}
+                  value={[exBookGo.contentWidth]}
+                  onValueChange={(value) => setExBookGoSetting('contentWidth', value[0])}
+                  min={EXBOOKGO_SETTINGS_FIELDS.contentWidth.min}
+                  max={EXBOOKGO_SETTINGS_FIELDS.contentWidth.max}
+                  step={EXBOOKGO_SETTINGS_FIELDS.contentWidth.step}
                   className="w-full"
                 />
                 <p className="text-xs text-muted-foreground">
@@ -278,14 +271,14 @@ const Settings: React.FC = () => {
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
                   <label className="text-sm font-medium">内容区内边距</label>
-                  <Badge variant="secondary">{bookContentPadding}px</Badge>
+                  <Badge variant="secondary">{exBookGo.padding}px</Badge>
                 </div>
                 <Slider
-                  value={[bookContentPadding]}
-                  onValueChange={(value) => setBookContentPadding(value[0])}
-                  min={10}
-                  max={60}
-                  step={1}
+                  value={[exBookGo.padding]}
+                  onValueChange={(value) => setExBookGoSetting('padding', value[0])}
+                  min={EXBOOKGO_SETTINGS_FIELDS.padding.min}
+                  max={EXBOOKGO_SETTINGS_FIELDS.padding.max}
+                  step={EXBOOKGO_SETTINGS_FIELDS.padding.step}
                   className="w-full"
                 />
                 <p className="text-xs text-muted-foreground">
@@ -297,14 +290,14 @@ const Settings: React.FC = () => {
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
                   <label className="text-sm font-medium">统一边距</label>
-                  <Badge variant="secondary">{bookUniMargin}px</Badge>
+                  <Badge variant="secondary">{exBookGo.margin}px</Badge>
                 </div>
                 <Slider
-                  value={[bookUniMargin]}
-                  onValueChange={(value) => setBookUniMargin(value[0])}
-                  min={0}
-                  max={40}
-                  step={1}
+                  value={[exBookGo.margin]}
+                  onValueChange={(value) => setExBookGoSetting('margin', value[0])}
+                  min={EXBOOKGO_SETTINGS_FIELDS.margin.min}
+                  max={EXBOOKGO_SETTINGS_FIELDS.margin.max}
+                  step={EXBOOKGO_SETTINGS_FIELDS.margin.step}
                   className="w-full"
                 />
                 <p className="text-xs text-muted-foreground">

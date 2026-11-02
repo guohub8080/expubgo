@@ -150,47 +150,22 @@ export interface GlobalSettingsState {
   /** 设置文章正文行高（px）。 */
   setArticleLineHeight: (height: number) => void;
 
-  /**
-   * 书籍侧栏宽度（px）。
-   * 同时用于桌面 fixed 侧栏与移动 Sheet；Settings 范围 200-400；持久化字段。
-   */
-  bookSideWidth: number;
 
   /** 设置书籍侧栏宽度（px）。 */
   setBookSideWidth: (width: number) => void;
 
-  /**
-   * 书籍目录打开时的正文内容宽（px）。
-   * Settings 范围 600-1200；持久化字段。
-   */
-  bookContentWidth: number;
 
   /** 设置书籍正文内容宽（px）。 */
   setBookContentWidth: (width: number) => void;
 
-  /**
-   * 文章内容区内部 padding（px）。
-   * Settings 范围 10-60；持久化字段。
-   */
-  bookContentPadding: number;
 
   /** 设置文章内容区内部 padding（px）。 */
   setBookContentPadding: (padding: number) => void;
 
-  /**
-   * 书籍统一边距（px）。
-   * 同时作为内容行安全边距和侧栏缝；Settings 范围 0-40；持久化字段。
-   */
-  bookUniMargin: number;
 
   /** 设置书籍统一边距（px）。 */
   setBookUniMargin: (gap: number) => void;
 
-  /**
-   * 书籍目录是否可见。
-   * 桌面控制 fixed 侧栏显隐；移动端控制目录 Sheet；持久化字段。
-   */
-  isBookTocShow: boolean;
 
   /** 设置书籍目录可见性。 */
   setIsBookTocShow: (show: boolean) => void;
@@ -198,11 +173,6 @@ export interface GlobalSettingsState {
   /** 切换书籍目录可见性。 */
   toggleBookTocShow: () => void;
 
-  /**
-   * 当前是否在书籍页面。
-   * 运行时标记，由 ExBookGoPage 维护；不持久化。
-   */
-  isBookPage: boolean;
 
   /** 设置当前是否在书籍页面。 */
   setIsBookPage: (isBook: boolean) => void;
