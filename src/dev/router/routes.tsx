@@ -39,7 +39,7 @@ export const mainRoutes: RouteObject[] = [
         children:  [
             {
                 path: "home",
-                handle: { [EXPUB_ROUTE_HANDLE_KEY]: { navbarTitle: false } },
+                handle: { [EXPUB_ROUTE_HANDLE_KEY]: { isNavCapsule: false } },
                 element: <Home />
             },
             ...exBookGoRoutes,
@@ -82,7 +82,7 @@ export const mainRoutes: RouteObject[] = [
                 // 兜底：未知路径渲染 404 页（MainLayout children 内声明全关——
                 // 错地址不打断视觉聚焦；宿主以 404.html 应答 → 路由水合命中此处）
                 path: "*",
-                handle: { [EXPUB_ROUTE_HANDLE_KEY]: { navbar: false, background: false } },
+                handle: { [EXPUB_ROUTE_HANDLE_KEY]: { isNavbar: false, isBackground: false } },
                 element: <Lazy><NotFound /></Lazy>,
             }
         ]

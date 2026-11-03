@@ -29,12 +29,12 @@ const MainLayout = () => {
   return (
     <div className="min-h-screen">
       {/* 背景 - 全屏固定背景，固定在最底层（路由 meta 可关） */}
-      {routeMeta.background && <ExPubBackground type={mainBackground} />}
+      {routeMeta.isBackground && <ExPubBackground type={mainBackground} />}
       
       {/* 内容层 - 在背景之上 */}
       <div className="relative z-10">
         {/* 导航栏 - sticky 定位（路由 meta 可关） */}
-        {routeMeta.navbar && <Navigation />}
+        {routeMeta.isNavbar && <Navigation />}
         
         {/* 主内容区域 */}
         <main>
