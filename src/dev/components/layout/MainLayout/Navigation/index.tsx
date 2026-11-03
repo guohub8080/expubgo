@@ -1,7 +1,7 @@
 import { setExPubNavbarPanelOpen, useExPubNavbarPanel } from '@guohub8080/expub-suitekit/layout'
 import { useExPubSuiteKitConfig } from '@guohub8080/expub-suitekit'
-import { useExPubNavbarSlotItems } from '@guohub8080/expub-suitekit/layout'
-import { Fragment, useState, useEffect, useRef } from "react"
+import { useExPubRouteMeta } from '@guohub8080/expub-suitekit/layout'
+import { useState, useEffect, useRef } from "react"
 import { useNavigate, useLocation } from "react-router"
 import { useWindowScroll } from "@uidotdev/usehooks"
 import { useWindowSize } from "react-use"
@@ -19,7 +19,7 @@ export default function Navigation() {
   const location = useLocation()
 
   const { values: { navbar: navbarSettings } } = useExPubSuiteKitConfig()
-  const navbarSlotItems = useExPubNavbarSlotItems("actions")
+  const { navbarSlots } = useExPubRouteMeta()
   const navigationHeight = navbarSettings.height
   const { open: isNavigationPanelOpen, toggle: toggleNavigationPanel } = useExPubNavbarPanel()
   const setIsNavigationPanelOpen = setExPubNavbarPanelOpen
@@ -219,10 +219,8 @@ export default function Navigation() {
           {/* 右侧操作区 */}
           <div className="flex items-center gap-2 lg:gap-4">
             {/* Pub 页面侧边栏控制按钮 */}
-            {/* 功能页自注册的 navbar 插槽项（viewer 列表/面板钮、书页目录钮） */}
-            {navbarSlotItems.map((node, index) => (
-              <Fragment key={index}>{node}</Fragment>
-            ))}
+            {/* 路由声明的 navbar 注入（viewer 列表/面板钮、书页目录钮） */}
+            {navbarSlots.actions}
 
             {/* 设置按钮 */}
             <a

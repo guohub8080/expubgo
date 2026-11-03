@@ -8,6 +8,7 @@ import { generateArticleRoutes } from "@dev/articles/articlesLoader";
 import { generatePublisherToolRoutes } from "@dev/tools/publisherToolsLoader";
 import { Lazy, resilientLazy } from './routeComponents'
 import NotFound from '../apps/NotFound'
+import { ViewNavbarActions } from '../apps/ArticleViewer/NavbarActions'
 import routerPaths from './paths'
 
 // 直接加载：Home、Settings、MainLayout（含 Navigation）首屏必须就位
@@ -75,8 +76,8 @@ export const mainRoutes: RouteObject[] = [
             },
             {
                 path: "view",
-                // 壳协议：viewer 页 navbar 要文章列表切换按钮（站点动作键）
-                handle: { expub: { actions: ['view-list'] } },
+                // 壳协议：viewer 页 navbar 右区注入列表/面板两按钮（匹配即挂载）
+                handle: { expub: { navbarSlots: { actions: <ViewNavbarActions /> } } },
                 element: <Lazy><ArticleViewer /></Lazy>,
                 children: [
                     {
