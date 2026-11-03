@@ -1,5 +1,6 @@
 import { useExBookGoToc } from '@guohub8080/expub-suitekit/exbookgo'
-import { setExPubNavbarPanelOpen, useExPubNavbarPanel, useExPubNavbarSettings } from '@guohub8080/expub-suitekit/layout'
+import { setExPubNavbarPanelOpen, useExPubNavbarPanel } from '@guohub8080/expub-suitekit/layout'
+import { useExPubSuiteKitConfig } from '@guohub8080/expub-suitekit'
 import { useState, useEffect, useRef } from "react"
 import { useNavigate, useLocation } from "react-router"
 import { useWindowScroll } from "@uidotdev/usehooks"
@@ -19,7 +20,7 @@ export default function Navigation() {
   const navigate = useNavigate()
   const location = useLocation()
 
-  const { values: navbarSettings } = useExPubNavbarSettings()
+  const { values: { navbar: navbarSettings } } = useExPubSuiteKitConfig()
   const navigationHeight = navbarSettings.height
   const { open: isNavigationPanelOpen, toggle: toggleNavigationPanel } = useExPubNavbarPanel()
   const setIsNavigationPanelOpen = setExPubNavbarPanelOpen

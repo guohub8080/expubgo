@@ -1,4 +1,4 @@
-import { useExPubNavbarSettings } from '@guohub8080/expub-suitekit/layout'
+import { useExPubSuiteKitConfig } from '@guohub8080/expub-suitekit'
 import React, { useState, useEffect } from 'react';
 import { getDefaultStore } from 'jotai';
 import SideList from './components/SideList';
@@ -25,7 +25,7 @@ import { useArticleViewerStore, previewWidthAtom, ARTICLE_VIEWER_LAYOUT } from '
  */
 export default function ArticleViewer() {
   // 获取导航栏高度
-  const navigationHeight = useExPubNavbarSettings().values.height;
+  const navigationHeight = useExPubSuiteKitConfig().values.navbar.height;
 
 // viewer 自有统一间距（与书页设置无关，自成一套）
 const VIEWER_UNI_MARGIN = 15;

@@ -7,13 +7,14 @@ import React, { useEffect } from "react";
 import { Outlet, useLocation } from "react-router";
 import Navigation from "./Navigation";
 import PreviewErrorBoundary from "../../ErrorBoundary";
-import { ExPubBackground, useExPubBackgroundSettings } from "@guohub8080/expub-suitekit/background";
+import { ExPubBackground } from "@guohub8080/expub-suitekit/background";
+import { useExPubSuiteKitConfig } from "@guohub8080/expub-suitekit";
 import useGlobalSettings from "../../../store/useGlobalSettings";
 
 const MainLayout = () => {
   const location = useLocation();
   const { setLastVisitedUrl } = useGlobalSettings();
-  const mainBackground = useExPubBackgroundSettings().values.background;
+  const mainBackground = useExPubSuiteKitConfig().values.background;
 
   // 记录访问路径（排除 settings 页面）
   useEffect(() => {

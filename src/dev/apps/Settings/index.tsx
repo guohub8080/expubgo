@@ -6,11 +6,8 @@ import { cn } from '@shadcn/lib/utils.ts';
 import { FontSelect } from '@dev/components/settings/FontSelect';
 import { Slider } from '@shadcn/components/ui/slider.tsx';
 import useGlobalSettings from '@dev/store/useGlobalSettings';
-import { EXBOOKGO_SETTINGS_FIELDS, useExBookGoSettings } from '@guohub8080/expub-suitekit/exbookgo'
-import { WEBFONT_WEIGHT_RANGE, useWebfontSettings } from '@guohub8080/expub-suitekit/webfont'
-import { useExPubBackgroundSettings } from '@guohub8080/expub-suitekit/background'
-import type { ExPubBackgroundType } from '@guohub8080/expub-suitekit/background'
-import { useExPubTheme } from '@guohub8080/expub-suitekit/tokens'
+import { useExPubSuiteKitConfig } from '@guohub8080/expub-suitekit'
+import type { ExPubBackgroundType } from '@guohub8080/expub-suitekit'
 import { useLocation, useNavigate } from 'react-router';
 import { isNil } from 'es-toolkit/predicate';
 import { isEmpty } from 'es-toolkit/compat';
@@ -29,10 +26,18 @@ const Settings: React.FC = () => {
   const {
     lastVisitedUrl,
   } = useGlobalSettings()
-  const { values: exBookGo, setValue: setExBookGoSetting, reset: resetBookSettings } = useExBookGoSettings();
-  const { values: fonts, setValue: setFont, reset: resetFontSettings } = useWebfontSettings();
-  const { theme, setTheme } = useExPubTheme();
-  const { values: appearance, setValue: setMainBackground } = useExPubBackgroundSettings();
+  // 套件设置统一收口：一个 hook 读全部、分线写、单线重置
+  const { values: suite, set, reset, fields } = useExPubSuiteKitConfig();
+  const exBookGo = suite.exbookgo;
+  const fonts = suite.webfont;
+  const theme = suite.theme;
+  const appearance = suite;  // background 平铺在 values 根上
+  const setExBookGoSetting = (key, value) => set('exbookgo', { [key]: value });
+  const setFont = (key, value) => set('webfont', { [key]: value });
+  const setTheme = (t) => set('theme', t);
+  const setMainBackground = (bg) => set('background', bg);
+  const resetBookSettings = () => reset('exbookgo');
+  const resetFontSettings = () => reset('webfont');
 
   // 返回上次浏览的页面
   const handleBackToLastVisited = () => {
@@ -223,9 +228,9 @@ const Settings: React.FC = () => {
                 <Slider
                   value={[exBookGo.sideWidth]}
                   onValueChange={(value) => setExBookGoSetting('sideWidth', value[0])}
-                  min={EXBOOKGO_SETTINGS_FIELDS.sideWidth.min}
-                  max={EXBOOKGO_SETTINGS_FIELDS.sideWidth.max}
-                  step={EXBOOKGO_SETTINGS_FIELDS.sideWidth.step}
+                  min={fields.exbookgo.sideWidth.min}
+                  max={fields.exbookgo.sideWidth.max}
+                  step={fields.exbookgo.sideWidth.step}
                   className="w-full"
                 />
                 <p className="text-xs text-muted-foreground">
@@ -242,9 +247,9 @@ const Settings: React.FC = () => {
                 <Slider
                   value={[exBookGo.contentWidth]}
                   onValueChange={(value) => setExBookGoSetting('contentWidth', value[0])}
-                  min={EXBOOKGO_SETTINGS_FIELDS.contentWidth.min}
-                  max={EXBOOKGO_SETTINGS_FIELDS.contentWidth.max}
-                  step={EXBOOKGO_SETTINGS_FIELDS.contentWidth.step}
+                  min={fields.exbookgo.contentWidth.min}
+                  max={fields.exbookgo.contentWidth.max}
+                  step={fields.exbookgo.contentWidth.step}
                   className="w-full"
                 />
                 <p className="text-xs text-muted-foreground">
@@ -261,9 +266,9 @@ const Settings: React.FC = () => {
                 <Slider
                   value={[exBookGo.padding]}
                   onValueChange={(value) => setExBookGoSetting('padding', value[0])}
-                  min={EXBOOKGO_SETTINGS_FIELDS.padding.min}
-                  max={EXBOOKGO_SETTINGS_FIELDS.padding.max}
-                  step={EXBOOKGO_SETTINGS_FIELDS.padding.step}
+                  min={fields.exbookgo.padding.min}
+                  max={fields.exbookgo.padding.max}
+                  step={fields.exbookgo.padding.step}
                   className="w-full"
                 />
                 <p className="text-xs text-muted-foreground">
@@ -280,9 +285,9 @@ const Settings: React.FC = () => {
                 <Slider
                   value={[exBookGo.margin]}
                   onValueChange={(value) => setExBookGoSetting('margin', value[0])}
-                  min={EXBOOKGO_SETTINGS_FIELDS.margin.min}
-                  max={EXBOOKGO_SETTINGS_FIELDS.margin.max}
-                  step={EXBOOKGO_SETTINGS_FIELDS.margin.step}
+                  min={fields.exbookgo.margin.min}
+                  max={fields.exbookgo.margin.max}
+                  step={fields.exbookgo.margin.step}
                   className="w-full"
                 />
                 <p className="text-xs text-muted-foreground">
@@ -376,9 +381,9 @@ const Settings: React.FC = () => {
                       <Slider
                         value={[fonts.light]}
                         onValueChange={(value) => setFont('light', value[0])}
-                        min={WEBFONT_WEIGHT_RANGE.min}
-                        max={WEBFONT_WEIGHT_RANGE.max}
-                        step={WEBFONT_WEIGHT_RANGE.step}
+                        min={fields.webfontWeightRange.min}
+                        max={fields.webfontWeightRange.max}
+                        step={fields.webfontWeightRange.step}
                         className="flex-1"
                       />
                     </div>
@@ -397,9 +402,9 @@ const Settings: React.FC = () => {
                       <Slider
                         value={[fonts.normal]}
                         onValueChange={(value) => setFont('normal', value[0])}
-                        min={WEBFONT_WEIGHT_RANGE.min}
-                        max={WEBFONT_WEIGHT_RANGE.max}
-                        step={WEBFONT_WEIGHT_RANGE.step}
+                        min={fields.webfontWeightRange.min}
+                        max={fields.webfontWeightRange.max}
+                        step={fields.webfontWeightRange.step}
                         className="flex-1"
                       />
                     </div>
@@ -418,9 +423,9 @@ const Settings: React.FC = () => {
                       <Slider
                         value={[fonts.medium]}
                         onValueChange={(value) => setFont('medium', value[0])}
-                        min={WEBFONT_WEIGHT_RANGE.min}
-                        max={WEBFONT_WEIGHT_RANGE.max}
-                        step={WEBFONT_WEIGHT_RANGE.step}
+                        min={fields.webfontWeightRange.min}
+                        max={fields.webfontWeightRange.max}
+                        step={fields.webfontWeightRange.step}
                         className="flex-1"
                       />
                     </div>
@@ -439,9 +444,9 @@ const Settings: React.FC = () => {
                       <Slider
                         value={[fonts.semibold]}
                         onValueChange={(value) => setFont('semibold', value[0])}
-                        min={WEBFONT_WEIGHT_RANGE.min}
-                        max={WEBFONT_WEIGHT_RANGE.max}
-                        step={WEBFONT_WEIGHT_RANGE.step}
+                        min={fields.webfontWeightRange.min}
+                        max={fields.webfontWeightRange.max}
+                        step={fields.webfontWeightRange.step}
                         className="flex-1"
                       />
                     </div>
@@ -460,9 +465,9 @@ const Settings: React.FC = () => {
                       <Slider
                         value={[fonts.bold]}
                         onValueChange={(value) => setFont('bold', value[0])}
-                        min={WEBFONT_WEIGHT_RANGE.min}
-                        max={WEBFONT_WEIGHT_RANGE.max}
-                        step={WEBFONT_WEIGHT_RANGE.step}
+                        min={fields.webfontWeightRange.min}
+                        max={fields.webfontWeightRange.max}
+                        step={fields.webfontWeightRange.step}
                         className="flex-1"
                       />
                     </div>

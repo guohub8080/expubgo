@@ -7,23 +7,22 @@ import "./styles/global.css"
 import App from "./App.tsx";
 import { logger } from './utils/logger';
 import { restoreNetworkSources } from './articles/networkSources';
-import { initExPubTheme } from '@guohub8080/expub-suitekit/tokens'
-import { initWebfontSettings } from '@guohub8080/expub-suitekit/webfont';
+import { initExPubSuiteKit } from '@guohub8080/expub-suitekit';
 import { webfont } from './siteWebfont.ts';
 
 // 初始化 Logger
 logger.init();
 
-// 主题开关收编套件：机制在套件，值域是站点 themes.css 的领域
-initExPubTheme({
-  default: 'light',
-  themes: ['light', 'dark', 'retro', 'midnight', 'forest', 'caramel', 'mist', 'ocean'],
-});
-
-// 字体设置收编套件：注入站点 kit 的懒加载器 + 品牌默认（套件中性默认是系统栈）
-initWebfontSettings({
-  ensure: webfont.ensureWebfont,
-  defaults: { chinese: 'minsans-v', code: 'jb-mono' },
+// 套件配置一次注入：主题值域（themes.css 领域）+ webfont 懒加载器与品牌默认
+initExPubSuiteKit({
+  theme: {
+    default: 'light',
+    themes: ['light', 'dark', 'retro', 'midnight', 'forest', 'caramel', 'mist', 'ocean'],
+  },
+  webfont: {
+    ensure: webfont.ensureWebfont,
+    defaults: { chinese: 'minsans-v', code: 'jb-mono' },
+  },
 });
 
 // 网络内容源启动恢复：拉已存源的 manifest 并注册网络文章（异步不阻塞渲染；
