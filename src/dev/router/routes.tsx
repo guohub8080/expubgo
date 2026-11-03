@@ -39,6 +39,7 @@ export const mainRoutes: RouteObject[] = [
         children:  [
             {
                 path: "home",
+                handle: { [EXPUB_ROUTE_HANDLE_KEY]: { navbarTitle: false } },
                 element: <Home />
             },
             ...exBookGoRoutes,

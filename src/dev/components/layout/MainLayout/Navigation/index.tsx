@@ -19,7 +19,7 @@ export default function Navigation() {
   const location = useLocation()
 
   const { values: { navbar: navbarSettings } } = useExPubSuiteKitConfig()
-  const { navbarSlots } = useExPubRouteMeta()
+  const { navbarTitle, navbarSlots } = useExPubRouteMeta()
   const navigationHeight = navbarSettings.height
   const { open: isNavigationPanelOpen, toggle: toggleNavigationPanel } = useExPubNavbarPanel()
   const setIsNavigationPanelOpen = setExPubNavbarPanelOpen
@@ -147,7 +147,7 @@ export default function Navigation() {
           <div className="flex-1"></div>
 
           {/* 中间居中的页面标题按钮 - absolute 于 sticky header（跟随文档流内容区居中，配合锁滚动的 padding 补偿实现零跳变） */}
-          {!isHomePage && pageTitle && (
+          {navbarTitle && pageTitle && (
             <div
               className="absolute left-1/2 -translate-x-1/2 top-0 flex items-center justify-center pointer-events-none"
               style={{ zIndex: 50, height: `${navigationHeight}px` }}
