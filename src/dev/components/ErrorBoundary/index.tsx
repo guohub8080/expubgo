@@ -4,6 +4,7 @@ import {
   ExPubErrorBoundary,
   parseErrorStack,
 } from "@guohub8080/expub-suitekit/errors";
+import { getExPubSuiteKitConfig } from "@guohub8080/expub-suitekit";
 import { getLogs } from "@dev/store/useConsoleLogStore";
 import { logger } from "@dev/utils/logger";
 
@@ -30,6 +31,7 @@ export default function PreviewErrorBoundary(
       getLogs={getLogs}
       resetKeys={[location.pathname]}
       title={errorTitle}
+      getContext={() => getExPubSuiteKitConfig()}
       onError={(error, errorInfo) => {
         const stackInfo = parseErrorStack(error.stack || "");
         logger.captureException(error, {
