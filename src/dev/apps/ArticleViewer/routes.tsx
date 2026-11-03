@@ -8,6 +8,7 @@ import { Navigate } from "react-router";
 import type { RouteObject } from "react-router";
 import { generateArticleRoutes } from "@dev/articles/articlesLoader";
 import { Lazy, resilientLazy } from "@dev/router/routeComponents";
+import { EXPUB_ROUTE_HANDLE_KEY } from "@guohub8080/expub-suitekit/layout"
 import { ViewNavbarActions } from "./NavbarActions";
 
 const ArticleViewer = resilientLazy(() => import("./index"))
@@ -17,7 +18,7 @@ const NetworkArticlePage = resilientLazy(() => import("@dev/articles/NetworkArti
 export const viewRoutes: RouteObject = {
     path: "view",
     // 壳协议：viewer 页 navbar 右区注入列表/面板两按钮（匹配即挂载）
-    handle: { expub: { navbarSlots: { actions: <ViewNavbarActions /> } } },
+    handle: { [EXPUB_ROUTE_HANDLE_KEY]: { navbarSlots: { actions: <ViewNavbarActions /> } } },
     element: <Lazy><ArticleViewer /></Lazy>,
     children: [
         {

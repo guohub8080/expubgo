@@ -8,6 +8,7 @@ import { generatePublisherToolRoutes } from "@dev/tools/publisherToolsLoader";
 import { Lazy, resilientLazy } from './routeComponents'
 import NotFound from '../apps/NotFound'
 import { viewRoutes } from '../apps/ArticleViewer/routes'
+import { EXPUB_ROUTE_HANDLE_KEY } from '@guohub8080/expub-suitekit/layout'
 import routerPaths from './paths'
 
 // 直接加载：Home、Settings、MainLayout（含 Navigation）首屏必须就位
@@ -80,7 +81,7 @@ export const mainRoutes: RouteObject[] = [
                 // 兜底：未知路径渲染 404 页（MainLayout children 内声明全关——
                 // 错地址不打断视觉聚焦；宿主以 404.html 应答 → 路由水合命中此处）
                 path: "*",
-                handle: { expub: { navbar: false, background: false } },
+                handle: { [EXPUB_ROUTE_HANDLE_KEY]: { navbar: false, background: false } },
                 element: <Lazy><NotFound /></Lazy>,
             }
         ]
