@@ -21,6 +21,8 @@ export default function Navigation() {
   const { values: { navbar: navbarSettings } } = useExPubSuiteKitConfig()
   const { isNavCapsule, navbarSlots } = useExPubRouteMeta()
   const navigationHeight = navbarSettings.height
+  // 收起：保持挂载、高度收到 0（transition-all 做动画），与路由 meta 的不渲染是两回事
+  const isNavbarHidden = navbarSettings.isHidden
   const { open: isNavigationPanelOpen, toggle: toggleNavigationPanel } = useExPubNavbarPanel()
   const setIsNavigationPanelOpen = setExPubNavbarPanelOpen
 
@@ -94,6 +96,12 @@ export default function Navigation() {
     if (openTimerRef.current) clearTimeout(openTimerRef.current)
   }, [])
 
+  // 收起导航栏时关掉导航面板：别让 modal 悬在收没的导航上
+  useEffect(() => {
+    if (isNavbarHidden) setIsNavigationPanelOpen(false)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isNavbarHidden])
+
   // 宽屏：打开等待期内按 ESC 取消打开并复原胶囊。
   // 面板已打开后的 ESC/遮罩/body 锁滚动由 ExPubNavPanel 统一处理。
   useEffect(() => {
@@ -114,7 +122,13 @@ export default function Navigation() {
           ? 'border-b border-border/30 backdrop-blur-[8px] bg-background/60 shadow-sm'
           : 'border-b border-transparent backdrop-blur-none bg-transparent shadow-none'
         }`}
-      style={{ height: `${navigationHeight}px` }}
+      style={{
+        height: isNavbarHidden ? 0 : `${navigationHeight}px`,
+        // 收起期间内容随高度裁切；边线归零避免高度 0 时残留 1px；面板走 portal 不受裁切
+        overflow: 'hidden',
+        ...(isNavbarHidden ? { borderBottomWidth: 0, pointerEvents: 'none' as const } : {}),
+      }}
+      inert={isNavbarHidden || undefined}
     >
       <div className="mx-auto flex h-full w-full max-w-[1400px] items-center min-[1800px]:max-w-[1536px]">
         <div className="flex w-full items-center px-4 max-lg:gap-4 sm:px-6 lg:px-8">

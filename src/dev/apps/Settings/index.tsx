@@ -5,6 +5,7 @@ import { Badge } from '@shadcn/components/ui/badge.tsx';
 import { cn } from '@shadcn/lib/utils.ts';
 import { FontSelect } from '@dev/components/settings/FontSelect';
 import { Slider } from '@shadcn/components/ui/slider.tsx';
+import { Switch } from '@shadcn/components/ui/switch.tsx';
 import useGlobalSettings from '@dev/store/useGlobalSettings';
 import { useExPubSuiteKitConfig } from '@guohub8080/expub-suitekit'
 import type { ExPubBackgroundType } from '@guohub8080/expub-suitekit'
@@ -29,6 +30,7 @@ const Settings: React.FC = () => {
   // 套件设置统一收口：一个 hook 读全部、分线写、单线重置
   const { values: suite, set, reset, fields } = useExPubSuiteKitConfig();
   const exBookGo = suite.exbookgo;
+  const navbar = suite.navbar;
   const fonts = suite.webfont;
   const theme = suite.theme;
   const appearance = suite;  // background 平铺在 values 根上
@@ -199,6 +201,61 @@ const Settings: React.FC = () => {
 
         {/* 文章列表（SideList 显示开关）——左 */}
         <SideListSettings />
+
+        {/* 导航栏——右：高度滑块 + 收起开关 */}
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-xl">导航栏</CardTitle>
+            <CardDescription>
+              配置顶部导航栏的高度与收起
+            </CardDescription>
+            <CardAction>
+              <Button
+                variant="destructive"
+                size="sm"
+                onClick={() => reset('navbar')}
+              >
+                重置
+              </Button>
+            </CardAction>
+          </CardHeader>
+          <CardContent>
+            <div className="space-y-6">
+              {/* 高度 */}
+              <div className="space-y-2">
+                <div className="flex items-center justify-between">
+                  <label className="text-sm font-medium">导航栏高度</label>
+                  <Badge variant="secondary">{navbar.height}px</Badge>
+                </div>
+                <Slider
+                  value={[navbar.height]}
+                  onValueChange={(value) => set('navbar', { height: value[0] })}
+                  min={fields.navbar.height.min}
+                  max={fields.navbar.height.max}
+                  step={fields.navbar.height.step}
+                  className="w-full"
+                />
+                <p className="text-xs text-muted-foreground">
+                  调整顶部导航栏的高度（40-96px）
+                </p>
+              </div>
+
+              {/* 收起开关 */}
+              <div className="flex items-center justify-between">
+                <div className="space-y-0.5">
+                  <label className="text-sm font-medium">收起导航栏</label>
+                  <p className="text-xs text-muted-foreground">
+                    高度收到 0（带过渡动画），刷新后保持；与个别页面不渲染导航是两回事
+                  </p>
+                </div>
+                <Switch
+                  checked={navbar.isHidden}
+                  onCheckedChange={(checked) => set('navbar', { isHidden: checked })}
+                />
+              </div>
+            </div>
+          </CardContent>
+        </Card>
 
         {/* 书籍设置——右 */}
         <Card>
