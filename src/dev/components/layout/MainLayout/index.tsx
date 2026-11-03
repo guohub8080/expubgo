@@ -5,6 +5,7 @@
  */
 import React, { useEffect } from "react";
 import { Outlet, useLocation } from "react-router";
+import { useExPubRouteMeta } from "@guohub8080/expub-suitekit/layout";
 import Navigation from "./Navigation";
 import PreviewErrorBoundary from "../../ErrorBoundary";
 import { ExPubBackground } from "@guohub8080/expub-suitekit/background";
@@ -15,6 +16,7 @@ const MainLayout = () => {
   const location = useLocation();
   const { setLastVisitedUrl } = useGlobalSettings();
   const mainBackground = useExPubSuiteKitConfig().values.background;
+  const routeMeta = useExPubRouteMeta();
 
   // 记录访问路径（排除 settings 页面）
   useEffect(() => {
@@ -26,13 +28,13 @@ const MainLayout = () => {
   }, [location, setLastVisitedUrl]);
   return (
     <div className="min-h-screen">
-      {/* 背景 - 全屏固定背景，固定在最底层 */}
-      <ExPubBackground type={mainBackground} />
+      {/* 背景 - 全屏固定背景，固定在最底层（路由 meta 可关） */}
+      {routeMeta.background && <ExPubBackground type={mainBackground} />}
       
       {/* 内容层 - 在背景之上 */}
       <div className="relative z-10">
-        {/* 导航栏 - sticky 定位 */}
-        <Navigation />
+        {/* 导航栏 - sticky 定位（路由 meta 可关） */}
+        {routeMeta.navbar && <Navigation />}
         
         {/* 主内容区域 */}
         <main>

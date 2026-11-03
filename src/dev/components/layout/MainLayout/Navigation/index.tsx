@@ -1,4 +1,5 @@
 import { useExBookGoToc } from '@guohub8080/expub-suitekit/exbookgo'
+import { useExPubRouteMeta } from '@guohub8080/expub-suitekit/layout'
 import { setExPubNavbarPanelOpen, useExPubNavbarPanel } from '@guohub8080/expub-suitekit/layout'
 import { useExPubSuiteKitConfig } from '@guohub8080/expub-suitekit'
 import { useState, useEffect, useRef } from "react"
@@ -24,7 +25,10 @@ export default function Navigation() {
   const navigationHeight = navbarSettings.height
   const { open: isNavigationPanelOpen, toggle: toggleNavigationPanel } = useExPubNavbarPanel()
   const setIsNavigationPanelOpen = setExPubNavbarPanelOpen
-  const { active: isBookPage, visible: isBookTocShow, toggle: toggleBookTocShow } = useExBookGoToc()
+  const { visible: isBookTocShow, toggle: toggleBookTocShow } = useExBookGoToc()
+  const routeMeta = useExPubRouteMeta()
+  const isBookPage = routeMeta.actions.includes('book-toc')
+  const isViewPage = routeMeta.actions.includes('view-list')
 
   const [{ y: scrollY }] = useWindowScroll()
 
@@ -48,7 +52,6 @@ export default function Navigation() {
   const isHomePage = location.pathname === '/home' || location.pathname === '/home/' || location.pathname === '/'
 
   // 判断是否是 view 页面
-  const isViewPage = location.pathname.startsWith('/view')
 
   // ArticleViewer 状态
   const { showSideList, showActionPanel, toggleSideList, toggleActionPanel, setMobileSideList, setMobileActionPanel } = useArticleViewerStore()

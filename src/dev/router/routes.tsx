@@ -75,6 +75,8 @@ export const mainRoutes: RouteObject[] = [
             },
             {
                 path: "view",
+                // 壳协议：viewer 页 navbar 要文章列表切换按钮（站点动作键）
+                handle: { expub: { actions: ['view-list'] } },
                 element: <Lazy><ArticleViewer /></Lazy>,
                 children: [
                     {
@@ -97,15 +99,16 @@ export const mainRoutes: RouteObject[] = [
                 // 内容源一键连接（/#/connect?source=<源地址>）
                 path: routerPaths.connect,
                 element: <Lazy><ConnectPage /></Lazy>,
+            },
+            {
+                // 兜底：未知路径渲染 404 页（MainLayout children 内声明全关——
+                // 错地址不打断视觉聚焦；宿主以 404.html 应答 → 路由水合命中此处）
+                path: "*",
+                handle: { expub: { navbar: false, background: false } },
+                element: <Lazy><NotFound /></Lazy>,
             }
         ]
     },
-    {
-        // 顶层兜底：未知路径渲染 404 页（独立满屏，无导航栏——错地址不打断视觉聚焦）。
-        // 宿主以 404.html 应答 → 浏览器路由水合 → 命中此处
-        path: "*",
-        element: <NotFound />
-    }
 ]
 
 /**
