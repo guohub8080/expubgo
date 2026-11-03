@@ -12,11 +12,6 @@ export const DEFAULT_VALUES = {
   /** 背景类型；默认 theme，表示跟随当前主题。可选值见 BackgroundMode。 */
   mainBackground: 'theme' as const,
 
-  /**
-   * 导航栏高度（px）。
-   * 同时驱动 navbar 高度和 ExBookGoSideFrame 的顶部偏移；默认 56。
-   */
-  navigationHeight: 56,
 
 
 
@@ -40,11 +35,6 @@ export const DEFAULT_VALUES = {
    */
   lastVisitedUrl: '',
 
-  /**
-   * 站点中心导航面板是否打开。
-   * 运行时状态，由 navbar 维护；默认 false。
-   */
-  isNavigationPanelOpen: false,
 } as const;
 
 export type DefaultValues = typeof DEFAULT_VALUES;

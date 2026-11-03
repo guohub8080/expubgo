@@ -1,4 +1,5 @@
 import { useExBookGoToc } from '@guohub8080/expub-suitekit/exbookgo'
+import { setExPubNavbarPanelOpen, useExPubNavbarPanel, useExPubNavbarSettings } from '@guohub8080/expub-suitekit/layout'
 import { useState, useEffect, useRef } from "react"
 import { useNavigate, useLocation } from "react-router"
 import { useWindowScroll } from "@uidotdev/usehooks"
@@ -9,7 +10,6 @@ import { ExPubIconBox } from "@guohub8080/expub-suitekit/iconbox"
 import { ExPubNavPanel } from "@guohub8080/expub-suitekit/layout"
 import logoUrl from "@assets/svgs/logoSvg/favicon.svg"
 import PureText from "@assets/svgs/logoSvg/PureText.tsx"
-import useGlobalSettings from "@dev/store/useGlobalSettings"
 import { useArticleViewerStore, ARTICLE_VIEWER_LAYOUT } from "@apps/ArticleViewer/store/useArticleViewerStore"
 import NavigationPanel from "./NavigationPanel.tsx"
 import { cn } from "@shadcn/lib/utils.ts"
@@ -19,7 +19,10 @@ export default function Navigation() {
   const navigate = useNavigate()
   const location = useLocation()
 
-  const { navigationHeight, isNavigationPanelOpen, setIsNavigationPanelOpen } = useGlobalSettings()
+  const { values: navbarSettings } = useExPubNavbarSettings()
+  const navigationHeight = navbarSettings.height
+  const { open: isNavigationPanelOpen, toggle: toggleNavigationPanel } = useExPubNavbarPanel()
+  const setIsNavigationPanelOpen = setExPubNavbarPanelOpen
   const { active: isBookPage, visible: isBookTocShow, toggle: toggleBookTocShow } = useExBookGoToc()
 
   const [{ y: scrollY }] = useWindowScroll()

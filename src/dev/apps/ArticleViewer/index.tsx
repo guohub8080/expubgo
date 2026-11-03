@@ -1,3 +1,4 @@
+import { useExPubNavbarSettings } from '@guohub8080/expub-suitekit/layout'
 import React, { useState, useEffect } from 'react';
 import { getDefaultStore } from 'jotai';
 import SideList from './components/SideList';
@@ -5,7 +6,6 @@ import PreviewArea from './components/PreviewArea';
 import ActionPanel from './components/ActionPanel';
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@shadcn/components/ui/sheet.tsx';
 import { useArticleViewerStore, previewWidthAtom, ARTICLE_VIEWER_LAYOUT } from './store/useArticleViewerStore';
-import useGlobalSettings from '@dev/store/useGlobalSettings';
 
 
 /**
@@ -25,7 +25,7 @@ import useGlobalSettings from '@dev/store/useGlobalSettings';
  */
 export default function ArticleViewer() {
   // 获取导航栏高度
-  const { navigationHeight } = useGlobalSettings();
+  const navigationHeight = useExPubNavbarSettings().values.height;
 
 // viewer 自有统一间距（与书页设置无关，自成一套）
 const VIEWER_UNI_MARGIN = 15;

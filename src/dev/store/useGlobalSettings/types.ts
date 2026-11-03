@@ -51,11 +51,6 @@ export interface GlobalSettingsState {
   /** 设置动态背景。 */
   setMainDynamicBackround: (bg: BackgroundMode) => void;
 
-  /**
-   * 导航栏高度（px）。
-   * 同时驱动 navbar 高度和 book 侧栏顶部偏移；持久化字段。
-   */
-  navigationHeight: number;
 
   /** 设置导航栏高度（px）。 */
   setNavigationHeight: (height: number) => void;
@@ -136,11 +131,6 @@ export interface GlobalSettingsState {
   /** 记录最后访问路径。 */
   setLastVisitedUrl: (url: string) => void;
 
-  /**
-   * 站点中心导航面板是否打开。
-   * 运行时状态，由 navbar 维护；不持久化。
-   */
-  isNavigationPanelOpen: boolean;
 
   /** 设置中心导航面板开关。 */
   setIsNavigationPanelOpen: (open: boolean) => void;
