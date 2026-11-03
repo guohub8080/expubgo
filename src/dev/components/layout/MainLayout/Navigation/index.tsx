@@ -118,7 +118,8 @@ export default function Navigation() {
     >
       <div className="mx-auto flex h-full w-full max-w-[1400px] items-center min-[1800px]:max-w-[1536px]">
         <div className="flex w-full items-center px-4 max-lg:gap-4 sm:px-6 lg:px-8">
-          {/* Logo 区域 */}
+          {/* 左侧品牌区（路由可覆盖 navbarSlots.brand，未声明用站点默认） */}
+          {navbarSlots.brand ?? (
           <div className="flex-shrink-0">
             <a href={import.meta.env.BASE_URL} onClick={(e) => { e.preventDefault(); navigate('/home/'); }}>
               <div className={cn(
@@ -140,12 +141,13 @@ export default function Navigation() {
               </div>
             </a>
           </div>
+          )}
 
           {/* 中间区域 - 页面标题或空白 */}
           <div className="flex-1"></div>
 
-          {/* 中间居中的页面标题按钮 - absolute 于 sticky header（跟随文档流内容区居中，配合锁滚动的 padding 补偿实现零跳变） */}
-          {!isHomePage && pageTitle && (
+          {/* 中间居中的页面标题按钮（路由可覆盖 navbarSlots.center，未声明用站点默认标题逻辑） */}
+          {navbarSlots.center ?? (!isHomePage && pageTitle && (
             <div
               className="absolute left-1/2 -translate-x-1/2 top-0 flex items-center justify-center pointer-events-none"
               style={{ zIndex: 50, height: `${navigationHeight}px` }}
@@ -214,7 +216,7 @@ export default function Navigation() {
                 </>
               )}
             </div>
-          )}
+          ))}
 
           {/* 右侧操作区 */}
           <div className="flex items-center gap-2 lg:gap-4">
