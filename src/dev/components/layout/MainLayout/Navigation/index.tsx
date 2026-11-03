@@ -146,8 +146,8 @@ export default function Navigation() {
           {/* 中间区域 - 页面标题或空白 */}
           <div className="flex-1"></div>
 
-          {/* 中间居中的页面标题按钮（路由可覆盖 navbarSlots.center，未声明用站点默认标题逻辑） */}
-          {navbarSlots.center ?? (!isHomePage && pageTitle && (
+          {/* 中间居中的页面标题按钮 - absolute 于 sticky header（跟随文档流内容区居中，配合锁滚动的 padding 补偿实现零跳变） */}
+          {!isHomePage && pageTitle && (
             <div
               className="absolute left-1/2 -translate-x-1/2 top-0 flex items-center justify-center pointer-events-none"
               style={{ zIndex: 50, height: `${navigationHeight}px` }}
@@ -216,7 +216,7 @@ export default function Navigation() {
                 </>
               )}
             </div>
-          ))}
+          )}
 
           {/* 右侧操作区 */}
           <div className="flex items-center gap-2 lg:gap-4">
