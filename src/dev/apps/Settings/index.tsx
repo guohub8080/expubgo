@@ -8,7 +8,9 @@ import { Slider } from '@shadcn/components/ui/slider.tsx';
 import useGlobalSettings from '@dev/store/useGlobalSettings';
 import { EXBOOKGO_SETTINGS_FIELDS, useExBookGoSettings } from '@guohub8080/expub-suitekit/exbookgo'
 import { WEBFONT_WEIGHT_RANGE, useWebfontSettings } from '@guohub8080/expub-suitekit/webfont'
-import type { ThemeMode, BackgroundMode } from '@dev/store/useGlobalSettings/types';
+import { useExPubBackgroundSettings } from '@guohub8080/expub-suitekit/background'
+import type { ExPubBackgroundType } from '@guohub8080/expub-suitekit/background'
+import { useExPubTheme } from '@guohub8080/expub-suitekit/tokens'
 import { useLocation, useNavigate } from 'react-router';
 import { isNil } from 'es-toolkit/predicate';
 import { isEmpty } from 'es-toolkit/compat';
@@ -25,14 +27,12 @@ const Settings: React.FC = () => {
 
   // 从 useGlobalSettings 获取所有设置
   const {
-    theme,
-    setTheme,
-    mainBackground,
-    setMainBackground,
     lastVisitedUrl,
   } = useGlobalSettings()
   const { values: exBookGo, setValue: setExBookGoSetting, reset: resetBookSettings } = useExBookGoSettings();
   const { values: fonts, setValue: setFont, reset: resetFontSettings } = useWebfontSettings();
+  const { theme, setTheme } = useExPubTheme();
+  const { values: appearance, setValue: setMainBackground } = useExPubBackgroundSettings();
 
   // 返回上次浏览的页面
   const handleBackToLastVisited = () => {
@@ -105,7 +105,7 @@ const Settings: React.FC = () => {
                 <button
                   key={item.value}
                   type="button"
-                  onClick={() => setTheme(item.value as ThemeMode)}
+                  onClick={() => setTheme(item.value as string)}
                   className={cn(
                     'group relative h-14 w-full rounded-xl transition-all duration-200 overflow-hidden',
                     theme === item.value
@@ -149,10 +149,10 @@ const Settings: React.FC = () => {
                 <button
                   key={item.value}
                   type="button"
-                  onClick={() => setMainBackground(item.value as BackgroundMode)}
+                  onClick={() => setMainBackground(item.value as ExPubBackgroundType)}
                   className={cn(
                     'group relative h-9 w-full rounded-xl transition-all duration-200 overflow-hidden',
-                    mainBackground === item.value
+                    appearance.background === item.value
                       ? 'ring-2 ring-primary ring-offset-2'
                       : 'hover:-translate-y-0.5'
                   )}
@@ -174,10 +174,10 @@ const Settings: React.FC = () => {
                 <button
                   key={item.value}
                   type="button"
-                  onClick={() => setMainBackground(item.value as BackgroundMode)}
+                  onClick={() => setMainBackground(item.value as ExPubBackgroundType)}
                   className={cn(
                     'group relative h-9 w-full rounded-xl transition-all duration-200 overflow-hidden',
-                    mainBackground === item.value
+                    appearance.background === item.value
                       ? 'ring-2 ring-primary ring-offset-2'
                       : 'hover:-translate-y-0.5'
                   )}

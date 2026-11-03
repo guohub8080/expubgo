@@ -5,7 +5,7 @@
  * - followValue / followLabel：提供「跟随」语义的默认项（传 null 则不显示该项）
  * - systemValue：提供「系统默认」退出项
  * - 选中非系统/follow 的值时，值本身就是 webfont kit 注册表的 family key，
- *   懒加载由 GlobalSettingsEffects → ensureWebfont 自动完成
+ *   懒加载由套件 webfont settings 自动完成
  */
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@shadcn/components/ui/select.tsx'
 import { defaultTo } from 'es-toolkit/compat'

@@ -7,11 +7,18 @@ import "./styles/global.css"
 import App from "./App.tsx";
 import { logger } from './utils/logger';
 import { restoreNetworkSources } from './articles/networkSources';
+import { initExPubTheme } from '@guohub8080/expub-suitekit/tokens'
 import { initWebfontSettings } from '@guohub8080/expub-suitekit/webfont';
 import { webfont } from './siteWebfont.ts';
 
 // 初始化 Logger
 logger.init();
+
+// 主题开关收编套件：机制在套件，值域是站点 themes.css 的领域
+initExPubTheme({
+  default: 'light',
+  themes: ['light', 'dark', 'retro', 'midnight', 'forest', 'caramel', 'mist', 'ocean'],
+});
 
 // 字体设置收编套件：注入站点 kit 的懒加载器 + 品牌默认（套件中性默认是系统栈）
 initWebfontSettings({
@@ -47,4 +54,4 @@ if (rootEl.dataset.prerendered === 'true') {
 }
 
 // web 字体不再在此处加载：默认系统字体栈零流量，
-// 启用了 web 字体时由 GlobalSettingsEffects 按族懒注入（见 src/dev/siteWebfont.ts）
+// 启用了 web 字体时由套件 webfont settings 按族懒注入（见 src/dev/siteWebfont.ts）

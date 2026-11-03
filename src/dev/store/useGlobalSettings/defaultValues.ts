@@ -6,11 +6,7 @@
  * 布局相关默认值来自 expubgo 自己的 preset，suite 不参与。
  */
 export const DEFAULT_VALUES = {
-  /** 主题模式；默认 light。可选 light/dark/retro/midnight/forest/caramel/mist/ocean/system。 */
-  theme: 'light' as const,
 
-  /** 背景类型；默认 theme，表示跟随当前主题。可选值见 BackgroundMode。 */
-  mainBackground: 'theme' as const,
 
 
 
