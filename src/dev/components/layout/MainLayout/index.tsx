@@ -1,49 +1,63 @@
 /** @jsxImportSource react */
 /**
- * 主布局组件 - 新版本
- * 仿照 shadcn.com 的设计：顶部导航栏 + 主内容区域
+ * 站点壳配置：壳机制全在套件 ExPubShell——meta 决定背景/导航渲不渲染、
+ * 背景类型与 navbar 高度/收起从套件设置自取、路由 navbarSlots 自动合槽、
+ * 两阶段面板时序/断点 modal↔sheet/收起动画全部框架内置。
+ * 这里只声明站点内容：品牌、胶囊、常驻动作、面板内容，以及主区域的
+ * 站点事实（错误边界 + Outlet）与 lastVisitedUrl 记录。
  */
-import React, { useEffect } from "react";
+import { useEffect } from "react";
 import { Outlet, useLocation } from "react-router";
-import { useExPubRouteMeta } from "@guohub8080/expub-suitekit/layout";
-import Navigation from "./Navigation";
+import {
+  ExPubNavPanel,
+  ExPubShell,
+  setExPubNavbarPanelOpen,
+} from "@guohub8080/expub-suitekit/layout";
 import PreviewErrorBoundary from "../../ErrorBoundary";
-import { ExPubBackground } from "@guohub8080/expub-suitekit/background";
-import { useExPubSuiteKitConfig } from "@guohub8080/expub-suitekit";
 import useGlobalSettings from "../../../store/useGlobalSettings";
+import { NavbarActions } from "./navbar/NavbarActions.tsx";
+import { NavbarBrand } from "./navbar/NavbarBrand.tsx";
+import { NavbarCapsule } from "./navbar/NavbarCapsule.tsx";
+import NavigationPanel from "./navbar/NavigationPanel.tsx";
 
 const MainLayout = () => {
   const location = useLocation();
   const { setLastVisitedUrl } = useGlobalSettings();
-  const mainBackground = useExPubSuiteKitConfig().values.background;
-  const routeMeta = useExPubRouteMeta();
 
   // 记录访问路径（排除 settings 页面）
   useEffect(() => {
     const currentPath = location.pathname + location.search + location.hash;
-    // 如果不是 settings 页面，记录路径
     if (!location.pathname.includes('/settings')) {
       setLastVisitedUrl(currentPath);
     }
   }, [location, setLastVisitedUrl]);
+
   return (
-    <div className="min-h-screen">
-      {/* 背景 - 全屏固定背景，固定在最底层（路由 meta 可关） */}
-      {routeMeta.isBackground && <ExPubBackground type={mainBackground} />}
-      
-      {/* 内容层 - 在背景之上 */}
-      <div className="relative z-10">
-        {/* 导航栏 - sticky 定位（路由 meta 可关） */}
-        {routeMeta.isNavbar && <Navigation />}
-        
-        {/* 主内容区域 */}
-        <main>
-          <PreviewErrorBoundary errorTitle="内容渲染出错">
-            <Outlet />
-          </PreviewErrorBoundary>
-        </main>
-      </div>
-    </div>
+    <ExPubShell
+      navbar={{
+        brand: NavbarBrand,
+        center: NavbarCapsule,
+        actions: <NavbarActions />,
+        // 内容行两档宽度：≤1647px 视口收 1400，超宽屏放到 1536（原 max-w-[1400px] min-[1800px]:max-w-[1536px] 的平滑等价）
+        contentMaxWidth: 'min(1536px, max(1400px, 85vw))',
+        panel: (state) => (
+          <ExPubNavPanel
+            open={state.open}
+            mode={state.mode}
+            onOpenChange={state.onOpenChange}
+            title="导航"
+            sheetSide="left"
+            style={state.mode === 'sheet' ? { width: 'min(300px, 85vw)' } : undefined}
+          >
+            <NavigationPanel onNavigate={() => setExPubNavbarPanelOpen(false)} />
+          </ExPubNavPanel>
+        ),
+      }}
+    >
+      <PreviewErrorBoundary errorTitle="内容渲染出错">
+        <Outlet />
+      </PreviewErrorBoundary>
+    </ExPubShell>
   )
 }
 
