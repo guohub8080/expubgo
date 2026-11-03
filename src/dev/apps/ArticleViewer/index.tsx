@@ -1,5 +1,7 @@
+import { ExPubNavbarSlot } from '@guohub8080/expub-suitekit/layout'
 import { useExPubSuiteKitConfig } from '@guohub8080/expub-suitekit'
 import React, { useState, useEffect } from 'react';
+import { PanelLeftClose, PanelLeftOpen, PanelRightClose, PanelRightOpen } from 'lucide-react'
 import { getDefaultStore } from 'jotai';
 import SideList from './components/SideList';
 import PreviewArea from './components/PreviewArea';
@@ -42,6 +44,8 @@ const VIEWER_UNI_MARGIN = 15;
   const {
     showSideList,
     showActionPanel,
+    toggleSideList,
+    toggleActionPanel,
     setSideList,
     setActionPanel,
     mobileShowSideList,
@@ -135,8 +139,48 @@ const VIEWER_UNI_MARGIN = 15;
   const showRightColumn = showActionPanel && !shouldUseRightDrawer;
   const visibleColumns = [showLeftColumn, true, showRightColumn].filter(Boolean).length;
 
+  // navbar 插槽自注册：viewer 的列表/面板切换按钮（按钮归 viewer，
+  // navbar 不认识 view；宽窄分支用 viewer 自己的断点判断）
+  const navbarViewerActions = (
+    <>
+      <button
+        onClick={() => {
+          if (shouldUseLeftDrawer) setMobileSideList(true)
+          else toggleSideList()
+        }}
+        className="size-6 flex items-center justify-center hover:opacity-80 hover:scale-110 transition-all duration-300"
+        title={showSideList && !shouldUseLeftDrawer ? "隐藏文章列表" : "显示文章列表"}
+      >
+        {showSideList && !shouldUseLeftDrawer ? (
+          <PanelLeftClose className="size-5" />
+        ) : (
+          <PanelLeftOpen className="size-5" />
+        )}
+        <span className="sr-only">{showSideList && !shouldUseLeftDrawer ? "隐藏文章列表" : "显示文章列表"}</span>
+      </button>
+      <button
+        onClick={() => {
+          if (shouldUseRightDrawer) setMobileActionPanel(true)
+          else toggleActionPanel()
+        }}
+        className="size-6 flex items-center justify-center hover:opacity-80 hover:scale-110 transition-all duration-300"
+        title={showActionPanel && !shouldUseRightDrawer ? "隐藏操作面板" : "显示操作面板"}
+      >
+        {showActionPanel && !shouldUseRightDrawer ? (
+          <PanelRightClose className="size-5" />
+        ) : (
+          <PanelRightOpen className="size-5" />
+        )}
+        <span className="sr-only">{showActionPanel && !shouldUseRightDrawer ? "隐藏操作面板" : "显示操作面板"}</span>
+      </button>
+    </>
+  );
+
+
   return (
-    <div
+    <>
+      <ExPubNavbarSlot slot="actions" priority={20}>{navbarViewerActions}</ExPubNavbarSlot>
+      <div
       className="w-full relative flex justify-center"
       style={{ minHeight: `calc(100vh - ${navigationHeight}px)` }}
     >
@@ -233,6 +277,7 @@ const VIEWER_UNI_MARGIN = 15;
         )}
       </div>
     </div>
+    </>
   );
 }
 

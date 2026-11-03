@@ -1,18 +1,15 @@
-import { useExBookGoToc } from '@guohub8080/expub-suitekit/exbookgo'
-import { useExPubRouteMeta } from '@guohub8080/expub-suitekit/layout'
 import { setExPubNavbarPanelOpen, useExPubNavbarPanel } from '@guohub8080/expub-suitekit/layout'
 import { useExPubSuiteKitConfig } from '@guohub8080/expub-suitekit'
-import { useState, useEffect, useRef } from "react"
+import { useExPubNavbarSlotItems } from '@guohub8080/expub-suitekit/layout'
+import { Fragment, useState, useEffect, useRef } from "react"
 import { useNavigate, useLocation } from "react-router"
 import { useWindowScroll } from "@uidotdev/usehooks"
 import { useWindowSize } from "react-use"
-import { BookText, BookOpen, PanelLeftOpen, PanelLeftClose, PanelRightOpen, PanelRightClose } from "lucide-react"
 import { IoLogoGithub } from "react-icons/io5"
 import { ExPubIconBox } from "@guohub8080/expub-suitekit/iconbox"
 import { ExPubNavPanel } from "@guohub8080/expub-suitekit/layout"
 import logoUrl from "@assets/svgs/logoSvg/favicon.svg"
 import PureText from "@assets/svgs/logoSvg/PureText.tsx"
-import { useArticleViewerStore, ARTICLE_VIEWER_LAYOUT } from "@apps/ArticleViewer/store/useArticleViewerStore"
 import NavigationPanel from "./NavigationPanel.tsx"
 import { cn } from "@shadcn/lib/utils.ts"
 import { findExPubNavItemByPath } from "@dev/navigation/expubNavConfig.tsx"
@@ -22,13 +19,10 @@ export default function Navigation() {
   const location = useLocation()
 
   const { values: { navbar: navbarSettings } } = useExPubSuiteKitConfig()
+  const navbarSlotItems = useExPubNavbarSlotItems("actions")
   const navigationHeight = navbarSettings.height
   const { open: isNavigationPanelOpen, toggle: toggleNavigationPanel } = useExPubNavbarPanel()
   const setIsNavigationPanelOpen = setExPubNavbarPanelOpen
-  const { visible: isBookTocShow, toggle: toggleBookTocShow } = useExBookGoToc()
-  const routeMeta = useExPubRouteMeta()
-  const isBookPage = routeMeta.actions.includes('book-toc')
-  const isViewPage = routeMeta.actions.includes('view-list')
 
   const [{ y: scrollY }] = useWindowScroll()
 
@@ -52,24 +46,6 @@ export default function Navigation() {
   const isHomePage = location.pathname === '/home' || location.pathname === '/home/' || location.pathname === '/'
 
   // 判断是否是 view 页面
-
-  // ArticleViewer 状态
-  const { showSideList, showActionPanel, toggleSideList, toggleActionPanel, setMobileSideList, setMobileActionPanel } = useArticleViewerStore()
-  const { LEFT_DRAWER_BREAKPOINT, RIGHT_DRAWER_BREAKPOINT } = ARTICLE_VIEWER_LAYOUT
-
-  // 检测是否应该使用抽屉模式（阈值与 ArticleViewer 同源，勿写裸数字——曾 1280/1340 各执一词造死区）
-  const [shouldUseLeftDrawer, setShouldUseLeftDrawer] = useState(false)
-  const [shouldUseRightDrawer, setShouldUseRightDrawer] = useState(false)
-  useEffect(() => {
-    const checkDrawerMode = () => {
-      const width = window.innerWidth
-      setShouldUseLeftDrawer(width < LEFT_DRAWER_BREAKPOINT)
-      setShouldUseRightDrawer(width < RIGHT_DRAWER_BREAKPOINT)
-    }
-    checkDrawerMode()
-    window.addEventListener('resize', checkDrawerMode)
-    return () => window.removeEventListener('resize', checkDrawerMode)
-  }, [LEFT_DRAWER_BREAKPOINT, RIGHT_DRAWER_BREAKPOINT])
 
   // 页面标题/图标来自 navbar 自己的 expubNavConfig，不再读取 Home cards。
   const currentNavItem = findExPubNavItemByPath(location.pathname)
@@ -243,53 +219,10 @@ export default function Navigation() {
           {/* 右侧操作区 */}
           <div className="flex items-center gap-2 lg:gap-4">
             {/* Pub 页面侧边栏控制按钮 */}
-            {isViewPage && (
-              <>
-                {/* 左侧文章列表切换 */}
-                <button
-                  onClick={() => {
-                    if (shouldUseLeftDrawer) {
-                      // 小于1280px：打开抽屉
-                      setMobileSideList(true)
-                    } else {
-                      // 宽屏：切换内联侧边栏
-                      toggleSideList()
-                    }
-                  }}
-                  className="size-6 flex items-center justify-center hover:opacity-80 hover:scale-110 transition-all duration-300"
-                  title={showSideList && !shouldUseLeftDrawer ? "隐藏文章列表" : "显示文章列表"}
-                >
-                  {showSideList && !shouldUseLeftDrawer ? (
-                    <PanelLeftClose className="size-5" />
-                  ) : (
-                    <PanelLeftOpen className="size-5" />
-                  )}
-                  <span className="sr-only">{showSideList && !shouldUseLeftDrawer ? "隐藏文章列表" : "显示文章列表"}</span>
-                </button>
-
-                {/* 右侧操作面板切换 */}
-                <button
-                  onClick={() => {
-                    if (shouldUseRightDrawer) {
-                      // 小于1024px：打开抽屉
-                      setMobileActionPanel(true)
-                    } else {
-                      // 中宽屏：切换内联侧边栏
-                      toggleActionPanel()
-                    }
-                  }}
-                  className="size-6 flex items-center justify-center hover:opacity-80 hover:scale-110 transition-all duration-300"
-                  title={showActionPanel && !shouldUseRightDrawer ? "隐藏操作面板" : "显示操作面板"}
-                >
-                  {showActionPanel && !shouldUseRightDrawer ? (
-                    <PanelRightClose className="size-5" />
-                  ) : (
-                    <PanelRightOpen className="size-5" />
-                  )}
-                  <span className="sr-only">{showActionPanel && !shouldUseRightDrawer ? "隐藏操作面板" : "显示操作面板"}</span>
-                </button>
-              </>
-            )}
+            {/* 功能页自注册的 navbar 插槽项（viewer 列表/面板钮、书页目录钮） */}
+            {navbarSlotItems.map((node, index) => (
+              <Fragment key={index}>{node}</Fragment>
+            ))}
 
             {/* 设置按钮 */}
             <a
@@ -316,20 +249,6 @@ export default function Navigation() {
             </a>
 
             {/* TOC 切换按钮 - 仅在 book 页面显示 */}
-            {isBookPage && (
-              <button
-                onClick={toggleBookTocShow}
-                className="size-6 flex items-center justify-center hover:opacity-80 hover:scale-110 transition-all duration-300"
-                title={isBookTocShow ? "隐藏目录" : "显示目录"}
-              >
-                {isBookTocShow ? (
-                  <BookOpen className="size-5" />
-                ) : (
-                  <BookText className="size-5" />
-                )}
-                <span className="sr-only">{isBookTocShow ? "隐藏目录" : "显示目录"}</span>
-              </button>
-            )}
           </div>
         </div>
       </div>
