@@ -7,6 +7,7 @@ import { FontSelect } from '@dev/components/settings/FontSelect';
 import { Slider } from '@shadcn/components/ui/slider.tsx';
 import useGlobalSettings from '@dev/store/useGlobalSettings';
 import { EXBOOKGO_SETTINGS_FIELDS, useExBookGoSettings } from '@guohub8080/expub-suitekit/exbookgo'
+import { WEBFONT_WEIGHT_RANGE, useWebfontSettings } from '@guohub8080/expub-suitekit/webfont'
 import type { ThemeMode, BackgroundMode } from '@dev/store/useGlobalSettings/types';
 import { useLocation, useNavigate } from 'react-router';
 import { isNil } from 'es-toolkit/predicate';
@@ -28,26 +29,10 @@ const Settings: React.FC = () => {
     setTheme,
     mainBackground,
     setMainBackground,
-    chineseFontFamily,
-    englishFontFamily,
-    codeFontFamily,
-    fontWeightLight,
-    fontWeightNormal,
-    fontWeightMedium,
-    fontWeightSemibold,
-    fontWeightBold,
     lastVisitedUrl,
-    setChineseFontFamily,
-    setEnglishFontFamily,
-    setCodeFontFamily,
-    setFontWeightLight,
-    setFontWeightNormal,
-    setFontWeightMedium,
-    setFontWeightSemibold,
-    setFontWeightBold,
-    resetFontSettings,
   } = useGlobalSettings()
   const { values: exBookGo, setValue: setExBookGoSetting, reset: resetBookSettings } = useExBookGoSettings();
+  const { values: fonts, setValue: setFont, reset: resetFontSettings } = useWebfontSettings();
 
   // 返回上次浏览的页面
   const handleBackToLastVisited = () => {
@@ -333,8 +318,8 @@ const Settings: React.FC = () => {
                 <div className="space-y-2">
                   <label className="text-sm font-medium">中文默认字体</label>
                   <FontSelect
-                    value={chineseFontFamily}
-                    onChange={setChineseFontFamily}
+                    value={fonts.chinese}
+                    onChange={(v) => setFont('chinese', v)}
                     placeholder="选择中文默认字体"
                     restrict={['cjk-']}
                     systemValue="system"
@@ -346,8 +331,8 @@ const Settings: React.FC = () => {
                 <div className="space-y-2">
                   <label className="text-sm font-medium">英文默认字体</label>
                   <FontSelect
-                    value={englishFontFamily}
-                    onChange={setEnglishFontFamily}
+                    value={fonts.english}
+                    onChange={(v) => setFont('english', v)}
                     placeholder="跟随中文字体"
                     followValue="follow-chinese"
                     followLabel="跟随中文"
@@ -359,8 +344,8 @@ const Settings: React.FC = () => {
                 <div className="space-y-2">
                   <label className="text-sm font-medium">代码字体</label>
                   <FontSelect
-                    value={codeFontFamily}
-                    onChange={setCodeFontFamily}
+                    value={fonts.code}
+                    onChange={(v) => setFont('code', v)}
                     placeholder="跟随英文字体"
                     followValue="follow-english"
                     followLabel="跟随英文"
@@ -386,14 +371,14 @@ const Settings: React.FC = () => {
                     <div className="flex flex-col sm:flex-row sm:items-center gap-3">
                       <div className="flex items-center gap-3">
                         <Badge variant="outline" className="min-w-[100px]">font-light</Badge>
-                        <Badge variant="secondary">{fontWeightLight}</Badge>
+                        <Badge variant="secondary">{fonts.light}</Badge>
                       </div>
                       <Slider
-                        value={[fontWeightLight]}
-                        onValueChange={(value) => setFontWeightLight(value[0])}
-                        min={100}
-                        max={900}
-                        step={1}
+                        value={[fonts.light]}
+                        onValueChange={(value) => setFont('light', value[0])}
+                        min={WEBFONT_WEIGHT_RANGE.min}
+                        max={WEBFONT_WEIGHT_RANGE.max}
+                        step={WEBFONT_WEIGHT_RANGE.step}
                         className="flex-1"
                       />
                     </div>
@@ -407,14 +392,14 @@ const Settings: React.FC = () => {
                     <div className="flex flex-col sm:flex-row sm:items-center gap-3">
                       <div className="flex items-center gap-3">
                         <Badge variant="default" className="min-w-[100px]">font-normal</Badge>
-                        <Badge variant="default">{fontWeightNormal}</Badge>
+                        <Badge variant="default">{fonts.normal}</Badge>
                       </div>
                       <Slider
-                        value={[fontWeightNormal]}
-                        onValueChange={(value) => setFontWeightNormal(value[0])}
-                        min={100}
-                        max={900}
-                        step={1}
+                        value={[fonts.normal]}
+                        onValueChange={(value) => setFont('normal', value[0])}
+                        min={WEBFONT_WEIGHT_RANGE.min}
+                        max={WEBFONT_WEIGHT_RANGE.max}
+                        step={WEBFONT_WEIGHT_RANGE.step}
                         className="flex-1"
                       />
                     </div>
@@ -428,14 +413,14 @@ const Settings: React.FC = () => {
                     <div className="flex flex-col sm:flex-row sm:items-center gap-3">
                       <div className="flex items-center gap-3">
                         <Badge variant="outline" className="min-w-[100px]">font-medium</Badge>
-                        <Badge variant="secondary">{fontWeightMedium}</Badge>
+                        <Badge variant="secondary">{fonts.medium}</Badge>
                       </div>
                       <Slider
-                        value={[fontWeightMedium]}
-                        onValueChange={(value) => setFontWeightMedium(value[0])}
-                        min={100}
-                        max={900}
-                        step={1}
+                        value={[fonts.medium]}
+                        onValueChange={(value) => setFont('medium', value[0])}
+                        min={WEBFONT_WEIGHT_RANGE.min}
+                        max={WEBFONT_WEIGHT_RANGE.max}
+                        step={WEBFONT_WEIGHT_RANGE.step}
                         className="flex-1"
                       />
                     </div>
@@ -449,14 +434,14 @@ const Settings: React.FC = () => {
                     <div className="flex flex-col sm:flex-row sm:items-center gap-3">
                       <div className="flex items-center gap-3">
                         <Badge variant="outline" className="min-w-[100px]">font-semibold</Badge>
-                        <Badge variant="secondary">{fontWeightSemibold}</Badge>
+                        <Badge variant="secondary">{fonts.semibold}</Badge>
                       </div>
                       <Slider
-                        value={[fontWeightSemibold]}
-                        onValueChange={(value) => setFontWeightSemibold(value[0])}
-                        min={100}
-                        max={900}
-                        step={1}
+                        value={[fonts.semibold]}
+                        onValueChange={(value) => setFont('semibold', value[0])}
+                        min={WEBFONT_WEIGHT_RANGE.min}
+                        max={WEBFONT_WEIGHT_RANGE.max}
+                        step={WEBFONT_WEIGHT_RANGE.step}
                         className="flex-1"
                       />
                     </div>
@@ -470,14 +455,14 @@ const Settings: React.FC = () => {
                     <div className="flex flex-col sm:flex-row sm:items-center gap-3">
                       <div className="flex items-center gap-3">
                         <Badge variant="outline" className="min-w-[100px]">font-bold</Badge>
-                        <Badge variant="secondary">{fontWeightBold}</Badge>
+                        <Badge variant="secondary">{fonts.bold}</Badge>
                       </div>
                       <Slider
-                        value={[fontWeightBold]}
-                        onValueChange={(value) => setFontWeightBold(value[0])}
-                        min={100}
-                        max={900}
-                        step={1}
+                        value={[fonts.bold]}
+                        onValueChange={(value) => setFont('bold', value[0])}
+                        min={WEBFONT_WEIGHT_RANGE.min}
+                        max={WEBFONT_WEIGHT_RANGE.max}
+                        step={WEBFONT_WEIGHT_RANGE.step}
                         className="flex-1"
                       />
                     </div>

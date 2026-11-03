@@ -18,65 +18,15 @@ export const DEFAULT_VALUES = {
    */
   navigationHeight: 56,
 
-  /**
-   * 中文字体 family id。
-   * 默认 minsans-v（MiSans VF，真实多字重）；null 表示回退系统字体栈。
-   */
-  chineseFontFamily: 'minsans-v',
 
-  /**
-   * 英文字体 family id。
-   * null 表示跟随中文字体；可填 webfont 注册表里的拉丁 family。
-   */
-  englishFontFamily: null,
 
-  /**
-   * 代码字体 family id。
-   * 默认 jb-mono（JetBrains Mono）；null 表示回退系统等宽字体。
-   */
-  codeFontFamily: 'jb-mono',
 
-  /**
-   * 日文字体 family id。
-   * null 表示跟随中文字体；日文专用字形按需加载。
-   */
-  japaneseFontFamily: null,
 
-  /**
-   * 细字重（CSS font-weight 数值）。
-   * 对应 Tailwind font-light；默认 300。
-   */
-  fontWeightLight: 300,
 
-  /**
-   * 常规字重（CSS font-weight 数值）。
-   * body 默认使用它；默认 400。
-   */
-  fontWeightNormal: 400,
 
-  /**
-   * 中等字重（CSS font-weight 数值）。
-   * 对应 Tailwind font-medium；默认 500。
-   */
-  fontWeightMedium: 500,
 
-  /**
-   * 半粗字重（CSS font-weight 数值）。
-   * 对应 Tailwind font-semibold；默认 600。
-   */
-  fontWeightSemibold: 600,
 
-  /**
-   * 粗字重（CSS font-weight 数值）。
-   * 对应 Tailwind font-bold；默认 700。
-   */
-  fontWeightBold: 700,
 
-  /**
-   * 文章正文行高（px）。
-   * 只影响文章排版，不影响 book 几何；默认 30。
-   */
-  articleLineHeight: 30,
 
 
 

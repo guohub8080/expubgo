@@ -4,8 +4,6 @@ import { atomWithStorage } from 'jotai/utils';
 import { isUndefined } from "es-toolkit/predicate"
 import type { ThemeMode, BackgroundMode } from './types.ts';
 import { DEFAULT_VALUES } from './defaultValues.ts';
-import { buildThemeFontStack, buildCodeFontStack, buildJapaneseFontStack } from './fontStackBuilder.ts';
-import { ensureWebfont } from './webfontLoader.ts';
 
 // ============================================================
 // 主题副作用（应用到 DOM，监听系统主题）
@@ -60,16 +58,6 @@ if (legacyBackgroundRaw !== null) {
 
 export const mainBackgroundAtom = st<BackgroundMode>('mainBackground', DEFAULT_VALUES.mainBackground);
 export const navigationHeightAtom = st<number>('navigationHeight', DEFAULT_VALUES.navigationHeight);
-export const chineseFontFamilyAtom = st<string | null>('chineseFontFamily', DEFAULT_VALUES.chineseFontFamily);
-export const englishFontFamilyAtom = st<string | null>('englishFontFamily', DEFAULT_VALUES.englishFontFamily);
-export const codeFontFamilyAtom = st<string | null>('codeFontFamily', DEFAULT_VALUES.codeFontFamily);
-export const japaneseFontFamilyAtom = st<string | null>('japaneseFontFamily', DEFAULT_VALUES.japaneseFontFamily);
-export const fontWeightLightAtom = st<number>('fontWeightLight', DEFAULT_VALUES.fontWeightLight);
-export const fontWeightNormalAtom = st<number>('fontWeightNormal', DEFAULT_VALUES.fontWeightNormal);
-export const fontWeightMediumAtom = st<number>('fontWeightMedium', DEFAULT_VALUES.fontWeightMedium);
-export const fontWeightSemiboldAtom = st<number>('fontWeightSemibold', DEFAULT_VALUES.fontWeightSemibold);
-export const fontWeightBoldAtom = st<number>('fontWeightBold', DEFAULT_VALUES.fontWeightBold);
-export const articleLineHeightAtom = st<number>('articleLineHeight', DEFAULT_VALUES.articleLineHeight);
 
 // 纯内存字段（不持久化）
 export const lastVisitedUrlAtom = atom<string>(DEFAULT_VALUES.lastVisitedUrl);
@@ -93,16 +81,6 @@ export default function useGlobalSettings() {
 	const theme = useAtomValue(themeAtom)
 	const mainBackground = useAtomValue(mainBackgroundAtom)
 	const navigationHeight = useAtomValue(navigationHeightAtom)
-	const chineseFontFamily = useAtomValue(chineseFontFamilyAtom)
-	const englishFontFamily = useAtomValue(englishFontFamilyAtom)
-	const codeFontFamily = useAtomValue(codeFontFamilyAtom)
-	const japaneseFontFamily = useAtomValue(japaneseFontFamilyAtom)
-	const fontWeightLight = useAtomValue(fontWeightLightAtom)
-	const fontWeightNormal = useAtomValue(fontWeightNormalAtom)
-	const fontWeightMedium = useAtomValue(fontWeightMediumAtom)
-	const fontWeightSemibold = useAtomValue(fontWeightSemiboldAtom)
-	const fontWeightBold = useAtomValue(fontWeightBoldAtom)
-	const articleLineHeight = useAtomValue(articleLineHeightAtom)
 	const lastVisitedUrl = useAtomValue(lastVisitedUrlAtom)
 	const isNavigationPanelOpen = useAtomValue(isNavigationPanelOpenAtom)
 
@@ -112,9 +90,6 @@ export default function useGlobalSettings() {
 
 	return {
 		theme, mainBackground, navigationHeight,
-		chineseFontFamily, englishFontFamily, codeFontFamily, japaneseFontFamily,
-		fontWeightLight, fontWeightNormal, fontWeightMedium, fontWeightSemibold, fontWeightBold,
-		articleLineHeight,
 		lastVisitedUrl, isNavigationPanelOpen,
 
 		setTheme: (t: ThemeMode) => { applyTheme(t); setupSystemThemeListener(t); setAtom(themeAtom, t) },
@@ -126,16 +101,6 @@ export default function useGlobalSettings() {
 		},
 		setMainBackground: (bg: BackgroundMode) => setAtom(mainBackgroundAtom, bg),
 		setNavigationHeight: (h: number) => setAtom(navigationHeightAtom, h),
-		setChineseFontFamily: (f: string | null) => setAtom(chineseFontFamilyAtom, f),
-		setEnglishFontFamily: (f: string | null) => setAtom(englishFontFamilyAtom, f),
-		setCodeFontFamily: (f: string | null) => setAtom(codeFontFamilyAtom, f),
-		setJapaneseFontFamily: (f: string | null) => setAtom(japaneseFontFamilyAtom, f),
-		setFontWeightLight: (w: number) => setAtom(fontWeightLightAtom, w),
-		setFontWeightNormal: (w: number) => setAtom(fontWeightNormalAtom, w),
-		setFontWeightMedium: (w: number) => setAtom(fontWeightMediumAtom, w),
-		setFontWeightSemibold: (w: number) => setAtom(fontWeightSemiboldAtom, w),
-		setFontWeightBold: (w: number) => setAtom(fontWeightBoldAtom, w),
-		setArticleLineHeight: (h: number) => setAtom(articleLineHeightAtom, h),
 		setLastVisitedUrl: (u: string) => setAtom(lastVisitedUrlAtom, u),
 		setIsNavigationPanelOpen: (o: boolean) => setAtom(isNavigationPanelOpenAtom, o),
 		toggleNavigationPanel: () => { const st = getDefaultStore(); st.set(isNavigationPanelOpenAtom, !st.get(isNavigationPanelOpenAtom)) },
@@ -144,29 +109,6 @@ export default function useGlobalSettings() {
 			s.set(themeAtom, DEFAULT_VALUES.theme)
 			s.set(mainBackgroundAtom, DEFAULT_VALUES.mainBackground)
 			s.set(navigationHeightAtom, DEFAULT_VALUES.navigationHeight)
-			s.set(chineseFontFamilyAtom, DEFAULT_VALUES.chineseFontFamily)
-			s.set(englishFontFamilyAtom, DEFAULT_VALUES.englishFontFamily)
-			s.set(codeFontFamilyAtom, DEFAULT_VALUES.codeFontFamily)
-			s.set(japaneseFontFamilyAtom, DEFAULT_VALUES.japaneseFontFamily)
-			s.set(fontWeightLightAtom, DEFAULT_VALUES.fontWeightLight)
-			s.set(fontWeightNormalAtom, DEFAULT_VALUES.fontWeightNormal)
-			s.set(fontWeightMediumAtom, DEFAULT_VALUES.fontWeightMedium)
-			s.set(fontWeightSemiboldAtom, DEFAULT_VALUES.fontWeightSemibold)
-			s.set(fontWeightBoldAtom, DEFAULT_VALUES.fontWeightBold)
-			s.set(articleLineHeightAtom, DEFAULT_VALUES.articleLineHeight)
-		},
-		resetFontSettings: () => {
-			const s = getDefaultStore()
-			s.set(chineseFontFamilyAtom, DEFAULT_VALUES.chineseFontFamily)
-			s.set(englishFontFamilyAtom, DEFAULT_VALUES.englishFontFamily)
-			s.set(codeFontFamilyAtom, DEFAULT_VALUES.codeFontFamily)
-			s.set(japaneseFontFamilyAtom, DEFAULT_VALUES.japaneseFontFamily)
-			s.set(fontWeightLightAtom, DEFAULT_VALUES.fontWeightLight)
-			s.set(fontWeightNormalAtom, DEFAULT_VALUES.fontWeightNormal)
-			s.set(fontWeightMediumAtom, DEFAULT_VALUES.fontWeightMedium)
-			s.set(fontWeightSemiboldAtom, DEFAULT_VALUES.fontWeightSemibold)
-			s.set(fontWeightBoldAtom, DEFAULT_VALUES.fontWeightBold)
-			s.set(articleLineHeightAtom, DEFAULT_VALUES.articleLineHeight)
 		},
 	}
 }
@@ -177,15 +119,6 @@ export default function useGlobalSettings() {
 // ============================================================
 export function GlobalSettingsEffects() {
 	const theme = useAtomValue(themeAtom)
-	const chineseFontFamily = useAtomValue(chineseFontFamilyAtom)
-	const englishFontFamily = useAtomValue(englishFontFamilyAtom)
-	const codeFontFamily = useAtomValue(codeFontFamilyAtom)
-	const japaneseFontFamily = useAtomValue(japaneseFontFamilyAtom)
-	const fontWeightLight = useAtomValue(fontWeightLightAtom)
-	const fontWeightNormal = useAtomValue(fontWeightNormalAtom)
-	const fontWeightMedium = useAtomValue(fontWeightMediumAtom)
-	const fontWeightSemibold = useAtomValue(fontWeightSemiboldAtom)
-	const fontWeightBold = useAtomValue(fontWeightBoldAtom)
 
 	// 主题变化（含首次 rehydrate 后应用）→ DOM
 	useEffect(() => {
@@ -193,29 +126,7 @@ export function GlobalSettingsEffects() {
 		setupSystemThemeListener(theme)
 	}, [theme])
 
-	// 字体变化 → CSS 变量 + 按族懒注入 web 字体
-	useEffect(() => {
-		const themeFontStack = buildThemeFontStack(chineseFontFamily, englishFontFamily)
-		document.documentElement.style.setProperty('--expub-theme-font-family', themeFontStack)
-		const codeFontStack = buildCodeFontStack(codeFontFamily, themeFontStack, chineseFontFamily, englishFontFamily)
-		document.documentElement.style.setProperty('--expub-code-font-family', codeFontStack)
-		const japaneseFontStack = buildJapaneseFontStack(japaneseFontFamily, chineseFontFamily)
-		document.documentElement.style.setProperty('--expub-jp-font-family', japaneseFontStack)
 
-		// 免流量：只为当前实际启用的 web 字体族注入 CSS（默认全系统栈 = 零字体流量）
-		for (const family of [chineseFontFamily, englishFontFamily, codeFontFamily, japaneseFontFamily]) {
-			ensureWebfont(family)
-		}
-	}, [chineseFontFamily, englishFontFamily, codeFontFamily, japaneseFontFamily])
-
-	// 字重变化 → CSS 变量
-	useEffect(() => {
-		document.documentElement.style.setProperty('--font-light', String(fontWeightLight))
-		document.documentElement.style.setProperty('--font-normal', String(fontWeightNormal))
-		document.documentElement.style.setProperty('--font-medium', String(fontWeightMedium))
-		document.documentElement.style.setProperty('--font-semibold', String(fontWeightSemibold))
-		document.documentElement.style.setProperty('--font-bold', String(fontWeightBold))
-	}, [fontWeightLight, fontWeightNormal, fontWeightMedium, fontWeightSemibold, fontWeightBold])
 
 	return null
 }

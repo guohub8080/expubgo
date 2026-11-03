@@ -9,7 +9,7 @@
  */
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@shadcn/components/ui/select.tsx'
 import { defaultTo } from 'es-toolkit/compat'
-import { catalogByCategory } from '@dev/store/useGlobalSettings/webfontCatalog.ts'
+import { webfont } from '@dev/siteWebfont.ts'
 
 interface FontSelectProps {
   value: string | null
@@ -29,7 +29,7 @@ interface FontSelectProps {
 
 export function FontSelect({ value, onChange, placeholder, restrict, excludeChinese, followValue, followLabel, systemValue, systemLabel }: FontSelectProps) {
   // 选项平铺：按目录顺序直接列出，不做分组；restrict/excludeChinese 的过滤规则不变
-  const fonts = catalogByCategory()
+  const fonts = webfont.catalogByCategory()
     .map((g) => ({ ...g, fonts: excludeChinese ? g.fonts.filter((f) => !f.meta.coversChinese) : g.fonts }))
     .filter((g) => {
       if (g.fonts.length === 0) return false

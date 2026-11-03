@@ -7,9 +7,17 @@ import "./styles/global.css"
 import App from "./App.tsx";
 import { logger } from './utils/logger';
 import { restoreNetworkSources } from './articles/networkSources';
+import { initWebfontSettings } from '@guohub8080/expub-suitekit/webfont';
+import { webfont } from './siteWebfont.ts';
 
 // 初始化 Logger
 logger.init();
+
+// 字体设置收编套件：注入站点 kit 的懒加载器 + 品牌默认（套件中性默认是系统栈）
+initWebfontSettings({
+  ensure: webfont.ensureWebfont,
+  defaults: { chinese: 'minsans-v', code: 'jb-mono' },
+});
 
 // 网络内容源启动恢复：拉已存源的 manifest 并注册网络文章（异步不阻塞渲染；
 // 此前恢复只挂在 Home 挂载 effect，直接进文章列表的会话看不到网络文章）

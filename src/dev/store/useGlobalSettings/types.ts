@@ -60,92 +60,42 @@ export interface GlobalSettingsState {
   /** 设置导航栏高度（px）。 */
   setNavigationHeight: (height: number) => void;
 
-  /**
-   * 中文字体 family id。
-   * null 表示回退系统字体栈；持久化字段。
-   */
-  chineseFontFamily: string | null;
 
   /** 设置中文字体 family id。 */
   setChineseFontFamily: (font: string | null) => void;
 
-  /**
-   * 英文字体 family id。
-   * null 表示跟随中文字体；持久化字段。
-   */
-  englishFontFamily: string | null;
 
   /** 设置英文字体 family id。 */
   setEnglishFontFamily: (font: string | null) => void;
 
-  /**
-   * 代码字体 family id。
-   * null 表示回退系统等宽字体；持久化字段。
-   */
-  codeFontFamily: string | null;
 
   /** 设置代码字体 family id。 */
   setCodeFontFamily: (font: string | null) => void;
 
-  /**
-   * 日文字体 family id。
-   * null 表示跟随中文字体；持久化字段。
-   */
-  japaneseFontFamily: string | null;
 
   /** 设置日文字体 family id。 */
   setJapaneseFontFamily: (font: string | null) => void;
 
-  /**
-   * 细字重（CSS font-weight 数值）。
-   * 对应 Tailwind font-light；持久化字段。
-   */
-  fontWeightLight: number;
 
   /** 设置细字重。 */
   setFontWeightLight: (weight: number) => void;
 
-  /**
-   * 常规字重（CSS font-weight 数值）。
-   * body 默认使用它；持久化字段。
-   */
-  fontWeightNormal: number;
 
   /** 设置常规字重。 */
   setFontWeightNormal: (weight: number) => void;
 
-  /**
-   * 中等字重（CSS font-weight 数值）。
-   * 对应 Tailwind font-medium；持久化字段。
-   */
-  fontWeightMedium: number;
 
   /** 设置中等字重。 */
   setFontWeightMedium: (weight: number) => void;
 
-  /**
-   * 半粗字重（CSS font-weight 数值）。
-   * 对应 Tailwind font-semibold；持久化字段。
-   */
-  fontWeightSemibold: number;
 
   /** 设置半粗字重。 */
   setFontWeightSemibold: (weight: number) => void;
 
-  /**
-   * 粗字重（CSS font-weight 数值）。
-   * 对应 Tailwind font-bold；持久化字段。
-   */
-  fontWeightBold: number;
 
   /** 设置粗字重。 */
   setFontWeightBold: (weight: number) => void;
 
-  /**
-   * 文章正文行高（px）。
-   * 只影响文章排版；持久化字段。
-   */
-  articleLineHeight: number;
 
   /** 设置文章正文行高（px）。 */
   setArticleLineHeight: (height: number) => void;
