@@ -4,11 +4,10 @@ import MainLayout from '../components/layout/MainLayout'
 import Home from '../apps/Home'
 import Settings from '../apps/Settings'
 import { exBookGoRoutes } from "@guohub8080/expub-suitekit/exbookgo/books";
-import { generateArticleRoutes } from "@dev/articles/articlesLoader";
 import { generatePublisherToolRoutes } from "@dev/tools/publisherToolsLoader";
 import { Lazy, resilientLazy } from './routeComponents'
 import NotFound from '../apps/NotFound'
-import { ViewNavbarActions } from '../apps/ArticleViewer/NavbarActions'
+import { viewRoutes } from '../apps/ArticleViewer/routes'
 import routerPaths from './paths'
 
 // 直接加载：Home、Settings、MainLayout（含 Navigation）首屏必须就位
@@ -19,11 +18,8 @@ const Rotate3D = resilientLazy(() => import('../apps/Rotate3D'))
 const WechatCoverMaker = resilientLazy(() => import('../apps/WechatCoverMaker'))
 const SvgReactConverter = resilientLazy(() => import('../apps/SvgReactConverter'))
 const ClassToInline = resilientLazy(() => import('../apps/ClassToInline'))
-const ArticleViewer = resilientLazy(() => import('../apps/ArticleViewer'))
-const EmptyArticle = resilientLazy(() => import('../apps/ArticleViewer/components/EmptyArticle'))
 // 网络连接制度：一键连接页 + 网络源文章 iframe 渲染页（见 AGENTS.md「网络连接制度」）
 const ConnectPage = resilientLazy(() => import('../apps/Connect'))
-const NetworkArticlePage = resilientLazy(() => import('@dev/articles/NetworkArticlePage'))
 
 //
 // 路由树本体（纯数据 + JSX 元素，与运行环境无关）：
@@ -74,28 +70,7 @@ export const mainRoutes: RouteObject[] = [
                 path: "class-inline",
                 element: <Lazy><ClassToInline /></Lazy>
             },
-            {
-                path: "view",
-                // 壳协议：viewer 页 navbar 右区注入列表/面板两按钮（匹配即挂载）
-                handle: { expub: { navbarSlots: { actions: <ViewNavbarActions /> } } },
-                element: <Lazy><ArticleViewer /></Lazy>,
-                children: [
-                    {
-                        index: true,
-                        element: <Navigate to="/view/expubgo/default" replace />
-                    },
-                    ...generateArticleRoutes(),
-                    {
-                        // 网络源文章（运行时数据，参数路由；本地静态路由在前优先匹配，publisher id 冲突时本地遮蔽网络）
-                        path: ":netPublisher/:netArticle",
-                        element: <Lazy><NetworkArticlePage /></Lazy>,
-                    },
-                    {
-                        path: "*",
-                        element: <Lazy><EmptyArticle /></Lazy>
-                    }
-                ]
-            },
+            viewRoutes,
             {
                 // 内容源一键连接（/#/connect?source=<源地址>）
                 path: routerPaths.connect,
