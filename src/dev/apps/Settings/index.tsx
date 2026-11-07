@@ -351,6 +351,25 @@ const Settings: React.FC = () => {
                   调整内容行视口边距与侧栏间距（0-40px）
                 </p>
               </div>
+
+              {/* 正文行高（列表间距从它派生） */}
+              <div className="space-y-2">
+                <div className="flex items-center justify-between">
+                  <label className="text-sm font-medium">正文行高</label>
+                  <Badge variant="secondary">{exBookGo.lineHeight}px</Badge>
+                </div>
+                <Slider
+                  value={[exBookGo.lineHeight]}
+                  onValueChange={(value) => setExBookGoSetting('lineHeight', value[0])}
+                  min={fields.exbookgo.lineHeight.min}
+                  max={fields.exbookgo.lineHeight.max}
+                  step={fields.exbookgo.lineHeight.step}
+                  className="w-full"
+                />
+                <p className="text-xs text-muted-foreground">
+                  文章正文与列表的行高；列表间距按比例联动（22-44px）
+                </p>
+              </div>
             </div>
           </CardContent>
         </Card>
