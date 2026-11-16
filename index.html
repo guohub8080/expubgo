@@ -6,6 +6,20 @@
 	<link rel="icon" type="image/png" sizes="16x16" href="/src/dev/assets/svgs/logoSvg/favicon-16.png"/>
 	<link rel="apple-touch-icon" sizes="180x180" href="/src/dev/assets/svgs/logoSvg/favicon-180.png"/>
 	<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"/>
+	<!-- 首帧主题（Astro is:inline 同款模式）：在首个 <style> 与预渲染内容解析前读
+	     套件主题存储写 data-theme，杀暗色用户「亮 loading → 亮预渲染 → 水合后变暗」
+	     双闪。值域与 expubgo 注入的 8 套主题名单一致，system 按 OS 解析——与套件
+	     themeState 同规则的最小子集；水合后 store 接管（含 OS 切换监听）。 -->
+	<script>
+		(function () {
+			try {
+				var v = localStorage.getItem('expub-suitekit.theme');
+				if (v === 'system') v = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+				if (['light', 'dark', 'retro', 'midnight', 'forest', 'caramel', 'mist', 'ocean'].indexOf(v) < 0) v = 'light';
+				document.documentElement.setAttribute('data-theme', v);
+			} catch (e) { /* 私隐模式等读不到存储：保持默认 light */ }
+		})();
+	</script>
 	<!-- 防盗链（微信图床 Referer）完全由浏览器插件 expub-plugin 处理：
 	     其 content script 在 document_start 注入 no-referrer meta，background 的
 	     DNR 规则再注入合法 Referer。本页面不声明任何 referrer 策略（2026-10-09
@@ -22,6 +36,12 @@
 			align-items: center;
 			justify-content: center;
 			background: linear-gradient(180deg, #f5f7fa 0%, #c3cfe2 100%);
+			z-index: -1;
+			/* 暗色用户加载态：跟随首帧脚本写好的 data-theme，避免亮渐变闪屏 */
+		}
+
+		[data-theme="dark"] .tmp-loading-wrapper {
+			background: linear-gradient(180deg, #0f172a 0%, #1e293b 100%);
 			z-index: -1;
 			/* 加载页临时字体：写死系统栈即可，React 挂载后整个加载页会被替换 */
 			font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
@@ -51,6 +71,10 @@
 			gap: 8px;
 			justify-content: center;
 			margin-top: 24px;
+		}
+
+		[data-theme="dark"] .tmp-loading-dot {
+			background: rgba(255, 255, 255, 0.5);
 		}
 
 		.tmp-loading-dot {
