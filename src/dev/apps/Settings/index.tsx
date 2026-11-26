@@ -92,42 +92,32 @@ const Settings: React.FC = () => {
           </CardContent>
         </Card>
 
-        {/* 主题配色——独立卡（左）：一行四个 × 两行；色块不带自身边框避免双层描边裁切 */}
+        {/* 主题配色——独立卡（左）：一行四个 × 两行；色块不带自身边框避免双层描边裁切。
+            名单、标签、预览色都来自套件（fields.themePresets），站点不保存主题清单 */}
         <Card>
           <CardHeader>
             <CardTitle className="text-xl">主题配色</CardTitle>
           </CardHeader>
           <CardContent>
             <div className="grid grid-cols-4 gap-3">
-              {[
-                { value: 'light', label: '默认', colorClass: 'bg-white' },
-                { value: 'dark', label: '暗色', colorClass: 'bg-gray-900' },
-                { value: 'retro', label: '复古', colorClass: 'bg-[#8B7355]' },
-                { value: 'midnight', label: '午夜', colorClass: 'bg-[#1a1a2e]' },
-                { value: 'forest', label: '森林', colorClass: 'bg-[#2d4a3e]' },
-                { value: 'caramel', label: '焦糖', colorClass: 'bg-[#a67c52]' },
-                { value: 'mist', label: '薄雾', colorClass: 'bg-[#94a3b8]' },
-                { value: 'ocean', label: '深海', colorClass: 'bg-[#2563eb]' },
-              ].map((item) => (
+              {fields.themePresets.map((preset) => (
                 <button
-                  key={item.value}
+                  key={preset.id}
                   type="button"
-                  onClick={() => setTheme(item.value as string)}
+                  onClick={() => setTheme(preset.id)}
                   className={cn(
                     'group relative h-14 w-full rounded-xl transition-all duration-200 overflow-hidden',
-                    theme === item.value
+                    theme === preset.id
                       ? 'ring-2 ring-primary ring-offset-2'
                       : 'hover:-translate-y-0.5'
                   )}
                 >
-                  <div className={cn('absolute inset-0', item.colorClass)} />
+                  <div className="absolute inset-0" style={{ backgroundColor: preset.color }} />
                   <span className={cn(
                     'relative z-10 text-xs font-semibold px-2 py-1 rounded-md',
-                    ['dark', 'retro', 'midnight', 'forest', 'caramel', 'mist', 'ocean'].includes(item.value)
-                      ? 'bg-black/30 text-white'
-                      : 'bg-white/70 text-gray-800'
+                    preset.isDark ? 'bg-black/30 text-white' : 'bg-white/70 text-gray-800'
                   )}>
-                    {item.label}
+                    {preset.label}
                   </span>
                 </button>
               ))}

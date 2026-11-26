@@ -2,7 +2,9 @@
 @layer expub-suitekit, theme, base, components, utilities;
 @import "tailwindcss";
 @plugin "tailwindcss-animate";
-@import "./theme/themes.css";
+/* 家族主题（套件中央厨房）：8 套主题值 + Tailwind 色彩注册 + --color-* 别名，
+   一条导入；主题值与名单都不在站点保存 */
+@import "@guohub8080/expub-suitekit/theme.css";
 
 /* 自定义 dark 变体：使用 data-theme 属性而不是 class */
 @custom-variant dark (&:is([data-theme="dark"] *));
@@ -34,82 +36,6 @@
   --font-medium: 500;
   --font-semibold: 600;
   --font-bold: 700;
-
-  /* 基础颜色映射 - 这些颜色变量将被Tailwind CSS识别并映射到相应的类名 */
-
-  /* 页面背景色 - 主背景区域颜色 */
-  --color-background: oklch(1 0 0);
-
-  /* 前景色 - 主要文字颜色 */
-  --color-foreground: oklch(0.145 0 0);
-
-  /* 卡片背景色 - Card组件背景 */
-  --color-card: oklch(1 0 0);
-
-  /* 卡片前景色 - Card组件文字颜色 */
-  --color-card-foreground: oklch(0.145 0 0);
-
-  /* 弹出框背景色 - Popover、Tooltip等弹出组件背景 */
-  --color-popover: oklch(1 0 0);
-
-  /* 弹出框前景色 - 弹出组件文字颜色 */
-  --color-popover-foreground: oklch(0.145 0 0);
-
-  /* 主色调 - 使用品牌蓝 #1976D2 */
-  --color-primary: #1976D2;
-
-  /* 主色调前景色 - 按钮文字等（与主色形成对比） */
-  --color-primary-foreground: #ffffff;
-
-  /* 次要色调 - 次要按钮、背景等次要元素的颜色 */
-  --color-secondary: oklch(0.97 0 0);
-
-  /* 次要色调前景色 - 次要元素上的文字颜色 */
-  --color-secondary-foreground: oklch(0.205 0 0);
-
-  /* 柔和背景色 - 用于柔和强调的背景区域 */
-  --color-muted: oklch(0.97 0 0);
-
-  /* 柔和前景色 - 柔和背景上的文字颜色 */
-  --color-muted-foreground: oklch(0.556 0 0);
-
-  /* 强调色 - 用于突出显示的元素 */
-  --color-accent: oklch(0.97 0 0);
-
-  /* 强调色前景色 - 强调元素上的文字颜色 */
-  --color-accent-foreground: oklch(0.205 0 0);
-
-  /* 危险色 - 删除、错误等危险操作的颜色 */
-  --color-destructive: oklch(0.577 0.245 27.325);
-
-  /* 危险色前景色 - 危险元素上的文字颜色 */
-  --color-destructive-foreground: oklch(0.985 0 0);
-
-  /* 边框色 - 各种边框和分割线的颜色 */
-  --color-border: oklch(0.922 0 0);
-
-  /* 输入框颜色 - 输入框背景颜色 */
-  --color-input: oklch(0.922 0 0);
-
-  /* 焦点环颜色 - 跟随主色 */
-  --color-ring: #1976D2;
-
-  /* 图表颜色1-5 - 用于数据可视化的颜色系列 */
-  --color-chart-1: oklch(0.646 0.222 41.116);
-  --color-chart-2: oklch(0.6 0.118 184.704);
-  --color-chart-3: oklch(0.398 0.07 227.392);
-  --color-chart-4: oklch(0.828 0.189 84.429);
-  --color-chart-5: oklch(0.769 0.188 70.08);
-
-  /* 侧边栏颜色系列 - 专门用于侧边栏组件 */
-  --color-sidebar: oklch(0.985 0 0);
-  --color-sidebar-foreground: oklch(0.145 0 0);
-  --color-sidebar-primary: oklch(0.205 0 0);
-  --color-sidebar-primary-foreground: oklch(0.985 0 0);
-  --color-sidebar-accent: oklch(0.97 0 0);
-  --color-sidebar-accent-foreground: oklch(0.205 0 0);
-  --color-sidebar-border: oklch(0.922 0 0);
-  --color-sidebar-ring: oklch(0.708 0 0);
 }
 
 @layer base {
@@ -323,26 +249,4 @@
   body {
     @apply bg-background text-foreground;
   }
-}
-
-/*
- * SuiteKit token 桥接：suite 组件只读 --expub-*，
- * 值一律跟随 expubgo 现有主题变量，避免两边各存一份值。
- * 放在最后，确保覆盖 tokens.css 的 light/dark 默认值。
- */
-:root {
-  --expub-color-background: var(--color-background);
-  --expub-color-foreground: var(--color-foreground);
-  --expub-color-card: var(--color-card);
-  --expub-color-border: var(--color-border);
-  --expub-color-muted-foreground: var(--color-muted-foreground);
-  --expub-color-primary: var(--color-primary);
-  --expub-color-primary-foreground: var(--color-primary-foreground);
-  --expub-color-destructive: var(--color-destructive);
-  --expub-color-sidebar: var(--color-sidebar);
-  --expub-color-sidebar-foreground: var(--color-sidebar-foreground);
-  --expub-color-sidebar-accent: var(--color-sidebar-accent);
-  --expub-color-sidebar-border: var(--color-sidebar-border);
-  --expub-color-sidebar-ring: var(--color-sidebar-ring);
-  --expub-nav-height: 56px;
 }

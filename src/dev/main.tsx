@@ -13,12 +13,9 @@ import { webfont } from './siteWebfont.ts';
 // 初始化 Logger
 logger.init();
 
-// 套件配置一次注入：主题值域（themes.css 领域）+ webfont 懒加载器与品牌默认
+// 套件配置一次注入：主题默认值（主题名单与主题值都内置在套件）+ webfont 懒加载器与品牌默认
 initExPubSuiteKit({
-  theme: {
-    default: 'light',
-    themes: ['light', 'dark', 'retro', 'midnight', 'forest', 'caramel', 'mist', 'ocean'],
-  },
+  theme: { default: 'light' },
   webfont: {
     ensure: webfont.ensureWebfont,
     defaults: { chinese: 'minsans-v', code: 'jb-mono' },

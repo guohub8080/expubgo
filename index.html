@@ -8,15 +8,14 @@
 	<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"/>
 	<!-- 首帧主题（Astro is:inline 同款模式）：在首个 <style> 与预渲染内容解析前读
 	     套件主题存储写 data-theme，杀暗色用户「亮 loading → 亮预渲染 → 水合后变暗」
-	     双闪。值域与 expubgo 注入的 8 套主题名单一致，system 按 OS 解析——与套件
-	     themeState 同规则的最小子集；水合后 store 接管（含 OS 切换监听）。 -->
+	     双闪。不枚举主题名单（名单在套件）：未知主题名没有主题块匹配，自然按亮色
+	     渲染，与套件启动后的回落一致；system 按 OS 解析。水合后套件 store 接管。 -->
 	<script>
 		(function () {
 			try {
 				var v = localStorage.getItem('expub-suitekit.theme');
 				if (v === 'system') v = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-				if (['light', 'dark', 'retro', 'midnight', 'forest', 'caramel', 'mist', 'ocean'].indexOf(v) < 0) v = 'light';
-				document.documentElement.setAttribute('data-theme', v);
+				if (v) document.documentElement.setAttribute('data-theme', v);
 			} catch (e) { /* 私隐模式等读不到存储：保持默认 light */ }
 		})();
 	</script>
