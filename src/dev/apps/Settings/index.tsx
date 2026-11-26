@@ -360,6 +360,33 @@ const Settings: React.FC = () => {
                   文章正文与列表的行高；列表间距按比例联动（22-44px）
                 </p>
               </div>
+
+              {/* 文章皮肤：名单来自套件（fields.exbookgoSkins），一键切换、即时生效、持久化 */}
+              <div className="space-y-2">
+                <label className="text-sm font-medium">文章皮肤</label>
+                <div className="flex flex-wrap gap-2">
+                  {fields.exbookgoSkins.map((skin) => (
+                    <button
+                      key={skin.id}
+                      type="button"
+                      title={skin.description}
+                      aria-pressed={exBookGo.skin === skin.id}
+                      onClick={() => setExBookGoSetting('skin', skin.id)}
+                      className={cn(
+                        'rounded-full border px-3 py-1 text-sm transition-colors',
+                        exBookGo.skin === skin.id
+                          ? 'border-primary bg-primary text-primary-foreground'
+                          : 'border-border bg-background text-foreground hover:bg-accent'
+                      )}
+                    >
+                      {skin.label}
+                    </button>
+                  ))}
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  {fields.exbookgoSkins.find((skin) => skin.id === exBookGo.skin)?.description}
+                </p>
+              </div>
             </div>
           </CardContent>
         </Card>
