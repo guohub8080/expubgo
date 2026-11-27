@@ -3,7 +3,7 @@
   "schemaVersion": 1,
   "role": "site",
   "name": "expubgo",
-  "suitekitVersion": "0.1.0",
+  "suitekitVersion": "0.0.1",
   "webfont": {
     "catalogFilter": {
       "exclude": ["syht-jp-v", "syst-jp-v", "gentium-book-plus"]

@@ -47,7 +47,7 @@
     "@dnd-kit/sortable": "^10.0.0",
     "@dnd-kit/utilities": "^3.2.2",
     "@emotion/react": "^11.14.0",
-    "@guohub8080/expub-suitekit": "link:../expub-suitekit",
+    "@guohub8080/expub-suitekit": "github:guohub8080/expub-suitekit#v0.0.1",
     "@guohub8080/expub-tool": "^0.3.0",
     "@headlessui/react": "^2.2.9",
     "@heroicons/react": "^2.2.0",
