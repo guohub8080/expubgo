@@ -25,9 +25,8 @@ const BASE = process.env.GITHUB_PAGES === 'true' ? '/expubgo' : ''
 const ROOT_OPEN = '<div id="root">'
 const DOCS_INDEX = path.join(DOCS, 'index.html')
 
-// 已知回落页：SSR 打包器对 smil barrel + 该页 mdx 组合的产物缺陷
-// （ReferenceError: v is not defined，浏览器端渲染正常），SPA 回落零损失
-const EXCLUDE = new Set(['/svg-tool-functions/intro/svg-keys'])
+// 已知无法预渲染的路径：跳过并回落 SPA 壳（当前没有）
+const EXCLUDE = new Set()
 
 const log = (...args) => console.log('[prerender]', ...args)
 

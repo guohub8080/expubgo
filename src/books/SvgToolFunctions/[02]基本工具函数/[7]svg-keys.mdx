@@ -244,7 +244,7 @@ function transformTranslate(config) {
 |------|------|------|------|
 | `initValue` | `T`（必填） | 动画的初始值，values 的第一个点 | `0`, `"0px"` |
 | `timeline` | `I_TimelineKeyframe<T>[]` | 时间线段数组（至少 1 段） | 见下方表 |
-| `serializer` | `(v: T) => string` | 值序列化函数，默认 `String`；translate 等复杂类型需自定义 | `(v) => \`${v.x} ${v.y}\`` |
+| `serializer` | `(v: T) => string` | 值序列化函数，默认 `String`；translate 等复杂类型需自定义 | `` (v) => `${v.x} ${v.y}` `` |
 
 **I_TimelineKeyframe 结构：**
 
