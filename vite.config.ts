@@ -375,6 +375,22 @@ export const resolveAliasMap: Record<string, string> = {
 export const moduleExtensions = [".ts", ".tsx", ".js", ".jsx", ".mdx", ".md"]
 
 // https://vitejs.dev/config/
+/**
+ * 套件的内容插件：MDX 编译（构建期高亮）+ 书文件夹注册。
+ * 浏览器构建与预渲染 SSR 构建共用同一份（含同一份书清单）——
+ * 两棵树必须同源，水合才能对齐；各自声明就会漂移（曾漂移过一次）。
+ */
+export const suiteContentPlugins = [
+  expubMdx(),
+  exBookGo({
+    books: [
+      'src/books/UserDocument',
+      'src/books/SvgToolFunctions',
+      'src/books/SvgComponentsDoc',
+    ],
+  }),
+]
+
 const mainConfig = defineConfig({
   // 统一使用相对路径，兼容所有部署平台（GitHub Pages、Cloudflare、Netlify、Vercel）
   // 无论部署到子路径还是根域名，资源引用都能正确解析
@@ -396,14 +412,7 @@ const mainConfig = defineConfig({
     isSingleFile && inlineSvgPlugin(),
     react(),
     tailwindcss(),
-    expubMdx(),
-    exBookGo({
-      books: [
-        'src/books/UserDocument',
-        'src/books/SvgToolFunctions',
-        'src/books/SvgComponentsDoc',
-      ],
-    }),
+    ...suiteContentPlugins,
     isProduction && terser(), // 只在生产环境下使用 terser 压缩
     isSingleFile && viteSingleFile({
       // 只内联 JS 和 CSS，图片字体等资源保留为外部文件
@@ -419,7 +428,10 @@ const mainConfig = defineConfig({
     // link: 走 realpath，包内 dist 对 react/react-dom 的裸导入会解析到包自己的
     // node_modules（第二实例 → hooks 报错）；dedupe 强制整树单实例
     // （@guohub8080/expub-tool/xray 起，包首次带 React 代码）
-    dedupe: ["react", "react-dom"],
+    // react-router 同理：套件的壳/书页用 useMatches 等路由 hook，第二实例会让它们
+    // 报「must be used within a data router」——生产白屏、预渲染整页失败
+    // （dev 模式解析方式不同不暴露）。预渲染配置的 dedupe 必须与这里保持一致
+    dedupe: ["react", "react-dom", "react-router"],
     alias: resolveAliasMap,
     extensions: moduleExtensions
   },

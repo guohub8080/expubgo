@@ -37,6 +37,9 @@ const createStubElement = (tag: string): HTMLElement => {
         textContent: '',
         innerHTML: '',
         className: '',
+        // 文本子节点桩：goober（@jaames/iro 依赖链）取 style 元素的 firstChild 当
+        // 样式表读写（.data），缺它模块作用域即炸。空数据语义，写进来的都被丢弃
+        firstChild: { nodeType: 3, data: '' },
         setAttribute: noop,
         removeAttribute: noop,
         getAttribute: () => null,
@@ -169,6 +172,13 @@ if (isNil(g.window)) {
         styleSheets: [],
     }
     defineGlobal('document', defaultTo(g.document, documentStub))
+
+    // getComputedStyle：返回恒空声明（渲染期读样式的组件不炸，值与浏览器不同
+    // 仅造成可修补的属性差；组件应改为挂载后读取）
+    const computedStyleStub = (): { getPropertyValue: (name: string) => string } => ({
+        getPropertyValue: () => '',
+    })
+    defineGlobal('getComputedStyle', defaultTo(g.getComputedStyle, computedStyleStub))
 
     // window === globalThis：裸调用与 window.xxx 访问同源命中同一批垫片
     defineGlobal('window', globalThis)
