@@ -286,17 +286,25 @@ window.parent.postMessage({ type: 'expub-event', name: 'article.second-screen', 
 ## 工作流
 
 - 每次对话结束后，**自动 commit 当前所有未提交的改动**（`git add -A`）。提交信息遵循 **Conventional Commits**（如 `feat(...)`、`refactor(...)`）。
-- **commit 与类型检查是两回事**：commit 就直接 commit，**不做类型检查**；类型检查是专门动作，需要验证时单独跑 `npx tsc --noEmit -p tsconfig.app.json`（发版前、怀疑类型问题时）。
+- **commit 与类型检查是两回事**：commit 就直接 commit，**不做类型检查**；类型检查是专门动作，跑 `pnpm typecheck`（两份配置：应用源码 + Vite 配置文件）；它也是构建链的一环，构建失败即类型不过。
 - **暂时只 commit、不 push**：绝对禁止 `git push`（除非用户当次明确授权）。
 - **不要每次改动后都跑 `pnpm build`**：全量 `pnpm build` 仅在大范围重构、依赖变更、或用户明确要求时才跑。
-- **commit 与检查彻底分离**：本地 pre-commit 钩子已移除（每次提交都被 eslint+依赖校验拖慢数秒，收益不匹配）。commit 直接提交；lint / tsc 是独立动作，推送或发版前自行跑一次 `pnpm lint` 和 `npx tsc --noEmit -p tsconfig.app.json`。若误留预存 lint error 的旧文件，`pnpm lint` 全量跑时再修。
+- **commit 与检查彻底分离**：本地 pre-commit 钩子已移除（每次提交都被 eslint+依赖校验拖慢数秒，收益不匹配）。commit 直接提交；lint / tsc 是独立动作，推送或发版前自行跑一次 `pnpm lint` 和 `pnpm typecheck`。若误留预存 lint error 的旧文件，`pnpm lint` 全量跑时再修。
 
 ### 已知坑（实测踩过）
 
 - **corepack shim 残留会自写 `packageManager` 字段**（10-29 实测）：node 升到 26（fnm 接管）后，PATH 里旧 Homebrew node 23 Cellar 的 corepack shim（`/opt/homebrew/Cellar/node/23.11.0/bin/pnpm`）仍打头——它见项目无 `packageManager` 就 auto-pin 写入 `pnpm@12.10.0`，还在 pnpm-lock.yaml 头部插 `packageManagerDependencies` + `@pnpm/exe.*@12.10.0` 平台包块，且 corepack 缓存拉取失败后直接 `Cannot find module .../corepack/v1/pnpm/12.10.0/bin/pnpm.cjs` 崩掉。修法：`git restore package.json pnpm-lock.yaml`（node_modules 的 `.modules.yaml` 记录上次写入者，未变即无需重装）+ 旧 Cellar 里 `corepack disable` + 当前 node `npm i -g pnpm@10.23.0`。症状「pnpm 全线报 MODULE_NOT_FOUND / package.json 冒出 packageManager」先查 `which -a pnpm`。机器上仍残留两个 12.10.0（`/opt/homebrew/bin/pnpm`、`~/Library/pnpm/bin/pnpm`），均被 PATH 更前的 fnm 全局压制，留着无害但别误用。
 - **Mimosa hook 会拦截 commit**：高危误报（如构建产物里的模式匹配）或预存问题会阻断提交。工作区根目录的 `.mimosa/`、`.video_agent/` 已 gitignore；被拦时按 hook 提示修复后重试。`git add -A` 不会加它们（已忽略）。
-- **根 `tsconfig.json` 是 solution 式空壳**（files:[] + references）：`npx tsc --noEmit`（无 -p）检查不到任何东西；真实验证必须 `npx tsc --noEmit -p tsconfig.app.json`。
-- **预存类型错误尾巴**：src 下有约 158 个预存 tsc 错误（PropsSettings 的防御性字段、书籍示例与当前 lib API 的偏差等）。验证标准是**不新增**，顺手修复欢迎。
+- **根 `tsconfig.json` 是 solution 式空壳**（files:[] + references）：`npx tsc --noEmit`（无 -p）检查不到任何东西；真实验证是 `pnpm typecheck`。构建链曾用裸 `tsc`，因此一直空转（实际检查 0 个文件，类型错误从不拦构建）；2026-11-27 起构建链改跑 `pnpm typecheck`。
+- **类型错误基线为 0**（2026-11-27 清零，此前约 133–158 条）：`pnpm typecheck` 必须 0 报错，新增即回归。清零时顺带修掉几处运行时真 bug——SVG 转换器的 `preserveMode` 等 7 个设置字段在 store 里不存在（恒为 undefined，现已在 store 补全并读取时与默认值合并）、浮动预设的参数名不对（`duration` 应为 `durationSeconds`，各预设时长被忽略）、`genAnimateScaleSimple` / `genAnimateSkewXSimple` 引用了不存在的变量（一调即崩）、取色器 `new iro.ColorPicker()` 与库的类型声明不符。项目是 `strict: false`（家族各站一致，空值不查）：`atom<T | null>(null)` 会被 Jotai 的「读取函数」重载接走、atom 被推成只读且拿不到 setter——可空 atom 的初值要走具名常量（见 `coverImageStore.ts`），不要写回字面量 `null`。
+- **套件以 `link:` 联调时的三件事**（10-07 后没构建部署，三个问题叠了三周才暴露）：①`vite.config.ts` 与 `vite.prerender.config.ts` 共用导出的 `suiteContentPlugins`（套件插件 + 书清单），各写一份必然漂移；②两份配置的 `resolve.dedupe` 都必须含 `react` / `react-dom` / `react-router`——套件从自己的 `node_modules` 解析 peer 依赖，站点里会有第二份，生产白屏、预渲染报「must be used within a data router」，开发服务器不暴露；③预渲染页在浏览器里不重跑路由 loader，`main.tsx` 须在 `hydrateRoot` 前 `await preloadExBookGoForHydration()`，否则书页水合后报错。路由 loader 的返回值必须可序列化（React Router 会把它写进 HTML）。
+- **MDX 行内代码里反斜杠不能转义反引号**：代码片段会提前结束，后面的 `{…}` 被当表达式求值（`svg-keys` 曾因此报 `v is not defined`，被误记为打包器缺陷）。要出现反引号用双反引号包裹，**且两端各留一个空格**：闭合反引号串的长度必须与开头相等，内容自带的反引号紧贴闭合符时会连成一串（1 + 2 = 3 个），对不上就整段不成码、花括号照样被求值（2026-11-27 第一次修就漏在这里）。正确写法：
+
+  ```md
+  | `` (v) => `${v.x} ${v.y}` `` |
+  ```
+
+- 改了套件或构建管线后要跑一次真实的生产构建 + 预渲染：开发服务器全绿不代表生产可用。
 - **`getImgSizeAsync`/`getImgSizeByDefault` 在普通函数里调 hook**（渲染期无条件调用的既有模式），带 eslint-disable 注释，重构时注意保持调用时序。
 - 改 `package.json`/`vite.config.ts` 等配置文件用 Write/Edit 工具，Bash 直接写会被 Mimosa PreToolUse 拦截；**Bash sed 改 *.ts/tsx 也会被拦**，源码改动一律走 Edit 工具。
 - **vite 8 dev 下 define 不做静态替换**（实测 + 源码确认）：`__PUB_*__` 等自定义常量在 dev 由 clientInjections 插件以**全局变量**注入 `/@vite/client` 引的 env.mjs（`const defines = {...}` 挂 globalThis），build 才是静态替换。**curl 拉模块看到裸标识符是预期行为不是失效**——验证 define 要看浏览器 `window.__PUB_*` 或 env.mjs 内容；用 curl 判断 define 会误诊（曾因此白查一场"define 回归"）。
