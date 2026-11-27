@@ -59,7 +59,7 @@ export const PathMotionTest: React.FC = () => {
               path: "M 20 50 L 360 50",
               durationSeconds: 2,
               rotate: 0,
-              isBeginWithClick: true,
+              beginType: 'click',
               calcMode: 'spline',
               keySplines: "0.42 0 0.58 1"
             })}

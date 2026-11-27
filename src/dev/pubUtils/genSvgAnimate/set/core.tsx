@@ -32,19 +32,19 @@ export function genSet(options: GenSetOptions): React.ReactElement | null {
  * 瞬间切换 visibility
  */
 export function genSetVisibility(options: GenSetVisibilityOptions): React.ReactElement | null {
-  return genSet({ attributeName: 'visibility', to: options.to, ...options });
+  return genSet({ ...options, attributeName: 'visibility', to: options.to });
 }
 
 /**
  * 瞬间切换 opacity
  */
 export function genSetOpacity(options: GenSetOpacityOptions): React.ReactElement | null {
-  return genSet({ attributeName: 'opacity', to: String(options.to), ...options });
+  return genSet({ ...options, attributeName: 'opacity', to: String(options.to) });
 }
 
 /**
  * 瞬间切换 display
  */
 export function genSetDisplay(options: GenSetDisplayOptions): React.ReactElement | null {
-  return genSet({ attributeName: 'display', to: options.to, ...options });
+  return genSet({ ...options, attributeName: 'display', to: options.to });
 }

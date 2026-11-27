@@ -108,7 +108,7 @@ export const LayoutColorAdjuster: React.FC<LayoutColorAdjusterProps> = ({
         }
 
         // 创建取色器实例
-        colorPickerRef.current = new iro.ColorPicker(pickerRef.current, iroConfig);
+        colorPickerRef.current = iro.ColorPicker(pickerRef.current, iroConfig);
 
         // 监听颜色变化事件
         colorPickerRef.current.on('color:change', (color: any) => {

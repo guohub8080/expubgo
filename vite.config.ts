@@ -1,6 +1,6 @@
 import path from "path"
 import fs from "fs"
-import { defineConfig, type Plugin } from 'vite'
+import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import terser from '@rollup/plugin-terser'
@@ -380,8 +380,8 @@ export const moduleExtensions = [".ts", ".tsx", ".js", ".jsx", ".mdx", ".md"]
  * 浏览器构建与预渲染 SSR 构建共用同一份（含同一份书清单）——
  * 两棵树必须同源，水合才能对齐；各自声明就会漂移（曾漂移过一次）。
  */
-export const suiteContentPlugins = [
-  expubMdx(),
+export const suiteContentPlugins: ReturnType<typeof expubMdx> = [
+  ...expubMdx(),
   exBookGo({
     books: [
       'src/books/UserDocument',

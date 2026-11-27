@@ -1,11 +1,16 @@
 import { useState } from "react";
 import { RefreshCw } from "lucide-react";
-import { cloneElement, isValidElement, ReactNode } from "react";
+import { cloneElement, isValidElement } from "react";
+import type { ReactElement, ReactNode, SVGProps } from "react";
 
 interface SvgWrapperProps {
     children: ReactNode;
     showReplayButton?: boolean;
 }
+
+/** 子节点是 <svg> 元素时，属性按 SVG 属性类型处理（克隆时注入预览样式） */
+const isSvgElement = (node: ReactNode): node is ReactElement<SVGProps<SVGSVGElement>> =>
+    isValidElement(node) && node.type === 'svg';
 
 /**
  * SVG 预览包装组件
@@ -20,7 +25,7 @@ export const SvgWrapper = ({ children, showReplayButton = false }: SvgWrapperPro
     };
 
     const svgContent = (() => {
-        if (isValidElement(children) && children.type === 'svg') {
+        if (isSvgElement(children)) {
             return cloneElement(children, {
                 style: {
                     border: '2px solid #d1d5db',

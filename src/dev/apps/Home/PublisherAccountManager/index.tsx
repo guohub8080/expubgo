@@ -25,6 +25,8 @@ interface PublisherConfig {
   /** 排序权重（降序）；网络源作者经 manifest 传入 */
   weight?: number
   alias: Record<string, string>
+  /** 文章目录（相对 publisher 目录）；随站点默认 publisher 配置带入 */
+  articleDir?: string
 }
 
 // publisher 配置与图片资源：按名字拆分的 glob 分支在生成文件中（含本地目录名，已 gitignore）

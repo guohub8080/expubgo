@@ -10,7 +10,7 @@ export const TestIroComponent: React.FC = () => {
   React.useEffect(() => {
     if (pickerRef.current && !isInitialized) {
       try {
-        const colorPicker = new iro.ColorPicker(pickerRef.current, {
+        const colorPicker = iro.ColorPicker(pickerRef.current, {
           width: 280,
           color: color,
           padding: 5

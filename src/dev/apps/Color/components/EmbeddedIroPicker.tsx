@@ -77,7 +77,7 @@ export const EmbeddedIroPicker: React.FC<EmbeddedIroPickerProps> = ({
         }
 
         // 创建取色器实例
-        colorPickerRef.current = new iro.ColorPicker(pickerRef.current, config);
+        colorPickerRef.current = iro.ColorPicker(pickerRef.current, config);
 
         // 监听颜色变化事件
         colorPickerRef.current.on('color:change', (color: any) => {

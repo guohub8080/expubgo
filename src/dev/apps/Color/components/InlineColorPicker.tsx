@@ -26,34 +26,15 @@ export const InlineColorPicker: React.FC<InlineColorPickerProps> = ({
   const currentRgba = parseHexColor(hex);
   const currentHsla = currentRgba ? rgbaToHsla(currentRgba) : null;
 
-  // 根据不同模式转换颜色值
-  const getColorForMode = () => {
-    if (!currentRgba) return "#000000";
-
-    switch (pickerMode) {
-      case "hex":
-        return "#" + hex;
-      case "hsl":
-        if (!currentHsla) return { h: 0, s: 0, l: 0, a: 1 };
-        return {
-          h: currentHsla.h,
-          s: currentHsla.s,
-          l: currentHsla.l,
-          a: currentHsla.a / 255
-        };
-      case "rgb":
-        return {
-          r: currentRgba.r,
-          g: currentRgba.g,
-          b: currentRgba.b,
-          a: currentRgba.a / 255
-        };
-      case "wheel":
-        return "#" + hex;
-      default:
-        return "#" + hex;
-    }
-  };
+  // 三个选择器要的 color 类型各不相同，按模式各给一个类型明确的取值；
+  // 当前 hex 解析不出颜色时回落为黑色
+  const hexColor = currentRgba ? "#" + hex : "#000000";
+  const hslColor = currentHsla
+    ? { h: currentHsla.h, s: currentHsla.s, l: currentHsla.l, a: currentHsla.a / 255 }
+    : { h: 0, s: 0, l: 0, a: 1 };
+  const rgbColor = currentRgba
+    ? { r: currentRgba.r, g: currentRgba.g, b: currentRgba.b, a: currentRgba.a / 255 }
+    : { r: 0, g: 0, b: 0, a: 1 };
 
   // 处理颜色变化
   const handleColorChange = (newColor: any) => {
@@ -115,19 +96,19 @@ export const InlineColorPicker: React.FC<InlineColorPickerProps> = ({
       case "hex":
         return (
           <div style={{ width, height }}>
-            <HexAlphaColorPicker color={getColorForMode()} onChange={handleColorChange} />
+            <HexAlphaColorPicker color={hexColor} onChange={handleColorChange} />
           </div>
         );
       case "hsl":
         return (
           <div style={{ width, height }}>
-            <HslColorPicker color={getColorForMode()} onChange={handleColorChange} />
+            <HslColorPicker color={hslColor} onChange={handleColorChange} />
           </div>
         );
       case "rgb":
         return (
           <div style={{ width, height }}>
-            <RgbColorPicker color={getColorForMode()} onChange={handleColorChange} />
+            <RgbColorPicker color={rgbColor} onChange={handleColorChange} />
           </div>
         );
       case "wheel":

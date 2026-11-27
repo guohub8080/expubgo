@@ -23,11 +23,15 @@ export interface WechatCoverSource {
 
 export type CoverSource = LocalCoverSource | WechatCoverSource
 
+// 可空 atom 的初值走具名常量：项目未开 strictNullChecks，字面量 null 会被 atom()
+// 的「读取函数」重载接走，atom 被推成只读、拿不到 setter
+const NO_SOURCE: CoverSource | null = null
+
 /** 主图（2.35:1）状态 */
-export const mainCoverAtom = atom<CoverSource | null>(null)
+export const mainCoverAtom = atom<CoverSource | null>(NO_SOURCE)
 
 /** 次图（1:1）状态 */
-export const secondaryCoverAtom = atom<CoverSource | null>(null)
+export const secondaryCoverAtom = atom<CoverSource | null>(NO_SOURCE)
 
 /** 微信图链校验：仅 mmbiz.qpic.cn（含子域） */
 export const isMmbizUrl = (url: string): boolean => {

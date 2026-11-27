@@ -1,5 +1,6 @@
 import { CSSProperties, ReactNode } from "react"
 import { defaultTo } from "es-toolkit/compat"
+import { isNumber } from "es-toolkit/predicate"
 import XLogoIcon from "../../collections/Icons/XLogoIcon"
 
 // ============================================ Types ============================================
@@ -49,12 +50,17 @@ const TweetCard_RT_0Margin = (props: TweetCard_RT_0Margin_Props) => {
 
     const logoAreaHeight = LOGO_SIZE + DEFAULT_PADDING_TOP // Logo 区域总高度
     const cardPaddingTop = logoAreaHeight + DEFAULT_PADDING_TOP // 卡片实际顶部内边距
-    const userPaddingTop = defaultTo(paddingTop, 0)
+    // 额外顶部内边距：数值按像素相加；字符串（如 "1rem"）交给 calc——
+    // 直接相加会变成字符串拼接（72 + "12px" → "7212px"）
+    const extraPaddingTop = defaultTo(paddingTop, 0)
+    const totalPaddingTop: CSSProperties["paddingTop"] = isNumber(extraPaddingTop)
+        ? cardPaddingTop + extraPaddingTop
+        : `calc(${cardPaddingTop}px + ${extraPaddingTop})`
 
     const finalCardStyle: CSSProperties = {
         ...cardStyle,
         borderRadius: defaultTo(borderRadius, DEFAULT_BORDER_RADIUS),
-        paddingTop: cardPaddingTop + userPaddingTop,
+        paddingTop: totalPaddingTop,
     }
 
     const finalLogoWrapperStyle: CSSProperties = {

@@ -82,7 +82,9 @@ export const bumpPreviewRefreshAtom = atom(null, (_get, set) => set(previewRefre
 
 // 刷新预览的滚动还原位：刷新按钮存当时的 window.scrollY，PreviewArea 等内容长回后
 // 跳回原阅读处并清空（一次性消费）。重挂载瞬间内容高度塌陷，滚动会被钳到顶，所以要还原。
-export const previewScrollRestoreAtom = atom<number | null>(null);
+// 初值走具名常量：项目未开 strictNullChecks，字面量 null 会被 atom() 的「读取函数」重载接走
+const NO_RESTORE_POS: number | null = null;
+export const previewScrollRestoreAtom = atom<number | null>(NO_RESTORE_POS);
 
 // 「记住浏览位置」开关（预览配置）：开启时滚动位置持续写入 localStorage（钳到内容底部），
 // 下次刷新自动跳回；关闭即清掉已存的滚动位。maxScroll 是滚动时的钳制上限（文档高-视口高）
