@@ -9,9 +9,6 @@ const routerPaths = {
   // 设置页面
   settings: "settings",
 
-  // 内容源一键连接（网络连接制度：/#/connect?source=<源地址>）
-  connect: "connect",
-
   // SVG 文档
   userDoc: "user_doc",
   svgToolFunctions: "svg-tool-functions",

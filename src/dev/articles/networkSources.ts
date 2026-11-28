@@ -228,9 +228,9 @@ function enqueueSourceMutation<T>(job: () => Promise<T>): Promise<T> {
   return run
 }
 
-const normalizeSourceUrl = (sourceUrl: string): string => sourceUrl.trim().replace(/\/+$/, '')
+export const normalizeSourceUrl = (sourceUrl: string): string => sourceUrl.trim().replace(/\/+$/, '')
 
-function isSourcePersisted(url: string): boolean {
+export function isSourcePersisted(url: string): boolean {
   return readPersistedSources().some((s) => s.url === url)
 }
 

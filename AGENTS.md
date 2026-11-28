@@ -164,7 +164,7 @@ window.parent.postMessage({ type: 'expub-event', name: 'article.second-screen', 
 
 **协议要点**：
 
-- **连接方向**：壳子永远是 HTTP 客户端。`pub:push` 打开 `壳子地址/#/connect?source=<源地址>` 自动连接
+- **连接方向**：壳子永远是 HTTP 客户端。`pub:push` 打开 `壳子地址/settings?source=<源地址>` 自动连接——一键直连收在设置页的「网页连接」分区（`NetworkSourcesSettings` 读到 `source` 参数就填入并连接一次，随后把参数从网址去掉，刷新不会重连），没有独立的 connect 页
 - **产物形态**：编译好的**完整 HTML**（全 inline style）。**不做**浏览器端编译/远程 ESM——用户端自己决定怎么写怎么编译，壳子零内容格式知识
 - **manifest**：源根 `manifest.json`，schema 见 `src/dev/articles/networkSources.ts`（stamp 精确到秒、cover 带 crops）
 - **渲染方式**：iframe 直指文章 HTML URL（样式隔离、SVG 动画照常）

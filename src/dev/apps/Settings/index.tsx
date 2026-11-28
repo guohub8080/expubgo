@@ -9,7 +9,7 @@ import { Switch } from '@shadcn/components/ui/switch.tsx';
 import useGlobalSettings from '@dev/store/useGlobalSettings';
 import { useExPubSuiteKitConfig } from '@guohub8080/expub-suitekit'
 import type { ExPubBackgroundType } from '@guohub8080/expub-suitekit'
-import { useLocation, useNavigate } from 'react-router';
+import { useLocation, useNavigate, useSearchParams } from 'react-router';
 import { isNil } from 'es-toolkit/predicate';
 import { isEmpty } from 'es-toolkit/compat';
 import { ArrowLeft } from 'lucide-react';
@@ -48,12 +48,14 @@ const Settings: React.FC = () => {
     }
   };
 
-  // 深链引导：#network-sources 锚点滚动到「网页连接」分区（首页未连接卡片的点击入口）
+  // 深链引导：#network-sources 锚点滚动到「网页连接」分区（首页未连接卡片的点击入口）；
+  // 一键直连 /settings?source=<源地址> 也滚到这里——自动连接由分区自己处理
   const location = useLocation();
+  const [searchParams] = useSearchParams();
   useEffect(() => {
-    if (location.hash !== '#network-sources') return;
+    if (location.hash !== '#network-sources' && isNil(searchParams.get('source'))) return;
     document.getElementById('network-sources')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  }, [location.hash]);
+  }, [location.hash, searchParams]);
 
   return (
     <div className="max-w-4xl mx-auto p-6">

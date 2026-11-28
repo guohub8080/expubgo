@@ -6,9 +6,13 @@
  * - 添加表单 → 反馈条 → 分组小标题
  * - 分组容器：rounded-xl 浅底色、无边框；条目间细分割线（左缩进对齐文本，iOS 特征）
  * - 源信息行 = 分组头（地址小字 + 状态点 + 操作）；作者条目 = 列表行（squircle 头像 + 名称 + 篇数 + chevron）
+ *
+ * 一键直连也收在这里：/settings?source=<源地址>（源侧 pub:push 打开）——读到参数就填进
+ * 输入框并自动处理一次（新源连接，已在列表里的源刷新），然后把参数从网址里去掉，
+ * 刷新不会反复重连。
  */
-import React, { useEffect, useState } from 'react'
-import { Link } from 'react-router'
+import React, { useCallback, useEffect, useRef, useState } from 'react'
+import { Link, useSearchParams } from 'react-router'
 import { defaultTo } from 'es-toolkit/compat'
 import { Button } from '@shadcn/components/ui/button.tsx'
 import { Input } from '@shadcn/components/ui/input.tsx'
@@ -21,6 +25,8 @@ import {
   useNetworkSourceStatuses,
   refreshNetworkSources,
   networkPublisherNameToString,
+  normalizeSourceUrl,
+  isSourcePersisted,
 } from '@dev/articles/networkSources'
 
 /** 作者条目（iOS 列表行）：squircle 头像 + 名称 + 篇数 + chevron；底部分割线左缩进对齐文本 */
@@ -105,7 +111,9 @@ const NetworkSourcesSettings: React.FC = () => {
   const statuses = useNetworkSourceStatuses()
   const { add, remove, refresh } = useNetworkSourceActions()
 
-  const [input, setInput] = useState('http://localhost:6799')
+  const [searchParams, setSearchParams] = useSearchParams()
+  const sourceParam = searchParams.get('source')
+  const [input, setInput] = useState(() => defaultTo(sourceParam, 'http://localhost:6799'))
   const [adding, setAdding] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [successInfo, setSuccessInfo] = useState<string | null>(null)
@@ -128,13 +136,12 @@ const NetworkSourcesSettings: React.FC = () => {
     return { sources: sources.length, pubs, articles }
   }, [sources, manifests])
 
-  const handleAdd = async () => {
-    if (adding) return
+  const connect = useCallback(async (url: string) => {
     setAdding(true)
     setError(null)
     setSuccessInfo(null)
     try {
-      const manifest = await add(input)
+      const manifest = await add(url)
       const pubSummary = manifest.publishers.map((p) => `${networkPublisherNameToString(p.name)}（${p.articles.length} 篇）`).join('、')
       setSuccessInfo(`连接成功：${pubSummary}`)
     } catch (e) {
@@ -142,9 +149,9 @@ const NetworkSourcesSettings: React.FC = () => {
     } finally {
       setAdding(false)
     }
-  }
+  }, [add])
 
-  const handleRefresh = async (url: string) => {
+  const refreshSource = useCallback(async (url: string) => {
     setRefreshingUrl(url)
     setError(null)
     setSuccessInfo(null)
@@ -156,6 +163,39 @@ const NetworkSourcesSettings: React.FC = () => {
     } finally {
       setRefreshingUrl(null)
     }
+  }, [refresh])
+
+  // 一键直连：网址带着 source 参数进来时自动处理一次——新源就连接，已在列表里的源就刷新
+  // （pub:push 每推一次都打开这个地址，意图是让壳子拿到最新内容），随后把参数去掉。
+  // 「是否已添加」直接读存储：页面刚打开时 sources 可能还没从 localStorage 恢复，
+  // 按它判断会把已有的源当成新源去添加，得到一条「该源已添加」的报错。
+  // 同一组参数只处理一次（列表恢复等引起的重渲染不再触发）。
+  const autoHandled = useRef<string | null>(null)
+  useEffect(() => {
+    if (isNil(sourceParam)) return
+    const key = searchParams.toString()
+    if (autoHandled.current === key) return
+    autoHandled.current = key
+    setInput(sourceParam)
+    const url = normalizeSourceUrl(sourceParam)
+    if (isSourcePersisted(url)) {
+      void refreshSource(url)
+    } else {
+      void connect(sourceParam)
+    }
+    const next = new URLSearchParams(searchParams)
+    next.delete('source')
+    // preventScrollReset：设置页刚滚到本分区，这次 replace 不能把页面滚回顶部
+    setSearchParams(next, { replace: true, preventScrollReset: true })
+  }, [sourceParam, searchParams, setSearchParams, connect, refreshSource])
+
+  const handleAdd = () => {
+    if (adding || input.trim() === '') return
+    void connect(input)
+  }
+
+  const handleRefresh = (url: string) => {
+    void refreshSource(url)
   }
 
   return (

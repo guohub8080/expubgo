@@ -50,7 +50,7 @@ PUBLISHERS_MODE=exclude PUBLISHERS=<a> pnpm build   # 反向：排除指定项
 
 第三条内容通道。壳子部署后是纯引擎，任何按约定提供 `manifest.json` 与编译好 HTML 的 HTTP 服务都可以作为内容源接入；文章在隔离的 iframe 中渲染，样式与动画照常工作，源页与壳子之间通过 postMessage 协议通信（高度上报、元数据上报等）。
 
-接入方式有两种。一是在设置页的「网页连接」分区手动添加源地址，支持分组、重连与删除，源配置保存在浏览器 localStorage，各源互不可见；二是一键直连，直接打开 `壳子地址/connect?source=<源地址>` 自动完成连接，源侧模板仓库的推送命令就是打开这个地址。
+接入方式有两种，入口都在设置页的「网页连接」分区。一是手动添加源地址，支持分组、重连与删除，源配置保存在浏览器 localStorage，各源互不可见；二是一键直连，直接打开 `壳子地址/settings?source=<源地址>`，页面自动填入并连接一次，源侧模板仓库的推送命令就是打开这个地址。
 
 本地调试时有两点浏览器约束：本机源地址请使用 `localhost` 或 `127.0.0.1`；本地源服务需要返回 `Access-Control-Allow-Origin: *` 与 `Access-Control-Allow-Private-Network: true` 两个 CORS 响应头，否则浏览器会拦截跨源请求。
 
