@@ -36,11 +36,13 @@ PUBLISHERS=<name> pnpm pkg  # 选择性构建：只打包指定 publisher 的单
 `vite build` 之后 `scripts/prerender.mjs` 追加一个 SSG pass，**无新依赖**（react-router v7 官方 SSR API + react-dom/server）：
 
 - **共享路由树**：`src/dev/router/routes.tsx` 导出 `mainRoutes`（纯数据）——浏览器侧 `router/index.tsx` 用 `createHashRouter` 消费，预渲染侧 `scripts/prerender/entry.server.tsx` 用 `createStaticHandler/createStaticRouter/StaticRouterProvider` 消费。同树保证水合结构对齐
+- **两端渲染同一棵树**：路由树之外的外框也必须一致——浏览器端 `App.tsx` 与预渲染入口 `entry.server.tsx` 都走 `src/dev/AppFrame.tsx`（路由器 + 全局挂件，目前只有 Toaster）。客户端渲染了、预渲染 HTML 里却没有的节点（或反过来），React 19 都判为水合失败并丢掉预渲染内容整页重渲。2026-11-28 之前线上每个内页都报 `Minified React error #418`，根因就是预渲染入口只渲染了路由器、Toaster 的容器只在浏览器端出现。**新增全局挂件只加进 AppFrame**，不要在 App.tsx 里另写
+- **验证水合用带结尾斜杠的网址**（如 `/expubgo/settings/`）：`vite preview` 对不带斜杠的网址回退的是空白壳，走普通渲染、根本不水合，「零报错」是假象；GitHub Pages 总是 301 到带斜杠的形式。判据：`#root` 带 `data-prerendered="true"`、控制台没有 `Hydration failed` / `#418`；更硬的判据是页面刚解析时给根下的节点打个 JS 属性标记，加载后确认还是同一个节点。要看具体哪个节点对不上，打一个 React 开发版的诊断构建：`GITHUB_PAGES=true BUILD_OUT_DIR=dist-debug NODE_ENV=development pnpm exec vite build --configLoader native`，再同样环境跑 `node scripts/prerender.mjs`——开发版会打印「+ 客户端 / - 服务器」的节点对比（看完删掉 dist-debug）
 - **逐路径产出**：`listPrerenderPaths()` 从路由树静态枚举叶子路径（跳过参数段/通配/index 重定向），每条渲染成 `<产物目录>/<path>/index.html`（模板=构建壳，`#root` 带 `data-prerendered="true"`，加载屏标记被替换）。`main.tsx` 据此分流：`hydrateRoot`（预渲染页）或 `createRoot`（壳页/404）
 - **hash 桥已退役**：真路径路由下不需要；改为注入遗留 hash 重定向（老分享链接 `#/x` → `/x`，GH Pages 变体拼回 `/expubgo` 前缀）
 - **404 兜底**：`<产物目录>/404.html` = 纯壳，宿主以它应答未知路径 → 浏览器路由在原 URL 水合（动态参数路由直渲染，未匹配渲染 NotFound 404 页——404.html 只是引导壳，404 界面本体是水合后的 React 组件）；Vercel/Netlify 另有 200 回退配置（vercel.json / _redirects）
 - **优雅回落**：单页渲染失败只跳过该路径（回落 SPA 行为），`prerender.mjs` 里的 `EXCLUDE` 收录已知不可渲染页
-- **SSR 构建**（`vite.prerender.config.ts`）：别名/define 与浏览器构建共享（`vite.config.ts` 导出），`dedupe: ['react','react-dom']` 必抄（link 包双 React 实例坑），`ssr.noExternal: true`（前端 ESM 包的无扩展名导入 Node 解析不了）
+- **SSR 构建**（`vite.prerender.config.ts`）：别名/define 与浏览器构建共享（`vite.config.ts` 导出），`dedupe: ['react','react-dom','react-router']` 必抄（link 包双 React 实例坑），`ssr.noExternal: true`（前端 ESM 包的无扩展名导入 Node 解析不了）。**资源命名也共用**（`assetFileNames`，`vite.config.ts` 导出）：预渲染会把图片等资源的 URL 写进 HTML，两边各自起名时同一文件路径不同（曾是 `assets/png/x.png` 对 `assets/x.png`），水合时 `src` 对不上——React 不改写这类属性，页面上留下的是预渲染那条取不到的路径（首页头像曾因此指向不存在的文件）
 - **Node 垫片**（`scripts/prerender/shims.node.ts`）：window/document/navigator 等最小桩（es-toolkit 规范：defaultTo/isNil），必须保持 entry.server 的第一条 import
 
 **组件约定**：`createPortal` 在 SSR 里直接抛错——portal 组件必须挂载守卫（`useState(false)` + `useEffect` 置位，SSR 渲染 null），参照 `BookSide.tsx`；套件 `ExPubSiteNavPanel` 已内置守卫；**不要**用 `!isUndefined(document)` 判断（预渲染 Node 有 DOM 垫片，判断会误判）。

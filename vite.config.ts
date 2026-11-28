@@ -374,6 +374,12 @@ export const resolveAliasMap: Record<string, string> = {
 // 模块解析扩展名（books 内容含 .md/.mdx）
 export const moduleExtensions = [".ts", ".tsx", ".js", ".jsx", ".mdx", ".md"]
 
+// 静态资源（图片、字体等）的产物命名。浏览器构建与预渲染 SSR 构建（vite.prerender.config.ts）
+// 必须共用：预渲染会把资源的 URL 写进 HTML，两边各自起名时同一文件路径不同（曾是
+// assets/png/x.png 对 assets/x.png），水合时 src 对不上——React 不改写这类属性，
+// 页面上留下的是预渲染那条取不到的路径
+export const assetFileNames = "assets/[ext]/[name]-[hash][extname]"
+
 // https://vitejs.dev/config/
 /**
  * 套件的内容插件：MDX 编译（构建期高亮）+ 书文件夹注册。
@@ -476,7 +482,7 @@ const mainConfig = defineConfig({
       output: {
         chunkFileNames: 'assets/js/[name]-[hash].js',
         entryFileNames: 'assets/js/[name]-[hash].js',
-        assetFileNames: 'assets/[ext]/[name]-[hash][extname]',
+        assetFileNames,
 
         // 单文件模式：合并动态 import，关闭手动拆包
         ...(isSingleFile ? {

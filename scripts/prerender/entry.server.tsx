@@ -4,15 +4,18 @@
  *
  * 用 react-router 官方静态渲染三件套（createStaticHandler / createStaticRouter /
  * StaticRouterProvider）把路由树渲染成字符串——与浏览器端 RouterProvider 消费
- * 同一棵树（@dev/router/routes），水合结构天然对齐。
- * 不导入 App/main：GlobalSettingsEffects（渲染期读 matchMedia）与 Toaster 属于
- * 浏览器挂载链，且不影响 root 内联结构。
+ * 同一棵树（@dev/router/routes）。
+ * 不导入 App/main（router/index.tsx 在模块加载时就创建浏览器路由器，Node 里跑不了），
+ * 但外框必须一致：这里和 App.tsx 都用 AppFrame（路由器 + Toaster）。外框里的 Toaster
+ * 会在 #root 内渲染一个 <div>，只在一端渲染就是水合不匹配，React 19 会丢弃预渲染内容
+ * 整页重渲。
  */
 import './shims.node'
 import * as React from 'react'
 import { renderToString } from 'react-dom/server'
 import { createStaticHandler, createStaticRouter, StaticRouterProvider, type StaticHandlerContext } from 'react-router'
 import { mainRoutes, listPrerenderPaths } from '@dev/router/routes'
+import { AppFrame } from '@dev/AppFrame'
 
 // 与浏览器构建 BASE_URL 同源的 basename（GH Pages 子路径 = /expubgo，根域 = ''）。
 // 运行时读环境变量而非构建期 define（define 在 SSR 库构建对裸标识符替换不稳定）；
@@ -37,6 +40,8 @@ export async function renderPath(pathname: string): Promise<string | null> {
     if (context instanceof Response) return null
     const router = createStaticRouter(dataRoutes, context)
     return renderToString(
-        <StaticRouterProvider router={router} context={context} />,
+        <AppFrame>
+            <StaticRouterProvider router={router} context={context} />
+        </AppFrame>,
     )
 }

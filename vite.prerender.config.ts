@@ -2,6 +2,7 @@ import path from 'path'
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import {
+  assetFileNames,
   publisherDefines,
   resolveAliasMap,
   moduleExtensions,
@@ -18,8 +19,8 @@ delete ssrAliasMap.path
  * 里直接 import 的 ESM（node_modules/.prerender/entry.server.mjs），由
  * scripts/prerender.mjs 驱动逐路径渲染。
  *
- * 与浏览器构建共享别名/publisher define/扩展名/套件内容插件（vite.config.ts 导出），
- * 两棵树必须同源，水合才能对齐。
+ * 与浏览器构建共享别名/publisher define/扩展名/套件内容插件/资源命名（vite.config.ts 导出），
+ * 两棵树必须同源，水合才能对齐。外框见 src/dev/AppFrame.tsx（两端渲染同一棵树）。
  * 不含：tailwind（SSR 不产 CSS，样式由浏览器 HTML 的 <link> 提供）、
  * terser/singlefile（仅浏览器产物）。
  */
@@ -54,6 +55,8 @@ export default defineConfig({
       output: {
         format: 'es',
         entryFileNames: 'entry.server.mjs',
+        // 与浏览器构建同源：预渲染写进 HTML 的资源 URL 必须和浏览器端算出的一致
+        assetFileNames,
       },
     },
   },
