@@ -20,10 +20,10 @@ import { defaultTo } from 'es-toolkit/compat';
 import { cn } from '@shadcn/lib/utils.ts';
 import { useArticleViewerStore, ARTICLE_VIEWER_LAYOUT } from '@apps/ArticleViewer/store/useArticleViewerStore';
 import { getArticleByView } from '@dev/articles/articlesLoader';
-import { useNetworkSources } from '@dev/articles/networkSources';
+import { useNetworkArticleEndpoint } from '@dev/articles/networkArticleEndpoint';
 import { useXrayEntries } from '@guohub8080/expub-tool/xray';
-import { sendExPubSvgClock, sendExPubTouchBridge, requestExPubHtml, probeExPubExtension, sendExPubInject, setExPubPlatform, PROTOCOL_VERSION } from '@guohub8080/expub-tool/protocol';
-import { useExPubSvgClock, useExPubImgClick } from '@guohub8080/expub-tool/protocol-hook';
+import { probeExPubExtension, sendExPubInject, setExPubPlatform, PROTOCOL_VERSION } from '@guohub8080/expub-tool/protocol';
+import { useExPubSvgClock } from '@guohub8080/expub-tool/protocol-hook';
 import { setXrayPanelHost } from '../XRayLayoutLayer';
 import { platformLabel, platformOptions, PLATFORM_DEFAULT } from '@apps/ArticleViewer/platforms';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuTrigger } from '@shadcn/components/ui/dropdown-menu.tsx';
@@ -660,60 +660,21 @@ export default function ActionPanel() {
   // 预览容器——面板自身图标的 svg 不连坐；挂载创建、卸载销毁由 hook 负责
   const localClock = useExPubSvgClock({ getRoot: () => previewContentRef.current });
 
-  // 网络文章的时钟/触摸桥命令（协议：svg-clock / touch-bridge）——跨源 iframe 摸不到，
-  // 经协议交源页执行。sendExPubSvgClock 往返直接带回 applied 条数（不再盲发假成功）
+  // 网络文章的时钟命令（协议：svg-clock）——SVG 在跨源 iframe 里摸不到，经协议端点交源页
+  // 执行。端点由 iframe 属主 NetworkArticlePage 发布（命令先等源页就绪再发，刷新预览后
+  // 自动换新端点）；往返直接带回 applied 条数（不再盲发假成功）。触摸桥的同步也在端点侧，
+  // 每次源页加载完自动补发，这里不再经 DOM 找 iframe
+  const networkEndpoint = useNetworkArticleEndpoint();
   const isNetworkArticle = article?._network !== undefined;
   const networkClockFreeze = async (sec: number) => {
-    const iframe = previewContentRef.current?.querySelector('iframe');
-    if (!iframe?.contentWindow) return;
-    const ack = await sendExPubSvgClock(iframe.contentWindow, { action: 'freeze', sec });
+    if (isNil(networkEndpoint)) return;
+    const ack = await networkEndpoint.freezeSvgClock(sec);
     if (ack === null) toast('旧源不支持冻结（协议未应答）');
     else toast.success(ack.applied > 0 ? `已冻结 ${ack.applied} 条 SVG 时间线` : '文中无 SVG 时间线');
   };
   const networkClockResume = async () => {
-    const iframe = previewContentRef.current?.querySelector('iframe');
-    if (!iframe?.contentWindow) return;
-    await sendExPubSvgClock(iframe.contentWindow, { action: 'unfreeze' });
+    await networkEndpoint?.unfreezeSvgClock();
   };
-  // 桥开关变化同步给源页（宽屏鼠标语义选择：click 原生 / 合成 touch）。
-  // iframe 源页可能在本次 effect 之后才挂载/重载：监听 load + 观察容器里的 iframe
-  // 替换，挂载后再发一次；ack 超时（旧源不支持）只提示一次，避免开关看着生效实际没桥。
-  useEffect(() => {
-    if (!isNetworkArticle) return;
-    const container = previewContentRef.current;
-    if (!container) return;
-    let cancelled = false;
-    let current: HTMLIFrameElement | null = null;
-    let attemptSeq = 0;
-    let warned = false;
-    const sync = async () => {
-      if (cancelled || !current?.contentWindow) return;
-      const mine = ++attemptSeq;
-      const ack = await sendExPubTouchBridge(current.contentWindow, { enabled: svgMouseBridge });
-      if (cancelled || mine !== attemptSeq) return;
-      if (ack === null && svgMouseBridge && !warned) {
-        warned = true;
-        toast.error('源页未响应触摸桥设置（旧源可能不支持）');
-      }
-    };
-    const attach = () => {
-      const next = container.querySelector('iframe');
-      if (next === current) return;
-      current?.removeEventListener('load', sync);
-      current = next;
-      current?.addEventListener('load', sync);
-      void sync();
-    };
-    attach();
-    const observer = new MutationObserver(attach);
-    observer.observe(container, { childList: true, subtree: true });
-    return () => {
-      cancelled = true;
-      observer.disconnect();
-      current?.removeEventListener('load', sync);
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [svgMouseBridge, article?.id]);
 
   // 判断是否在移动端抽屉中（< 1024px 且抽屉打开）
   const [isMobileDrawer, setIsMobileDrawer] = useState(false);
@@ -721,22 +682,20 @@ export default function ActionPanel() {
   const [freezeSec, setFreezeSec] = useState(30);
   // 图片弹出模拟：当前弹出的图片 src（null=关闭）
   const [imgPopSrc, setImgPopSrc] = useState<string | null>(null);
-  // 已连接网络内容源（iframe 图片点击上报的 origin 白名单用）
-  const networkSources = useNetworkSources();
   // 查看器底色与缩放模式
   const [imgPopBg, setImgPopBg] = useState<'black-trans' | 'white-trans' | 'black' | 'white' | 'gray'>('black-trans');
   const [imgPopFit, setImgPopFit] = useState<'full' | 'fit'>('fit');
 
   // 图片弹出模拟：点击预览区内真 <img> → 全屏查看器（模拟微信阅读端行为，任意文章可用）。
   // svg 背景图不是 img 标签，天然不触发——与微信一致；监听挂 document 存活于刷新重挂载。
-  // 网络文章走跨域 iframe，click 事件出不来——源页经事件信封上报（onImgClick）；
-  // origin 只放行已连接内容源，由 protocol-hook 的 useExPubImgClick 统一订阅/取消。
-  const networkOrigins = networkSources.map((s) => {
-    try { return new URL(s.url).origin; } catch { return ''; }
-  }).filter(Boolean);
-  useExPubImgClick(({ src }) => {
-    if (/^https?:\/\//.test(src)) setImgPopSrc(src);
-  }, { enabled: imgPopSim, trustedOrigins: networkOrigins });
+  // 网络文章走跨域 iframe，click 事件出不来——源页上报的图片点击由协议端点订阅（origin
+  // 校验在端点内），这里只在开关开启时向端点登记处理；本地文章走下方 document 级监听
+  useEffect(() => {
+    if (!imgPopSim || isNil(networkEndpoint)) return;
+    return networkEndpoint.subscribeImgClick(({ src }) => {
+      if (/^https?:\/\//.test(src)) setImgPopSrc(src);
+    });
+  }, [imgPopSim, networkEndpoint]);
 
   useEffect(() => {
     if (!imgPopSim) return;
@@ -973,13 +932,11 @@ export default function ActionPanel() {
     if (pluginProbe === 'ready') setShowPluginInstallDialog(false);
   }, [pluginProbe]);
 
-  // 网络文章(fkg 等内容源)的渲染 DOM 在跨域 iframe 里,父页只能抓到 iframe 标签——
-  // 向 iframe 里的源页请求当前渲染的文章 DOM(协议 requestExPubHtml 往返;源页加载未
-  // 完成时挂起,完成后再回,所以给足超时;应答 platform=实际供值条目键,对账回落用)。
+  // 网络文章的渲染 DOM 在跨域 iframe 里,父页只能抓到 iframe 标签——经协议端点向源页
+  // 请求当前渲染的文章 DOM(端点先等源页就绪再发;源页渲染未完成时自行挂起到就绪,所以
+  // 给足超时;未应答返回 null,调用方自行回落)。
   const requestIframeArticleHtml = async (): Promise<string | null> => {
-    const iframe = previewContentRef.current?.querySelector('iframe');
-    if (!iframe?.contentWindow) return null;
-    const result = await requestExPubHtml(iframe.contentWindow, { timeoutMs: 15000 });
+    const result = isNil(networkEndpoint) ? null : await networkEndpoint.requestHtml(15000);
     return isNil(result) ? null : result.html;
   };
 
