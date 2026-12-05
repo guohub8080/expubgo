@@ -9,6 +9,12 @@ build/
 docs/
 single-html-dist/
 dist-pkg/
+dist-desktop/
+dist-single-html/
+github-pages/
+cloudflare-pages/
+netlify-pages/
+vercel-pages/
 
 # 本地临时文件（草稿图片、docx 提取产物、ZCode plans 缓存）
 dev_temp/
@@ -263,14 +269,19 @@ dmypy.json
 ignore_dir/
 
 # Publishers - independent git repos (only keep .gitkeep)
-publishers/*
-!publishers/.gitkeep
+webview/publishers/*
+!webview/publishers/.gitkeep
 
 # Auto-generated TypeScript paths (run pnpm sync:paths to regenerate)
 tsconfig.publisher.json
 
 # 按名字拆分的 publisher glob 分支（含本地目录名，由 pnpm gen:pub 现场生成，绝不提交）
-src/dev/articles/publisherBranches.generated.tsx
+webview/src/dev/articles/publisherBranches.generated.tsx
+webview/src/dev/articles/articleSources.generated.ts
+
+# 桌面工程（Tauri）：Rust 构建产物
+src-tauri/target/
+src-tauri/gen/schemas/
 
 # Mimosa / video-agent 工具内部状态
 .mimosa/

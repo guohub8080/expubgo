@@ -15,6 +15,11 @@ concurrency:
   group: "pages"
   cancel-in-progress: false
 
+# Web 工程在 webview/ 子目录：所有 pnpm 命令在该目录内执行（仓库根是桌面工程，只有转发脚本）
+defaults:
+  run:
+    working-directory: webview
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -33,6 +38,7 @@ jobs:
         with:
           node-version: 20
           cache: 'pnpm'
+          cache-dependency-path: webview/pnpm-lock.yaml
 
       # 私有包认证：install:ci = ci-auth 前置 + install（preinstall 晚于 fetch 救不了下载）
       - name: Install dependencies
@@ -48,7 +54,7 @@ jobs:
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
         with:
-          path: ./github-pages
+          path: ./webview/github-pages
 
   deploy:
     environment:

@@ -3,11 +3,13 @@ node_modules/
 .pnp
 .pnp.js
 
-# Production build
+# Production build（Web 工程在 webview/ 下，以下无前缀的目录名在任意层级都匹配）
 dist/
 build/
 single-html-dist/
 dist-single-html/
+# 桌面版 webview 产物（pnpm tauri build 的输入；Rust 产物在下方 src-tauri 段）
+dist-desktop/
 # 平台专属构建产物（build:github-pages / build:cloudflare-pages / build:netlify / build:vercel）
 github-pages/
 cloudflare-pages/
@@ -272,17 +274,23 @@ dmypy.json
 .pyre/
 ignore_dir/
 
-# Publishers - independent git repos (only keep .gitkeep)
-publishers/*
-!publishers/.gitkeep
+# Publishers - independent git repos (only keep .gitkeep)。
+# 带斜杠的模式锚定在本文件所在目录，Web 工程迁入 webview/ 后必须带前缀——
+# 这条规则失效会把私有 publisher 内容暴露成未跟踪文件
+webview/publishers/*
+!webview/publishers/.gitkeep
 
 # Auto-generated TypeScript paths (run pnpm sync:paths to regenerate)
 tsconfig.publisher.json
 
 # 按名字拆分的 publisher glob 分支（含本地目录名，由 pnpm gen:pub 现场生成，绝不提交）
-src/dev/articles/publisherBranches.generated.tsx
-# 同一次生成的 JSX 文章源清单（只给 pnpm gen:articles 的转换用）
-src/dev/articles/articleSources.generated.ts
+webview/src/dev/articles/publisherBranches.generated.tsx
+# 同一次生成的 JSX 文章源清单（转换脚本与透视模式的源码清单，同样含本地目录名）
+webview/src/dev/articles/articleSources.generated.ts
+
+# 桌面工程（Tauri）：Rust 构建产物与脚手架生成的权限 schema
+/src-tauri/target/
+/src-tauri/gen/schemas/
 
 # Mimosa / video-agent 工具内部状态
 .mimosa/

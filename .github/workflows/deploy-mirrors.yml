@@ -13,6 +13,11 @@ on:
     branches: [main]
   workflow_dispatch:
 
+# Web 工程在 webview/ 子目录：构建与三个平台的 CLI 都在该目录内执行（产物目录是相对它的）
+defaults:
+  run:
+    working-directory: webview
+
 jobs:
   deploy-mirrors:
     runs-on: ubuntu-latest
@@ -37,6 +42,8 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
+          cache: 'pnpm'
+          cache-dependency-path: webview/pnpm-lock.yaml
 
       - name: Install dependencies
         run: pnpm install:ci --registry=https://registry.npmmirror.com

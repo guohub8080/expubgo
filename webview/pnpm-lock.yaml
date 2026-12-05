@@ -5,7 +5,7 @@ settings:
   excludeLinksFromLockfile: false
 
 overrides:
-  '@guohub8080/expub-tool': link:../expub-tool
+  '@guohub8080/expub-tool': link:../../expub-tool
 
 importers:
 
@@ -33,8 +33,8 @@ importers:
         specifier: github:guohub8080/expub-suitekit#v0.0.1
         version: git+https://github.com/guohub8080/expub-suitekit.git#09359852eec65a6d15cd0bfdb4c79c808e41f474(react-dom@19.2.6(react@19.2.6))(react-router@7.18.3(react-dom@19.2.6(react@19.2.6))(react@19.2.6))(react@19.2.6)(rollup@4.63.1)
       '@guohub8080/expub-tool':
-        specifier: link:../expub-tool
-        version: link:../expub-tool
+        specifier: link:../../expub-tool
+        version: link:../../expub-tool
       '@headlessui/react':
         specifier: ^2.2.9
         version: 2.2.9(react-dom@19.2.6(react@19.2.6))(react@19.2.6)
