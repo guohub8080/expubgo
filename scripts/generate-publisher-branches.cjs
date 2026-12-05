@@ -35,7 +35,7 @@ let body
 if (publishers.length === 0) {
   body = `// 本地 publishers/ 为空（CI / 全新 clone）：全部导出为空对象
 export const publisherConfigModules: Record<string, unknown> = {}
-export const publisherArticleModules: Record<string, Record<string, unknown>> = {}
+export const publisherArticleJsonModules: Record<string, unknown> = {}
 export const publisherImageModules: Record<string, string> = {}
 export const publisherToolModules: Record<string, unknown> = {}
 `
@@ -44,8 +44,9 @@ export const publisherToolModules: Record<string, unknown> = {}
   const configBranches = publishers
     .map(n => `  ...(${constName(n)} ? import.meta.glob('/publishers/${n}/publisher.config.ts', { eager: true }) : {}),`)
     .join('\n')
+  // 文章只认 index.json（文章对象）；JSX/MDX 源文件不再被扫描——书写期的源码经转换才成为文章
   const articleBranches = publishers
-    .map(n => `  ...(${constName(n)}\n    ? import.meta.glob('/publishers/${n}/**/*.{tsx,jsx,mdx}', { eager: true }) as Record<string, Record<string, unknown>>\n    : {}),`)
+    .map(n => `  ...(${constName(n)}\n    ? import.meta.glob('/publishers/${n}/**/index.json', { eager: true, import: 'default' }) as Record<string, unknown>\n    : {}),`)
     .join('\n')
   const imageBranches = publishers
     .map(n => `  ...(${constName(n)} ? import.meta.glob('/publishers/${n}/**/*.{png,jpg,jpeg,svg,gif,webp}', { eager: true, import: 'default' }) as Record<string, string> : {}),`)
@@ -62,8 +63,8 @@ export const publisherConfigModules: Record<string, unknown> = {
 ${configBranches}
 }
 
-/** 各 publisher 的全部源文件模块（文章扫描用，key 为文件路径） */
-export const publisherArticleModules: Record<string, Record<string, unknown>> = {
+/** 各 publisher 的文章对象文件（key 为文件路径，value 为文章对象） */
+export const publisherArticleJsonModules: Record<string, unknown> = {
 ${articleBranches}
 }
 

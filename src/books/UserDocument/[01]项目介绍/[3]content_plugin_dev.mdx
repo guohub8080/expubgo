@@ -11,8 +11,7 @@ publishers/<name>/
   publisher.config.ts        # 配置文件（必需，见下节）
   articles/                  # 文章目录
     [2026]xxx分类/            # 分类目录（[NN] 前缀决定排序）
-      article-slug/index.tsx # TSX 文章（目录式）
-      article-slug.mdx       # MD/MDX 文章（单文件式）
+      article-slug/index.json # 文章对象（目录式；JSX 源码与素材同目录）
   components/                # 私有组件库（经 alias 短路径引用）
   tools/<toolId>/            # 专属工具（自动注册卡片与路由）
   toolIcon.tsx               # 工具卡片图标（可选，default 导出 ReactNode）
@@ -52,22 +51,24 @@ export default {
 
 ## 文章编写
 
-### TSX 文章
+文章单位是一个文件夹，里面的 `index.json` 是**微信文章对象**（描述信息 + 封面 + 正文 `jsx`），壳子只认它。文章用 JSX 书写：`defineWechatArticle` 声明，`toWechatArticle` 在真实浏览器里渲染、等到位后把正文拍平进 `jsx` 字段，落盘为 `index.json`。
 
 ```tsx
-export default {
+import { defineWechatArticle } from "@guohub8080/expub-tool/html"
+
+export default defineWechatArticle({
   // ---- 元数据 ----
   id: "0CCCFE2BE7094F378E46F018DC8964BB",
   title: "文章标题",
-  stamp: getDayjs("2026-06-29 00:00:00"),
+  stamp: "2026-06-29 00:00:00",
   author: "署名",
   tag: ["标签A", "2026"],
   category: "分类名",
   // subtitle: "副标题（可选，微信摘要栏）",
-  // cover: { url: "https://...", crops: { picCrop_235_1: [0,0,1,0.4255] } },
+  // cover: { url: "https://...", crops: { picCrop_235_1: [0, 0, 1, 0.4255] } },
   // ---- 正文 ----
   jsx: <section>…</section>,
-}
+})
 ```
 
 元数据字段说明：
@@ -76,26 +77,14 @@ export default {
 | --- | --- | --- |
 | `title` | 是 | 文章标题 |
 | `id` | 是 | 哈希式大写 ID，**决定文章 URL**（`/view/<publisherId>/<id>`），不是目录名 |
-| `stamp` | 是 | 发布时间，精确到秒，全链路唯一时间源 |
+| `stamp` | 是 | 发布时间，`"YYYY-MM-DD HH:mm:ss"` 字符串，全链路唯一时间源 |
 | `subtitle` | 否 | 副标题，粘贴到微信摘要栏 |
 | `author` / `tag` / `category` | 否 | 署名 / 标签数组 / 分类 |
-| `cover` | 否 | 封面。`{ url }` 单图，或带 `crops`：键 `picCrop_235_1` / `picCrop_1_1`，值为 `[x1,y1,x2,y2]`（0–1 相对原图），缺省即官方居中裁剪 |
+| `cover` | 否 | 微信封面。`{ url }` 单图（官方居中裁剪），或带 `crops`：`picCrop_235_1`（主图 2.35:1）与 `picCrop_1_1`（次图 1:1）两张必须一起给，值为 `[x1,y1,x2,y2]`（0–1 相对原图） |
 
-**最常见的坑**：文章路由使用 `meta.id` 而不是中文目录名。访问 `/view/<name>/中文目录名` 会静默落到网络兜底页显示「找不到网络文章」——排查文章打不开时先核对 id。
+正文里能留下的只有静态结果：样式、SMIL 动画、`useEffect` 里写进 DOM 的 `!important` 都在；事件处理、定时器、组件状态留不下来（拍平那一刻是什么样就是什么样），交互靠 SMIL 事件基。`script`、`style`、`iframe` 与 `on*` 属性过不了校验，转换时直接报错。
 
-### MDX 文章
-
-frontmatter 声明元数据（同一套字段，`.md` 与 `.mdx` 皆可），正文交给 MDX 渲染管线：
-
-```md
----
-title: 文章标题
-id: XXXX
-stamp: 2026-06-29 00:00:00
----
-
-正文（Markdown / MDX）……
-```
+**最常见的坑**：文章路由使用 `id` 而不是中文目录名。访问 `/view/<name>/中文目录名` 会落到「暂无文章」占位页——排查文章打不开时先核对 id。
 
 ## 路径别名
 

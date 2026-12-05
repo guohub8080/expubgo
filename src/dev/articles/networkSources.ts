@@ -3,8 +3,8 @@
  *
  * 架构依据见 AGENTS.md「网络连接制度」：壳子永远是 HTTP 客户端，主动 fetch
  * 内容源的 manifest.json；每个源可承载多个作者（publishers 数组），每个作者
- * 注册为独立的 publisher，进入自己的 /view/<作者>/<文章> 子页面（iframe 渲染
- * 编译好的 HTML，与本地插件作者同权并列）。
+ * 注册为独立的 publisher，进入自己的 /view/<作者>/<文章> 子页面（打开时按清单
+ * 拉取文章对象，与本地文章同一渲染路径）。
  *
  * 数据流：
  * - networkSourcesAtom（持久化，localStorage）：已添加的源地址列表
@@ -14,14 +14,19 @@
 import { atom, useAtomValue, getDefaultStore } from 'jotai'
 import { atomWithStorage } from 'jotai/utils'
 import { isNil } from 'es-toolkit/predicate'
-import { fetchExPubManifest } from '@guohub8080/expub-tool/protocol'
+import {
+  fetchExPubManifest,
+  type I_NetworkManifest,
+  type I_ManifestPublisher,
+  type I_ManifestArticle,
+} from '@guohub8080/expub-tool/protocol'
 import { defaultTo } from 'es-toolkit/compat'
-import { getDayjs } from '@utils/utDateTime/exDayjs'
 import { registerNetworkArticle, unregisterNetworkArticles, getLocalPublisherIds } from './articlesLoader'
-import type { T_PlatformDecl } from './articlesLoader'
 
-/** 网络源 placeholder 组件（文章渲染由 /view/:netPublisher/:netArticle 参数路由的 iframe 承接） */
-const NetworkArticleStub = () => null
+/** 清单类型以协议为单一事实源；这里转出旧名，消费方不改 */
+export type NetworkManifest = I_NetworkManifest
+export type NetworkManifestArticle = I_ManifestArticle
+export type NetworkManifestPublisher = I_ManifestPublisher
 
 /** manifest 作者名（string | string[]）折叠成单行字符串——author/摘要等纯文本场景用；
  *  卡片场景（BookCard 的 name）传原值，数组可渲染成两行 */
@@ -31,6 +36,7 @@ export function networkPublisherNameToString(name: string | string[]): string {
 
 /**
  * 把 manifest 同步进统一 articleMap（网络文章与本地文章在侧栏/搜索/筛选/最新文章上完全一致）。
+ * 清单只带列表级描述；正文不在这里取——打开文章时由参数路由按 file 拉取。
  * 先按源标记清掉旧注册再全量注册（refresh 场景下文章列表变更也能正确同步）。
  */
 function syncManifestToArticleMap(sourceUrl: string, manifest: NetworkManifest): void {
@@ -40,78 +46,22 @@ function syncManifestToArticleMap(sourceUrl: string, manifest: NetworkManifest):
       registerNetworkArticle({
         id: a.id,
         title: a.title,
-        stamp: getDayjs(defaultTo(a.stamp, '1970-01-01 00:00:00')),
+        stamp: a.stamp,
         author: defaultTo(a.author, networkPublisherNameToString(p.name)),
         subtitle: a.subtitle,
         cover: a.cover,
         tag: a.tag,
         category: a.category,
-        platforms: a.platforms,
-        jsx: NetworkArticleStub,
         publisherId: p.id,
         publisherName: p.name,
-        _filePath: `${sourceUrl}/${a.html}`,
+        _filePath: `${sourceUrl}/${a.file}`,
         _network: sourceUrl,
       })
     }
   }
 }
 
-// ============================================ 协议类型（manifest.json schema v1） ============================================
-
-/** manifest 内的单篇文章 */
-export interface NetworkManifestArticle {
-  /** 文章 id（publisher 内唯一，用作路由段；跨 publisher 可重复——壳子按
-   *  source + publisher + id 命名空间） */
-  id: string
-  title: string
-  /** 时间戳字符串，精确到秒（"YYYY-MM-DD HH:mm:ss"）——唯一时间字段 */
-  stamp: string
-  /** 文章作者（列表显示用）；不填回落该文章所属发布者名 */
-  author?: string
-  /** 副标题（微信摘要），可选；操作面板「复制副标题」用 */
-  subtitle?: string
-  /** 封面图（url 必填，crops 可选——微信归一化裁剪，键对齐 picCrop_235_1 / picCrop_1_1，
-   *  [x1,y1,x2,y2] 0–1 相对原图），可选；壳子按需消费，形状以载荷为准（与上游来源无关） */
-  cover?: {
-    url: string
-    crops?: Partial<Record<'picCrop_235_1' | 'picCrop_1_1', readonly [number, number, number, number]>>
-  }
-  category?: string
-  tag?: string[]
-  /** 文章声明的平台版本（分平台渲染）：面板「平台」选择器的选项来源（字符串简写或 { key, name?, html? }） */
-  platforms?: T_PlatformDecl[]
-  /** 编译好的文章 HTML 相对源根路径，如 articles/2026-09-18-post.html */
-  html: string
-}
-
-/** manifest 内的单个作者（注册为独立 publisher） */
-export interface NetworkManifestPublisher {
-  /** 作者 id（要求与壳子内置/其他源的 publisherId 不冲突，冲突时本地静态路由优先遮蔽） */
-  id: string
-  /** 显示名（书脊/卡片标题）：字符串 = 单行；字符串数组 = 卡片逐行排（两行卡片） */
-  name: string | string[]
-  /** 头像相对源根路径，可选 */
-  avatar?: string
-  /** 头像圆角，可选（'999px'=圆形；未声明 = 0 方角，与本地 publisher 一致） */
-  avatarRadius?: string
-  /** 书本卡片主题色（对齐现有 BookCard 的 PublisherTheme） */
-  theme?: {
-    spine: [string, string]
-    cover: [string, string]
-    textColor?: string
-  }
-  /** 排序权重，可选 */
-  weight?: number
-  articles: NetworkManifestArticle[]
-}
-
-/** 内容源根下的 manifest.json 结构 */
-export interface NetworkManifest {
-  /** 协议版本，当前为 1 */
-  version: number
-  publishers: NetworkManifestPublisher[]
-}
+// ============================================ 协议类型（manifest.json schema v1，形状见 tool 的 manifest.ts） ============================================
 
 // ============================================ atoms ============================================
 
@@ -365,6 +315,17 @@ export function restoreNetworkSources(): void {
   refreshNetworkSources(missing)
 }
 
+/**
+ * 确保已存源的清单都已接上（打开网络文章前调用）：本会话还没加载的源在这里重连并等结果，
+ * 失败不抛——只影响随后的文章解析。刷新直达文章地址时清单缓存是空的，靠这一步补齐。
+ */
+export async function ensureNetworkManifests(): Promise<void> {
+  const loaded = getDefaultStore().get(networkManifestsAtom)
+  const missing = readPersistedSources().map((s) => s.url).filter((url) => isNil(loaded[url]))
+  if (missing.length === 0) return
+  await Promise.allSettled(missing.map((url) => refreshNetworkSource(url)))
+}
+
 // ============================================ 查询（供路由/页面消费） ============================================
 
 /** 全部（源 × 作者）展平：每项带源根，供 /view/<作者>/<文章> 解析 */
@@ -384,13 +345,14 @@ export function getNetworkPublishers(): NetworkPublisherRef[] {
   return refs
 }
 
-/** 解析网络文章：作者 id + 文章 id → 源与 iframe URL（找不到返回 null）。
- *  返回 sourceUrl 供元数据 patch 精确定位到同一个源（撞车残留时也不串源）。 */
+/** 解析网络文章的取文位置：作者 id + 文章 id → 源根地址与文章对象文件路径
+ *  （找不到返回 null）。sourceUrl 供来源精确定位到同一个源（撞车残留时也不串源）。 */
 export interface ResolvedNetworkArticle {
   sourceUrl: string
   publisher: NetworkManifestPublisher
   article: NetworkManifestArticle
-  url: string
+  /** 文章对象文件相对源根的路径 */
+  file: string
 }
 
 export function resolveNetworkArticle(publisherId: string, articleId: string): ResolvedNetworkArticle | null {
@@ -402,15 +364,17 @@ export function resolveNetworkArticle(publisherId: string, articleId: string): R
       sourceUrl,
       publisher,
       article,
-      url: `${sourceUrl}/${article.html.replace(/^\.\//, '').replace(/^\/+/, '')}`,
+      file: article.file.replace(/^\.\//, '').replace(/^\/+/, ''),
     }
   }
   return null
 }
 
-/** 解析网络文章 URL（保留的窄接口；需要源信息时用 resolveNetworkArticle） */
+/** 解析网络文章对象的完整地址（保留的窄接口；需要源信息时用 resolveNetworkArticle） */
 export function resolveNetworkArticleUrl(publisherId: string, articleId: string): string | null {
-  return defaultTo(resolveNetworkArticle(publisherId, articleId)?.url, null)
+  const resolved = resolveNetworkArticle(publisherId, articleId)
+  if (isNil(resolved)) return null
+  return `${resolved.sourceUrl}/${resolved.file}`
 }
 
 /** 某作者的 manifest 元信息（头像完整 URL 等）；供 UI 消费 */

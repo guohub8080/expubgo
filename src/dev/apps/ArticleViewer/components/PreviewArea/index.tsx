@@ -1,21 +1,39 @@
 /** @jsxImportSource react */
-import { Outlet, useLocation } from 'react-router';
-import { useEffect, useRef } from 'react';
+import { Outlet, useLocation, useMatches } from 'react-router';
+import { useEffect, useMemo, useRef } from 'react';
+import { isNil } from 'es-toolkit/predicate';
+import { defaultTo } from 'es-toolkit/compat';
+import { serializeWechatArticleJsx } from '@guohub8080/expub-tool/protocol';
 import { useArticleViewerStore, ARTICLE_VIEWER_LAYOUT } from '@apps/ArticleViewer/store/useArticleViewerStore';
+import type { ArticleRouteHandle } from '@dev/articles/articlesLoader';
+import type { NetworkArticleLoaderData } from '@apps/ArticleViewer/routes';
 import XRayLayoutLayer from '../XRayLayoutLayer';
 
 /**
  * 中栏：文章预览区组件
- * 功能：显示选中文章的预览内容
+ * 功能：把当前路由的文章对象（节点树）画出来
  */
-
 export default function PreviewArea() {
   const { previewWidth, previewPadding, previewBorderColor, previewBackgroundColor, setPreviewContentRef, previewRefreshNonce, svgXRay, previewScrollRestore, setPreviewScrollRestore, rememberScroll, rememberedScrollPos, setRememberedScrollPos } = useArticleViewerStore();
   const contentRef = useRef<HTMLDivElement>(null);
   const location = useLocation();
 
+  // 当前路由挂的文章：本地文章在 handle 上（随静态路由自带，预渲染在 Node 里直接可读），
+  // 网络文章在参数路由的 loader 数据里（打开时才拉取）。两种来源同一条渲染路径
+  const matches = useMatches();
+  const leaf = matches[matches.length - 1];
+  const loaderData = leaf?.data as NetworkArticleLoaderData | undefined;
+  const handleArticle = (leaf?.handle as ArticleRouteHandle | undefined)?.article;
+  const routeArticle = defaultTo(handleArticle, defaultTo(loaderData?.article, null));
+  const loadError = defaultTo(loaderData?.error, null);
+  // 正文（拍平后的 JSX）→ HTML 文本，直接写进 <article>：没有包裹层，容器 innerHTML 即文章原样
+  const articleHtml = useMemo(() => {
+    const jsx = routeArticle?.jsx;
+    return isNil(jsx) ? '' : serializeWechatArticleJsx(jsx);
+  }, [routeArticle]);
+
   // 刷新预览的滚动还原：nonce 变化（非首载）且带着还原位 → 等内容长回再跳回原阅读处。
-  // 重挂载瞬间内容高度塌陷，窗口滚动被钳到顶；网络文章的 iframe 更是异步长高，rAF 轮询等
+  // 重挂载瞬间内容高度塌陷，窗口滚动被钳到顶；rAF 轮询等
   // 高度够到还原位（10s 兜底，文章变短时也照跳，scrollTo 自会钳制）。
   const lastNonceRef = useRef(previewRefreshNonce);
   useEffect(() => {
@@ -65,7 +83,7 @@ export default function PreviewArea() {
   }, [rememberScroll, setRememberedScrollPos]);
 
   // 记忆位置统一还原器（interval 300ms，刻意不依赖 rAF——自动化/特殊环境 rAF 停摆）：
-  // 「未长成/塌陷」= maxScroll<400，挂载初期（本地文章异步渲染、网络 iframe 长高）、源页热重载
+  // 「未长成/塌陷」= maxScroll<400，挂载初期（文章还没画出来）、源页热重载
   // 归零都算；长成那一刻若贴顶（<50，原生恢复/钳顶的落点）且有记忆位（>50）→ 跳回。
   // 用户主动在顶时 saved 已随之变小、不硬拽；nonce 刷新的精确还原仍由上方 previewScrollRestore
   // rAF 循环负责（两者目标一致，先到者生效，后到者见 scrollY≥50 自然让位）。pos 经 ref 读最新
@@ -164,22 +182,42 @@ export default function PreviewArea() {
             </svg>
           )}
 
-          {/* key=nonce：刷新预览时整棵文章子树按 React 正规流程重挂载（全新 DOM、
-              SMIL 时间线与事件基归零），替代旧 innerHTML 手术 hack。
+          {/* key=nonce：刷新预览时整个文章容器按 React 正规流程重挂载（全新 DOM、
+              SMIL 时间线与事件基归零）。正文 = 文章对象的节点树序列化成的 HTML，整段写入
+              <article>（自增 markup，不经任何改写）——复制/发送取的就是这个容器的 innerHTML。
               XRay 透视拖拽（开关即可用）包裹文章层：框选 data-layout-key 元素可视化调位 */}
           <XRayLayoutLayer active={svgXRay} rootRef={contentRef}>
-          <article
-            key={previewRefreshNonce}
-            ref={contentRef}
-            className="prose prose-slate dark:prose-invert max-w-none"
-            style={{
-              width: '100%',
-              boxSizing: 'border-box',
-              overflowWrap: 'break-word',
-            }}
-          >
-            <Outlet />
-          </article>
+          {articleHtml !== '' ? (
+            <article
+              key={previewRefreshNonce}
+              ref={contentRef}
+              className="prose prose-slate dark:prose-invert max-w-none"
+              style={{
+                width: '100%',
+                boxSizing: 'border-box',
+                overflowWrap: 'break-word',
+              }}
+              dangerouslySetInnerHTML={{ __html: articleHtml }}
+            />
+          ) : (
+            <article
+              className="prose prose-slate dark:prose-invert max-w-none"
+              style={{
+                width: '100%',
+                boxSizing: 'border-box',
+                overflowWrap: 'break-word',
+              }}
+            >
+              {loadError !== null ? (
+                <div className="flex flex-col items-center justify-center py-20 px-4 text-center min-h-[400px]">
+                  <h3 className="text-lg font-medium mb-1.5">文章加载失败</h3>
+                  <p className="text-sm text-muted-foreground">{loadError}</p>
+                </div>
+              ) : (
+                <Outlet />
+              )}
+            </article>
+          )}
           </XRayLayoutLayer>
         </div>
       </div>

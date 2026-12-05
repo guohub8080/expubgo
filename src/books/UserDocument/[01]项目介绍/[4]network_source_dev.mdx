@@ -6,7 +6,41 @@ export const title = "网络内容源开发"
 
 ## 自由度边界
 
-壳子对源侧的唯一假设是 HTTP：它是一个纯客户端，向源根拉取 `manifest.json` 获得文章列表，然后把 iframe 直指文章 HTML 的 URL 完成渲染。壳子不关心你上游是 MDX、SPA 还是手写常量，不做任何浏览器端编译，也不加载远程模块——**源侧交付的必须是编译好的完整 HTML**。壳子对内容格式零知识，这正是自由度的来源：任何能产出静态 HTML 的方案都可以作为源。
+壳子对源侧的唯一假设是 HTTP：它是一个纯客户端，向源根拉取 `manifest.json` 获得文章列表，打开文章时再按清单指向的文件拉取**文章对象**（JSON），由壳子自己画出来。壳子不做任何浏览器端编译，也不加载远程模块——**源侧交付的必须是文章对象**。上游是 JSX、MDX 还是手写常量都无所谓，只要最终落成合法的文章对象文件。
+
+## 微信文章对象
+
+微信文章对象 = 描述信息 + 封面 + 正文 `jsx`，是三条内容通道共用的唯一内容形状（内置示例、内容插件、网络源同形）：
+
+```ts
+interface WechatArticle {
+  id: string          // 必填，作者内唯一，不含空白与斜杠
+  title: string       // 必填
+  stamp: string       // 必填，"YYYY-MM-DD HH:mm:ss"
+  subtitle?: string   // 微信摘要
+  author?: string
+  tag?: string[]
+  category?: string
+  cover?: {           // 微信封面
+    url: string
+    crops?: {         // 两张裁剪要么都给、要么都不给（都不给 = 官方居中裁剪）
+      picCrop_235_1: [number, number, number, number]   // 主图 2.35:1
+      picCrop_1_1: [number, number, number, number]     // 次图 1:1
+    }
+  }
+  jsx: Array<JsxNode | string>   // 正文：拍平后的 JSX，节点或文本
+}
+
+interface JsxNode {
+  tag: string                      // 标签名，如 section / svg / animateTransform
+  attrs?: Record<string, string>   // 属性原样（style 按落盘写法）
+  children?: Array<JsxNode | string>
+}
+```
+
+作者一侧不必手写节点：写 JSX，用 `defineWechatArticle({ …描述信息, cover, jsx })` 声明，再用 `toWechatArticle` 在真实浏览器里渲染、等到位（字体、图片、DOM 稳定）后把正文拍平进 `jsx` 字段。
+
+壳子对拉到的文章对象先校验，不合法按文章加载失败显示原因：禁用 `script` / `style` / `iframe` 等元素与 `on*` 属性；`href` / `src` 等地址不得指向脚本；标签名与嵌套深度有上限。行为（事件、定时器、状态）不进正文——交互靠 SMIL 事件基与样式自身。
 
 ## manifest
 
@@ -32,45 +66,27 @@ interface NetworkManifest {
       stamp: string                     // "YYYY-MM-DD HH:mm:ss"，精确到秒，唯一时间字段
       author?: string                   // 缺省回落所属发布者名
       subtitle?: string                 // 微信摘要
-      cover?: {                         // 封面，crops 键对齐 picCrop_235_1 / picCrop_1_1
+      cover?: {                         // 封面，crops 两张裁剪要么都给要么都不给，键对齐 picCrop_235_1 / picCrop_1_1
         url: string
-        crops?: Record<string, [number, number, number, number]>
+        crops?: { picCrop_235_1: [number, number, number, number]; picCrop_1_1: [number, number, number, number] }
       }
       category?: string
       tag?: string[]
-      html: string                      // 编译好的 HTML 相对源根路径
+      file: string                      // 文章对象 JSON 相对源根路径
     }>
   }>
 }
 ```
 
-三个容易踩的点。`stamp` 必须是精确到秒的字符串，它是全链路唯一的时间来源；`html` 指向的文件必须已经是最终形态（完整 HTML、样式内联）；作者的 `id` 不得与壳子内置 publisher 或其他已连接源的 id 冲突，壳子在添加源时会做撞车检测并直接拒绝。
+三个容易踩的点。`stamp` 必须是精确到秒的字符串，它是全链路唯一的时间来源；`file` 指向的文件必须是合法的文章对象，坏了就是这篇文章打不开；作者的 `id` 不得与壳子内置 publisher 或其他已连接源的 id 冲突，壳子在添加源时会做撞车检测并直接拒绝。
 
 ## 产物形态
 
-文章 HTML 是 iframe 的直接目标，所以它必须是**自包含的完整文档**：样式全部内联或内嵌，图片走原始直链。iframe 提供了天然的样式隔离，SVG 动画与交互照常工作。微信兼容的最终形态（inline style）在这里就是产物形态，源侧编译流水线的终点应当直接对齐它。
+文章对象不是完整 HTML 文档：没有 `<html>` / `<head>`，样式全部落在节点的 style 属性上，图片走原始直链——也就是微信兼容的最终形态（inline style）。壳子把它原样画进预览区，中间没有 iframe 隔离层，所以不要依赖页面级样式（外部样式表与 `<style>` 本就被校验拒绝）；SVG 动画与 SMIL 交互照常工作。
 
-## 通信协议
+## 无通信协议
 
-源页与壳子之间通过 postMessage 通信，壳子侧做文章源域的 origin 校验。四条消息：
-
-| 消息 | 方向 | 用途 |
-| --- | --- | --- |
-| `expub-article-height` | 源页 → 壳 | 内容高度上报，等高渲染、无内部滚动条 |
-| `expub-article-img-click` | 源页 → 壳 | 图片点击上报，壳子弹全屏查看器 |
-| `expub-article-get-html` / `expub-article-html` | 壳 ↔ 源 | 复制富文本时取渲染 DOM（reqId 对应） |
-| `expub-article-svg-control` / `-ack` | 壳 → 源 | SVG 时间线控制（冻结/继续/鼠标桥），源页执行并回执 |
-| `expub-article-meta` | 源页 → 壳 | 元数据一手上报（title / subtitle / cover / tag 白名单） |
-
-其中**高度上报实际上必做**——没有它，iframe 无法等高撑开，文章会被裁断或出现内部滚动条。其余三条是增强能力：图片点击接管让图片能弹全屏，`get-html` 让壳子的「复制」按钮拿到与渲染一致的 DOM，`meta` 上报让进入文章后补齐 manifest 之外的元数据。源页侧的上报示例：
-
-```ts
-// bundle 就绪后发一次
-window.parent.postMessage(
-  { type: 'expub-article-height', height: document.documentElement.scrollHeight },
-  '*',
-)
-```
+壳子直接渲染文章对象，源页与壳子之间没有 postMessage：不需要高度上报，不需要图片点击接管，也不需要取渲染 DOM 的中继。复制、发送到插件、冻结时间线、图片查看器，全部作用在壳子自己画出来的那份 DOM 上。
 
 ## 本地调试约束
 
@@ -78,9 +94,9 @@ window.parent.postMessage(
 
 ## 部署与跨域
 
-源部署到公网静态托管后，跨域约束全部落在源的一侧，而且真正吃 CORS 的只有一处：壳子对 `manifest.json` 的 fetch。iframe 加载文章、图片展示、postMessage 通信、文章页连接自己的后端，这些通道都不受 CORS 约束。因此源只需要给 manifest 这一个文件放开响应头。
+源部署到公网静态托管后，跨域约束全部落在源的一侧，真正吃 CORS 的是两处：壳子对 `manifest.json` 的 fetch，以及对每篇文章 JSON 的 fetch。图片展示、文章里的外链，这些通道都不受 CORS 约束。因此源只需要给 manifest 与文章 JSON 放开响应头。
 
-各静态托管的配法如下。Cloudflare Pages 与 Netlify 在源根放 `_headers` 文件：
+各静态托管的配法如下，以 manifest 为例（文章 JSON 所在的路径照此再加一条）。Cloudflare Pages 与 Netlify 在源根放 `_headers` 文件：
 
 ```
 /manifest.json
@@ -100,10 +116,10 @@ Vercel 在 `vercel.json` 里声明：
 }
 ```
 
-GitHub Pages 不支持自定义响应头，它适合作为壳子的镜像，但**不适合作为源的宿主**，源请选择上述三家。
+GitHub Pages 对静态资源统一返回 `Access-Control-Allow-Origin: *`（文章 JSON 实测），不用配置就能当源的宿主。
 
-两个细节。其一，用 `*` 而不是白名单：壳子有多个镜像域名，而 ACAO 头不支持多值列表，静态托管也无法按请求动态回显 origin，manifest 本就是公开数据，直接放开最干净。其二，`Access-Control-Allow-Private-Network` 只在本地调试场景需要（公网页面访问 localhost 私有网络时的浏览器预检）；公网壳子连公网源，一条 ACAO 就够。
+两个细节。其一，用 `*` 而不是白名单：壳子有多个镜像域名，而 ACAO 头不支持多值列表，静态托管也无法按请求动态回显 origin，manifest 与文章本就是公开数据，直接放开最干净。其二，`Access-Control-Allow-Private-Network` 只在本地调试场景需要（公网页面访问 localhost 私有网络时的浏览器预检）；公网壳子连公网源，一条 ACAO 就够。
 
 ## 更新循环
 
-内容更新的循环极短：源端更新文章或 manifest，壳子刷新即得最新——没有重新构建，没有发布等待。配套的源侧模板仓库提供了开发模式（本地起源、动态 manifest、一键推送直连壳子），但使用它不是约束：任何静态文件服务，只要交得出合法的 manifest 与 HTML，就是合格的内容源。
+内容更新的循环极短：源端更新文章或 manifest，壳子刷新即得最新——没有重新构建，没有发布等待。任何静态文件服务，只要交得出合法的 manifest 与文章对象，就是合格的内容源。

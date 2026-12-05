@@ -1,41 +1,23 @@
 import { Dayjs } from 'dayjs'
-import { ReactNode, ComponentType } from 'react'
-import { isString, isFunction, isNil, isNotNil, isPlainObject } from 'es-toolkit/predicate'
+import type { RouteObject } from 'react-router'
+import { isString, isNotNil } from 'es-toolkit/predicate'
 import { defaultTo } from 'es-toolkit/compat'
-import { publisherConfigModules, publisherArticleModules } from './publisherBranches.generated'
+import { validateWechatArticle, type I_WechatArticleMeta, type T_JsxChild } from '@guohub8080/expub-tool/protocol'
+import { getDayjs } from '@utils/utDateTime/exDayjs'
+import { publisherConfigModules, publisherArticleJsonModules } from './publisherBranches.generated'
 
 // ============================================ 类型定义 ============================================
 
-/** 文章声明的平台版本：{ key, name, html? } 对象（与 tool manifest 契约一致）。 */
-export type T_PlatformDecl = { key: string; name: string; html?: string }
-
-export interface ArticleMeta {
-  title: string
-  /** 发布时间戳（精确到秒）——文章 meta 声明的 stamp 字段（本地直出/manifest 透传），全链路唯一时间源 */
-  stamp: Dayjs
-  id: string
-  subtitle?: string
-  author?: string
-  tag?: string[]
-  category?: string
-  /** 文章声明的平台版本（分平台渲染）：面板「平台」选择器的选项来源。
-   *  必须是 { key, name, html? } 对象数组；缺省/空 = 未声明平台变体，面板不出现平台选择区。 */
-  platforms?: T_PlatformDecl[]
-  /** 文章封面（微信归一化裁剪模型，ActionPanel 封面区消费）：
-   *  crops 键对齐 picCrop_235_1 / picCrop_1_1（[x1,y1,x2,y2] 0–1 相对原图），缺省 = 官方居中裁剪 */
-  cover?: {
-    url: string
-    crops?: Partial<Record<'picCrop_235_1' | 'picCrop_1_1', readonly [number, number, number, number]>>
-  }
-}
-
-export interface ArticleData extends ArticleMeta {
-  jsx: ComponentType
+/** 文章登记项：文章对象的描述信息 + 来源；正文随文件自带，网络文章打开时才拉取 */
+export interface ArticleData extends I_WechatArticleMeta {
+  /** 正文（拍平后的 JSX）；网络文章在列表阶段只有描述信息，打开时才取 */
+  jsx?: T_JsxChild[]
   publisherId?: string
   publisherName?: string | string[]
   _filePath: string
+  /** 正文纯文本（全屏菜单搜索用）；没有正文时为空 */
   _textContent?: string
-  /** 网络源文章的来源标记（源根 URL），仅网络注册的文章携带 */
+  /** 网络源文章的来源标记（源根地址），仅网络登记的文章携带 */
   _network?: string
 }
 
@@ -54,7 +36,7 @@ export interface ArticleListItem {
   path: string
   filePath: string
   /** 文章封面（微信归一化裁剪模型）：SideList 缩略图消费（主图 2.35:1 + 次图 1:1 等高一行） */
-  cover?: ArticleMeta['cover']
+  cover?: I_WechatArticleMeta['cover']
 }
 
 interface PublisherConfig {
@@ -64,53 +46,24 @@ interface PublisherConfig {
   [key: string]: unknown
 }
 
+interface PublisherInfo {
+  id: string
+  name?: string | string[]
+}
+
+/** 文章路由的挂载物：本地文章随路由自带文章对象（预渲染在 Node 里直接可读，不需要转换） */
+export interface ArticleRouteHandle {
+  article: ArticleData
+}
+
 // ============================================ 文章存储 ============================================
 
 const articleMap = new Map<string, ArticleData>()
 
 // ============================================ 工具函数 ============================================
 
-/** 平台声明合法性：与 tool manifest 一致，必须是 { key, name, html? } 对象。 */
-const isPlatformDecl = (decl: unknown): decl is T_PlatformDecl =>
-  isPlainObject(decl)
-  && isString(decl['key']) && decl['key'] !== ''
-  && isString(decl['name']) && decl['name'] !== ''
-  && (isNil(decl['html']) || (isString(decl['html']) && decl['html'] !== ''))
-
-function validateArticleMeta(meta: Record<string, unknown>, filePath: string): ArticleMeta | null {
-  // 检查必填字段
-  if (!meta.title || !isString(meta.title)) {
-    console.warn(`[articlesLoader] 跳过: ${filePath} - 缺少 title`)
-    return null
-  }
-
-  if (!meta.stamp || !isFunction((meta.stamp as Dayjs).format)) {
-    console.warn(`[articlesLoader] 跳过: ${filePath} - 缺少 stamp 或格式不正确`)
-    return null
-  }
-
-  if (!isString(meta.id) || meta.id.trim().length === 0) {
-    throw new Error(`[articlesLoader] ${filePath} 缺少 id，请填写`)
-  }
-  const id = meta.id
-
-  const platformsValue = meta.platforms
-  if (isNotNil(platformsValue) && (!Array.isArray(platformsValue) || !platformsValue.every(isPlatformDecl))) {
-    throw new Error(`[articlesLoader] ${filePath} platforms 必须是 { key, name } 对象数组`)
-  }
-
-  return {
-    title: meta.title as string,
-    stamp: meta.stamp as Dayjs,
-    id: id as string,
-    subtitle: meta.subtitle as string | undefined,
-    author: meta.author as string | undefined,
-    tag: Array.isArray(meta.tag) ? meta.tag as string[] : undefined,
-    category: meta.category as string | undefined,
-    platforms: isNil(platformsValue) ? undefined : platformsValue as T_PlatformDecl[],
-    cover: meta.cover as ArticleMeta['cover'],
-  }
-}
+/** 文章单位 = 含 index.json 的文件夹（index.json 即文章对象） */
+const ARTICLE_FILE = 'index.json'
 
 /**
  * 判断文章是否是 demo/示例文章（mock publisher 的占位文章）
@@ -141,34 +94,71 @@ function registerArticle(data: ArticleData) {
   articleMap.set(data.id, data)
 }
 
+/** 正文纯文本：拼接全部文本节点 */
+function collectText(nodes: T_JsxChild[], into: string[]): void {
+  for (const node of nodes) {
+    if (isString(node)) into.push(node)
+    else collectText(defaultTo(node.children, []), into)
+  }
+}
+
+/**
+ * 登记一个文章对象文件：只认文章对象的形状，不合法直接抛错——
+ * 文章文件是转换产物，坏了就是构建出了问题，不能带着病进壳子
+ */
+function scanArticleFile(article: unknown, filePath: string, publisherInfo?: PublisherInfo) {
+  const result = validateWechatArticle(article)
+  // strict:false 下判别联合不按 ok 收窄，失败分支显式取 errors（协议保证 ok=false 必有）
+  if (!result.ok) {
+    const { errors } = result as { errors: string[] }
+    throw new Error(`[articlesLoader] ${filePath} 不是合法文章：${errors[0]}`)
+  }
+  const text: string[] = []
+  collectText(result.value.jsx, text)
+  registerArticle({
+    ...result.value,
+    _textContent: text.join(' '),
+    publisherId: publisherInfo?.id,
+    publisherName: publisherInfo?.name,
+    _filePath: filePath,
+  })
+}
+
+/** 扫描一个文章目录下的全部文章单位 */
+function scanArticleDir(articleDir: string, modules: Record<string, unknown>, publisherInfo: PublisherInfo) {
+  for (const filePath in modules) {
+    if (!filePath.startsWith(`${articleDir}/`) || !filePath.endsWith(`/${ARTICLE_FILE}`)) continue
+    scanArticleFile(modules[filePath], filePath, publisherInfo)
+  }
+}
+
 // ============================================ 网络源动态注册（网络连接制度） ============================================
 
 /**
- * 网络源文章动态注册：让网络文章进入统一的 articleMap，
+ * 网络文章动态注册：让网络文章进入统一的 articleMap，
  * 侧栏列表 / 全屏搜索 / 分类筛选 / 最新文章查询等全部消费方自动与本地文章一致。
  *
- * 与本地文章的差异：不参与静态路由生成（generateArticleRoutes 仅构建期跑一次），
- * 网络文章的实际渲染由 /view/:netPublisher/:netArticle 参数路由（iframe）承接，
- * 因此 jsx 传占位组件即可。键按 source + publisher + id 命名空间——本地文章沿用
- * 裸 id，网络文章不再和本地/其他源的同名 id 互相覆盖；本地静态路由在前，天然优先。
+ * 与本地文章的差异：不进静态路由表（generateArticleRoutes 只列本地文章），网络文章由
+ * /view/:netPublisher/:netArticle 参数路由的 loader 按清单指向的文件拉取正文。
+ * 键按 source + publisher + id 命名空间——本地文章沿用裸 id，网络文章不再和本地/其他源的
+ * 同名 id 互相覆盖；本地静态路由在前，天然优先。
  */
 function networkArticleKey(data: ArticleData): string {
   return `${defaultTo(data._network, '')}::${defaultTo(data.publisherId, 'expubgo')}::${data.id}`
 }
 
+/** 网络文章登记：描述信息来自清单；正文没有（打开时按 file 拉取） */
 export function registerNetworkArticle(data: ArticleData): void {
   const key = networkArticleKey(data)
   if (articleMap.has(key)) return
   articleMap.set(key, data)
 }
 
-/** 网络文章查找（source 不参与查询：publisher id 由 networkSources 的撞车检测保证跨源唯一）；
- *  传入 sourceUrl 时精确限定到该源——元数据 patch 用，撞车残留时也不会串到别的源。 */
-function findNetworkArticle(publisherId: string, articleId: string, sourceUrl?: string): ArticleData | undefined {
+/** 网络文章查找（source 不参与查询：publisher id 由 networkSources 的撞车检测保证跨源唯一） */
+function findNetworkArticle(publisherId: string, articleId: string): ArticleData | undefined {
   for (const data of articleMap.values()) {
     if (
       isNotNil(data._network)
-      && (isNil(sourceUrl) || data._network === sourceUrl)
       && (data.publisherId || 'expubgo') === publisherId
       && data.id === articleId
     ) return data
@@ -177,28 +167,13 @@ function findNetworkArticle(publisherId: string, articleId: string, sourceUrl?: 
 }
 
 /**
- * 按路由 /view/:publisher/:id 取文章：本地裸 id 在前（静态路由优先），
+ * 按路由 /view/:publisher/:id 取文章登记项：本地裸 id 在前（静态路由优先），
  * 未命中再查网络命名空间。
  */
 export function getArticleByView(publisherId: string, articleId: string): ArticleData | undefined {
   const local = articleMap.get(articleId)
   if (isNotNil(local) && (local.publisherId || 'expubgo') === publisherId) return local
   return findNetworkArticle(publisherId, articleId)
-}
-
-/**
- * 网络文章元数据补丁（iframe 元数据上报协议消费端）：源页渲染时把自己声明的文章元数据
- * 的一手数据（cover 等）经 postMessage 报给壳子，NetworkArticlePage 收到后打进来——
- * manifest 通道只带列表级字段，这里补齐 manifest 生成端没覆盖的字段。
- * 仅网络文章可打（本地文章不受影响）；patch 里的 undefined 值不覆盖已有值。
- */
-export function patchNetworkArticle(sourceUrl: string, publisherId: string, articleId: string, patch: Partial<ArticleData>): void {
-  const existing = findNetworkArticle(publisherId, articleId, sourceUrl)
-  if (!existing) return
-  for (const [key, value] of Object.entries(patch)) {
-    if (isNil(value)) continue
-    ;(existing as unknown as Record<string, unknown>)[key] = value
-  }
 }
 
 /** 本地 publisher id 注册表（含系统默认 expubgo），loadAllArticles 装载时收集。
@@ -218,155 +193,24 @@ export function unregisterNetworkArticles(sourceUrl: string): void {
   }
 }
 
-// ============================================ 扫描逻辑 ============================================
-
-/**
- * 扫描单个文件
- */
-function scanFile(
-  module: Record<string, unknown>,
-  filePath: string,
-  publisherInfo?: { id: string; name?: string | string[] }
-) {
-  const ext = filePath.split('.').pop()?.toLowerCase()
-
-  // 处理 .tsx / .jsx
-  if (ext === 'tsx' || ext === 'jsx') {
-    const defaultExport = module.default
-    if (!isPlainObject(defaultExport)) {
-      console.warn(`[articlesLoader] 跳过: ${filePath} - 没有默认导出`)
-      return
-    }
-
-    const meta = validateArticleMeta(defaultExport as Record<string, unknown>, filePath)
-    if (!meta) return
-
-    const jsx = (defaultExport as Record<string, unknown>).jsx
-    if (!jsx || !isFunction(jsx)) {
-      console.warn(`[articlesLoader] 跳过: ${filePath} - 缺少 jsx 组件`)
-      return
-    }
-
-    registerArticle({
-      ...meta,
-      jsx: jsx as ComponentType,
-      publisherId: publisherInfo?.id,
-      publisherName: publisherInfo?.name,
-      _filePath: filePath,
-    })
-    return
-  }
-
-  // 处理 .mdx
-  if (ext === 'mdx') {
-    // MDX 文件导出的是变量，不是默认对象
-    const title = module.title
-    const stamp = module.stamp
-    const id = module.id
-    const subtitle = module.subtitle
-    const cover = module.cover
-    const author = module.author
-    const tag = module.tag
-    const category = module.category
-
-    const meta = validateArticleMeta(
-      { title, stamp, id, subtitle, cover, author, tag, category } as Record<string, unknown>,
-      filePath
-    )
-    if (!meta) return
-
-    // MDX 的默认导出是内容组件
-    const MDXContent = module.default
-    if (!MDXContent || !isFunction(MDXContent)) {
-      console.warn(`[articlesLoader] 跳过: ${filePath} - MDX 没有默认导出组件`)
-      return
-    }
-
-    registerArticle({
-      ...meta,
-      jsx: MDXContent as ComponentType,
-      publisherId: publisherInfo?.id,
-      publisherName: publisherInfo?.name,
-      _filePath: filePath,
-    })
-    return
-  }
-}
-
-/**
- * 判断文件夹是否是文章单位（包含 index.tsx/index.jsx/index.mdx）
- */
-function isArticleUnit(folderPath: string, modules: Record<string, Record<string, unknown>>): boolean {
-  const indexExts = ['index.tsx', 'index.jsx', 'index.mdx']
-  return indexExts.some(ext => {
-    const indexPath = `${folderPath}/${ext}`
-    return modules[indexPath] !== undefined
-  })
-}
-
-/**
- * 递归扫描文件夹
- */
-function scanFolder(
-  folderPath: string,
-  modules: Record<string, Record<string, unknown>>,
-  publisherInfo?: { id: string; name?: string | string[] }
-) {
-  // 检查是否是文章单位
-  if (isArticleUnit(folderPath, modules)) {
-    // 优先使用 index.tsx，然后是 index.jsx，最后是 index.mdx
-    const indexFiles = ['index.tsx', 'index.jsx', 'index.mdx']
-    for (const indexFile of indexFiles) {
-      const indexPath = `${folderPath}/${indexFile}`
-      if (modules[indexPath]) {
-        scanFile(modules[indexPath], indexPath, publisherInfo)
-        return
-      }
-    }
-  }
-
-  // 不是文章单位，继续遍历子内容
-  const processedFolders = new Set<string>()
-
-  for (const filePath in modules) {
-    if (!filePath.startsWith(folderPath + '/')) continue
-
-    const relativePath = filePath.slice(folderPath.length + 1)
-    const firstSegment = relativePath.split('/')[0]
-
-    // 如果是直接子文件（不在子文件夹里）
-    if (!relativePath.includes('/')) {
-      scanFile(modules[filePath], filePath, publisherInfo)
-      continue
-    }
-
-    // 如果是子文件夹，只处理一次
-    const subFolderPath = `${folderPath}/${firstSegment}`
-    if (!processedFolders.has(subFolderPath)) {
-      processedFolders.add(subFolderPath)
-      scanFolder(subFolderPath, modules, publisherInfo)
-    }
-  }
-}
-
 // ============================================ 加载入口 ============================================
 
 /**
- * 加载所有文章
+ * 加载所有文章：只认文章对象文件（index.json）。
+ * JSX/MDX 是书写期的源码，经转换才成为文章对象；壳子不再直接执行文章代码。
  */
 function loadAllArticles() {
-  // 1. 加载默认文章（src/dev/articles/examples/），publisherId 统一为 'expubgo'
-  const defaultModules = import.meta.glob('./examples/**/*.{tsx,jsx,mdx}', { eager: true })
-  scanFolder('./examples', defaultModules as Record<string, Record<string, unknown>>, {
-    id: 'expubgo',
-    name: '系统默认',
-  })
+  // 1. 内置示例（src/dev/articles/examples/），publisherId 统一为 'expubgo'
+  scanArticleDir(
+    './examples',
+    import.meta.glob('./examples/**/index.json', { eager: true, import: 'default' }) as Record<string, unknown>,
+    { id: 'expubgo', name: '系统默认' },
+  )
 
-  // 2. 加载 publisher 配置与文章模块
+  // 2. 加载 publisher 配置与文章对象文件
   // 按名字拆分的 glob 分支在生成文件 publisherBranches.generated.tsx 中（含本地目录名，已 gitignore），
   // 公共代码只消费其导出，选择性构建（tree-shake）由生成文件内的 __PUB_<NAME>__ 守卫完成
   const publisherConfigs = publisherConfigModules as Record<string, { default: PublisherConfig }>
-  const allPublisherModules = publisherArticleModules
 
   for (const configPath in publisherConfigs) {
     const config = publisherConfigs[configPath].default
@@ -375,20 +219,7 @@ function loadAllArticles() {
     const publisherDir = configPath.replace('/publisher.config.ts', '')
     const articleDir = `${publisherDir}/${config.articleDir.replace(/^\.\//, '')}`
 
-    // 过滤出当前 publisher 的文章模块
-    const publisherModules: Record<string, Record<string, unknown>> = {}
-    for (const modulePath in allPublisherModules) {
-      if (modulePath.startsWith(articleDir + '/')) {
-        publisherModules[modulePath] = allPublisherModules[modulePath]
-      }
-    }
-
-    if (Object.keys(publisherModules).length === 0) {
-      console.warn(`[articlesLoader] Publisher ${config.publisherId} 的文章目录为空: ${articleDir}`)
-      continue
-    }
-
-    scanFolder(articleDir, publisherModules, {
+    scanArticleDir(articleDir, publisherArticleJsonModules, {
       id: config.publisherId,
       name: config.publisherName,
     })
@@ -404,7 +235,7 @@ loadAllArticles()
 // ============================================ 导出 API ============================================
 
 /**
- * 根据文章 ID 获取文章数据（裸 id：本地文章；网络文章请用 getArticleByView）
+ * 根据文章 ID 获取文章登记项（裸 id：本地文章；网络文章请用 getArticleByView）
  */
 export function getArticleById(articleId: string): ArticleData | undefined {
   return articleMap.get(articleId)
@@ -434,7 +265,7 @@ export function getArticleListItems(): ArticleListItem[] {
       viewKey: `${publisher}/${data.id}`,
       title: data.title,
       subtitle: data.subtitle,
-      stamp: data.stamp,
+      stamp: getDayjs(data.stamp),
       author: data.author,
       tag: data.tag,
       category: data.category,
@@ -473,22 +304,24 @@ export function getAllCategories(): string[] {
   return Array.from(categorySet).sort((a, b) => a.localeCompare(b, 'zh-CN'))
 }
 
+/** 文章路由的元素：正文由中栏直接按 handle 里的文章对象画出来，这里不需要再画什么
+ *  （路由上给出元素只为让它完整——没有元素的路由匹配上会报「空页面」警告） */
+function RouteArticleSlot(): null {
+  return null
+}
+
 /**
- * 生成文章路由配置
- * 统一格式: :publisherId/<id>
+ * 生成本地文章的静态路由：路径 /view/<publisherId>/<id>，文章对象挂在 handle 上。
+ * 网络文章不进静态表，由 /view/:netPublisher/:netArticle 参数路由承接
  */
-export function generateArticleRoutes(): Array<{ path: string; element: ReactNode }> {
-  const routes: Array<{ path: string; element: ReactNode }> = []
+export function generateArticleRoutes(): RouteObject[] {
+  const routes: RouteObject[] = []
 
   for (const data of articleMap.values()) {
-    // 网络文章由 /view/:netPublisher/:netArticle 参数路由承接，不进静态路由表
     if (isNotNil(data._network)) continue
-    const ArticleComponent = data.jsx
     const publisher = data.publisherId || 'expubgo'
-    routes.push({
-      path: `${publisher}/${data.id}`,
-      element: <ArticleComponent />,
-    })
+    const handle: ArticleRouteHandle = { article: data }
+    routes.push({ path: `${publisher}/${data.id}`, handle, element: <RouteArticleSlot /> })
   }
 
   return routes
@@ -504,7 +337,7 @@ export function getPublisherLatestArticleId(publisherId: string): string | undef
   for (const data of articleMap.values()) {
     const articlePublisher = data.publisherId || 'expubgo'
     if (articlePublisher === publisherId) {
-      const dateValue = data.stamp.valueOf()
+      const dateValue = getDayjs(data.stamp).valueOf()
       if (dateValue > latestDate) {
         latestDate = dateValue
         latestId = data.id

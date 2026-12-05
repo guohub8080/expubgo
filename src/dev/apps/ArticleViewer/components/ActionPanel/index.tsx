@@ -2,7 +2,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { useLocation } from 'react-router';
-import { Copy, FileCode, Check, X, RefreshCw, RotateCcw, Pause, Play, Type, Text, Scan, Shapes, ChevronDown, ChevronRight, HelpCircle, Loader2, Send, PlugZap, Crop, Image as ImageIcon, ArrowUpLeft, ArrowDownRight, Images, MoreHorizontal } from 'lucide-react';
+import { Copy, FileCode, Check, X, RefreshCw, RotateCcw, Pause, Play, Type, Text, Scan, Shapes, ChevronDown, ChevronRight, HelpCircle, Loader2, Send, PlugZap, Crop, Image as ImageIcon, ArrowUpLeft, ArrowDownRight, Images } from 'lucide-react';
 import { IoLogoGithub } from 'react-icons/io5';
 import { Button } from '@shadcn/components/ui/button.tsx';
 import { ButtonGroup, ButtonGroupItem, ButtonTable, ButtonTableRow } from '@shadcn/components/ui/button-group.tsx';
@@ -20,13 +20,10 @@ import { defaultTo } from 'es-toolkit/compat';
 import { cn } from '@shadcn/lib/utils.ts';
 import { useArticleViewerStore, ARTICLE_VIEWER_LAYOUT } from '@apps/ArticleViewer/store/useArticleViewerStore';
 import { getArticleByView } from '@dev/articles/articlesLoader';
-import { useNetworkArticleEndpoint } from '@dev/articles/networkArticleEndpoint';
 import { useXrayEntries } from '@guohub8080/expub-tool/xray';
-import { probeExPubExtension, sendExPubInject, setExPubPlatform, PROTOCOL_VERSION } from '@guohub8080/expub-tool/protocol';
+import { probeExPubExtension, sendExPubInject, PROTOCOL_VERSION } from '@guohub8080/expub-tool/protocol';
 import { useExPubSvgClock } from '@guohub8080/expub-tool/protocol-hook';
 import { setXrayPanelHost } from '../XRayLayoutLayer';
-import { platformLabel, platformOptions, PLATFORM_DEFAULT } from '@apps/ArticleViewer/platforms';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuTrigger } from '@shadcn/components/ui/dropdown-menu.tsx';
 import PanelTabBar from './PanelTabBar';
 import PanelCard from './PanelCard';
 import { NumberField, NumberFieldGroup, NumberFieldDecrement, NumberFieldIncrement, NumberFieldInput } from '@shadcn/components/ui/number-field.tsx';
@@ -581,8 +578,6 @@ export default function ActionPanel() {
     panelSectionCollapsed,
     actionPanelTab,
     setActionPanelTab,
-    platform,
-    setPlatform,
     togglePanelSection,
     xrayFrameColor,
     setXrayFrameColor,
@@ -600,8 +595,8 @@ export default function ActionPanel() {
     setRememberedScrollPos
   } = useArticleViewerStore();
 
-  // 当前文章的 SVG 交互标记（从 hash 解析 /view/:publisher/:id → 文章数据；
-  // 嵌套路由下 useParams 拿不到子路由段，网络源/普通文章为 false）
+  // 当前文章：按路由 /view/:publisher/:id 查登记项（嵌套路由下 useParams 拿不到子路由段）。
+  // 本地与网络文章同一张表，差别只在登记项自带正文与否（正文一律由中栏按文章对象画出来）
   const location = useLocation();
   const publisherId = defaultTo(location.pathname.split('/')[2], '');
   const articleId = defaultTo(location.pathname.split('/')[3], '');
@@ -612,7 +607,7 @@ export default function ActionPanel() {
   const xrayEntries = useXrayEntries()
   const hasXrayEntries = xrayEntries.length > 0
 
-  // SVG 交互：鼠标事件桥（桌面 mousedown/up → touchstart/end，本页 DOM 版——网络文章的桥在源页）
+  // SVG 交互：鼠标事件桥（桌面 mousedown/up → touchstart/end，本页 DOM 版）
   // 配对语义（同真实触摸）：touchstart 记录目标，touchend 派发给同一目标；
   // 按下不在预览区内则整轮忽略——杜绝「按在面板、抬在文章」凭空产生的孤儿 touchend。
   // 派发到命中节点本身（= 热区 rect/音频卡等 pointer-events:painted 元素），
@@ -656,25 +651,9 @@ export default function ActionPanel() {
     };
   }, [svgMouseBridge, previewContentRef]);
 
-  // 本地时钟引擎（协议 hook）：集体定格/续播 + touchend 点击零点自动记录。getRoot 限定
+  // 时钟引擎（协议 hook）：集体定格/续播 + touchend 点击零点自动记录。getRoot 限定
   // 预览容器——面板自身图标的 svg 不连坐；挂载创建、卸载销毁由 hook 负责
   const localClock = useExPubSvgClock({ getRoot: () => previewContentRef.current });
-
-  // 网络文章的时钟命令（协议：svg-clock）——SVG 在跨源 iframe 里摸不到，经协议端点交源页
-  // 执行。端点由 iframe 属主 NetworkArticlePage 发布（命令先等源页就绪再发，刷新预览后
-  // 自动换新端点）；往返直接带回 applied 条数（不再盲发假成功）。触摸桥的同步也在端点侧，
-  // 每次源页加载完自动补发，这里不再经 DOM 找 iframe
-  const networkEndpoint = useNetworkArticleEndpoint();
-  const isNetworkArticle = article?._network !== undefined;
-  const networkClockFreeze = async (sec: number) => {
-    if (isNil(networkEndpoint)) return;
-    const ack = await networkEndpoint.freezeSvgClock(sec);
-    if (ack === null) toast('旧源不支持冻结（协议未应答）');
-    else toast.success(ack.applied > 0 ? `已冻结 ${ack.applied} 条 SVG 时间线` : '文中无 SVG 时间线');
-  };
-  const networkClockResume = async () => {
-    await networkEndpoint?.unfreezeSvgClock();
-  };
 
   // 判断是否在移动端抽屉中（< 1024px 且抽屉打开）
   const [isMobileDrawer, setIsMobileDrawer] = useState(false);
@@ -687,16 +666,7 @@ export default function ActionPanel() {
   const [imgPopFit, setImgPopFit] = useState<'full' | 'fit'>('fit');
 
   // 图片弹出模拟：点击预览区内真 <img> → 全屏查看器（模拟微信阅读端行为，任意文章可用）。
-  // svg 背景图不是 img 标签，天然不触发——与微信一致；监听挂 document 存活于刷新重挂载。
-  // 网络文章走跨域 iframe，click 事件出不来——源页上报的图片点击由协议端点订阅（origin
-  // 校验在端点内），这里只在开关开启时向端点登记处理；本地文章走下方 document 级监听
-  useEffect(() => {
-    if (!imgPopSim || isNil(networkEndpoint)) return;
-    return networkEndpoint.subscribeImgClick(({ src }) => {
-      if (/^https?:\/\//.test(src)) setImgPopSrc(src);
-    });
-  }, [imgPopSim, networkEndpoint]);
-
+  // svg 背景图不是 img 标签，天然不触发——与微信一致；监听挂 document 存活于刷新重挂载
   useEffect(() => {
     if (!imgPopSim) return;
     const onClick = (e: MouseEvent) => {
@@ -737,29 +707,12 @@ export default function ActionPanel() {
   const [copySubtitleSuccess, setCopySubtitleSuccess] = useState(false);
   const [copyCoverSuccess, setCopyCoverSuccess] = useState(false);
   const [copyHTMLSuccess, setCopyHTMLSuccess] = useState(false);
-  // 复制中状态:网络文章的复制要先经 postMessage 中继向 iframe 要渲染 DOM(源页未就绪时挂起,
-  // 最长 15s),这段等待里按钮转加载态,且两个复制按钮互斥——双击会发出两个中继请求
+  // 复制中状态:两个复制按钮互斥（双击会发两次剪贴板写入）
   const [copying, setCopying] = useState<'rich' | 'html' | null>(null);
-  // 发送至 expub-wechat-plugin 中状态（postMessage 本身瞬时，网络文章取 HTML 要等 iframe 中继）
+  // 发送至 expub-wechat-plugin 中状态
   const [sendToExPubWeChatPlugin, setSendToExPubWeChatPlugin] = useState(false);
   // 封面图折叠区（占位，功能待实现）——默认折叠只留区块头
   const [coverCollapsed, setCoverCollapsed] = useState(true);
-  // 平台选择：选项=文章自声明（article.platforms），未声明则无多版本可选。
-  // 当前选择命中声明就用它，否则回落声明首位（不隐式覆写持久化偏好）
-  const availablePlatforms = defaultTo(article?.platforms, []);
-  const platformChoices = platformOptions(availablePlatforms);
-  const activePlatform = platformChoices.some((option) => option.key === platform)
-    ? platform
-    : defaultTo(platformChoices[0]?.key, PLATFORM_DEFAULT);
-  const activePlatformName = defaultTo(
-    platformChoices.find((option) => option.key === activePlatform)?.name,
-    platformLabel(activePlatform),
-  );
-  // 本地文章直接读 protocol 平台 store：把当前文章的生效平台同步进去，
-  // 文章内的 useExPubPlatformView 才会随选择器切换重渲（网络 iframe 另有命令通道）。
-  useEffect(() => {
-    setExPubPlatform(activePlatform);
-  }, [activePlatform]);
   // 封面图设置弹窗与图片地址：域名必须是微信图床（mmbiz.qpic.cn，不限协议），
   // 校验通过后预览才生效；裁剪点位 = 微信官方归一化模型（picCrop_235_1 / picCrop_1_1，
   // [x1,y1,x2,y2] 0–1 相对原图），键缺失 = 官方默认居中，可原样直通插件 mp_editor_change_cover
@@ -769,8 +722,7 @@ export default function ActionPanel() {
   const [coverCrops, setCoverCrops] = useState<Partial<Record<CoverRatioKey, CoverCropTuple>>>(() => defaultTo(article?.cover?.crops, {}));
   // 切换文章时重播种：useState 初始化只跑一次，同路由参数变化不重挂载——上一篇文章的封面
   // 会残留成本篇的「前端调整」态（与新声明的 cover 比对不一致，发送时误报已改/错带旧封面）。
-  // publisher 与网络文章同病同治（article 均由路由 id 经 articleMap 解析）；仅按 id 变化重播种，
-  // 同 id 的 manifest 刷新不重置——不打断用户正在面板里做的调整
+  // 仅按 id 变化重播种，同 id 的清单刷新不重置——不打断用户正在面板里做的调整
   useEffect(() => {
     setCoverUrl(defaultTo(article?.cover?.url, ''));
     setCoverCrops(defaultTo(article?.cover?.crops, {}));
@@ -799,8 +751,8 @@ export default function ActionPanel() {
   useEffect(() => { setCoverPreviewImgError(false); }, [coverUrl]);
   // 发送前封面提示（非阻塞）：未配置封面 / 配置与文章声明不一致（或文章未声明）→ toast 提醒，流程照常
   const coverMissing = !coverUrlValid;
-  // 从本文图片选择：展开时扫描正文（本地容器；网络文章另扫 iframe HTML），
-  // 微信图床图可选，非微信图床（本地/外链）置灰说明——封面必须已上传微信图床
+  // 从本文图片选择：展开时扫描预览容器正文，微信图床图可选，非微信图床（本地/外链）
+  // 置灰说明——封面必须已上传微信图床（本地与网络文章都画在同一个预览容器里）
   const [showArticleImages, setShowArticleImages] = useState(false);
   const [articleCoverImages, setArticleCoverImages] = useState<{ usable: string[]; blocked: string[] } | null>(null);
   const toggleArticleImages = async () => {
@@ -809,8 +761,8 @@ export default function ActionPanel() {
     if (!next) return;
     setArticleCoverImages(null);
     const raws = new Set<string>();
-    const collect = (scope: ParentNode | null) => {
-      if (isNil(scope)) return;
+    const scope: ParentNode | null = previewContentRef.current;
+    if (isNotNil(scope)) {
       scope.querySelectorAll('img, image').forEach(el => {
         const v = defaultTo(el.getAttribute('src'), defaultTo(el.getAttribute('href'), el.getAttribute('xlink:href')));
         if (isNotNil(v) && v !== '') raws.add(v);
@@ -819,13 +771,6 @@ export default function ActionPanel() {
         const m = /url\(["']?([^"')]+)["']?\)/.exec(defaultTo(el.getAttribute('style'), ''));
         if (isNotNil(m) && isNotNil(m[1])) raws.add(m[1]);
       });
-    };
-    collect(previewContentRef.current);
-    if (isNotNil(article?._network)) {
-      try {
-        const html = await requestIframeArticleHtml();
-        if (isNotNil(html)) collect(new DOMParser().parseFromString(html, 'text/html'));
-      } catch { /* iframe 未就绪则只用本地容器 */ }
     }
     const usable: string[] = [];
     const blocked: string[] = [];
@@ -851,14 +796,13 @@ export default function ActionPanel() {
     return cropSame('picCrop_235_1') && cropSame('picCrop_1_1');
   })();
 
-  /** 发送至插件：正文 HTML 与「复制富文本」同源（网络文章走 iframe 中继，本地走预览容器）；
+  /** 发送至插件：正文 HTML 与「复制富文本」同源（预览容器的 innerHTML）；
    *  封面有效时随载荷携带——键名即 mp_editor_change_cover 的 picCrop 参数，插件侧原样消费 */
   const sendToPlugin = async () => {
     if (pluginProbe !== 'ready' || sendToExPubWeChatPlugin) return;
     setSendToExPubWeChatPlugin(true);
     try {
-      const networkHtml = article?._network ? await requestIframeArticleHtml() : null;
-      const html = defaultTo(networkHtml, previewContentRef.current?.innerHTML);
+      const html = previewContentRef.current?.innerHTML;
       if (!html) {
         toast.error('未取得正文 HTML（预览未就绪？）');
         return;
@@ -932,30 +876,17 @@ export default function ActionPanel() {
     if (pluginProbe === 'ready') setShowPluginInstallDialog(false);
   }, [pluginProbe]);
 
-  // 网络文章的渲染 DOM 在跨域 iframe 里,父页只能抓到 iframe 标签——经协议端点向源页
-  // 请求当前渲染的文章 DOM(端点先等源页就绪再发;源页渲染未完成时自行挂起到就绪,所以
-  // 给足超时;未应答返回 null,调用方自行回落)。
-  const requestIframeArticleHtml = async (): Promise<string | null> => {
-    const result = isNil(networkEndpoint) ? null : await networkEndpoint.requestHtml(15000);
-    return isNil(result) ? null : result.html;
-  };
-
   // 复制富文本到剪贴板
   const handleCopyRichText = async () => {
     if (copying) return;
     setCopying('rich');
     try {
-      // 网络文章先向源页要渲染 DOM;要不到回落本地预览容器
-      const networkHtml = article?._network ? await requestIframeArticleHtml() : null;
-      const sourceEl: HTMLElement | null = networkHtml
-        ? Object.assign(document.createElement('div'), { innerHTML: networkHtml })
-        : previewContentRef.current;
+      const sourceEl: HTMLElement | null = previewContentRef.current;
       if (!sourceEl) {
         return;
       }
 
-      // useXRay 绑定只经 React ref（非 DOM 属性）+ 通道活值回流，预览 DOM 即文章原样
-      // ——复制零过滤（预览页纯度原则：唯一合法变换 = 无变换）
+      // 预览 DOM 即文章对象画出来的原样——复制零过滤（预览页纯度原则：唯一合法变换 = 无变换）
       const htmlContent = sourceEl.innerHTML;
       const blob = new Blob([htmlContent], { type: 'text/html' });
       const plainText = sourceEl.textContent || '';
@@ -981,9 +912,7 @@ export default function ActionPanel() {
     if (copying) return;
     setCopying('html');
     try {
-      // 网络文章先向源页要渲染 DOM(理由同上,富文本复制处)
-      const networkHtml = article?._network ? await requestIframeArticleHtml() : null;
-      const rawHtml = defaultTo(networkHtml, previewContentRef.current?.innerHTML);
+      const rawHtml = previewContentRef.current?.innerHTML;
       if (!rawHtml) {
         return;
       }
@@ -1358,54 +1287,6 @@ export default function ActionPanel() {
             </>)}
             {/* Tab=article 渲染：封面图 + SVG 专属配置 + XRay 透视拖拽 */}
             {actionPanelTab === 'article' && (<>
-              {/* 平台版本：选项来自文章自声明（article.platforms），壳子不写死清单。
-                  头部本身即下拉选择器（点开是带对勾的平台菜单，单选）——常态只占一行，
-                  不再需要展开区；未声明平台 = 只有「默认」一个版本（深灰徽章），菜单里
-                  以一句禁用项说明，不报警 */}
-              <div className="border-b px-5 pb-3">
-                <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
-                    <button
-                      type="button"
-                      aria-label="选择平台版本"
-                      className="flex w-full cursor-pointer select-none items-center justify-between outline-none focus:outline-none focus-visible:outline-none"
-                    >
-                      <Label className="text-sm font-medium">平台版本</Label>
-                      <div className="flex items-center gap-1">
-                        <Badge
-                          className={cn(
-                            'text-xs bg-primary text-primary-foreground',
-                            platformChoices.length === 0 && 'bg-neutral-600 text-white hover:bg-neutral-600',
-                          )}
-                          style={{ fontFamily: 'var(--expub-code-font-family)' }}
-                        >
-                          {platformChoices.length > 0 ? activePlatformName : '默认'}
-                        </Badge>
-                        <MoreHorizontal className="size-4 text-muted-foreground" />
-                      </div>
-                    </button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end" className="w-44">
-                    {platformChoices.length > 0 ? (
-                      <DropdownMenuGroup>
-                        {platformChoices.map((option) => (
-                          <DropdownMenuItem
-                            key={option.key}
-                            className="cursor-pointer py-2.5 text-sm"
-                            onSelect={() => setPlatform(option.key)}
-                          >
-                            <span>{option.name}</span>
-                            {activePlatform === option.key && <Check className="ml-auto size-4" />}
-                          </DropdownMenuItem>
-                        ))}
-                      </DropdownMenuGroup>
-                    ) : (
-                      <DropdownMenuItem disabled className="py-2.5 text-sm">本文未声明多平台变体</DropdownMenuItem>
-                    )}
-                  </DropdownMenuContent>
-                </DropdownMenu>
-              </div>
-
               {/* 封面图：文章封面配置区（微信归一化裁剪模型），默认折叠只留区块头 */}
               <div className="space-y-4 border-b px-5 pb-3">
                 <SectionHead
@@ -1566,11 +1447,6 @@ export default function ActionPanel() {
                     variant="outline"
                     className="flex-1"
                     onClick={() => {
-                      // 网络文章：SVG 在跨源 iframe 里，经协议交源页冻结（往返带回 applied 条数 toast）
-                      if (isNetworkArticle) {
-                        void networkClockFreeze(freezeSec);
-                        return;
-                      }
                       const applied = localClock.freeze({ sec: freezeSec });
                       toast.success(applied > 0 ? `已冻结 ${applied} 条 SVG 时间线` : '文中无 SVG 时间线');
                     }}
@@ -1582,11 +1458,6 @@ export default function ActionPanel() {
                     variant="outline"
                     size="icon"
                     onClick={() => {
-                      // 网络文章：继续播放同样经协议交源页执行
-                      if (isNetworkArticle) {
-                        void networkClockResume();
-                        return;
-                      }
                       localClock.unfreeze();
                     }}
                     aria-label="继续播放"

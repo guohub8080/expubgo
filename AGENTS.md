@@ -29,7 +29,7 @@ PUBLISHERS=<name> pnpm pkg  # 选择性构建：只打包指定 publisher 的单
 
 路由是 **BrowserRouter 真路径**（无井号，`/home` 即地址），资源 base 根域镜像为绝对 `/`（预渲染产生嵌套目录页，`./` 相对基准会在深层路径错层；单文件模式独占 `./`）。**单文件 pkg 产物保留 hash 路由**（file:// 双击直开无服务器，真路径无文件可命中；`__SINGLE_FILE__` 构建期常量分流，见 `router/index.tsx`）。
 
-**未知路径/深链回退**（四镜像各异）：GH Pages / Cloudflare 以 各产物目录的 `404.html`（预渲染 404 设计）应答未知路径，浏览器路由在**原 URL** 水合——未匹配渲染 NotFound 404 页（apps/NotFound.tsx，含回首页/返回上页按钮，不自动跳转），`/view/:netPublisher/:netArticle` 动态参数路由直接渲染文章；CF/Netlify 经 `_redirects`、Vercel 经 `vercel.json` 将 `/view/*` 分流到壳（200）。**hash 时代的外部分享链接**（`/#/x`）由各页注入的遗留重定向脚本折算成 `/x`（见 prerender.mjs 的 legacyHashRedirect）。
+**未知路径/深链回退**（四镜像各异）：GH Pages / Cloudflare 以 各产物目录的 `404.html`（预渲染 404 设计）应答未知路径，浏览器路由在**原 URL** 水合——未匹配渲染 NotFound 404 页（apps/NotFound.tsx，含回首页/返回上页按钮，不自动跳转），`/view/:netPublisher/:netArticle` 动态参数路由（网络文章）由 loader 拉取文章对象后渲染；CF/Netlify 经 `_redirects`、Vercel 经 `vercel.json` 将 `/view/*` 分流到壳（200）。**hash 时代的外部分享链接**（`/#/x`）由各页注入的遗留重定向脚本折算成 `/x`（见 prerender.mjs 的 legacyHashRedirect）。
 
 ## 预渲染水合管线（pnpm build 尾段）
 
@@ -101,7 +101,14 @@ src/books/{Name}/
 
 ### 文章系统（expubgo 特有）
 
-- `src/dev/articles/articlesLoader.tsx` —— 扫描 `publishers/*/articles/` 生成 `/view/:publisher/:article` 路由；glob 分支经生成文件（见下节）配合 `__PUB_<NAME>__` 构建期常量做选择性构建（未启用 publisher 的分支被 tree-shake）。
+文章的唯一内容形状是**微信文章对象**（描述信息 + 封面 + 正文 `jsx`，定义是 tool 的 `I_WechatArticle`，`expub-protocol/wechatArticle.ts`）。命名一律 `WechatArticle`，正文字段叫 `jsx`、不叫 tree（站长两次定名：这个就是微信专属的，小红书 / 微博日后再说）。三条内容通道（内置示例 / publisher / 网络源）同形，壳子只读它、不再执行文章代码。
+
+- **文章单位** = 含 `index.json` 的文件夹，`index.json` 即文章对象。`src/dev/articles/articlesLoader.tsx` 用 `validateWechatArticle` 把关，不合法直接抛错（文章文件是转换产物，坏了是构建问题，不带病进壳子）。JSX / MDX 源文件不再被扫描——那是书写期的源码；旧 TSX 文章冻结为 `*.tsx.disabled`，不做旧格式加载器
+- **书写期（作者侧）**：`defineWechatArticle({ …描述信息, cover, jsx })` 声明 + `toWechatArticle(声明)` 在真实浏览器里渲染、等到位（字体 / 图片 / DOM 稳定）后拍平进同一个 `jsx` 字段，两个函数在 `@guohub8080/expub-tool/html`。行为留不下来：事件、定时器、组件状态不进正文（拍平那一刻是什么样就是什么样），交互靠 SMIL 事件基；`useEffect` 里 `setProperty(…, 'important')` 写进 DOM 的样式会在正文里（React 的 style 对象写 `!important` 会被静默丢弃）。**本仓还没有「JSX 源 → index.json」的转换脚本**（现存的文章对象文件来自临时脚本），缺的是一条把 `toWechatArticle` 跑在真实浏览器里的构建命令
+- **封面**：`cover = { url, crops? }`，`crops = { picCrop_235_1, picCrop_1_1 }`（主图 2.35:1 + 次图 1:1，[x1,y1,x2,y2] 0–1 相对原图）两张要么都给要么都不给，都不给 = 微信官方居中裁剪；只给一张过不了校验
+- **渲染**：`generateArticleRoutes()` 为每篇本地文章生成静态路由 `/view/<publisherId>/<id>`，文章对象挂在路由 `handle.article`（`ArticleRouteHandle`）；中栏 `PreviewArea` 用 `useMatches()` 取到它，`serializeWechatArticleJsx(article.jsx)` 后经 `dangerouslySetInnerHTML` 整段写进 `<article>`——没有包裹层，容器 `innerHTML` 即文章原样（复制 / 发送 / 取图都读这个容器）。预渲染只产出外框 + 加载占位（`ArticleViewer` 是懒加载，服务端不等 chunk），正文在浏览器里挂载后才有——与改造前一致
+- **命名空间在序列化结果里不可见**：渲染正文时 `svg` 自身进 SVG 命名空间、`foreignObject` 自身留在 SVG 只把子节点切回 HTML、其余随父。建错了序列化出来字节完全相同（`<foreignObject>`），症状是整块 0×0——验证只能看渲染结果（几何 / 像素），逐字节比对发现不了
+- glob 分支经生成文件（见下节）配合 `__PUB_<NAME>__` 构建期常量做选择性构建（未启用 publisher 的分支被 tree-shake）
 - `src/dev/tools/publisherToolsLoader.tsx` —— 读取各 `publisher.config.ts` 的 `tools` 字段自动注册工具卡片 + 路由；工具代码放 `publishers/<p>/tools/<toolId>/`，必须在 articles/ 之外；专属图标放 `publishers/<p>/toolIcon.tsx`。
 
 ### Publisher 选择性构建（expubgo 特有）
@@ -118,62 +125,43 @@ PUBLISHERS_MODE=include|exclude
 
 ### 网络连接制度（内容源协议 —— 已实施）
 
-> 与插件制度**并行**而非替代。三条数据通道 + iframe 协议族均已落地，字段契约以载荷形态陈述（不绑定上游实现）。
+> 与插件制度**并行**而非替代。三条数据通道均已落地，字段契约以载荷形态陈述（不绑定上游实现）。
 
 **核心**：壳子与内容彻底分离。expubgo 公开部署后是**纯引擎壳子**——部署的是渲染能力而非内容，部署后终身无需为内容重新构建；任何人在部署后的网页上配置自己的内容源，即可让它渲染自己的内容（数据留在各自本地，不进壳子仓库/服务器）。内容在源端更新，壳子刷新即得。
 
 **三层内容通道**：
 
-1. **内置内容**（`src/books/`、`src/dev/articles/examples/`）——公开示例，随壳子构建
-2. **插件制度**（`publishers/`，本地）——本地开发/私用模式照旧，产物编译进本地构建
-3. **网络制度**（运行时）——壳子动态接收任意 HTTP 内容源，渲染已编译好的文章
+1. **内置内容**（`src/books/`、`src/dev/articles/examples/`）——公开示例，随壳子构建（示例文章现为冻结态，见「文章系统」）
+2. **插件制度**（`publishers/`，本地）——本地开发/私用模式照旧，文章对象文件编译进本地构建
+3. **网络制度**（运行时）——壳子动态接收任意 HTTP 内容源，拉取文章对象后自己渲染
 
-**文章元数据契约（实现无关）**——壳子只认字段名和形状，不关心上游是 MDX/SPA/手写常量：
+**文章对象与清单契约（实现无关）**——壳子只认形状，不关心上游是 JSX / MDX / 手写常量：
 
-- **本地文章（编译进壳子）**：`export default { ...meta, jsx }`，meta 字段 = title/stamp(精确到秒)/id/subtitle?/author?/tag?/category?/**cover?**。MDX 文章的 frontmatter 由 loader 提取后走同一契约
-- **cover 双形态全兼容**：`{ url }` 或 `{ url, crops? }`——crops 键对齐微信 `picCrop_235_1`/`picCrop_1_1`（[x1,y1,x2,y2] 0–1 相对原图），缺 = 官方居中。`ArticleMeta.cover` 是壳内事实源
-- **网络文章双通道**：manifest（列表级快照，刷新前可用）+ iframe 元数据上报（源页一手声明，进文章后补齐），字段同上、白名单校验
+- **文章对象** = 描述信息（`id` / `title` / `stamp` 必填字符串；`subtitle?` / `author?` / `tag?` / `category?` / `cover?`）+ `jsx` 正文（元素节点 `{ tag, attrs?, children? }`，文本是裸字符串，属性与 style 按落盘写法原样）。单一事实源 = tool 的 `I_WechatArticle`；校验 `validateWechatArticle` 同时是安全边界——禁 script / style / iframe 等元素、`on*` 属性、脚本地址
+- **cover**：`{ url }` 或 `{ url, crops }`——crops 键对齐微信 `picCrop_235_1`/`picCrop_1_1`（[x1,y1,x2,y2] 0–1 相对原图），两张要么都给要么都不给，缺 = 官方居中
+- **manifest**：源根 `manifest.json`，schema 的单一事实源 = tool 的 `manifest.ts`（`I_NetworkManifest`，本仓不存副本）；文章条目用 `file` 指向文章对象 JSON（相对源根），stamp 精确到秒。清单只带列表级描述，正文打开时才拉
 - **发送至插件的封面契约**：`pendingInject.cover = { oriImgUrl, picCrop_235_1?, picCrop_1_1? }`——oriImgUrl 必须 mmbiz 域（发送侧校验），crops 条件携带（缺则不发）。单一事实源 = tool 的 `I_InjectCover`（插件仓 `lib/messages.ts` 只 re-export，不手抄），四种组合（双缺/只大图/只小图/双全）插件各有消化路径
 
-**iframe 协议族**（postMessage，origin 校验文章源域；消息名 / 载荷类型 / `PROTOCOL_VERSION`（当前 v4）全部以 `@guohub8080/expub-tool/protocol` 为准）：
+**渲染方式（没有 iframe）**：网络文章由 `/view/:netPublisher/:netArticle` 参数路由的 loader（`apps/ArticleViewer/routes.tsx` 的 `networkArticleLoader`）按清单 `file` 拉取文章对象（`fetchWechatArticle`，带校验），中栏与本地文章同一条渲染路径。地址查不到任何登记文章 → 该路由自带的「暂无文章」占位页；查得到但拉取 / 校验失败 → 中栏显示失败原因。刷新直达时清单缓存是空的，loader 先 `ensureNetworkManifests()` 把已存源的清单接上再解析。
+
+**与插件的协议**（postMessage，origin 校验插件侧；`PROTOCOL_VERSION`（当前 v4）与载荷类型以 `@guohub8080/expub-tool/protocol` 为准）：
 
 | 消息 | 方向 | 用途 |
 |---|---|---|
-| `expub-article-height` | 源页→壳 | 内容高度上报（等高渲染，无内部滚动条） |
-| `expub-article-meta` | 源页→壳 | 文章元数据一手上报（cover/subtitle/title/tag 白名单打进 articleMap） |
-| `expub-article-img-click` | 源页→壳 | 已登记事件（专用消息）：图片点击上报（壳子弹全屏查看器） |
-| `expub-article-xray-entries` | 源页→壳 | 已登记事件（专用消息）：xray 调参条目快照（条目变化整包重发） |
-| `expub-article-get-html` → `expub-article-get-html-ack` | 壳↔源 | 取当前渲染 HTML 源码（reqId 配对；ack 带实际供值条目的 platform 键） |
-| `expub-article-platform` → `expub-article-platform-ack` | 壳↔源 | 运行时切平台（不重载 iframe；ack 回实际供值条目键 + applied/error） |
-| `expub-article-svg-clock` → `-ack` | 壳↔源 | SVG 时钟 freeze/unfreeze（freeze 可带 sec 原子定格到零点后第 X 秒；ack 回 applied svg 数）——网络文章的 SVG 在跨源 iframe 里，壳子的冻结 DOM 操作够不到 |
-| `expub-touch-bridge` → `-ack` | 壳↔源 | 触摸桥开关（宽屏下鼠标语义选择：原生 click / 合成 touch，默认关；回显生效状态） |
-| `expub-article-xray-update` → `-ack` | 壳↔源 | xray 调参写回（patch 字段写回 / reset 回原值 / persist 落盘；ack applied/error） |
-| `expub-event` | 源页→壳 | **开放事件信封**：只承载未登记的 name（源站自定义事件，detail 任意可序列化）；已登记事件走各自专用消息，塞进信封会抛错 |
 | `expub-plugin-hello` → `-ack` | 壳↔插件 content script | 插件存在探测（ack 带 protocolVersion/extVersion，与数据通道解耦） |
 | `expub-plugin-inject` → `-ack` | 壳↔插件 | 发送文章载荷（title/subtitle/html/articleId/timestamp/cover，reqId 配对） |
 
-**源页侧上报示例**（任何方案，只要按形状发消息即可）：
+文章不再跨源渲染，**壳子不再消费 iframe 协议族**（height / meta / get-html / svg-clock / touch-bridge / xray-update / event 信封）：复制、发送、冻结时间线、鼠标桥、图片查看器全部作用在壳子自己画出来的 DOM 上。这些消息的定义暂留 tool 的协议层（`mountExPubSource` 等）未删，壳子已无引用，清理另行安排。xray 调参通道在文章对象上没有数据源（正文是静态 DOM，没有 `useXRay` 活绑定播种），XRay 区显示空状态。
 
-```ts
-// 元数据（bundle 就绪后发一次）
-window.parent.postMessage({ type: 'expub-article-meta', meta: { title, subtitle, cover, tag } }, '*')
-
-// 自定义事件：未登记 name 走开放信封（源站可自由发明，无需协议发版）
-window.parent.postMessage({ type: 'expub-event', name: 'article.second-screen', detail: { pct: 50 } }, '*')
-```
-
-已登记事件（img-click / xray-entries）源站侧由 `mountExPubSource` 自动走专用消息；手写发送时照专用消息形状（`expub-article-img-click` / `expub-article-xray-entries`），`reportEvent` 塞已登记 name 会直接抛错。
-
-**协议要点**：
+**要点**：
 
 - **连接方向**：壳子永远是 HTTP 客户端。`pub:push` 打开 `壳子地址/settings?source=<源地址>` 自动连接——一键直连收在设置页的「网页连接」分区（`NetworkSourcesSettings` 读到 `source` 参数就填入并连接一次，随后把参数从网址去掉，刷新不会重连），没有独立的 connect 页
-- **产物形态**：编译好的**完整 HTML**（全 inline style）。**不做**浏览器端编译/远程 ESM——用户端自己决定怎么写怎么编译，壳子零内容格式知识
-- **manifest**：源根 `manifest.json`，schema 见 `src/dev/articles/networkSources.ts`（stamp 精确到秒、cover 带 crops）
-- **渲染方式**：iframe 直指文章 HTML URL（样式隔离、SVG 动画照常）
+- **产物形态**：文章对象 JSON（`jsx` 里的 style 即微信最终形态）。**不做**浏览器端编译/远程 ESM——用户端自己决定怎么写怎么转换，壳子零上游知识
+- **CORS**：吃跨域的只有两处 fetch（manifest 与文章 JSON）。GitHub Pages 对静态资源统一带 `Access-Control-Allow-Origin: *`（文章 JSON 实测），可直接当源的宿主
 - **工具（tools）继续走插件制度**，网络制度只覆盖文章
 - **浏览器约束**：本机源用 `localhost`/`127.0.0.1`；本地源 server 带 `Access-Control-Allow-Origin: *` + `Access-Control-Allow-Private-Network: true`
 - **源配置存储**：localStorage（atomWithStorage），互不可见
-- **源侧工具**：`pnpm pub:serve`——`--dev` = vite dev + CORS + 动态 manifest；默认 = headless 快照静态产物 + 零逻辑 server。**编译器用 playwright 快照**（effects 真实执行），不用 renderToStaticMarkup（跳过 effects）
+- **源侧模板仓库**：原 `pub:serve` 产出的是完整 HTML + postMessage 上报，需改为产出文章对象 JSON（浏览器内跑 `toWechatArticle` 再静态托管）；现状待改
 
 ### 状态管理：统一 Jotai（禁止 Zustand）
 
@@ -310,7 +298,7 @@ window.parent.postMessage({ type: 'expub-event', name: 'article.second-screen', 
 - **`getImgSizeAsync`/`getImgSizeByDefault` 在普通函数里调 hook**（渲染期无条件调用的既有模式），带 eslint-disable 注释，重构时注意保持调用时序。
 - 改 `package.json`/`vite.config.ts` 等配置文件用 Write/Edit 工具，Bash 直接写会被 Mimosa PreToolUse 拦截；**Bash sed 改 *.ts/tsx 也会被拦**，源码改动一律走 Edit 工具。
 - **vite 8 dev 下 define 不做静态替换**（实测 + 源码确认）：`__PUB_*__` 等自定义常量在 dev 由 clientInjections 插件以**全局变量**注入 `/@vite/client` 引的 env.mjs（`const defines = {...}` 挂 globalThis），build 才是静态替换。**curl 拉模块看到裸标识符是预期行为不是失效**——验证 define 要看浏览器 `window.__PUB_*` 或 env.mjs 内容；用 curl 判断 define 会误诊（曾因此白查一场"define 回归"）。
-- **文章路由用文章自声明的 `meta.id`（哈希式大写 ID），不是中文目录名**：`/view/aieco/NATIONALDAY2026…` 才是合法 URL，`/view/aieco/国庆` 会**静默**落到网络兜底页显示"找不到网络文章"——排查"文章打不开"先 `getAllArticleIds()` 对 ID，别怀疑路由/define。另注意 dev server 重启可能吃到 node_modules/.vite 的陈旧转换缓存（vite 7 时代 define 静态替换的旧产物），表现为"旧 URL 能开、新 URL 不能"的假回归，重启无效时删缓存目录再起。
+- **文章路由用文章对象的 `id`（哈希式大写 ID），不是中文目录名**：`/view/<publisherId>/<ID>` 才是合法 URL，`/view/<publisherId>/中文目录名` 落到「暂无文章」占位页（地址查不到登记文章，不报错）——排查"文章打不开"先 `getAllArticleIds()` 对 ID，别怀疑路由/define。另注意 dev server 重启可能吃到 node_modules/.vite 的陈旧转换缓存（vite 7 时代 define 静态替换的旧产物），表现为"旧 URL 能开、新 URL 不能"的假回归，重启无效时删缓存目录再起。
 - **自定义 `@keyframes` 禁止占用 Tailwind 默认动画名（`spin`/`ping`/`pulse`/`bounce`）**（实测）：keyframes 同名是**全局覆盖**——SideList 内联 `<style>` 曾为选中卡片光晕定义 `@keyframes spin` 带 `translate(-50%,-50%)`（绝对定位居中写法），把 Tailwind 的纯 rotate `spin` 整个篡名，全应用 `animate-spin` 的 flex 行内图标（Loader2/RefreshCw）被拽偏半身，症状「转圈图标飘到上边」。已改名 `spin-glow` 修复。自建关键帧一律起专名（`spin-glow`/`spin-xxx`），要默认行为就直接用 `animate-spin` 别重定义。
 - **publisher id 不得与网络源撞车**（实测）：本地 `publishers/guohub/` 的 `publisherId` 原为 `"fkg"`，与网络源（fkg-wechat manifest）的 publisher id 同名——统一 articleMap 同 id 合并后，Home 点进「方块郭的想象工厂」路由解析错乱、中栏空白。已把本地 id 改为 `"guohub"`（对齐文件夹名；网络侧 `fkg` 是 URL/书签锚不能动）。**已建自动检测**（`networkSources.collectPublisherIdCollisions` + `articlesLoader.getLocalPublisherIds`）：添加源时撞车直接拒绝接入（NetworkSourceError 报人话），刷新/重连时 console.error + 首页常态未连接卡片提示（`NetworkStatusCard`，悬停展开原因、点按锚点进设置页「网页连接」；重连失败一律不走 toast，状态记在 `networkSourceStatusAtom`）；新增本地 publisher 仍需自查 id 不与已连网络源重名。
 
