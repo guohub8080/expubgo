@@ -1,6 +1,6 @@
 # ExPubGo
 
-现代化 SVG 动画编辑和发布工具，基于 React + TypeScript + Vite 构建。
+现代化 SVG 动画编辑和发布工具，基于 React + TypeScript + Vite 构建。同一份网页代码既部署为纯 Web 应用，也打包为桌面应用（Tauri 2）。
 
 ## 特性
 
@@ -11,6 +11,7 @@
 - **色彩工具** - Material Design 配色方案，支持多种颜色格式
 - **Publisher 内容系统** - 多公众号内容隔离 + 选择性构建
 - **现代化 UI** - 使用 Tailwind CSS v4 和 shadcn/ui 构建
+- **桌面版** - Tauri 壳 + 同一套网页代码；纯 Web 包里不含任何桌面专属代码
 
 ## 技术栈
 
@@ -18,60 +19,57 @@
 - **构建工具**: Vite
 - **样式**: Tailwind CSS v4
 - **UI 组件**: shadcn/ui + Radix UI
-- **路由**: React Router v7 (Hash Router，首屏外页面懒加载)
+- **路由**: React Router v7（真路径路由；单文件产物走 Hash Router；首屏外页面懒加载）
 - **状态管理**: Jotai（atomWithStorage 分字段持久化）
 - **工具库**: es-toolkit（禁用 lodash）
 - **动画**: Motion + 自定义 SVG 动画
 - **包管理**: pnpm
+- **桌面壳**: Tauri 2（Rust，`src-tauri/`）
+
+## 仓库布局
+
+```
+expubgo/                 仓库根 = 桌面工程
+├── src-tauri/           Tauri 壳（Rust）
+├── package.json         转发 Web 命令 + tauri 命名空间
+└── webview/             独立的 Vite + React 工程（自己的 package.json / 锁文件 / node_modules）
+    ├── src/
+    └── publishers/      publisher 内容与组件（文章 + tools + config）
+```
 
 ## 快速开始
 
 ### 安装依赖
 
+两个包根各装一次（互相独立，不是 pnpm workspace）：
+
 ```bash
-pnpm install
+pnpm install               # 仓库根：Tauri CLI
+pnpm -C webview install    # Web 工程
 ```
 
 ### 启动开发服务器
 
 ```bash
-pnpm dev
+pnpm dev          # Web：Vite 开发服务器，http://localhost:6768
+pnpm tauri dev    # 桌面：Rust 壳 + 同一个 6768 服务，打开桌面窗口（需要 Rust 工具链）
 ```
 
-访问 http://localhost:6768
-
-### 构建生产版本
+### 构建
 
 ```bash
-pnpm build        # 全量构建（产物 → docs/）
+pnpm build        # Web 全量构建（产物 → webview/dist/）
 pnpm gh           # GitHub Pages 构建（base: /expubgo/）
-PUBLISHERS=<name> pnpm pkg  # 选择性构建：只打包指定 publisher 的单文件产物（dist-pkg/）
+PUBLISHERS=<name> pnpm pkg  # 选择性构建：只打包指定 publisher 的单文件产物（dist-single-html/）
+pnpm tauri build  # 桌面安装包（→ src-tauri/target/release/bundle/）
 ```
+
+Web 命令在仓库根由根 `package.json` 原样转发到 `webview/`；进 `webview/` 直接跑效果相同。
 
 ### 代码检查
 
 ```bash
 pnpm lint
-```
-
-## 项目结构
-
-```
-src/
-├── books/                    # 文档和教程内容（约定式 loader 发现）
-│   ├── SvgToolFunctions/     # SVG 工具函数教程
-│   ├── SvgComponentsDoc/     # SVG 组件文档
-│   └── UserDocument/         # 用户手册
-├── dev/                      # 主要开发代码
-│   ├── apps/                 # 应用模块（Home、Color、ArticleViewer 等）
-│   ├── components/           # 通用组件
-│   ├── pubComponents/        # 发布组件（SVG、PureHTML、SnsTemplate）
-│   ├── pubUtils/             # 发布工具（genSvgAnimate 等）
-│   ├── shadcn/               # shadcn/ui 组件库
-│   ├── router/               # 路由配置
-│   ├── store/                # 状态管理（Jotai atoms）
-│   └── articles/             # 文章系统核心（articlesLoader）
-└── publishers/               # publisher 内容与组件（文章 + tools + config）
 ```
 
 ## 开发指南

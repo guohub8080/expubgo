@@ -1,6 +1,8 @@
 # AGENTS.md
 
-为在本仓库（**expubgo** —— 纯 Web 应用；GitHub 仓库 [guohub8080/expubgo](https://github.com/guohub8080/expubgo)）中工作的 AI agent 提供指引。
+为在本仓库（**expubgo** —— Web 应用 + 桌面壳；GitHub 仓库 [guohub8080/expubgo](https://github.com/guohub8080/expubgo)）中工作的 AI agent 提供指引。
+
+**仓库布局（2026-12-06 起）**：根目录是桌面工程（`src-tauri/` + 转发用的根 `package.json`），网页内容全部在 `webview/` 子目录（独立的 Vite 工程）。**本文凡写 `src/…`、`scripts/…`、`publishers/…` 或配置文件名而未特别说明的，都相对 `webview/`**。详见「桌面版（Tauri）与双构建隔离」。
 
 ## 命令
 
@@ -8,13 +10,19 @@
 
 **版本策略（10.23.0，勿升 11/12）**：刻意**不设 `packageManager` 字段**——四镜像平台读它会走 corepack 路径，而各平台 corepack 兼容性不可控；CI 统一 `npm install -g pnpm@10.23.0`。**12 系禁用**：其供应链检查（minimumReleaseAge/trustPolicy）查包元数据不携带 npmrc 凭据，对私有 GitHub Packages 必 401；10.30.3 纯 JS 版另有 Node 启动死循环。lockfile 9.0 格式任何 pnpm ≥10 可读。本机版本自管理已写死关闭（`~/Library/Preferences/pnpm/rc` 的 `manage-package-manager-versions=false`）。升级/换版本：`npm install -g pnpm@<版本> --registry=https://registry.npmmirror.com`（npmjs 直连慢）。
 
+**两个包根，各装一次**：`pnpm install`（根，只装 Tauri CLI）+ `pnpm -C webview install`（Web 工程）。两者互相独立，不是 pnpm workspace。
+
 ```bash
 pnpm dev                  # 启动 Vite 开发服务器（固定端口 6768，自动清理占用进程）
 pnpm build                # 本地调试构建（产物 → dist/）
 pnpm build:github-pages   # GitHub Pages 专属（base: /expubgo/，产物 → github-pages/）
 pnpm lint                 # ESLint（--max-warnings 0）
 PUBLISHERS=<name> pnpm pkg  # 选择性构建：只打包指定 publisher 的单文件产物（dist-single-html/，不走预渲染）
+pnpm tauri dev            # 桌面开发：Rust 壳 + 带 DESKTOP=true 的 6768 服务，打开桌面窗口
+pnpm tauri build          # 桌面出包：先构建 webview/dist-desktop，产物 → src-tauri/target/release/bundle/
 ```
+
+Web 命令在仓库根执行时由根 `package.json` **原样转发**到 `webview/`（命令名、行为、产物目录都不变）；进 `webview/` 直接跑效果相同。
 
 构建产物按平台各建各出（`BUILD_OUT_DIR` 注入产物目录，命令/目录同名一一对应）：
 
@@ -51,15 +59,19 @@ PUBLISHERS=<name> pnpm pkg  # 选择性构建：只打包指定 publisher 的单
 
 ### 目录结构
 
+- `src-tauri/`（仓库根）—— 桌面壳（Rust）：`tauri.conf.json`、`capabilities/default.json`（权限逐项放行）、`src/lib.rs`
+- `package.json`（仓库根）—— 转发 Web 命令 + `tauri` 命名空间，只装 `@tauri-apps/cli`
+- `webview/`（仓库根）—— 独立的 Vite 工程：自己的 `package.json` / 锁文件 / `node_modules` / `.npmrc`。下三条及后文所有相对路径都在它里面
 - `src/dev/` —— 主 React 应用（apps、components、stores、router、styles、utils、shadcn UI、pubComponents 发布组件库、pubUtils 发布工具）
 - `src/books/{Name}/` —— 纯内容的「书」章节，由约定式 loader 发现
 - `publishers/{name}/` —— publisher 内容与组件（文章 + components + tools + publisher.config.ts）
 - `src/dev/articles/` —— 文章系统核心（articlesLoader、publisher 注册）
+- `src/dev/desktop/` —— 桌面能力接缝与运行时（见「桌面版与双构建隔离」）
 
 > 微信交互组件/SMIL 生成器另有独立工具库 `@guohub8080/expub-tool`（私有，仓在 `/Users/guo/WebstormProjects/expub-tool`）。
 > - **协议单一事实源**：消息名 / `PROTOCOL_VERSION` / 载荷类型一律来自 `@guohub8080/expub-tool/protocol`（React 绑定在 `/protocol-hook`、调参通道在 `/xray`）；本仓与 expub-plugin 都只消费、不手抄，改协议先改 tool 再两边同步 bump
 > - **正式消费（现行）**：package.json 依赖 `^0.3.0`（`/protocol`、`/protocol-hook`、`/xray` 是 0.3.0 新增子路径，0.2.x 装不出本仓现在用的 API），走 `.npmrc` 的 GitHub Packages 注册表；认证经环境变量 `NODE_AUTH_TOKEN`（classic PAT 勾 read:packages）——CI 工作流已引用 `secrets.NODE_AUTH_TOKEN`（需在仓库 Settings → Secrets and variables → Actions 配置），Cloudflare Pages 在项目环境变量配置；本地安装前 `export NODE_AUTH_TOKEN=<PAT>`。**禁止把 `link:` 写进 package.json / 提交带 `link:` 的锁文件**（CI 无隔壁仓库，链接悬空必炸）
-> - **本地敏捷开发**：`pnpm-workspace.yaml` 里 `overrides: '@guohub8080/expub-tool': link:../expub-tool` 把依赖直指隔壁仓库（expub-plugin 同款机制，且其 override 不入库）；expub-tool 改代码后先 `pnpm run build` 刷新 dist，本仓才可见。**该 override 与随之写进 lockfile 的 `link:` 条目只属于本地链路，入库即 CI 悬空**
+> - **本地敏捷开发**：`webview/pnpm-workspace.yaml` 里 `overrides: '@guohub8080/expub-tool': link:../../expub-tool` 把依赖直指隔壁仓库（link 路径相对该文件，Web 工程在 `webview/` 下所以是两层 `../`；expub-plugin 同款机制，且其 override 不入库）；expub-tool 改代码后先 `pnpm run build` 刷新 dist，本仓才可见。**该 override 与随之写进 lockfile 的 `link:` 条目只属于本地链路，入库即 CI 悬空**（⚠ 2026-12-06 核实：`3487f49` 起这两个文件已带着 `link:` 入库、尚未推送——实测 CI 上 pnpm 不报错但留下悬空链接，构建会挂；处理方式待站长定，见「已知坑」）
 > - 新代码优先从包导入（如 `@guohub8080/expub-tool/smil` 的 getEaseBezier）；`src/dev/pubUtils/getBezier` 是同源历史副本，存量引用不改
 > - **XRay 数据通道库体在 `@guohub8080/expub-tool/xray`**（`xrayStore`/`useXRay`/`useXrayEntries`/词典/解值器）：宿主直接 import（无薄包装层），面板 UI 由本仓 `XRayLayoutLayer` + `ActionPanel` 实现；库内不做 dev 门控（`import.meta.env` 烤进 dist 会带死生产值）
 > - link 走 realpath：若从包里引入 **React 组件** 出现 hooks 双实例报错，需在 vite.config.ts 加 `resolve.dedupe: ['react', 'react-dom']`（xray 迁入起包首次带 React 代码，dedupe 已常驻 vite.config）
@@ -123,6 +135,39 @@ PUBLISHERS_MODE=include|exclude
 - `scripts/sync-publisher-tsconfig.cjs` 把同一份别名同步进 `tsconfig.publisher.json`；`tsconfig.app.json` **extends** 该文件，三处别名因此保持一致。新增静态别名要同时改 vite.config 和 sync 脚本的 STATIC_PATHS。
 - **公共代码零目录名（隐私约定）**：`vite.config.ts` 的 `ALL_PUBLISHERS` 由扫描 `publishers/` 动态得出；按名字拆分的 `import.meta.glob` 分支（含 `__PUB_<NAME>__` 守卫）全部在 **生成文件** `src/dev/articles/publisherBranches.generated.tsx`（gitignore，由 `pnpm gen:pub` / 构建链现场生成，publishers 为空时生成空对象版本）。`articlesLoader` / `SideList` / `PublisherAccountManager` / `publisherToolsLoader` 只 import 生成文件的导出。**任何公共文件都不得出现 publisher 真实目录名**（文档示例用 `<name>`、`@demo` 占位）。
 - 新增 publisher 的完整流程：建 `publishers/<name>/` 目录 + `publisher.config.ts`，然后跑 `pnpm sync:paths && pnpm gen:pub`（dev/build 链会自动跑）——无需改任何公共代码。工具卡片专属图标：放 `publishers/<name>/toolIcon.tsx`（default 导出 ReactNode），壳子经通配 glob 自动发现。
+
+### 桌面版（Tauri）与双构建隔离
+
+仓库根是桌面工程，网页内容全在 `webview/`。同一份网页代码出两种产物：**纯 Web 包**（四镜像部署，不含任何桌面专属代码）与**桌面包**（`src-tauri/` 壳 + 嵌入的 `webview/dist-desktop`）。
+
+| 目标 | 命令 | 做了什么 |
+|---|---|---|
+| Web | `pnpm dev` / `pnpm build` / 四镜像 / `pkg` | 根原样转发到 webview，行为与产物目录不变 |
+| 桌面开发 | `pnpm tauri dev` | 跑 `pnpm -C webview dev:desktop`（Vite 带 `DESKTOP=true`），6768 起来后打开桌面窗口；同一个 6768 用浏览器也能开 |
+| 桌面出包 | `pnpm tauri build` | 跑 `pnpm -C webview build:desktop`（`DESKTOP=true`，产物 `dist-desktop/`，**不走预渲染**），再编译 Rust，产物在 `src-tauri/target/release/bundle/` |
+
+**隔离靠三层，缺一不可**：
+
+1. **构建期常量 `__DESKTOP__`**：`vite.config.ts` 按 `DESKTOP=true` 注入，纯 Web 构建恒为 `false`，桌面分支随构建裁掉（机制同 `__PUB_<NAME>__`）。**`vite.prerender.config.ts` 必须同步定义成 `'false'`**——应用模块在顶层读它，不定义则预渲染的 Node 端抛 ReferenceError。
+2. **接缝唯一**：应用代码只 `import { IS_DESKTOP, isDesktopRuntime, loadDesktopRuntime } from '@dev/desktop'`（`src/dev/desktop/index.ts`）。真正触碰桌面 API 的代码只放 `src/dev/desktop/` 其余文件（`runtime.ts` 或更深），且只能经 `loadDesktopRuntime()` 动态引入。ESLint `no-restricted-imports` 禁止应用代码引入 `@tauri-apps/*`（含子路径）或深入桌面目录。
+3. **纯净闸门 `webPurityGate`**（`vite.config.ts`，非桌面构建启用）：`generateBundle` 里检查产物模块图，出现 `src/dev/desktop/` 的非接缝文件或 `@tauri-apps/` 模块即构建失败。「纯 Web 包零桌面代码」是被检查的不变量，不靠「打包器应该会裁掉」——实测去掉接缝守卫后构建立即失败并列出泄漏模块。
+
+**怎么用**：
+
+- 桌面专属入口（按钮 / 菜单项 / 路由）：`IS_DESKTOP && …` 守卫。体积大的桌面页面用懒加载路由，动态引入放在守卫后，纯 Web 构建不产出该分块。
+- web 专属、桌面不该出现的入口：`!IS_DESKTOP && …` 反向守卫（例：ActionPanel 的「发送至插件」——桌面壳里没有浏览器扩展）。
+- `IS_DESKTOP` 为真不代表在桌面壳里：`pnpm tauri dev` 的 6768 也会被普通浏览器打开，那里没有桌面运行时。调桌面 API 前用 `isDesktopRuntime()` 判定。
+- 新增桌面能力：`src-tauri/src/lib.rs` 注册插件 / 命令 → `src-tauri/capabilities/default.json` 逐项放行权限 → `runtime.ts` 包装 → 应用经接缝调用。Tauri 的 JS 包装在 webview（`@tauri-apps/api` + 按需的 `@tauri-apps/plugin-*`），只会进桌面包。
+
+**现状**：Tauri 2.13，应用标识 `top.guohub.expubgo`，窗口默认 1440×900（三栏布局需要 ≥1340）。只做了 macOS 本机出包；未做签名 / 公证 / 自动更新 / 桌面出包 CI。已接的桌面行为：外链交给系统浏览器（`tauri-plugin-opener`；应用里的 `target="_blank"` 与 `window.open` 都由 `runtime.ts` 接管）、导航栏「桌面版」版本徽标（验证用切片）、**关窗只隐藏 + 点程序坞图标恢复**（`lib.rs` 拦 `CloseRequested` 调 `prevent_close` 后 `hide()`，`RunEvent::Reopen` 且无可见窗口时 `unminimize` + `show` + `set_focus`；退出走 Cmd+Q）。最后这条不能省：桌面框架在 macOS 上默认关窗后进程留在程序坞，却不处理程序坞图标的重开事件，不拦的话窗口关了就找不回来。
+
+打包后深链接刷新由 Tauri 的 `index.html` 回退兜住，真路径路由不用改；打包版里 Service Worker 不可用（本项目唯一的 SW 是 dev 用的微信图代理，不受影响）；应用图标是脚手架默认图，正式图标用 `pnpm tauri icon <1024×1024 PNG>` 生成。
+
+**打包版实测（2026-12-06）**：深链接重载后回到同一地址（`index.html` 回退成立）、localStorage 跨重载持久、`tauri://localhost` 是安全上下文、带 CORS 头的本地源可拉取、文章正常渲染（42 个 SVG）；关窗后窗口隐藏、页面实例存活，激活应用后原样恢复。没有用户手势的剪贴板写入被系统拒绝（`NotAllowedError`），「复制富文本」只能靠真实点击验证。
+
+**打包版怎么取证**（桌面窗口截不了图，自动化也读不到内容）：临时在 `runtime.ts` / `lib.rs` 里埋一个 `#[tauri::command]` + `println!`，用 `open -n --stdout <日志> <ExPubGo.app>` 启动，标准输出落文件（加 `-g` 不抢前台）。**不要直接执行包内二进制**：窗口出得来，但页面一分钟也不出声，原因未查实；同一个包改用 `open` 后 1 秒内出声。`install()` 早于 React 首次渲染，探测渲染结果要轮询等 DOM。验证完把探测代码删干净。
+
+**路线图**（每族开工前先与站长定细节，不在本次范围）：本地文件直连（读写 / 监听 publishers 文章源）、系统能力（富文本剪贴板走官方插件的 `writeHtml`、窗口状态等）、替代浏览器插件的发送通道（内嵌编辑器 / 本地桥接服务 / 仅剪贴板，待选型）。
 
 ### 网络连接制度（内容源协议 —— 已实施）
 
@@ -235,7 +280,7 @@ PUBLISHERS_MODE=include|exclude
 ### 其他
 
 - **语言**：UI 文案、内容和大部分注释都是**中文**。
-- **纯浏览器 Web 应用**（无原生壳），按 Web 标准开发，注意移动端浏览器兼容。
+- **Web 部分是纯浏览器应用**，按 Web 标准开发，注意移动端浏览器兼容；桌面专属能力只经 `@dev/desktop` 接缝进入（见「桌面版（Tauri）与双构建隔离」），纯 Web 构建里不得出现任何桌面代码。
 
 ## 微信公众号兼容（expubgo 核心领域）
 
@@ -303,6 +348,12 @@ PUBLISHERS_MODE=include|exclude
 - **Portal 不要兜底挂 `document.body`**（2026-12-06 实测，切 Tab 整页左右跳动的根因）：XRay 面板的宿主只在「文章配置」Tab 里，切到「预览配置」时 Portal 回落到 body，静态元素落在文档流末尾把文档撑高 18px → 短页面的滚动条随切 Tab 出现/消失 → 顶栏、三栏全部横向挪动半个滚动条宽。宿主不在就不渲染。同页第二处：固定高度的滚动容器两个 Tab 内容一长一短，`overflow-y-auto` 会让滚动条开关、内容宽度跟着变——改 `overflow-y-scroll` 常驻
 - **自定义 `@keyframes` 禁止占用 Tailwind 默认动画名（`spin`/`ping`/`pulse`/`bounce`）**（实测）：keyframes 同名是**全局覆盖**——SideList 内联 `<style>` 曾为选中卡片光晕定义 `@keyframes spin` 带 `translate(-50%,-50%)`（绝对定位居中写法），把 Tailwind 的纯 rotate `spin` 整个篡名，全应用 `animate-spin` 的 flex 行内图标（Loader2/RefreshCw）被拽偏半身，症状「转圈图标飘到上边」。已改名 `spin-glow` 修复。自建关键帧一律起专名（`spin-glow`/`spin-xxx`），要默认行为就直接用 `animate-spin` 别重定义。
 - **publisher id 不得与网络源撞车**（实测）：本地 `publishers/guohub/` 的 `publisherId` 原为 `"fkg"`，与网络源（fkg-wechat manifest）的 publisher id 同名——统一 articleMap 同 id 合并后，Home 点进「方块郭的想象工厂」路由解析错乱、中栏空白。已把本地 id 改为 `"guohub"`（对齐文件夹名；网络侧 `fkg` 是 URL/书签锚不能动）。**已建自动检测**（`networkSources.collectPublisherIdCollisions` + `articlesLoader.getLocalPublisherIds`）：添加源时撞车直接拒绝接入（NetworkSourceError 报人话），刷新/重连时 console.error + 首页常态未连接卡片提示（`NetworkStatusCard`，悬停展开原因、点按锚点进设置页「网页连接」；重连失败一律不走 toast，状态记在 `networkSourceStatusAtom`）；新增本地 publisher 仍需自查 id 不与已连网络源重名。
+- **`.gitignore` 里带斜杠的规则锚定在仓库根**（2026-12-06 搬迁实测）：`publishers/*`、`src/dev/articles/*.generated.*` 这类规则在 Web 工程迁入 `webview/` 后必须加 `webview/` 前缀，否则私有 publisher 内容与含本地目录名的生成文件会立刻变成未跟踪文件——`git add -A` 一把梭就会把私有内容提交进公开仓库。搬迁后先用 `git status --short | grep -v '^R'` 确认没有任何 publisher / generated 文件可见再提交。
+- **带路径的产物比对要按「内容多重集」配对**（2026-12-06 实测）：多个不同模块会共用同一个分块名（两个 `AbsoluteMode`、七个 `_1_introduction`…），按「去哈希的文件名」一对一配对会把同名兄弟分块拿去互比，凭空多出十几个「差异」。正确做法：按去哈希名分组，组内比归一化内容的多重集。另：分块哈希含模块路径，工程换目录后哈希名会连锁全变，但内容不变——不要拿文件名判等价。同次还查明两处与搬迁无关的「差异」：Tailwind 会扫描整个 Vite 根目录，根目录下 CI 工作流里的 `permissions: contents: read` 曾被误当类名生成一条没人用的 `.contents`（迁出根目录后自然消失）；推文工具页预渲染含 `Date.now()+Math.random()` 的节点 ID，每次构建都不同。
+- **`__DESKTOP__` 等 define 在 dev 下是全局变量、build 才静态替换**（见前文「vite 8 dev 下 define 不做静态替换」）：所以「桌面代码被裁掉」只是构建产物的性质，dev 服务器里靠 `__DESKTOP__` 运行时求值短路。验证纯净性一律看构建产物与 `webPurityGate`，别在 dev 下用 curl 找标识符下结论。
+- **`clearScreen` 在 Vite 8 是顶层配置项**，写在 `server` 里过不了类型检查（`ServerOptions` 上没有它）。
+- **ESLint 8.57 的 `no-restricted-imports`：`paths` 条目只匹配包的本名，不匹配子路径**（2026-12-06 实测）：`{ name: '@tauri-apps/api' }` 拦不住 `@tauri-apps/api/core`。子路径要靠 `patterns`（通配）兜住，`paths` 只负责给出可读提示；`patterns` 数组在 8.x 里只收字符串，顶层也不能写 `message`。改这条规则后必须做反向测试（临时文件里写上子路径导入，确认被拦）。
+- **预渲染 SSR 构建要定义所有「模块顶层会读」的构建期常量**：浏览器构建与预渲染构建各有一份 `define`，新增常量时两边都要加（`__DESKTOP__` 在预渲染配置里固定为 `'false'`），漏掉的表现是预渲染时 ReferenceError。
 
 ## 联系方式
 
