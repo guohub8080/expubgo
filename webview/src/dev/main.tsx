@@ -31,6 +31,14 @@ restoreNetworkSources();
 // 桌面版启动时装上桌面运行时（外链走系统浏览器等）。纯 Web 构建里 IS_DESKTOP 恒为 false，
 // 运行时代码不进产物；tauri dev 的 6768 也会被普通浏览器打开，那里没有桌面运行时，跳过
 if (isDesktopRuntime()) {
+  // 微信图床按 Referer 白名单放行：带非微信来源（壳里是 tauri://localhost 或开发地址）只会得到占位图，
+  // 不带来源才给真图。桌面壳里没有浏览器扩展去补请求头，只能在来源侧解决：声明整页请求不带 Referer。
+  // 必须早于任何图片请求，所以在这里同步执行，不等运行时的动态引入
+  const referrerMeta = document.createElement('meta');
+  referrerMeta.name = 'referrer';
+  referrerMeta.content = 'no-referrer';
+  referrerMeta.setAttribute('data-expubgo', 'referrer-policy-desktop');
+  document.head.appendChild(referrerMeta);
   loadDesktopRuntime().then((runtime) => { runtime?.install(); });
 }
 

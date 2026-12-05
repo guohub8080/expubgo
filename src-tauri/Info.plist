@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!-- 打包后的 .app 受系统传输安全策略约束，网页内容默认只能走 https：文章里的 http:// 微信图会直接加载失败。
+	     这一项只放开「网页视图发出的请求」，应用自身的连接仍受策略保护。开发模式是非打包进程，不受此约束。 -->
+	<key>NSAppTransportSecurity</key>
+	<dict>
+		<key>NSAllowsArbitraryLoadsInWebContent</key>
+		<true/>
+	</dict>
+</dict>
+</plist>

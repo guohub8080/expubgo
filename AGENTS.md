@@ -59,7 +59,7 @@ Web 命令在仓库根执行时由根 `package.json` **原样转发**到 `webvie
 
 ### 目录结构
 
-- `src-tauri/`（仓库根）—— 桌面壳（Rust）：`tauri.conf.json`、`capabilities/default.json`（权限逐项放行）、`src/lib.rs`
+- `src-tauri/`（仓库根）—— 桌面壳（Rust）：`tauri.conf.json`、`Info.plist`（合并进 .app 的属性表）、`capabilities/default.json`（权限逐项放行）、`src/lib.rs`
 - `package.json`（仓库根）—— 转发 Web 命令 + `tauri` 命名空间，只装 `@tauri-apps/cli`
 - `webview/`（仓库根）—— 独立的 Vite 工程：自己的 `package.json` / 锁文件 / `node_modules` / `.npmrc`。下三条及后文所有相对路径都在它里面
 - `src/dev/` —— 主 React 应用（apps、components、stores、router、styles、utils、shadcn UI、pubComponents 发布组件库、pubUtils 发布工具）
@@ -158,14 +158,23 @@ PUBLISHERS_MODE=include|exclude
 - web 专属、桌面不该出现的入口：`!IS_DESKTOP && …` 反向守卫（例：ActionPanel 的「发送至插件」——桌面壳里没有浏览器扩展）。
 - `IS_DESKTOP` 为真不代表在桌面壳里：`pnpm tauri dev` 的 6768 也会被普通浏览器打开，那里没有桌面运行时。调桌面 API 前用 `isDesktopRuntime()` 判定。
 - 新增桌面能力：`src-tauri/src/lib.rs` 注册插件 / 命令 → `src-tauri/capabilities/default.json` 逐项放行权限 → `runtime.ts` 包装 → 应用经接缝调用。Tauri 的 JS 包装在 webview（`@tauri-apps/api` + 按需的 `@tauri-apps/plugin-*`），只会进桌面包。
+- 必须早于一切渲染的桌面声明（例：整页请求不带 Referer）写在 `main.tsx` 的 `isDesktopRuntime()` 分支里同步执行，不要放进 `runtime.ts`——它是动态引入的，晚于首帧。纯 Web 构建里这个分支随 `IS_DESKTOP` 裁掉，改完用 `grep -r <专属标记> webview/dist` 复核确实没留痕迹。
+- 能不进 Rust 就不进：壳子代码每改一次，开发模式都要等重编；窗口还得改成手动创建才能挂初始化脚本。声明类、配置类的桌面行为优先放 `main.tsx` 的桌面分支或 `src-tauri/Info.plist`，改完在 `pnpm tauri dev` 里即时生效。注意出包例外不了：网页产物嵌在二进制里，`pnpm tauri build` 只要网页内容变了，主程序就要重编一遍（Release 约 2 分钟，机器负载高时更久）。
 
 **现状**：Tauri 2.13，应用标识 `top.guohub.expubgo`，窗口默认 1440×900（三栏布局需要 ≥1340）。只做了 macOS 本机出包；未做签名 / 公证 / 自动更新 / 桌面出包 CI。已接的桌面行为：外链交给系统浏览器（`tauri-plugin-opener`；应用里的 `target="_blank"` 与 `window.open` 都由 `runtime.ts` 接管）、导航栏「桌面版」版本徽标（验证用切片）、**关窗只隐藏 + 点程序坞图标恢复**（`lib.rs` 拦 `CloseRequested` 调 `prevent_close` 后 `hide()`，`RunEvent::Reopen` 且无可见窗口时 `unminimize` + `show` + `set_focus`；退出走 Cmd+Q）。最后这条不能省：桌面框架在 macOS 上默认关窗后进程留在程序坞，却不处理程序坞图标的重开事件，不拦的话窗口关了就找不回来。
 
-打包后深链接刷新由 Tauri 的 `index.html` 回退兜住，真路径路由不用改；打包版里 Service Worker 不可用（本项目唯一的 SW 是 dev 用的微信图代理，不受影响）；应用图标是脚手架默认图，正式图标用 `pnpm tauri icon <1024×1024 PNG>` 生成。
+打包后深链接刷新由 Tauri 的 `index.html` 回退兜住，真路径路由不用改；打包版里 Service Worker 注册不了（`navigator.serviceWorker` 存在，但脚本地址必须是 http/https，`tauri://` 来源上注册直接报 TypeError——2026-12-06 实测；本项目唯一的 SW 是 dev 用的微信图代理，不受影响）；应用图标是脚手架默认图，正式图标用 `pnpm tauri icon <1024×1024 PNG>` 生成。
+
+**微信图床图片（桌面版自带，不靠扩展）**：图床按 Referer 白名单放行——带非微信来源只给 140×140 占位图，空来源给真图。桌面壳里没有浏览器扩展去补请求头，系统网页视图也不给拦截 https 请求的接口，所以走「不带来源」这条路。靠两处配置成立，网页内容零改动（文章里的图片地址不动）：
+
+1. `webview/src/dev/main.tsx` 在渲染前同步插入 `<meta name="referrer" content="no-referrer">`（带 `data-expubgo="referrer-policy-desktop"` 标记），整页请求不带 Referer。
+2. `src-tauri/Info.plist` 声明 `NSAllowsArbitraryLoadsInWebContent`：打包后的 `.app` 默认只允许网页内容走 https，不加这一项，文章里的 `http://` 微信图会直接加载失败（0×0）。它只放开网页视图发出的请求，应用自身的连接不受影响。
+
+实测（2026-12-06）：修复前文章 6 张图有 3 张占位图，另 3 张靠源码里逐张写的 `referrerpolicy` 属性；修复后开发模式与打包版都是 6 张真图，打包版里 http 的局域网源也能拉取。初始化脚本在 Rust 里同样能做（`WebviewWindowBuilder::initialization_script`，窗口须 `create: false` 改手动创建），效果相同，但每改一次都要重编 Rust，所以放网页侧。**不要**改写图片地址或做中间人代理（破坏预览页纯度）。局限：依赖图床「空来源放行」的现状，哪天它改了规则，壳里没有浏览器扩展那种补真 Referer 的手段。
 
 **打包版实测（2026-12-06）**：深链接重载后回到同一地址（`index.html` 回退成立）、localStorage 跨重载持久、`tauri://localhost` 是安全上下文、带 CORS 头的本地源可拉取、文章正常渲染（42 个 SVG）；关窗后窗口隐藏、页面实例存活，激活应用后原样恢复。没有用户手势的剪贴板写入被系统拒绝（`NotAllowedError`），「复制富文本」只能靠真实点击验证。
 
-**打包版怎么取证**（桌面窗口截不了图，自动化也读不到内容）：临时在 `runtime.ts` / `lib.rs` 里埋一个 `#[tauri::command]` + `println!`，用 `open -n --stdout <日志> <ExPubGo.app>` 启动，标准输出落文件（加 `-g` 不抢前台）。**不要直接执行包内二进制**：窗口出得来，但页面一分钟也不出声，原因未查实；同一个包改用 `open` 后 1 秒内出声。`install()` 早于 React 首次渲染，探测渲染结果要轮询等 DOM。验证完把探测代码删干净。
+**打包版怎么取证**（桌面窗口截不了图，自动化也读不到内容）：临时在 `runtime.ts` / `lib.rs` 里埋一个 `#[tauri::command]` + `println!`，用 `open -n --stdout <日志> <ExPubGo.app>` 启动，标准输出落文件（加 `-g` 不抢前台）。**不要直接执行包内二进制**：窗口出得来，但页面一分钟也不出声，原因未查实；同一个包改用 `open` 后 1 秒内出声。`install()` 早于 React 首次渲染，探测渲染结果要轮询等 DOM。不想动 Rust 时，让探测代码 `fetch` 一个本机测试服务器的地址（`127.0.0.1:<端口>/report?m=…`，`mode: 'no-cors'`），服务器日志就是输出通道——前提是包里有上面的 http 例外。验证完把探测代码删干净。
 
 **路线图**（每族开工前先与站长定细节，不在本次范围）：本地文件直连（读写 / 监听 publishers 文章源）、系统能力（富文本剪贴板走官方插件的 `writeHtml`、窗口状态等）、替代浏览器插件的发送通道（内嵌编辑器 / 本地桥接服务 / 仅剪贴板，待选型）。
 
@@ -354,6 +363,10 @@ PUBLISHERS_MODE=include|exclude
 - **`clearScreen` 在 Vite 8 是顶层配置项**，写在 `server` 里过不了类型检查（`ServerOptions` 上没有它）。
 - **ESLint 8.57 的 `no-restricted-imports`：`paths` 条目只匹配包的本名，不匹配子路径**（2026-12-06 实测）：`{ name: '@tauri-apps/api' }` 拦不住 `@tauri-apps/api/core`。子路径要靠 `patterns`（通配）兜住，`paths` 只负责给出可读提示；`patterns` 数组在 8.x 里只收字符串，顶层也不能写 `message`。改这条规则后必须做反向测试（临时文件里写上子路径导入，确认被拦）。
 - **预渲染 SSR 构建要定义所有「模块顶层会读」的构建期常量**：浏览器构建与预渲染构建各有一份 `define`，新增常量时两边都要加（`__DESKTOP__` 在预渲染配置里固定为 `'false'`），漏掉的表现是预渲染时 ReferenceError。
+- **`.app` 受系统传输安全策略约束，开发模式不受**（2026-12-06 实测）：打包后网页内容默认只能走 https，`http://` 图片与局域网源直接失败（图片是 0×0，不是占位图）；`pnpm tauri dev` 跑的是非打包进程，同样的内容能加载，所以这类问题只在包里出现。解法是 `src-tauri/Info.plist` 的 `NSAllowsArbitraryLoadsInWebContent`，经 `tauri.conf.json` 的 `bundle.macOS.infoPlist` 合并——这个字段只收 plist 文件路径，写内联对象会报「is not of types "null", "string"」。
+- **微信图床的拒绝看状态码分不出来**：非白名单来源拿到的也是 200，内容是 140×140 JPEG 占位图（`cache-control: no-cache`，所以来源修正后重新加载即恢复）；空来源与微信自家来源给真图。判断图片有没有被拒要看尺寸。
+- **`tauri.conf.json` 的窗口配置没有初始化脚本字段**：要挂初始化脚本只能 `"create": false` 后在 `setup` 里经 `WebviewWindowBuilder::from_config` 手动建窗；而 `webview_windows()` 等方法在 `tauri::Manager` trait 上，删探测代码时别把 `use tauri::Manager;` 一并删了（撤临时命令后出包编译失败过一次）。
+- **出包末尾打 dmg 偶发失败**：`hdiutil: couldn't unmount … - Resource busy`（机器高负载时出现过一次）。此时 `.app` 已生成，只是命令以非零退出，重跑即可。
 
 ## 联系方式
 
