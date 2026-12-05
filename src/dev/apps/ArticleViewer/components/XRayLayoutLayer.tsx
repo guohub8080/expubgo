@@ -359,10 +359,11 @@ function KeySplinesCard({ fieldLabel, field, onPointChange }: {
   )
 }
 
-/** 面板宿主：ActionPanel 的 XRay 区注入的占位 div（Portal 目标；null 时兜底挂 body）。
-    响应式订阅：宿主随面板挂载/卸载（空状态、抽屉收起），Portal 目标跟着重渲染换向——
-    裸读 .current 只在当次渲染有效，首渲染 ref 未挂会永久落在 body
-    （红字「未发现透视元素」散落到页面最底部的根因） */
+/** 面板宿主：ActionPanel 的 XRay 区注入的占位 div（Portal 目标）。
+    响应式订阅：宿主随面板挂载/卸载（切到别的 Tab、面板收起、抽屉关闭）即时触发重渲染——
+    裸读 .current 只在当次渲染有效，首渲染 ref 未挂会一直读不到。
+    宿主不在时面板不渲染：不兜底挂 body——静态元素落在文档流末尾会把文档撑高，
+    页面滚动条随之开关，整页横向跳动（切 Tab 时整页左右抖动的根因） */
 export const xrayPanelHost: { current: HTMLDivElement | null } = { current: null }
 const hostListeners = new Set<() => void>()
 let hostVersion = 0
@@ -566,10 +567,9 @@ export default function XRayLayoutLayer({
           })}
         </div>
       )}
-      {active && createPortal(
+      {active && isNotNil(panelHost) && createPortal(
         <div style={{ fontSize: 12, display: 'flex', flexDirection: 'column', gap: 16, fontFamily: 'var(--expub-code-font-family)' }}>
-          {/* 面板主体注入 ActionPanel XRay 区的宿主 div（随操作栏滚动）；
-              宿主不存在（如移动端抽屉收起）时兜底挂 body 临时可用。
+          {/* 面板主体注入 ActionPanel XRay 区的宿主 div（随操作栏滚动）。
               空状态只是一句灰色提示（不带「图层选择与属性」标题）；使用说明在区头部 ? 弹窗 */}
           {entries.length === 0 ? (
             <div className="text-muted-foreground">未发现透视元素</div>
@@ -770,7 +770,7 @@ export default function XRayLayoutLayer({
           </>
           )}
         </div>,
-        defaultTo(panelHost, document.body),
+        panelHost,
       )}
     </div>
   )

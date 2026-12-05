@@ -1022,8 +1022,9 @@ export default function ActionPanel() {
         {/* 无 head 卡片（PanelCard 独立分叉，勿动共享 Card）：顶部无圆角，顶边线即 Tab 基线；
             移动端抽屉 Sheet 已有底色，卡片退化为无 chrome 容器 */}
         <PanelCard className={isMobileDrawer ? 'rounded-none border-0 bg-transparent' : undefined}>
-        {/* 内容区域 */}
-        <div className="flex-1 min-h-0 overflow-y-auto pt-4 pb-0">
+        {/* 内容区域。滚动条常驻（scroll 而非 auto）：两个 Tab 内容一长一短，auto 会让滚动条
+            在切 Tab 时出现/消失，经典滚动条环境下内容宽度跟着变、面板里左右跳 */}
+        <div className="flex-1 min-h-0 overflow-y-scroll pt-4 pb-0">
           <div className="space-y-3">
           {/* 预览设置区域（Tab=preview 渲染：尺寸/颜色调节 + 图片弹出模拟）。
               space-y-3：区块间隔 12px，与区块自带 pb-3 对称——分隔线居中在上下两块内容之间 */}
@@ -1591,8 +1592,9 @@ export default function ActionPanel() {
                 />
                 </>)}
                 {/* XRay 面板宿主：XRayLayoutLayer Portal 的注入目标（setXrayPanelHost 响应式
-                    写入，挂载/卸载即时换向，缺省回落 document.body）。挂载条件=透视开启：
-                    active 时 Portal 总有内容（空状态红字提示或操作面板）；关闭时 Portal
+                    写入，挂载/卸载即时换向；宿主不在时面板不渲染，不兜底挂 body——那会撑高
+                    文档、让页面滚动条开关）。挂载条件=透视开启：
+                    active 时 Portal 总有内容（空状态提示或操作面板）；关闭时 Portal
                     不渲染，留 0 高占位只会白吃 space-y 的 16px 间距。
                     -mt-1：注入内容与上方间距收 16→12px，与线下 pb-3 对称 */}
                 {svgXRay && (<div ref={setXrayPanelHost} className="-mt-1" />)}
