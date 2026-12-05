@@ -1,0 +1,38 @@
+{
+  "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
+  "productName": "ExPubGo",
+  "version": "0.1.0",
+  "identifier": "top.guohub.expubgo",
+  "build": {
+    "frontendDist": "../webview/dist-desktop",
+    "devUrl": "http://localhost:6768",
+    "beforeDevCommand": "pnpm -C webview dev:desktop",
+    "beforeBuildCommand": "pnpm -C webview build:desktop"
+  },
+  "app": {
+    "windows": [
+      {
+        "title": "ExPubGo",
+        "width": 1440,
+        "height": 900,
+        "minWidth": 900,
+        "minHeight": 600,
+        "resizable": true
+      }
+    ],
+    "security": {
+      "csp": null
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": "all",
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.icns",
+      "icons/icon.ico"
+    ]
+  }
+}

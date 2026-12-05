@@ -2,7 +2,7 @@
   "name": "expubgo",
   "private": true,
   "version": "0.0.0",
-  "description": "ExPubGo 仓库根：桌面工程（src-tauri/）。Web 命令原样转发到 webview/ 子工程，行为与产物目录不变",
+  "description": "ExPubGo 仓库根：桌面工程（src-tauri/）。Web 命令原样转发到 webview/ 子工程，行为与产物目录不变；桌面开发 pnpm tauri dev，出包 pnpm tauri build",
   "type": "module",
   "scripts": {
     "dev": "pnpm -C webview dev",
@@ -21,6 +21,10 @@
     "install:ci": "pnpm -C webview install:ci",
     "typecheck": "pnpm -C webview typecheck",
     "lint": "pnpm -C webview lint",
-    "preview": "pnpm -C webview preview"
+    "preview": "pnpm -C webview preview",
+    "tauri": "tauri"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.13.0"
   }
 }

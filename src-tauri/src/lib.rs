@@ -1,0 +1,45 @@
+//! ExPubGo 桌面壳：窗口、插件注册与桌面命令都从这里出发。
+//! 网页内容在 webview/（独立构建），产物经 tauri.conf.json 的 frontendDist 嵌入应用。
+
+use tauri::Manager;
+
+#[cfg_attr(mobile, tauri::mobile_entry_point)]
+pub fn run() {
+  tauri::Builder::default()
+    // 外链交给系统浏览器：应用里的 target="_blank" 不应把主窗口导航走
+    .plugin(tauri_plugin_opener::init())
+    .on_window_event(|window, event| {
+      // 关窗只隐藏：关掉后应用留在程序坞，点图标时原样恢复（页面状态不丢）；退出走 Cmd+Q
+      if let tauri::WindowEvent::CloseRequested { api, .. } = event {
+        api.prevent_close();
+        let _ = window.hide();
+      }
+    })
+    .setup(|app| {
+      if cfg!(debug_assertions) {
+        app.handle().plugin(
+          tauri_plugin_log::Builder::default()
+            .level(log::LevelFilter::Info)
+            .build(),
+        )?;
+      }
+      Ok(())
+    })
+    .build(tauri::generate_context!())
+    .expect("error while building tauri application")
+    .run(|app, event| {
+      // 点程序坞图标时没有可见窗口（关过窗、或都最小化了）→ 把窗口找回来
+      #[cfg(target_os = "macos")]
+      if let tauri::RunEvent::Reopen {
+        has_visible_windows: false,
+        ..
+      } = event
+      {
+        for window in app.webview_windows().values() {
+          let _ = window.unminimize();
+          let _ = window.show();
+          let _ = window.set_focus();
+        }
+      }
+    });
+}

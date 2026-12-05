@@ -20,6 +20,7 @@ import { defaultTo } from 'es-toolkit/compat';
 import { cn } from '@shadcn/lib/utils.ts';
 import { useArticleViewerStore, ARTICLE_VIEWER_LAYOUT } from '@apps/ArticleViewer/store/useArticleViewerStore';
 import { getArticleByView } from '@dev/articles/articlesLoader';
+import { IS_DESKTOP } from '@dev/desktop';
 import { useXrayEntries } from '@guohub8080/expub-tool/xray';
 import { probeExPubExtension, sendExPubInject, PROTOCOL_VERSION } from '@guohub8080/expub-tool/protocol';
 import { useExPubSvgClock } from '@guohub8080/expub-tool/protocol-hook';
@@ -848,6 +849,8 @@ export default function ActionPanel() {
   // 覆盖内容脚本注入时序，之后停止；stale/outdated 不重试，交给用户刷新/更新。
   // 探测与文章类型无关（任何文章都可发送至插件），不随文章切换重跑。
   useEffect(() => {
+    // 桌面壳里没有浏览器扩展，不探测（发送入口也不渲染）
+    if (IS_DESKTOP) return;
     let cancelled = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
     let attempts = 0;
@@ -1686,59 +1689,62 @@ export default function ActionPanel() {
                 </ButtonGroupItem>
               </ButtonTableRow>
 
-              {/* 第二行：发送至插件（上移一格至复制标题上方，站长定规） */}
+              {/* 第二行：发送至插件（上移一格至复制标题上方，站长定规）。
+                  web 专属：桌面壳里没有浏览器扩展，这一行不渲染 */}
               {/* 发送至插件：经 window.postMessage 交给 expub-wechat-plugin 扩展的 content script
                   （其监听后写 chrome.storage.pendingInject，微信编辑器侧「一键导入」消费）。
                   五态：探测中（灰+转圈）/ 未检测到（安装说明）/ 需刷新（孤儿脚本）/
                   需更新（协议过旧）/ 正常发送 */}
-              <ButtonTableRow>
-                <ButtonGroupItem
-                  className="h-11"
-                  disabled={sendToExPubWeChatPlugin || pluginProbe === 'probing'}
-                  onClick={() => {
-                    if (pluginProbe !== 'ready') { setShowPluginInstallDialog(true); return; }
-                    // 封面提示（不阻塞发送）：未配置 / 仅为前端调整（与文章声明不一致或文章未声明）
-                    if (coverMissing) {
-                      toast('未配置封面图：本次发送不携带封面，微信端需手动设置', { icon: '⚠️' });
-                    } else if (!coverMatchesArticle) {
-                      toast('封面为面板内前端调整（与文章声明不一致，刷新即失），已按当前配置携带', { icon: '⚠️' });
-                    }
-                    void sendToPlugin();
-                  }}
-                >
-                  {pluginProbe === 'probing' ? (
-                    <>
-                      <Loader2 className="h-4 w-4 animate-spin" />
-                      <span className="text-sm font-medium">检测插件中…</span>
-                    </>
-                  ) : pluginProbe === 'missing' ? (
-                    <>
-                      <PlugZap className="h-4 w-4" />
-                      <span className="text-sm font-medium">未检测到ExPubPlugin插件</span>
-                    </>
-                  ) : pluginProbe === 'stale' ? (
-                    <>
-                      <RefreshCw className="h-4 w-4" />
-                      <span className="text-sm font-medium">插件已更新，请刷新页面</span>
-                    </>
-                  ) : pluginProbe === 'outdated' ? (
-                    <>
-                      <PlugZap className="h-4 w-4" />
-                      <span className="text-sm font-medium">插件版本过旧，请更新</span>
-                    </>
-                  ) : sendToExPubWeChatPlugin ? (
-                    <>
-                      <Loader2 className="h-4 w-4 animate-spin" />
-                      <span className="text-sm font-medium">发送中…</span>
-                    </>
-                  ) : (
-                    <>
-                      <Send className="h-4 w-4" />
-                      <span className="text-sm font-medium">发送至ExPubPlugin插件</span>
-                    </>
-                  )}
-                </ButtonGroupItem>
-              </ButtonTableRow>
+              {!IS_DESKTOP && (
+                <ButtonTableRow>
+                  <ButtonGroupItem
+                    className="h-11"
+                    disabled={sendToExPubWeChatPlugin || pluginProbe === 'probing'}
+                    onClick={() => {
+                      if (pluginProbe !== 'ready') { setShowPluginInstallDialog(true); return; }
+                      // 封面提示（不阻塞发送）：未配置 / 仅为前端调整（与文章声明不一致或文章未声明）
+                      if (coverMissing) {
+                        toast('未配置封面图：本次发送不携带封面，微信端需手动设置', { icon: '⚠️' });
+                      } else if (!coverMatchesArticle) {
+                        toast('封面为面板内前端调整（与文章声明不一致，刷新即失），已按当前配置携带', { icon: '⚠️' });
+                      }
+                      void sendToPlugin();
+                    }}
+                  >
+                    {pluginProbe === 'probing' ? (
+                      <>
+                        <Loader2 className="h-4 w-4 animate-spin" />
+                        <span className="text-sm font-medium">检测插件中…</span>
+                      </>
+                    ) : pluginProbe === 'missing' ? (
+                      <>
+                        <PlugZap className="h-4 w-4" />
+                        <span className="text-sm font-medium">未检测到ExPubPlugin插件</span>
+                      </>
+                    ) : pluginProbe === 'stale' ? (
+                      <>
+                        <RefreshCw className="h-4 w-4" />
+                        <span className="text-sm font-medium">插件已更新，请刷新页面</span>
+                      </>
+                    ) : pluginProbe === 'outdated' ? (
+                      <>
+                        <PlugZap className="h-4 w-4" />
+                        <span className="text-sm font-medium">插件版本过旧，请更新</span>
+                      </>
+                    ) : sendToExPubWeChatPlugin ? (
+                      <>
+                        <Loader2 className="h-4 w-4 animate-spin" />
+                        <span className="text-sm font-medium">发送中…</span>
+                      </>
+                    ) : (
+                      <>
+                        <Send className="h-4 w-4" />
+                        <span className="text-sm font-medium">发送至ExPubPlugin插件</span>
+                      </>
+                    )}
+                  </ButtonGroupItem>
+                </ButtonTableRow>
+              )}
 
               {/* 第三行：复制标题 + 复制副标题 */}
               <ButtonTableRow>

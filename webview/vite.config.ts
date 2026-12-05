@@ -11,6 +11,9 @@ import { viteSingleFile } from 'vite-plugin-singlefile'
 const isProduction = process.env.NODE_ENV === 'production';
 const isGitHubPages = process.env.GITHUB_PAGES === 'true';
 const isSingleFile = process.env.SINGLE_FILE === 'true';
+// 桌面版构建目标（pnpm tauri dev / tauri build 经 webview 的 dev:desktop / build:desktop 注入）：
+// 注入构建期常量 __DESKTOP__，桌面专属分支只在这类构建里存在
+const isDesktop = process.env.DESKTOP === 'true';
 
 // ============================================ Publisher 选择性构建 ============================================
 //
@@ -335,6 +338,37 @@ function generatePublisherAliases(): Record<string, string> {
 // 以下三块被浏览器构建（本文件）与预渲染 SSR 构建（vite.prerender.config.ts）共同
 // 消费——别名/define/扩展名必须同源，否则预渲染产物与浏览器树分叉
 
+// ============================================ 纯 Web 构建的纯净闸门 ============================================
+//
+// 桌面能力只在桌面构建（DESKTOP=true）里存在：应用代码只认识接缝 src/dev/desktop/index.ts，
+// 接缝在 __DESKTOP__ 守卫后动态引入 ./runtime；纯 Web 构建里 __DESKTOP__ 恒为 false，分支随构建裁掉。
+// 「裁掉」是打包器的行为，保证不靠它——非桌面构建在这里检查产物模块图：
+// 出现桌面运行时（接缝文件除外）或 Tauri 包即构建失败。新增桌面能力的落点见接缝文件头注释。
+
+const DESKTOP_SEAM = '/src/dev/desktop/index.ts'
+
+/** 非桌面构建启用：产物模块图里不得出现桌面运行时（接缝除外）与 Tauri 包 */
+function webPurityGatePlugin(): Plugin {
+  const isDesktopModule = (id: string): boolean =>
+    id.includes('@tauri-apps/') || (id.includes('/src/dev/desktop/') && !id.endsWith(DESKTOP_SEAM))
+  return {
+    name: 'web-purity-gate',
+    apply: 'build',
+    generateBundle(_options, bundle) {
+      const offenders = new Set<string>()
+      for (const output of Object.values(bundle)) {
+        if (output.type !== 'chunk') continue
+        for (const id of Object.keys(output.modules)) {
+          if (isDesktopModule(id)) offenders.add(id)
+        }
+      }
+      if (offenders.size > 0) {
+        throw new Error(`[web-purity] 纯 Web 构建混入了桌面专属模块：\n${[...offenders].join('\n')}`)
+      }
+    },
+  }
+}
+
 // 构建期常量：每个 publisher 一个布尔字面量（配合 glob 守卫做 tree-shake，见文件头注释）
 export const publisherDefines: Record<string, string> = Object.fromEntries(
   ALL_PUBLISHERS.map(name => [
@@ -404,18 +438,24 @@ const mainConfig = defineConfig({
   // 注意：根域镜像用绝对 '/'（预渲染产生的嵌套目录页在 './' 相对基准下资源会解析错层；
   // 仅单文件模式保留 './'，它离线 file:// 直开且不产生嵌套页）
   base: isGitHubPages ? '/expubgo/' : (isSingleFile ? './' : '/'),
+  // 不清屏：pnpm tauri dev 时 Vite 日志与 Tauri 壳的输出同在一个终端，清屏会吞掉后者
+  clearScreen: false,
   // 注入构建期常量：为每个 publisher 注入独立的布尔字面量 __PUB_<NAME>__。
   // 关键：必须用「布尔常量直接判断」，不能用 Array.includes()——
   // rollup/terser 会把 `false ? glob : {}` 整支消除（tree-shake），
   // 但不会折叠 `["p1"].includes("p2")` 这种运行时方法调用。
   // __SINGLE_FILE__：路由器协议开关（真路径 vs hash，见 src/dev/router/index.tsx）
+  // __DESKTOP__：构建目标是否为桌面版（见 src/dev/desktop/index.ts；预渲染配置里同步定义为 false）
   define: {
     ...publisherDefines,
     __SINGLE_FILE__: JSON.stringify(isSingleFile),
+    __DESKTOP__: JSON.stringify(isDesktop),
   },
   plugins: [
     isSingleFile && removeFontFacesPlugin(),
     isSingleFile && inlineSvgPlugin(),
+    // 纯 Web 构建不得带入桌面专属代码（桌面构建自己需要它，故只在非桌面构建启用）
+    !isDesktop && webPurityGatePlugin(),
     react(),
     tailwindcss(),
     ...suiteContentPlugins,

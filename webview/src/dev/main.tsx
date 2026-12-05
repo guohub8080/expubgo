@@ -10,6 +10,7 @@ import { restoreNetworkSources } from './articles/networkSources';
 import { initExPubSuiteKit } from '@guohub8080/expub-suitekit';
 import { preloadExBookGoForHydration } from '@guohub8080/expub-suitekit/exbookgo/books';
 import { webfont } from './siteWebfont.ts';
+import { isDesktopRuntime, loadDesktopRuntime } from '@dev/desktop';
 
 // 初始化 Logger
 logger.init();
@@ -26,6 +27,12 @@ initExPubSuiteKit({
 // 网络内容源启动恢复：拉已存源的 manifest 并注册网络文章（异步不阻塞渲染；
 // 此前恢复只挂在 Home 挂载 effect，直接进文章列表的会话看不到网络文章）
 restoreNetworkSources();
+
+// 桌面版启动时装上桌面运行时（外链走系统浏览器等）。纯 Web 构建里 IS_DESKTOP 恒为 false，
+// 运行时代码不进产物；tauri dev 的 6768 也会被普通浏览器打开，那里没有桌面运行时，跳过
+if (isDesktopRuntime()) {
+  loadDesktopRuntime().then((runtime) => { runtime?.install(); });
+}
 
 // dev 预览:注册 mmbiz 图片 Service Worker(网络层把微信图直链转 vite 代理补 Referer;
 // 页面 DOM/复制产物保持原样,详见 public/sw-mmbiz.js)

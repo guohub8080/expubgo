@@ -29,7 +29,9 @@ const isGitHubPages = process.env.GITHUB_PAGES === 'true'
 
 export default defineConfig({
   base: isGitHubPages ? '/expubgo/' : '/',
-  define: publisherDefines,
+  // __DESKTOP__ 必须定义：应用模块在顶层读它（导航栏、面板入口），不定义则 Node 端求值抛 ReferenceError。
+  // 预渲染只服务 Web 部署，恒为 false（桌面构建不走预渲染）
+  define: { ...publisherDefines, __DESKTOP__: 'false' },
   plugins: [react(), ...suiteContentPlugins],
   resolve: {
     // dedupe 与浏览器构建同源必抄：expub-tool（link 包）的 react 会解析到它自己

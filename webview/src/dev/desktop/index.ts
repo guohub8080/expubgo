@@ -1,0 +1,30 @@
+/**
+ * 桌面能力接缝 —— 应用认识「桌面版」的唯一入口。
+ *
+ * 两层判定：
+ * - IS_DESKTOP：构建期常量（vite.config.ts 按 DESKTOP=true 注入 __DESKTOP__）。纯 Web 构建里恒为 false，
+ *   `IS_DESKTOP && …` 的分支随构建裁掉——桌面专属的入口（按钮、菜单项、路由）一律用它守卫；
+ *   web 专属、桌面版不该出现的入口用 `!IS_DESKTOP && …` 反向守卫。
+ * - isDesktopRuntime()：运行期是否真的在桌面壳里。`pnpm tauri dev` 的 6768 服务也会被普通浏览器打开，
+ *   那里 IS_DESKTOP 为真但没有桌面运行时。
+ *
+ * 落点纪律：
+ * - 应用代码只 import 本文件（`@dev/desktop`），不深入本目录其他文件。
+ * - 真正触碰桌面运行时的代码写在本目录其余文件（runtime.ts 或更深），只能经 loadDesktopRuntime() 动态引入。
+ * - 纯 Web 构建由 vite.config.ts 的 webPurityGate 检查产物模块图：出现本目录其他文件或桌面包即构建失败。
+ *   本文件是唯一允许进入纯 Web 包的例外（它只有常量与守卫后的动态引入）。
+ */
+
+/** 构建目标是否为桌面版（构建期常量） */
+export const IS_DESKTOP: boolean = __DESKTOP__
+
+/** 运行期是否在桌面壳里（window 上有桌面运行时注入的 IPC 桥） */
+export function isDesktopRuntime(): boolean {
+  return IS_DESKTOP && '__TAURI_INTERNALS__' in window
+}
+
+/** 取桌面运行时；纯 Web 构建恒为 null（动态引入所在分支随构建裁掉，运行时不进产物） */
+export async function loadDesktopRuntime(): Promise<typeof import('./runtime') | null> {
+  if (!__DESKTOP__) return null
+  return import('./runtime')
+}

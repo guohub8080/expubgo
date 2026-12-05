@@ -1,17 +1,19 @@
 /** @jsxImportSource react */
 /**
  * 导航右侧常驻动作（套件 navbar 的 actions 槽里站点自留的部分）：
- * 设置入口 + GitHub。路由声明的 navbarSlots.actions（viewer/书页目录等）
+ * 设置入口 + 桌面版标识（仅桌面构建） + GitHub。路由声明的 navbarSlots.actions（viewer/书页目录等）
  * 由套件壳合并在这些之前渲染。
  */
 import { useNavigate } from "react-router";
 import { IoLogoGithub } from "react-icons/io5";
+import { DesktopBadge } from "./DesktopBadge";
 
 export function NavbarActions() {
   const navigate = useNavigate();
 
   return (
     <>
+      <DesktopBadge />
       {/* 设置按钮 */}
       <a
         href="/settings"
