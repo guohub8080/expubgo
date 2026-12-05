@@ -18,8 +18,9 @@ const path = require('path')
 const PROJECT_ROOT = path.resolve(__dirname, '..')
 const PUBLISHERS_DIR = path.join(PROJECT_ROOT, 'publishers')
 const OUT_PATH = path.join(PROJECT_ROOT, 'src/dev/articles/publisherBranches.generated.tsx')
-// 第二份产物：JSX 文章源清单，只给「源 → 文章对象」的转换脚本用（scripts/build-articles.mjs），
-// 壳子运行时不引用，所以单独成文件，不混进上面那份
+// 第二份产物：JSX 文章源清单。两个消费方：「源 → 文章对象」的转换脚本（scripts/build-articles.mjs，
+// 静态引入）与壳子的 XRay 透视模式（开发环境经动态引入，生产构建不进包）。
+// 壳子运行时不静态引用它，所以单独成文件，不混进上面那份
 const SOURCES_OUT_PATH = path.join(PROJECT_ROOT, 'src/dev/articles/articleSources.generated.ts')
 
 function scanPublishers() {
@@ -88,20 +89,22 @@ const header = `// ⚠️ 自动生成（scripts/generate-publisher-branches.cjs
 `
 
 const sourceConfigType = '{ publisherId: string; articleDir?: string }'
+const sourceLoaderType = '() => Promise<unknown>'
 let sourcesBody
 if (publishers.length === 0) {
-  sourcesBody = `// 本地 publishers/ 为空（CI / 全新 clone）：全部导出为空对象
+  sourcesBody = `// 本地 publishers/ 为空（CI / 全新 clone）：publisher 两项导出为空对象
 export const publisherSourceConfigModules: Record<string, { default: ${sourceConfigType} }> = {}
-export const publisherArticleSourceModules: Record<string, () => Promise<unknown>> = {}
+export const publisherArticleSourceModules: Record<string, ${sourceLoaderType}> = {}
+export const exampleArticleSourceModules: Record<string, ${sourceLoaderType}> = import.meta.glob('./examples/**/index.tsx') as Record<string, ${sourceLoaderType}>
 `
 } else {
   const declares = publishers.map(n => `declare const ${constName(n)}: boolean`).join('\n')
   const configBranches = publishers
     .map(n => `  ...(${constName(n)} ? import.meta.glob('/publishers/${n}/publisher.config.ts', { eager: true }) as Record<string, { default: ${sourceConfigType} }> : {}),`)
     .join('\n')
-  // JSX 文章源：懒加载，转换时才取模块
+  // JSX 文章源：懒加载，用时才取模块
   const sourceBranches = publishers
-    .map(n => `  ...(${constName(n)} ? import.meta.glob('/publishers/${n}/**/index.tsx') as Record<string, () => Promise<unknown>> : {}),`)
+    .map(n => `  ...(${constName(n)} ? import.meta.glob('/publishers/${n}/**/index.tsx') as Record<string, ${sourceLoaderType}> : {}),`)
     .join('\n')
 
   sourcesBody = `// 选择性构建守卫（vite define 同源注入，勿手改）
@@ -113,9 +116,12 @@ ${configBranches}
 }
 
 /** 各 publisher 的 JSX 文章源（key 为文件路径，value 为动态 import） */
-export const publisherArticleSourceModules: Record<string, () => Promise<unknown>> = {
+export const publisherArticleSourceModules: Record<string, ${sourceLoaderType}> = {
 ${sourceBranches}
 }
+
+/** 内置示例的 JSX 文章源（key 为相对 src/dev/articles 的路径） */
+export const exampleArticleSourceModules: Record<string, ${sourceLoaderType}> = import.meta.glob('./examples/**/index.tsx') as Record<string, ${sourceLoaderType}>
 `
 }
 

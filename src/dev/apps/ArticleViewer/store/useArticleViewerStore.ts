@@ -70,8 +70,15 @@ export const showFullscreenMenuAtom = atom<boolean>(false);
 // 预览区域最大可用宽度（根据容器动态计算）
 export const previewMaxAvailableWidthAtom = atom<number>(ARTICLE_VIEWER_LAYOUT.PREVIEW_MAX_WIDTH);
 
-// 预览区内容 DOM 引用：ref 不需要响应式，模块级单例即可（旧 store 也是非持久化字段）
-const previewContentRefBox: { current: HTMLDivElement | null } = { current: null };
+// 预览区内容 DOM 引用：ref 不需要响应式，模块级单例即可（旧 store 也是非持久化字段）。
+// 直接当 React ref 挂在 <article> 上：文章容器按 key 重挂载时 React 自动换向，不必手动同步
+export const previewContentRef: { current: HTMLDivElement | null } = { current: null };
+
+// XRay 透视模式的中栏来源（纯内存：PreviewArea 写入、ActionPanel 显示）。/view 平时画静态成品，
+// 透视开启后临时改挂 JSX 源才调得了参——off=透视未开、loading=正在取源码、live=源码活渲染中、
+// static=仍是静态成品（没有可加载的源码，原因见 message）
+export type T_XrayLiveState = 'off' | 'loading' | 'live' | 'static';
+export const xrayLiveAtom = atom<{ state: T_XrayLiveState; message: string }>({ state: 'off', message: '' });
 
 // 刷新预览 nonce：+1 令文章容器按 React key 重挂载（全新 DOM、SMIL/状态归零，替代旧 innerHTML hack）
 export const previewRefreshNonceAtom = atom(0);
@@ -153,6 +160,8 @@ export function useArticleViewerStore() {
   const setSvgTimeFreeze = useSetAtom(svgTimeFreezeAtom);
   const setImgPopSim = useSetAtom(imgPopSimAtom);
   const setSvgXRay = useSetAtom(svgXRayAtom);
+  const xrayLive = useAtomValue(xrayLiveAtom);
+  const setXrayLive = useSetAtom(xrayLiveAtom);
   const setPanelSectionCollapsed = useSetAtom(panelSectionCollapsedAtom);
   const setActionPanelTab = useSetAtom(actionPanelTabAtom);
   const setXrayFrameColor = useSetAtom(xrayFrameColorAtom);
@@ -210,7 +219,7 @@ export function useArticleViewerStore() {
     rememberedScrollPos,
     setRememberedScrollPos,
     refreshPreview,
-    previewContentRef: previewContentRefBox,
+    previewContentRef,
 
     toggleSideList,
     toggleActionPanel,
@@ -231,6 +240,8 @@ export function useArticleViewerStore() {
     setSvgTimeFreeze,
     setImgPopSim,
     setSvgXRay,
+    xrayLive,
+    setXrayLive,
     setXrayFrameColor,
     setXraySelectedColor,
     setXrayFillColor,
@@ -243,6 +254,5 @@ export function useArticleViewerStore() {
     setSideListStampDetail,
     togglePanelSection: (key: string) => setPanelSectionCollapsed(prev => ({ ...prev, [key]: !defaultTo(prev[key], true) })),
     setActionPanelTab,
-    setPreviewContentRef: (ref: HTMLDivElement | null) => { previewContentRefBox.current = ref; },
   };
 }

@@ -575,6 +575,7 @@ export default function ActionPanel() {
     setSvgTimeFreeze,
     setImgPopSim,
     setSvgXRay,
+    xrayLive,
     panelSectionCollapsed,
     actionPanelTab,
     setActionPanelTab,
@@ -1494,7 +1495,7 @@ export default function ActionPanel() {
                         <DialogHeader>
                           <DialogTitle>XRay 透视模式</DialogTitle>
                           <DialogDescription>
-                            在预览区给文章里的 SVG 元素套上可拖拽的虚线框，点选、拖动、数值精调完成排版。所有编辑只作用于预览，复制出的文章保持原样。
+                            在预览区给文章里的 SVG 元素套上可拖拽的虚线框，点选、拖动、数值精调完成排版。所有编辑只作用于预览，不写回任何文件：调完点「复制全部调整信息」，把 JSON 贴回文章源码，再跑 pnpm gen:articles。
                           </DialogDescription>
                         </DialogHeader>
                         <div className="space-y-4 text-sm">
@@ -1508,7 +1509,10 @@ export default function ActionPanel() {
                                 把 <code className="rounded bg-muted px-1 py-0.5 font-mono text-xs">xrayProperties</code> 展开写进目标元素的 style，<code className="rounded bg-muted px-1 py-0.5 font-mono text-xs">ref</code> 挂到同一元素（g/rect/image/text…）——该元素即被登记为可调图层。
                               </li>
                               <li>
-                                开启本模式后：画布上出现该元素的虚线框，面板出现它的图层与属性。所有编辑只作用于预览排版，复制出的文章保持原样。
+                                开启本模式后，中栏临时改挂这篇文章的 JSX 源（仅开发环境）：画布上出现该元素的虚线框，面板出现它的图层与属性。
+                              </li>
+                              <li>
+                                网络文章、以及本地没有 JSX 源的文章，开启后中栏仍是静态成品，调不了参——XRay 区会标明中栏当前是哪一种。
                               </li>
                             </ul>
                           </div>
@@ -1535,7 +1539,7 @@ export default function ActionPanel() {
                                   tag: '数据',
                                   lines: [
                                     <>「还原」回到当前项开启时坐标，「全部」全量还原。</>,
-                                    <>「复制」导出 {'{ x, y, scale, rot }'} JSON，不直接修改文章，粘贴给其他大模型改代码或调试用。</>,
+                                    <>「复制全部调整信息」导出各项调整后的数值 JSON（按 key 对账），贴回文章源码的数据条目，再跑 <code className="rounded bg-muted px-1 py-0.5 font-mono text-xs">pnpm gen:articles</code> 生成新的文章对象。要复制文章成品，先关闭本模式（中栏回到静态成品）。</>,
                                   ],
                                 },
                               ] as const).map(g => (
@@ -1564,6 +1568,17 @@ export default function ActionPanel() {
                     />
                   </div>
                 </div>
+                {/* 中栏来源（透视开启时显示）：源码活渲染才调得了参；静态成品 = 这篇文章没有
+                    可加载的 JSX 源。来源状态由 PreviewArea 写入 store */}
+                {svgXRay && (
+                  <p className="text-xs leading-relaxed text-muted-foreground">
+                    {xrayLive.state === 'live' && '中栏：源码活渲染。调完点下方「复制全部调整信息」贴回源码，再跑 pnpm gen:articles'}
+                    {xrayLive.state === 'loading' && '正在加载文章源码…'}
+                    {xrayLive.state === 'static' && (xrayLive.message === ''
+                      ? '中栏：静态成品（没有可加载的 JSX 源，调不了参）'
+                      : `源码加载失败：${xrayLive.message}`)}
+                  </p>
+                )}
                 {/* 位置框 / 选中颜色（XRay 区最前，可折叠同预览选项风格；仅影响 dev 框线，不进产物）。
                     空状态（无绑定元素）整体隐藏——只剩注入面板的红字提示 */}
                 {hasXrayEntries && (<>

@@ -1,21 +1,23 @@
 /** @jsxImportSource react */
 import { Outlet, useLocation, useMatches } from 'react-router';
-import { useEffect, useMemo, useRef } from 'react';
-import { isNil } from 'es-toolkit/predicate';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { isNil, isNotNil } from 'es-toolkit/predicate';
 import { defaultTo } from 'es-toolkit/compat';
 import { serializeWechatArticleJsx } from '@guohub8080/expub-tool/protocol';
 import { useArticleViewerStore, ARTICLE_VIEWER_LAYOUT } from '@apps/ArticleViewer/store/useArticleViewerStore';
+import { articleSourcePathOf } from '@dev/articles/articleSourceMap';
+import { loadArticleSource } from '@dev/articles/liveArticleSource';
 import type { ArticleRouteHandle } from '@dev/articles/articlesLoader';
+import type { I_WechatArticleSource } from '@guohub8080/expub-tool/html';
 import type { NetworkArticleLoaderData } from '@apps/ArticleViewer/routes';
 import XRayLayoutLayer from '../XRayLayoutLayer';
 
 /**
  * 中栏：文章预览区组件
- * 功能：把当前路由的文章对象（节点树）画出来
+ * 功能：把当前路由的文章对象（节点树）画出来；XRay 透视模式开启时临时改挂文章的 JSX 源（调参）
  */
 export default function PreviewArea() {
-  const { previewWidth, previewPadding, previewBorderColor, previewBackgroundColor, setPreviewContentRef, previewRefreshNonce, svgXRay, previewScrollRestore, setPreviewScrollRestore, rememberScroll, rememberedScrollPos, setRememberedScrollPos } = useArticleViewerStore();
-  const contentRef = useRef<HTMLDivElement>(null);
+  const { previewWidth, previewPadding, previewBorderColor, previewBackgroundColor, previewContentRef, previewRefreshNonce, svgXRay, setXrayLive, previewScrollRestore, setPreviewScrollRestore, rememberScroll, rememberedScrollPos, setRememberedScrollPos } = useArticleViewerStore();
   const location = useLocation();
 
   // 当前路由挂的文章：本地文章在 handle 上（随静态路由自带，预渲染在 Node 里直接可读），
@@ -31,6 +33,37 @@ export default function PreviewArea() {
     const jsx = routeArticle?.jsx;
     return isNil(jsx) ? '' : serializeWechatArticleJsx(jsx);
   }, [routeArticle]);
+
+  // XRay 透视模式 = 源码活渲染：文章对象是静态快照（字段 → 属性的映射不在里面），调不了参；
+  // 开启透视后中栏临时改挂同目录的 JSX 源（React 活值，useXRay 播种、面板编辑回流才跑得起来），
+  // 关闭即回到静态成品。只有开发环境取得到源码（liveArticleSource 里短路）；网络文章天然没有源码。
+  // 来源状态写进 store 供面板显示。结果记着来源路径：换文章而新源码未到时照旧画静态，不串文章
+  const [liveSource, setLiveSource] = useState<{ path: string; source: I_WechatArticleSource } | null>(null);
+  const livePath = isNotNil(handleArticle) ? articleSourcePathOf(handleArticle._filePath) : null;
+  const hasRouteArticle = isNotNil(routeArticle);
+  useEffect(() => {
+    if (!svgXRay || (isNil(livePath) && !hasRouteArticle)) {
+      setXrayLive((prev) => (prev.state === 'off' ? prev : { state: 'off', message: '' }));
+      return;
+    }
+    if (isNil(livePath)) {
+      setXrayLive({ state: 'static', message: '' });
+      return;
+    }
+    let cancelled = false;
+    setXrayLive((prev) => (prev.state === 'loading' ? prev : { state: 'loading', message: '' }));
+    loadArticleSource(livePath).then((result) => {
+      if (cancelled) return;
+      if (isNotNil(result.source)) {
+        setLiveSource({ path: livePath, source: result.source });
+        setXrayLive({ state: 'live', message: '' });
+      } else {
+        setXrayLive({ state: 'static', message: result.error });
+      }
+    });
+    return () => { cancelled = true; };
+  }, [svgXRay, livePath, hasRouteArticle, setXrayLive]);
+  const liveJsx = svgXRay && isNotNil(liveSource) && liveSource.path === livePath ? liveSource.source.jsx : null;
 
   // 刷新预览的滚动还原：nonce 变化（非首载）且带着还原位 → 等内容长回再跳回原阅读处。
   // 重挂载瞬间内容高度塌陷，窗口滚动被钳到顶；rAF 轮询等
@@ -109,11 +142,6 @@ export default function PreviewArea() {
     return () => clearInterval(timer);
   }, [rememberScroll]);
 
-  // 将 ref 设置到 store 中，供 ActionPanel 使用（nonce 变化=重挂载后重新绑定新 DOM）
-  useEffect(() => {
-    setPreviewContentRef(contentRef.current);
-  }, [setPreviewContentRef, previewRefreshNonce]);
-
   // 路由变化时滚动到顶部（首挂载除外——首次进页的落点属于上面的「挂载恢复」：
   // 两者在同一帧各发一次滚动，置顶的 smooth 动画会覆盖恢复的瞬时跳转，实测曾致
   // 存了 600px 刷新仍回顶；换文章（pathname 后续变化）照常置顶）
@@ -182,15 +210,32 @@ export default function PreviewArea() {
             </svg>
           )}
 
-          {/* key=nonce：刷新预览时整个文章容器按 React 正规流程重挂载（全新 DOM、
-              SMIL 时间线与事件基归零）。正文 = 文章对象的节点树序列化成的 HTML，整段写入
-              <article>（自增 markup，不经任何改写）——复制/发送取的就是这个容器的 innerHTML。
-              XRay 透视拖拽（开关即可用）包裹文章层：框选 data-layout-key 元素可视化调位 */}
-          <XRayLayoutLayer active={svgXRay} rootRef={contentRef}>
-          {articleHtml !== '' ? (
+          {/* 文章容器 <article>，三种变体 key 各异（切换即整体重挂载）：
+              ① 透视模式的源码活渲染——中栏直接挂 JSX 源（React 活值），仅调参用；
+              ② 静态成品——文章对象的节点树序列化成的 HTML 整段写入（自增 markup，不经任何改写），
+                 复制/发送取的就是这个容器的 innerHTML；key 带 nonce：刷新预览时整个容器按 React
+                 正规流程重挂载（全新 DOM、SMIL 时间线与事件基归零）
+              ③ 占位——暂无文章 / 加载失败 / 工具页，不挂内容引用（复制、发送读的是正文容器）
+              内容引用是模块级 ref，直接挂在 ①② 上（重挂载时 React 自动换向）。
+              XRay 透视拖拽包裹文章层：框选 useXRay 登记的元素可视化调位 */}
+          <XRayLayoutLayer active={svgXRay} rootRef={previewContentRef}>
+          {isNotNil(liveJsx) ? (
             <article
-              key={previewRefreshNonce}
-              ref={contentRef}
+              key={`live-${previewRefreshNonce}`}
+              ref={previewContentRef}
+              className="prose prose-slate dark:prose-invert max-w-none"
+              style={{
+                width: '100%',
+                boxSizing: 'border-box',
+                overflowWrap: 'break-word',
+              }}
+            >
+              {liveJsx}
+            </article>
+          ) : articleHtml !== '' ? (
+            <article
+              key={`static-${previewRefreshNonce}`}
+              ref={previewContentRef}
               className="prose prose-slate dark:prose-invert max-w-none"
               style={{
                 width: '100%',
