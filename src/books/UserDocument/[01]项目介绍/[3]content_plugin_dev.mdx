@@ -11,7 +11,9 @@ publishers/<name>/
   publisher.config.ts        # 配置文件（必需，见下节）
   articles/                  # 文章目录
     [2026]xxx分类/            # 分类目录（[NN] 前缀决定排序）
-      article-slug/index.json # 文章对象（目录式；JSX 源码与素材同目录）
+      article-slug/
+        index.tsx            # 文章源码：JSX 在这里写
+        index.json           # 文章对象：由 index.tsx 转换生成，不要手改
   components/                # 私有组件库（经 alias 短路径引用）
   tools/<toolId>/            # 专属工具（自动注册卡片与路由）
   toolIcon.tsx               # 工具卡片图标（可选，default 导出 ReactNode）
@@ -51,7 +53,16 @@ export default {
 
 ## 文章编写
 
-文章单位是一个文件夹，里面的 `index.json` 是**微信文章对象**（描述信息 + 封面 + 正文 `jsx`），壳子只认它。文章用 JSX 书写：`defineWechatArticle` 声明，`toWechatArticle` 在真实浏览器里渲染、等到位后把正文拍平进 `jsx` 字段，落盘为 `index.json`。
+文章单位是一个文件夹：`index.tsx` 是源码，`index.json` 是**微信文章对象**（描述信息 + 封面 + 正文 `jsx`），壳子只读后者。
+
+```bash
+pnpm gen:articles          # 全部转换：每个 index.tsx 旁边生成 index.json
+pnpm gen:articles 升旗     # 只转换路径含「升旗」的文章
+```
+
+转换在真实的无头浏览器里完成：真的渲染 JSX、等效果提交、等图片加载，再由 `toWechatArticle` 把正文拍平进 `jsx` 字段。改了 `index.tsx` 就重跑一次，`index.json` 随源码一起提交。
+
+源码的默认导出是 `defineWechatArticle({...})` 的返回值：
 
 ```tsx
 import { defineWechatArticle } from "@guohub8080/expub-tool/html"

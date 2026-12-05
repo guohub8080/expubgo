@@ -16,6 +16,7 @@ pnpm dev        # 开发服务器，固定端口 6768（启动时自动清理占
 | 命令 | 用途 |
 | --- | --- |
 | `pnpm dev` | 开发服务器（端口 6768） |
+| `pnpm gen:articles` | 把 JSX 文章源（index.tsx）转换成文章对象（index.json） |
 | `pnpm build` | 本地调试构建（产物进 `dist/`） |
 | `pnpm build:github-pages` | GitHub Pages 产物（其余镜像各有同名命令） |
 | `PUBLISHERS=<name> pnpm pkg` | 只打包指定 publisher 的单文件产物（`file://` 双击直开） |
@@ -33,7 +34,7 @@ pnpm dev        # 开发服务器，固定端口 6768（启动时自动清理占
 
 把私有文章与专属工具编译进自己的构建，是内置示例之外的第二条内容通道。
 
-目录约定（`publishers/<name>/`）：`articles/` 放文章，每篇一个文件夹，内含 `index.json`（微信文章对象 = 描述信息 + 封面 + 正文 jsx）；文章用 JSX 书写，经转换落成 `index.json`，壳子只读它、不再执行文章代码；文件夹按 `[NN]slug` 顺序命名决定排序；`tools/` 放专属工具（自动注册为工具卡片与路由，须放在 articles 之外）；`publisher.config.ts` 是配置文件，声明 id 与路径别名。完整的结构与字段约定见下一篇「内容插件开发」。
+目录约定（`publishers/<name>/`）：`articles/` 放文章，每篇一个文件夹：`index.tsx` 是用 JSX 写的源码，跑 `pnpm gen:articles` 在同目录生成 `index.json`（微信文章对象 = 描述信息 + 封面 + 正文 jsx），壳子只读它、不再执行文章代码；文件夹按 `[NN]slug` 顺序命名决定排序；`tools/` 放专属工具（自动注册为工具卡片与路由，须放在 articles 之外）；`publisher.config.ts` 是配置文件，声明 id 与路径别名。完整的结构与字段约定见下一篇「内容插件开发」。
 
 新增一个 publisher 只需建目录和配置文件，开发与构建链会自动完成别名注册与路由生成，**不需要改任何公共代码**。
 

@@ -18,6 +18,9 @@ const path = require('path')
 const PROJECT_ROOT = path.resolve(__dirname, '..')
 const PUBLISHERS_DIR = path.join(PROJECT_ROOT, 'publishers')
 const OUT_PATH = path.join(PROJECT_ROOT, 'src/dev/articles/publisherBranches.generated.tsx')
+// 第二份产物：JSX 文章源清单，只给「源 → 文章对象」的转换脚本用（scripts/build-articles.mjs），
+// 壳子运行时不引用，所以单独成文件，不混进上面那份
+const SOURCES_OUT_PATH = path.join(PROJECT_ROOT, 'src/dev/articles/articleSources.generated.ts')
 
 function scanPublishers() {
   if (!fs.existsSync(PUBLISHERS_DIR)) return []
@@ -84,5 +87,39 @@ const header = `// ⚠️ 自动生成（scripts/generate-publisher-branches.cjs
 // 含本地 publisher 真实目录名，仅存在于本地磁盘 / CI 构建现场。
 `
 
+const sourceConfigType = '{ publisherId: string; articleDir?: string }'
+let sourcesBody
+if (publishers.length === 0) {
+  sourcesBody = `// 本地 publishers/ 为空（CI / 全新 clone）：全部导出为空对象
+export const publisherSourceConfigModules: Record<string, { default: ${sourceConfigType} }> = {}
+export const publisherArticleSourceModules: Record<string, () => Promise<unknown>> = {}
+`
+} else {
+  const declares = publishers.map(n => `declare const ${constName(n)}: boolean`).join('\n')
+  const configBranches = publishers
+    .map(n => `  ...(${constName(n)} ? import.meta.glob('/publishers/${n}/publisher.config.ts', { eager: true }) as Record<string, { default: ${sourceConfigType} }> : {}),`)
+    .join('\n')
+  // JSX 文章源：懒加载，转换时才取模块
+  const sourceBranches = publishers
+    .map(n => `  ...(${constName(n)} ? import.meta.glob('/publishers/${n}/**/index.tsx') as Record<string, () => Promise<unknown>> : {}),`)
+    .join('\n')
+
+  sourcesBody = `// 选择性构建守卫（vite define 同源注入，勿手改）
+${declares}
+
+/** 各 publisher 的配置模块（key 为 /publishers/<name>/publisher.config.ts） */
+export const publisherSourceConfigModules: Record<string, { default: ${sourceConfigType} }> = {
+${configBranches}
+}
+
+/** 各 publisher 的 JSX 文章源（key 为文件路径，value 为动态 import） */
+export const publisherArticleSourceModules: Record<string, () => Promise<unknown>> = {
+${sourceBranches}
+}
+`
+}
+
 fs.writeFileSync(OUT_PATH, header + body + '\n')
+fs.writeFileSync(SOURCES_OUT_PATH, header + sourcesBody + '\n')
 console.log(`[gen-pub-branches] ${OUT_PATH}（${publishers.length} 个 publisher）`)
+console.log(`[gen-pub-branches] ${SOURCES_OUT_PATH}`)

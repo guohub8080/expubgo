@@ -281,6 +281,8 @@ tsconfig.publisher.json
 
 # 按名字拆分的 publisher glob 分支（含本地目录名，由 pnpm gen:pub 现场生成，绝不提交）
 src/dev/articles/publisherBranches.generated.tsx
+# 同一次生成的 JSX 文章源清单（只给 pnpm gen:articles 的转换用）
+src/dev/articles/articleSources.generated.ts
 
 # Mimosa / video-agent 工具内部状态
 .mimosa/

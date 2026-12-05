@@ -7,6 +7,7 @@
     "preinstall": "node scripts/ci-auth.mjs",
     "sync:paths": "node scripts/sync-publisher-tsconfig.cjs",
     "gen:pub": "node scripts/generate-publisher-branches.cjs",
+    "gen:articles": "node scripts/sync-publisher-tsconfig.cjs && node scripts/generate-publisher-branches.cjs && node scripts/build-articles.mjs",
     "_build:site": "node scripts/sync-publisher-tsconfig.cjs && node scripts/generate-publisher-branches.cjs && pnpm run typecheck && vite build --configLoader native && node scripts/prerender.mjs",
     "build:github-pages": "GITHUB_PAGES=true BUILD_OUT_DIR=github-pages pnpm run _build:site",
     "build:cloudflare-pages": "BUILD_OUT_DIR=cloudflare-pages pnpm run _build:site",
