@@ -66,17 +66,24 @@ function createControlButton(props: { label: string; paths: string; isClose: boo
 }
 
 /** 往导航栏内容行末尾装窗口控制条（幂等）：普通流内元素，塞在 GitHub 之后，不叠在内容上 */
+const STRIP_STYLE =
+  // 间距与站内动作区同一把尺子（套件 actionsGap = clamp(8px, 1vw, 16px)）；行内留白
+  // clamp(16px, 2vw, 32px) 用负外边距抵掉，关闭键落在离窗口右缘约 15px 处
+  'display:flex;align-items:center;gap:clamp(8px, 1vw, 16px);margin-left:clamp(8px, 1vw, 16px);flex-shrink:0;margin-right:calc(15px - clamp(16px, 2vw, 32px));'
+
 function installWindowControls(navbar: Element): void {
-  if (isNotNil(navbar.querySelector(WINDOW_CONTROLS_SELECTOR))) return
+  const existing = navbar.querySelector(WINDOW_CONTROLS_SELECTOR)
+  if (isNotNil(existing)) {
+    // 条已在（页面没整刷的 HMR 场景）：同步最新样式，不做别的
+    existing.setAttribute('style', STRIP_STYLE)
+    return
+  }
   // 套件导航栏结构：header > 限宽容器 div > 内容行 div（桌面构建已不限宽）。控制条进行尾
   const row = navbar.firstElementChild?.firstElementChild
   if (isNil(row)) return
   const strip = document.createElement('div')
   strip.setAttribute('data-expubgo-window-controls', '')
-  // 内容行自带 clamp(16px, 2vw, 32px) 的行内留白（套件导航栏默认），负外边距抵掉它，
-  // 让关闭键落在离窗口右缘约 5px 处，而不是被默认留白推得远离边缘
-  strip.style.cssText =
-    'display:flex;align-items:center;gap:5px;margin-left:10px;flex-shrink:0;margin-right:calc(5px - clamp(16px, 2vw, 32px));'
+  strip.setAttribute('style', STRIP_STYLE)
   strip.append(
     createControlButton({ label: '最小化', paths: '<path d="M5 12h14"/>', isClose: false, onClick: minimizeWindow }),
     // 最大化方块缩到 12/24，与减号、叉号视觉等重；行为三端统一为最大化/还原
@@ -143,4 +150,12 @@ export function install(): void {
     void openUrl(href)
     return null
   }) as typeof window.open
+}
+
+// 本模块只经动态引入装载（loadDesktopRuntime），不在 React 组件树上，没有 HMR 边界——
+// 改它时自接受并整页刷新，否则改动不生效（控制条与样式都随新页面重建）
+if (import.meta.hot) {
+  import.meta.hot.accept(() => {
+    location.reload()
+  })
 }
