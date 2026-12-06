@@ -1,12 +1,13 @@
 import { useExPubSuiteKitConfig } from '@guohub8080/expub-suitekit'
 import React, { useState, useEffect, useRef } from 'react';
 import { getDefaultStore } from 'jotai';
-import { isNotNil } from 'es-toolkit/predicate';
+import { useExPubSvgClock } from '@guohub8080/expub-tool/protocol-hook';
 import SideList from './components/SideList';
 import PreviewArea from './components/PreviewArea';
 import ActionPanel from './components/ActionPanel';
+import { ImgPopSim } from './components/ImgPopSim';
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@shadcn/components/ui/sheet.tsx';
-import { useArticleViewerStore, previewWidthAtom, ARTICLE_VIEWER_LAYOUT } from './store/useArticleViewerStore';
+import { useArticleViewerStore, previewWidthAtom, svgClockRef, ARTICLE_VIEWER_LAYOUT } from './store/useArticleViewerStore';
 
 
 /**
@@ -146,6 +147,11 @@ const VIEWER_UNI_MARGIN = 15;
   // 桥接合成的 touchend 同样冒泡，天然被引擎捕获。
   const bridgePressRef = useRef<{ target: Element; x: number; y: number } | null>(null);
   const { isSvgMouseBridge, previewContentRef } = useArticleViewerStore();
+
+  // SVG 时钟引擎（协议 hook）：集体定格/续播 + touchend 点击零点自动记录。页面级创建——
+  // 此前挂在 ActionPanel 里，右栏关闭即销毁（同触摸桥一起踩的坑）；面板经 svgClockRef 控制它
+  const svgClock = useExPubSvgClock({ getRoot: () => previewContentRef.current });
+  svgClockRef.current = svgClock;
   useEffect(() => {
     if (!isSvgMouseBridge) return;
     const makeTouch = (type: 'touchstart' | 'touchend', target: Element, x: number, y: number) => {
@@ -188,6 +194,8 @@ const VIEWER_UNI_MARGIN = 15;
       className="w-full relative flex justify-center"
       style={{ minHeight: `calc(100vh - ${navigationHeight}px)` }}
     >
+      {/* 图片弹出模拟：页面级组件，自带开关与全屏查看器（面板只管开关本身） */}
+      <ImgPopSim />
       {/* 左侧抽屉 - 小于1280px时使用 */}
       <Sheet open={isMobileShowSideList} onOpenChange={(isOpen) => {
         if (!isOpen) {

@@ -75,6 +75,12 @@ export const previewMaxAvailableWidthAtom = atom<number>(ARTICLE_VIEWER_LAYOUT.P
 // 直接当 React ref 挂在 <article> 上：文章容器按 key 重挂载时 React 自动换向，不必手动同步
 export const previewContentRef: { current: HTMLDivElement | null } = { current: null };
 
+// 页面级 SVG 时钟实例（index.tsx 创建，见 svgClockRef 纪律）：面板只是控制它的显示层，
+// 面板开关不影响时钟存活（时钟挂面板里会随右栏关闭被销毁——触摸模拟同时代的踩坑）
+export const svgClockRef: {
+  current: { freeze: (props: { sec: number }) => number; unfreeze: () => number } | null;
+} = { current: null };
+
 // XRay 透视模式的中栏来源（纯内存：PreviewArea 写入、ActionPanel 显示）。/view 平时画静态成品，
 // 透视开启后临时改挂 JSX 源才调得了参——off=透视未开、loading=正在取源码、live=源码活渲染中、
 // static=仍是静态成品（没有可加载的源码，原因见 message）
