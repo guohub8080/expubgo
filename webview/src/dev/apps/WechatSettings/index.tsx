@@ -8,7 +8,7 @@
  */
 import { useState } from 'react'
 import { useAtomValue, useSetAtom } from 'jotai'
-import { AlertCircle, CheckCircle2, Copy, Eye, EyeOff, ExternalLink, KeyRound, Loader2, Pencil, Plus, Trash2 } from 'lucide-react'
+import { AlertCircle, ArrowUpRight, CheckCircle2, Copy, Eye, EyeOff, Fingerprint, KeyRound, Loader2, Network, Pencil, Plus, Settings, Trash2 } from 'lucide-react'
 import toast from 'react-hot-toast'
 import { isNil, isNotNil } from 'es-toolkit/predicate'
 import { defaultTo } from 'es-toolkit/compat'
@@ -22,6 +22,13 @@ import { wechatApiAccountsAtom, type I_WechatApiAccount } from './store/configSt
 
 /** 微信开发者平台：AppSecret 查看与重置、IP 白名单都在这里管理 */
 const DEVELOPER_PLATFORM_URL = 'https://developers.weixin.qq.com/platform/'
+
+/** 开发者平台里管理的三样东西（入口卡片上逐项列出） */
+const PLATFORM_ITEMS = [
+  { icon: Fingerprint, label: 'AppID', detail: '开发者 ID' },
+  { icon: KeyRound, label: 'AppSecret', detail: '应用密钥' },
+  { icon: Network, label: 'IP 白名单', detail: '本机出口 IP' },
+]
 
 /** 验证端点：官方「获取稳定版接口调用凭据」，重复调用不互相顶号（出处 devDocs/WECHAT_API.md 第 2 节） */
 const VERIFY_ENDPOINT = 'https://api.weixin.qq.com/cgi-bin/stable_token'
@@ -275,29 +282,42 @@ const WechatSettings = () => {
   return (
     <section className="w-full px-4 pt-3 pb-6">
       <div className="mx-auto w-full max-w-2xl space-y-4">
-        {/* 开发者平台入口：凭据与 IP 白名单都在那里管理 */}
-        <div className="flex items-center gap-3 rounded-xl border bg-card px-4 py-3">
-          <div className="hidden size-9 shrink-0 items-center justify-center rounded-[22%] bg-primary/10 text-primary min-[480px]:flex">
-            <KeyRound className="size-4" />
-          </div>
-          <div className="min-w-0 flex-1">
-            <p className="truncate text-sm font-medium">
+        {/* 开发者平台入口：整卡可点，卡片上列出在那里管理的三样东西 */}
+        <a
+          href={DEVELOPER_PLATFORM_URL}
+          target="_blank"
+          rel="noreferrer"
+          className="group block rounded-xl border bg-card p-3 transition-colors hover:border-[#07C160]/45 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring min-[480px]:p-4"
+        >
+          <div className="flex items-center gap-3">
+            <div className="hidden size-9 shrink-0 items-center justify-center rounded-[22%] bg-[#07C160]/10 text-[#07C160] min-[400px]:flex">
+              <Settings className="size-4.5" />
+            </div>
+            <p className="min-w-0 flex-1 truncate text-sm font-semibold">
               <span className="min-[400px]:hidden">开发者平台</span>
               <span className="hidden min-[400px]:inline">微信开发者平台</span>
             </p>
-            <p className="hidden truncate text-xs text-muted-foreground min-[360px]:block">AppID、AppSecret 与 IP 白名单在那里管理</p>
+            <span className="inline-flex h-8 shrink-0 items-center gap-1 rounded-lg bg-[#07C160] pr-2.5 pl-2.5 text-xs font-medium text-white transition-colors group-hover:bg-[#06ad56] min-[360px]:gap-1 min-[360px]:pr-2">
+              <span className="hidden min-[360px]:inline">打开</span>
+              <ArrowUpRight className="size-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+            </span>
           </div>
-          <a
-            href={DEVELOPER_PLATFORM_URL}
-            target="_blank"
-            rel="noreferrer"
-            className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg border px-3 text-xs font-medium transition-colors hover:bg-accent"
-          >
-            <span className="hidden min-[400px]:inline">打开开发者平台</span>
-            <span className="min-[400px]:hidden">打开</span>
-            <ExternalLink className="size-3.5 text-muted-foreground" />
-          </a>
-        </div>
+          {/* 宽屏三列各带一行说明；窄屏收成只带名称的小胶囊，自动换行 */}
+          <div className="mt-3 flex flex-wrap gap-2 min-[520px]:grid min-[520px]:grid-cols-3">
+            {PLATFORM_ITEMS.map((item) => {
+              const Icon = item.icon
+              return (
+                <div key={item.label} className="flex items-center gap-2.5 rounded-lg bg-muted/50 px-3 py-2.5">
+                  <Icon className="size-4 shrink-0 text-muted-foreground" />
+                  <div className="min-w-0">
+                    <p className="truncate text-xs font-medium">{item.label}</p>
+                    <p className="hidden truncate text-[11px] text-muted-foreground min-[520px]:block">{item.detail}</p>
+                  </div>
+                </div>
+              )
+            })}
+          </div>
+        </a>
 
         {/* 已添加的账号（inset grouped 列表）；添加/编辑入口在行尾与右上角 */}
         <div className="space-y-2">
