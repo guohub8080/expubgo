@@ -185,14 +185,16 @@ PUBLISHERS_MODE=include|exclude
 
 **应用图标（2026-12-06）**：图形是站点 favicon（`webview/src/dev/assets/svgs/logoSvg/favicon.svg`，白底立方体标）。macOS 和其他平台的规则不同，所以有两张 1024 母版，都在 `src-tauri/icons/source/`：
 
-- **macOS 用底板版** `app-icon-macos-1024.png`：白色方圆底板占画布 80.5%（824/1024，四边各留 100 透明边距），标居中，外接框高约为底板的 74%。其他 macOS 应用都是这个占幅，拿满幅图直接做会明显偏大（站长在 zpack 里定过的规则）。
+- **macOS 用底板版** `app-icon-macos-1024.png`：方圆底板占画布 80.5%（824/1024，四边各留 100 透明边距），标居中，外接框高约为底板的 74%；**底板色 #E3F2FD**（浅蓝，与站点主蓝 #1976D2 同族；初版纯白，2026-12-06 站长要求换底色）。其他 macOS 应用都是这个占幅，拿满幅图直接做会明显偏大（站长在 zpack 里定过的规则）。
 - **Windows / Linux 用满幅版** `app-icon-fullbleed-1024.png`：标裁掉透明边距后纵向撑满。任务栏里留白版会小一圈。
 
 `src-tauri/icons/` 里**只有 `icon.icns` 出自底板版**，其余（`icon.ico` 与各 PNG）全部出自满幅版。这样分就够：macOS 的开发模式和打包版都直接取 `icon.icns`，Windows 取 `icon.ico`，Linux 窗口图标取清单里第一张 PNG（`32x32.png`）。
 
 重生成：`pnpm tauri icon <母版> -o <临时目录>` 两张母版各跑一次，按上面的归属把文件拷回 `src-tauri/icons/`。命令还会产出 Android / iOS 目录和 `64x64.png`，不要拷。
 
-**改了 `src-tauri/icons/` 下的文件后，开发模式不会自动重编**：图标是编译期读进程序的，`pnpm tauri dev` 只会重启程序，Dock 里还是旧图（2026-12-06 实测）。改完执行 `touch src-tauri/src/lib.rs` 触发一次重编。
+**改了 `src-tauri/icons/` 下的文件后，开发模式不会自动重编**，且两个坑叠着（2026-12-06 实测）：图标字节是构建脚本（代码生成）在编译期读进去的——①`pnpm tauri dev` 的 watcher 只会重启程序；②`touch src-tauri/src/lib.rs` 重编的是应用 crate，构建脚本不重跑（图标只改内容、路径不变时），旧字节仍在。**要 `touch src-tauri/build.rs`** 让构建脚本重跑，代码生成才会把新图读进去。
+
+**启动白屏（2026-12-06）**：窗口创建到网页首帧之间有一段空档，窗口底色默认是白的 → 闪白。窗口配置 `backgroundColor: "#0f172a"` 与暗色加载屏同底，窗口一出现就是暗色，衔接加载屏。是静态值、按站长的日常暗色模式选的：换了亮色主题默认的话这里要跟着改；`setBackgroundColor` 运行时调用对首帧来不及（网页还没加载），没用。
 
 **打包版实测（2026-12-06）**：深链接重载后回到同一地址（`index.html` 回退成立）、localStorage 跨重载持久、`tauri://localhost` 是安全上下文、带 CORS 头的本地源可拉取、文章正常渲染（42 个 SVG）；关窗后窗口隐藏、页面实例存活，激活应用后原样恢复。没有用户手势的剪贴板写入被系统拒绝（`NotAllowedError`），「复制富文本」只能靠真实点击验证。
 
