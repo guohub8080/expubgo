@@ -33,33 +33,30 @@ const closeWindow = (): void => {
   void currentWindow.close()
 }
 
-/** 与站内动作图标同档的线性图标（18px，stroke 2） */
+/** 与站内动作图标同规格的线性图标（20px，stroke 2） */
 const iconSvg = (paths: string): string =>
-  `<svg fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" style="width:18px;height:18px">${paths}</svg>`
+  `<svg fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" style="width:20px;height:20px">${paths}</svg>`
 
-/** 造一枚窗控按钮：22px 见方（略小于站内动作的 24px），关闭键悬停红底白字，其余悬停淡色底 */
-function createControlButton(props: { label: string; paths: string; isClose: boolean; onClick: () => void }): HTMLButtonElement {
+/** 造一枚窗控按钮：外框与站内动作键完全同款——24px 见方、悬停缩放 110% + 降透明度 */
+function createControlButton(props: { label: string; paths: string; onClick: () => void }): HTMLButtonElement {
   const button = document.createElement('button')
   button.type = 'button'
   button.setAttribute('aria-label', props.label)
   button.title = props.label
   button.innerHTML = iconSvg(props.paths)
   button.style.cssText = [
-    'display:flex;align-items:center;justify-content:center;width:22px;height:22px',
-    'background:transparent;border:none;padding:0;cursor:default;border-radius:4px',
+    'display:flex;align-items:center;justify-content:center;width:24px;height:24px',
+    'background:transparent;border:none;padding:0;cursor:default',
     'color:var(--color-foreground, inherit)',
+    'transition:all 300ms',
   ].join(';')
   button.addEventListener('mouseenter', () => {
-    if (props.isClose) {
-      button.style.backgroundColor = '#e81123'
-      button.style.color = '#ffffff'
-    } else {
-      button.style.backgroundColor = 'color-mix(in oklab, var(--color-foreground, black) 10%, transparent)'
-    }
+    button.style.opacity = '0.8'
+    button.style.transform = 'scale(1.1)'
   })
   button.addEventListener('mouseleave', () => {
-    button.style.backgroundColor = 'transparent'
-    button.style.color = 'var(--color-foreground, inherit)'
+    button.style.opacity = ''
+    button.style.transform = ''
   })
   button.addEventListener('click', props.onClick)
   return button
@@ -85,10 +82,10 @@ function installWindowControls(navbar: Element): void {
   strip.setAttribute('data-expubgo-window-controls', '')
   strip.setAttribute('style', STRIP_STYLE)
   strip.append(
-    createControlButton({ label: '最小化', paths: '<path d="M5 12h14"/>', isClose: false, onClick: minimizeWindow }),
+    createControlButton({ label: '最小化', paths: '<path d="M5 12h14"/>', onClick: minimizeWindow }),
     // 最大化方块缩到 12/24，与减号、叉号视觉等重；行为三端统一为最大化/还原
-    createControlButton({ label: '最大化', paths: '<rect width="12" height="12" x="6" y="6" rx="1.5"/>', isClose: false, onClick: toggleMaximizeWindow }),
-    createControlButton({ label: '关闭', paths: '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>', isClose: true, onClick: closeWindow }),
+    createControlButton({ label: '最大化', paths: '<rect width="12" height="12" x="6" y="6" rx="1.5"/>', onClick: toggleMaximizeWindow }),
+    createControlButton({ label: '关闭', paths: '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>', onClick: closeWindow }),
   )
   row.append(strip)
 }
