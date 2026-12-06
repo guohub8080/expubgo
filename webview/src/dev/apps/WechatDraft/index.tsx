@@ -1,0 +1,133 @@
+/**
+ * 微信草稿箱 —— 公众号草稿箱的查看页（只读）。
+ *
+ * 数据全部来自官方接口：草稿列表（draft/batchget，不带正文）、点开后的草稿详情（draft/get）、
+ * 图片消息的图片（material/get_material）。调用凭据来自「微信配置」里已验证的公众号账号；
+ * 请求经桌面接缝发出，浏览器里打不开微信接口，页面会直接说明。
+ *
+ * 布局与微信文章预览页同构：左列表 + 中预览 + 右信息栏。宽屏三栏整体居中；
+ * 中屏列表走抽屉；窄屏列表与信息栏都走抽屉。选中的草稿记在地址里（/wechat-draft/<mediaId>），
+ * 数据编排只有页面级的一份（useDraftBox）——栏位只是它的显示层，开关栏位不影响取数。
+ */
+import { useEffect, useRef } from 'react'
+import { useParams } from 'react-router'
+import { useWindowSize } from 'react-use'
+import { useExPubSuiteKitConfig } from '@guohub8080/expub-suitekit'
+import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@shadcn/components/ui/sheet.tsx'
+import { WECHAT_DRAFT_LAYOUT, useWechatDraftStore } from './store/useWechatDraftStore'
+import { useDraftBox } from './hooks/useDraftBox'
+import DraftList from './components/DraftList'
+import DraftPreview from './components/DraftPreview'
+import DraftInfoPanel from './components/DraftInfoPanel'
+
+/** 三栏统一间距（中缝、侧栏外缘与上下留白同一个值），与文章预览页一致 */
+const UNI_MARGIN = 15
+
+/** 三种栏数下三栏容器的最大宽度（与文章预览页一致） */
+const CONTAINER_MAX_WIDTH = { 1: '800px', 2: '1200px', 3: '1440px' } as const
+
+type T_Breakpoint = 'narrow' | 'medium' | 'wide'
+
+/** 造一个抽屉的开关回调：关闭前先让抽屉里的控件失焦，避免焦点留在已被隐藏的节点上 */
+function createDrawerCloseHandler(setIsOpen: (isOpen: boolean) => void) {
+  return (isOpen: boolean) => {
+    if (!isOpen) {
+      const active = document.activeElement
+      if (active instanceof HTMLElement && active.closest('[data-slot="sheet-content"]')) active.blur()
+    }
+    setIsOpen(isOpen)
+  }
+}
+
+export default function WechatDraft() {
+  const navigationHeight = useExPubSuiteKitConfig().values.navbar.height
+  const { mediaId } = useParams()
+  const { width } = useWindowSize()
+  const {
+    isShowDraftList, isShowInfoPanel, isMobileShowDraftList, isMobileShowInfoPanel,
+    setIsShowDraftList, setIsShowInfoPanel, setMobileDraftList, setMobileInfoPanel,
+  } = useWechatDraftStore()
+  const box = useDraftBox({ mediaId })
+
+  // 断点变化时自动调整栏位：只在跨断点那一拍动手，不覆盖用户平时的手动开关
+  const lastBreakpointRef = useRef<T_Breakpoint | null>(null)
+  useEffect(() => {
+    if (!Number.isFinite(width)) return
+    const breakpoint: T_Breakpoint = width >= WECHAT_DRAFT_LAYOUT.LEFT_DRAWER_BREAKPOINT ? 'wide' : width >= WECHAT_DRAFT_LAYOUT.RIGHT_DRAWER_BREAKPOINT ? 'medium' : 'narrow'
+    if (lastBreakpointRef.current === breakpoint) return
+    lastBreakpointRef.current = breakpoint
+    setIsShowDraftList(breakpoint === 'wide')
+    setIsShowInfoPanel(breakpoint !== 'narrow')
+  }, [width, setIsShowDraftList, setIsShowInfoPanel])
+
+  const isShouldUseLeftDrawer = width < WECHAT_DRAFT_LAYOUT.LEFT_DRAWER_BREAKPOINT
+  const isShouldUseRightDrawer = width < WECHAT_DRAFT_LAYOUT.RIGHT_DRAWER_BREAKPOINT
+  const isShowLeftColumn = isShowDraftList && !isShouldUseLeftDrawer
+  const isShowRightColumn = isShowInfoPanel && !isShouldUseRightDrawer
+  const visibleColumns = [isShowLeftColumn, true, isShowRightColumn].filter(Boolean).length
+  const handleDraftListDrawer = createDrawerCloseHandler(setMobileDraftList)
+  const handleInfoPanelDrawer = createDrawerCloseHandler(setMobileInfoPanel)
+
+  return (
+    <div className="w-full relative flex justify-center" style={{ minHeight: `calc(100vh - ${navigationHeight}px)` }}>
+      {/* 左侧抽屉：列表收起或窗口不够宽时用 */}
+      <Sheet open={isMobileShowDraftList} onOpenChange={handleDraftListDrawer}>
+        <SheetContent side="left" className="p-0" hideClose={true} style={{ width: `${WECHAT_DRAFT_LAYOUT.LIST_WIDTH}px` }}>
+          <SheetTitle className="sr-only">草稿列表</SheetTitle>
+          <SheetDescription className="sr-only">公众号草稿箱</SheetDescription>
+          <DraftList box={box} mediaId={mediaId} isInDrawer />
+        </SheetContent>
+      </Sheet>
+
+      {/* 右侧抽屉：信息栏收起或窗口不够宽时用 */}
+      <Sheet open={isMobileShowInfoPanel} onOpenChange={handleInfoPanelDrawer}>
+        <SheetContent side="right" className="p-0" hideClose={true} style={{ width: `${WECHAT_DRAFT_LAYOUT.INFO_PANEL_WIDTH}px` }}>
+          <SheetTitle className="sr-only">草稿信息</SheetTitle>
+          <SheetDescription className="sr-only">选中草稿的信息</SheetDescription>
+          <DraftInfoPanel box={box} mediaId={mediaId} isInDrawer />
+        </SheetContent>
+      </Sheet>
+
+      {/* 三栏容器：按显示栏数动态居中 */}
+      <div className="flex w-full relative" style={{ maxWidth: CONTAINER_MAX_WIDTH[visibleColumns as 1 | 2 | 3], justifyContent: 'center', gap: UNI_MARGIN }}>
+        {isShowLeftColumn && (
+          <aside
+            className="flex-shrink-0 sticky"
+            style={{
+              width: `${WECHAT_DRAFT_LAYOUT.LIST_WIDTH}px`,
+              height: `calc(100vh - ${navigationHeight}px)`,
+              top: `${navigationHeight}px`,
+              zIndex: 40,
+              paddingLeft: UNI_MARGIN,
+              paddingTop: UNI_MARGIN,
+              paddingBottom: UNI_MARGIN,
+            }}
+          >
+            <DraftList box={box} mediaId={mediaId} />
+          </aside>
+        )}
+
+        <main className="flex-1" style={{ minWidth: 0 }}>
+          <DraftPreview box={box} mediaId={mediaId} navigationHeight={navigationHeight} />
+        </main>
+
+        {isShowRightColumn && (
+          <aside
+            className="flex-shrink-0 sticky flex flex-col"
+            style={{
+              width: `${WECHAT_DRAFT_LAYOUT.INFO_PANEL_WIDTH}px`,
+              maxHeight: `calc(100vh - ${navigationHeight}px)`,
+              top: `${navigationHeight}px`,
+              zIndex: 40,
+              paddingTop: UNI_MARGIN,
+              paddingBottom: UNI_MARGIN,
+              paddingRight: UNI_MARGIN,
+            }}
+          >
+            <DraftInfoPanel box={box} mediaId={mediaId} />
+          </aside>
+        )}
+      </div>
+    </div>
+  )
+}

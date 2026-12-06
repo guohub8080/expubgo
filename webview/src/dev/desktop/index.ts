@@ -37,3 +37,11 @@ export async function fetchHttpTextDesktop(url: string, init?: { method?: string
   const { desktopHttpText } = await import('./http')
   return desktopHttpText(url, init)
 }
+
+/** 桌面侧跨域取二进制响应（素材图片等，走 http 插件）。非桌面运行时恒为 null，同上 */
+export async function fetchHttpBytesDesktop(url: string, init?: { method?: string; body?: string }): Promise<{ data: Uint8Array; contentType: string } | null> {
+  if (!__DESKTOP__) return null
+  if (!isDesktopRuntime()) return null
+  const { desktopHttpBytes } = await import('./http')
+  return desktopHttpBytes(url, init)
+}

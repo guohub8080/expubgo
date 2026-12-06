@@ -125,8 +125,9 @@ function CredentialTile({ label, value, isMaskable }: { label: string; value: st
 /** 判断一个字符串是不是可用的网页图片链接（仅 http/https；官方接口给不了公众号头像，由用户自填） */
 const isWebImageUrl = (value: string): boolean => /^https?:\/\//i.test(value)
 
-/** 账号头像：网页链接图片拉伸成圆角矩形；空链接或加载失败回退为圆角矩形占位块 */
-function AvatarView({ url, className }: { url: string; className: string }) {
+/** 账号头像：网页链接图片拉伸成圆角矩形；空链接或加载失败回退为圆角矩形占位块。
+ *  微信草稿箱页也用它画账号头像，所以对外导出 */
+export function AvatarView({ url, className }: { url: string; className: string }) {
   const [isBroken, setIsBroken] = useState(false)
   useEffect(() => {
     setIsBroken(false)

@@ -25,6 +25,8 @@ const routerPaths = {
   // 前端相关
   // 微信文章预览
   wechatArticleViewer: "wechat",
+  // 微信草稿箱
+  wechatDraft: "wechat-draft",
   color: "color",
   classInline: "class-inline",
   svgReact: "svg-react",

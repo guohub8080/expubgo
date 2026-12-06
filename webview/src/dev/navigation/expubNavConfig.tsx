@@ -12,6 +12,7 @@ import {
   Code2,
   CodeXml,
   FileText,
+  FileStack,
   Home as HomeIcon,
   Palette,
   Package,
@@ -76,6 +77,14 @@ const contentGroup: ExPubNavGroup = {
       href: `/${routerPaths.wechatArticleViewer}`,
       icon: <FileText className="w-full h-full" />,
       color: '#2589FF',
+    },
+    {
+      id: 'wechat-draft',
+      title: '微信草稿箱',
+      description: '公众号草稿列表与预览',
+      href: `/${routerPaths.wechatDraft}`,
+      icon: <FileStack className="w-full h-full" />,
+      color: '#07C160',
     },
     {
       id: 'user-doc',
