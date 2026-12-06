@@ -161,7 +161,7 @@ PUBLISHERS_MODE=include|exclude
 - 必须早于一切渲染的桌面声明（例：整页请求不带 Referer）写在 `main.tsx` 的 `isDesktopRuntime()` 分支里同步执行，不要放进 `runtime.ts`——它是动态引入的，晚于首帧。纯 Web 构建里这个分支随 `IS_DESKTOP` 裁掉，改完用 `grep -r <专属标记> webview/dist` 复核确实没留痕迹。
 - 能不进 Rust 就不进：壳子代码每改一次，开发模式都要等重编；窗口还得改成手动创建才能挂初始化脚本。声明类、配置类的桌面行为优先放 `main.tsx` 的桌面分支或 `src-tauri/Info.plist`，改完在 `pnpm tauri dev` 里即时生效。注意出包例外不了：网页产物嵌在二进制里，`pnpm tauri build` 只要网页内容变了，主程序就要重编一遍（Release 约 2 分钟，机器负载高时更久）。
 
-**现状**：Tauri 2.13，应用标识 `top.guohub.expubgo`，窗口默认 1440×900（三栏布局需要 ≥1340）。只做了 macOS 本机出包；未做签名 / 公证 / 自动更新 / 桌面出包 CI。已接的桌面行为：外链交给系统浏览器（`tauri-plugin-opener`；应用里的 `target="_blank"` 与 `window.open` 都由 `runtime.ts` 接管）、导航栏「桌面版」版本徽标（验证用切片）、**关窗只隐藏 + 点程序坞图标恢复**（`lib.rs` 拦 `CloseRequested` 调 `prevent_close` 后 `hide()`，`RunEvent::Reopen` 且无可见窗口时 `unminimize` + `show` + `set_focus`；退出走 Cmd+Q）。最后这条不能省：桌面框架在 macOS 上默认关窗后进程留在程序坞，却不处理程序坞图标的重开事件，不拦的话窗口关了就找不回来。
+**现状**：Tauri 2.13，应用标识 `top.guohub.expubgo`，窗口默认 1440×900（三栏布局需要 ≥1340）。只做了 macOS 本机出包；未做签名 / 公证 / 自动更新 / 桌面出包 CI。已接的桌面行为：外链交给系统浏览器（`tauri-plugin-opener`；应用里的 `target="_blank"` 与 `window.open` 都由 `runtime.ts` 接管）、导航栏「桌面版」版本徽标（验证用切片）、**沉浸式标题栏**（系统标题栏融入窗口，红绿灯嵌在导航栏左端，见下文）、**关窗只隐藏 + 点程序坞图标恢复**（`lib.rs` 拦 `CloseRequested` 调 `prevent_close` 后 `hide()`，`RunEvent::Reopen` 且无可见窗口时 `unminimize` + `show` + `set_focus`；退出走 Cmd+Q）。最后这条不能省：桌面框架在 macOS 上默认关窗后进程留在程序坞，却不处理程序坞图标的重开事件，不拦的话窗口关了就找不回来。
 
 打包后深链接刷新由 Tauri 的 `index.html` 回退兜住，真路径路由不用改；打包版里 Service Worker 注册不了（`navigator.serviceWorker` 存在，但脚本地址必须是 http/https，`tauri://` 来源上注册直接报 TypeError——2026-12-06 实测；本项目唯一的 SW 是 dev 用的微信图代理，不受影响）；应用图标是脚手架默认图，正式图标用 `pnpm tauri icon <1024×1024 PNG>` 生成。
 
@@ -172,9 +172,23 @@ PUBLISHERS_MODE=include|exclude
 
 实测（2026-12-06）：修复前文章 6 张图有 3 张占位图，另 3 张靠源码里逐张写的 `referrerpolicy` 属性；修复后开发模式与打包版都是 6 张真图，打包版里 http 的局域网源也能拉取。初始化脚本在 Rust 里同样能做（`WebviewWindowBuilder::initialization_script`，窗口须 `create: false` 改手动创建），效果相同，但每改一次都要重编 Rust，所以放网页侧。**不要**改写图片地址或做中间人代理（破坏预览页纯度）。局限：依赖图床「空来源放行」的现状，哪天它改了规则，壳里没有浏览器扩展那种补真 Referer 的手段。
 
+**沉浸式标题栏（2026-12-06）**：窗口配置 `titleBarStyle: "Overlay"` + `hiddenTitle: true`，系统标题栏融入窗口——页面顶到窗口最上，红绿灯悬在导航栏左端，滚动条也贴到窗口顶。标题栏没了，拖动窗口得靠页面自己划区域，靠四件事成立（Rust 源码零改动）：
+
+1. **权限**：`capabilities/default.json` 放行 `core:window:allow-start-dragging`（不在 `core:default` 里，要显式加）。双击导航栏缩放窗口用的 `internal-toggle-maximize` 在默认权限集里已有，不用加。
+2. **拖动区**：`runtime.ts` 的 `installNavbarDragging` 给套件导航栏挂 `data-tauri-drag-region="deep"`——套件不透传属性，只能在桌面侧补标记；`deep` 指整棵子树可拖，链接、按钮、输入框、带 `tabindex` 的元素照常可点。导航栏会卸载重挂（404 页不渲染），用 MutationObserver 盯新节点补标记。
+3. **让位**：`main.tsx` 桌面分支注入样式，给导航栏的限宽容器补左内边距，使品牌区离窗口左缘不小于 88px。宽度按导航栏自身的 `100%` 算、不用 `vw`：占位滚动条环境下 `vw` 比导航栏宽一个滚动条，会差 4px（实测）。式子里的 `clamp(16px, 2vw, 32px)` 与 `min(1536px, max(1400px, 85vw))` 分别是套件导航栏的默认留白和 `MainLayout` 传进去的内容宽度，那边改了这里要跟着改。
+4. **没有导航栏的页面**（404、设置里收起导航栏）：不垫高内容（会凭空多出滚动条，顶部留白也难看），改用一条 `position: fixed` 的透明横条浮在顶部 28px 充当拖动区，选择器 `html:not(:has([data-expub-site-navbar]:not([inert])))` 时才显示。代价是这类页面顶部 28px 内的内容点不到。
+
+红绿灯与品牌区的视觉间距、拖动手感需要人眼确认，自动化截不了桌面窗口。
+
 **打包版实测（2026-12-06）**：深链接重载后回到同一地址（`index.html` 回退成立）、localStorage 跨重载持久、`tauri://localhost` 是安全上下文、带 CORS 头的本地源可拉取、文章正常渲染（42 个 SVG）；关窗后窗口隐藏、页面实例存活，激活应用后原样恢复。没有用户手势的剪贴板写入被系统拒绝（`NotAllowedError`），「复制富文本」只能靠真实点击验证。
 
 **打包版怎么取证**（桌面窗口截不了图，自动化也读不到内容）：临时在 `runtime.ts` / `lib.rs` 里埋一个 `#[tauri::command]` + `println!`，用 `open -n --stdout <日志> <ExPubGo.app>` 启动，标准输出落文件（加 `-g` 不抢前台）。**不要直接执行包内二进制**：窗口出得来，但页面一分钟也不出声，原因未查实；同一个包改用 `open` 后 1 秒内出声。`install()` 早于 React 首次渲染，探测渲染结果要轮询等 DOM。不想动 Rust 时，让探测代码 `fetch` 一个本机测试服务器的地址（`127.0.0.1:<端口>/report?m=…`，`mode: 'no-cors'`），服务器日志就是输出通道——前提是包里有上面的 http 例外。验证完把探测代码删干净。
+
+**在开发窗口里埋探针的两条纪律**（2026-12-06 实测踩坑）：
+
+- **只读，不导航、不滚动、不点任何东西**。窗口不在前台时页面里的定时器和回传长时间不执行（实测等了十几分钟），探针会在站长把窗口调到前台的那一刻才跑——会滚动页面、切 Tab 的探针，动作正好发生在人眼看着的时候，被当成产品 bug（「切 Tab 时中栏上下跳」就是这么来的，自动化五轮都复现不出）。更不能替人改设置。
+- **撤探针只用编辑器删那一段，不要 `git checkout` 还原整个文件**：文件里可能还有没提交的正式代码，一起被冲掉（导航栏拖动标记丢过一次，表现为「又无法拖动了」）。
 
 **路线图**（每族开工前先与站长定细节，不在本次范围）：本地文件直连（读写 / 监听 publishers 文章源）、系统能力（富文本剪贴板走官方插件的 `writeHtml`、窗口状态等）、替代浏览器插件的发送通道（内嵌编辑器 / 本地桥接服务 / 仅剪贴板，待选型）。
 
@@ -354,7 +368,7 @@ PUBLISHERS_MODE=include|exclude
 - 改 `package.json`/`vite.config.ts` 等配置文件用 Write/Edit 工具，Bash 直接写会被 Mimosa PreToolUse 拦截；**Bash sed 改 *.ts/tsx 也会被拦**，源码改动一律走 Edit 工具。
 - **vite 8 dev 下 define 不做静态替换**（实测 + 源码确认）：`__PUB_*__` 等自定义常量在 dev 由 clientInjections 插件以**全局变量**注入 `/@vite/client` 引的 env.mjs（`const defines = {...}` 挂 globalThis），build 才是静态替换。**curl 拉模块看到裸标识符是预期行为不是失效**——验证 define 要看浏览器 `window.__PUB_*` 或 env.mjs 内容；用 curl 判断 define 会误诊（曾因此白查一场"define 回归"）。
 - **文章路由用文章对象的 `id`（哈希式大写 ID），不是中文目录名**：`/view/<publisherId>/<ID>` 才是合法 URL，`/view/<publisherId>/中文目录名` 落到「暂无文章」占位页（地址查不到登记文章，不报错）——排查"文章打不开"先 `getAllArticleIds()` 对 ID，别怀疑路由/define。另注意 dev server 重启可能吃到 node_modules/.vite 的陈旧转换缓存（vite 7 时代 define 静态替换的旧产物），表现为"旧 URL 能开、新 URL 不能"的假回归，重启无效时删缓存目录再起。
-- **Portal 不要兜底挂 `document.body`**（2026-12-06 实测，切 Tab 整页左右跳动的根因）：XRay 面板的宿主只在「文章配置」Tab 里，切到「预览配置」时 Portal 回落到 body，静态元素落在文档流末尾把文档撑高 18px → 短页面的滚动条随切 Tab 出现/消失 → 顶栏、三栏全部横向挪动半个滚动条宽。宿主不在就不渲染。同页第二处：固定高度的滚动容器两个 Tab 内容一长一短，`overflow-y-auto` 会让滚动条开关、内容宽度跟着变——改 `overflow-y-scroll` 常驻
+- **Portal 不要兜底挂 `document.body`**（2026-12-06 实测，切 Tab 整页左右跳动的根因）：XRay 面板的宿主只在「文章配置」Tab 里，切到「预览配置」时 Portal 回落到 body，静态元素落在文档流末尾把文档撑高 18px → 短页面的滚动条随切 Tab 出现/消失 → 顶栏、三栏全部横向挪动半个滚动条宽。宿主不在就不渲染。同页第二处是右栏的滚动容器：两个 Tab 内容一长一短，占位滚动条环境下 `overflow-y-auto` 会让两段内容宽度相差一个滚动条宽。曾改 `overflow-y-scroll` 常驻来消除，被站长否掉（不要常驻滚动条），现保持 `overflow-y-auto` 按需出现——两段内容整块替换，宽度差没有同屏对比。`scrollbar-gutter: stable` 没采用：占位滚动条环境下它多半连空轨道一起画出来（推断，未在真机验证）。
 - **自定义 `@keyframes` 禁止占用 Tailwind 默认动画名（`spin`/`ping`/`pulse`/`bounce`）**（实测）：keyframes 同名是**全局覆盖**——SideList 内联 `<style>` 曾为选中卡片光晕定义 `@keyframes spin` 带 `translate(-50%,-50%)`（绝对定位居中写法），把 Tailwind 的纯 rotate `spin` 整个篡名，全应用 `animate-spin` 的 flex 行内图标（Loader2/RefreshCw）被拽偏半身，症状「转圈图标飘到上边」。已改名 `spin-glow` 修复。自建关键帧一律起专名（`spin-glow`/`spin-xxx`），要默认行为就直接用 `animate-spin` 别重定义。
 - **publisher id 不得与网络源撞车**（实测）：本地 `publishers/guohub/` 的 `publisherId` 原为 `"fkg"`，与网络源（fkg-wechat manifest）的 publisher id 同名——统一 articleMap 同 id 合并后，Home 点进「方块郭的想象工厂」路由解析错乱、中栏空白。已把本地 id 改为 `"guohub"`（对齐文件夹名；网络侧 `fkg` 是 URL/书签锚不能动）。**已建自动检测**（`networkSources.collectPublisherIdCollisions` + `articlesLoader.getLocalPublisherIds`）：添加源时撞车直接拒绝接入（NetworkSourceError 报人话），刷新/重连时 console.error + 首页常态未连接卡片提示（`NetworkStatusCard`，悬停展开原因、点按锚点进设置页「网页连接」；重连失败一律不走 toast，状态记在 `networkSourceStatusAtom`）；新增本地 publisher 仍需自查 id 不与已连网络源重名。
 - **`.gitignore` 里带斜杠的规则锚定在仓库根**（2026-12-06 搬迁实测）：`publishers/*`、`src/dev/articles/*.generated.*` 这类规则在 Web 工程迁入 `webview/` 后必须加 `webview/` 前缀，否则私有 publisher 内容与含本地目录名的生成文件会立刻变成未跟踪文件——`git add -A` 一把梭就会把私有内容提交进公开仓库。搬迁后先用 `git status --short | grep -v '^R'` 确认没有任何 publisher / generated 文件可见再提交。
@@ -367,6 +381,9 @@ PUBLISHERS_MODE=include|exclude
 - **微信图床的拒绝看状态码分不出来**：非白名单来源拿到的也是 200，内容是 140×140 JPEG 占位图（`cache-control: no-cache`，所以来源修正后重新加载即恢复）；空来源与微信自家来源给真图。判断图片有没有被拒要看尺寸。
 - **`tauri.conf.json` 的窗口配置没有初始化脚本字段**：要挂初始化脚本只能 `"create": false` 后在 `setup` 里经 `WebviewWindowBuilder::from_config` 手动建窗；而 `webview_windows()` 等方法在 `tauri::Manager` trait 上，删探测代码时别把 `use tauri::Manager;` 一并删了（撤临时命令后出包编译失败过一次）。
 - **出包末尾打 dmg 偶发失败**：`hdiutil: couldn't unmount … - Resource busy`（机器高负载时出现过一次）。此时 `.app` 已生成，只是命令以非零退出，重跑即可。
+- **无头 WebKit 用的是悬浮滚动条，复现不了占位滚动条环境**（2026-12-06 实测）：站长机器上桌面窗口的滚动条占 8px 布局宽度（`window.innerWidth` 比 `documentElement.clientWidth` 大 8），无头 WebKit 里两者相等，`scrollbar-gutter` 也不生效。要模拟就在页面里注入 `::-webkit-scrollbar { width: 8px }` 自绘滚动条，它同样占位。Playwright 不收 `-key value` 形式的启动参数，环境变量也改不了滚动条样式。涉及「滚动条出现 / 消失导致宽高变化」的结论，自绘模拟只能作参考，最终要在桌面窗口里看。
+- **桌面窗口和浏览器是两套本地存储**：面板开关（鼠标桥、透视模式、记住位置等 `pub-editor.*`）在桌面窗口里从默认值起步，浏览器里开过的不会带过来。排查「某个开关不生效」先读存储核实：开发窗口在 `~/Library/WebKit/expubgo/WebsiteData/**/LocalStorage/localstorage.sqlite3`，打包版在 `~/Library/WebKit/top.guohub.expubgo/…`。值是 UTF-16，拷贝一份出来读，别直接开正在用的库。
+- **触摸触发的 SVG 文章，自动化复现要先触发**：动画事件基是 `touchend`，落在文章自己的触摸热区上；桌面鼠标要先开「文章配置 → SVG 专属配置（默认折叠）→ 移动端触摸模拟」，面板把 mousedown / mouseup 转成 touchstart / touchend 再派发给命中的节点。透视模式下注册了透视的元素被虚线框盖住，鼠标按上去是拖框，不触发触摸模拟。刚加载的静止态复现不出动画进行中的问题。
 
 ## 联系方式
 

@@ -1,12 +1,13 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "主窗口的权限：核心默认集 + 外链交给系统浏览器。新增桌面能力时在此逐项放行",
+  "description": "主窗口的权限：核心默认集 + 外链交给系统浏览器 + 按住导航栏拖动窗口。新增桌面能力时在此逐项放行",
   "windows": [
     "main"
   ],
   "permissions": [
     "core:default",
-    "opener:default"
+    "opener:default",
+    "core:window:allow-start-dragging"
   ]
 }
