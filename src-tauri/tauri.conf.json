@@ -17,7 +17,7 @@
         "hiddenTitle": true,
         "width": 1440,
         "height": 900,
-        "minWidth": 900,
+        "minWidth": 200,
         "minHeight": 600,
         "resizable": true,
         "backgroundColor": "#0f172a"
