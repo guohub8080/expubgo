@@ -19,7 +19,7 @@ import { Label } from '@shadcn/components/ui/label.tsx'
 import { fetchHttpTextDesktop } from '@dev/desktop'
 import googleColors from '@assets/colors/googleColors.ts'
 import { wechatApiAccountsAtom, type I_WechatApiAccount } from './store/configStore'
-import { WechatDevPlatformIcon } from './icon'
+import { WechatDevPlatformIcon, WechatSettingsIcon } from './icon'
 
 /** 微信开发者平台：AppSecret 查看与重置、IP 白名单都在这里管理 */
 const DEVELOPER_PLATFORM_URL = 'https://developers.weixin.qq.com/platform/'
@@ -76,60 +76,89 @@ function parseVerifyError({ code, message }: { code: number; message: string }):
   return { hint, ips: extractIps(message), raw: message }
 }
 
-/**
- * 已添加账号的一行（iOS 列表行）：彩色 squircle 首字 + 名称/已验证徽章/编辑移除，
- * 第二行 AppID 与密钥打码。窄窗口下首字与徽章文字依次收起、密钥自动换到下一行，不挤爆
- */
-function AccountRow({ account, onEdit, onRemove }: { account: I_WechatApiAccount; onEdit: () => void; onRemove: () => void }) {
+/** 凭据小块（与入口卡片同一种块）：标签 + 等宽值，右上角复制；密钥块多一个显示/隐藏 */
+function CredentialTile({ label, value, isMaskable }: { label: string; value: string; isMaskable: boolean }) {
   const [isShowSecret, setIsShowSecret] = useState(false)
-  const initial = account.name.trim()[0] || '?'
+  const [isCopied, setIsCopied] = useState(false)
+  const isMasked = isMaskable && !isShowSecret
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(value)
+      setIsCopied(true)
+      setTimeout(() => setIsCopied(false), 1500)
+    } catch {
+      toast.error('复制失败')
+    }
+  }
   return (
-    <div className="flex items-center gap-3 px-4 py-2.5">
-      <div className="hidden size-9 shrink-0 items-center justify-center rounded-[22%] bg-gradient-to-br from-primary/25 to-primary/10 text-sm font-semibold text-primary select-none min-[400px]:flex">
-        {initial}
-      </div>
-      <div className="min-w-0 flex-1 space-y-0.5">
-        <div className="flex items-center gap-1.5">
-          <p className="min-w-0 truncate text-sm font-medium">{account.name}</p>
-          <span className="inline-flex shrink-0 items-center gap-0.5 rounded-full bg-emerald-500/10 px-1 py-px text-[10px] font-normal text-emerald-600 min-[360px]:pl-1.5">
-            <CheckCircle2 className="size-2.5" />
-            <span className="hidden min-[360px]:inline">已验证</span>
-          </span>
-          <div className="ml-auto flex shrink-0 items-center">
-            <Button
-              size="icon"
-              variant="ghost"
-              className="size-7 text-muted-foreground/60 hover:text-foreground"
-              onClick={onEdit}
-              title={`修改「${account.name}」`}
-            >
-              <Pencil className="size-3.5" />
-            </Button>
-            <Button
-              size="icon"
-              variant="ghost"
-              className="size-7 text-muted-foreground/60 hover:text-red-500"
-              onClick={onRemove}
-              title={`移除「${account.name}」`}
-            >
-              <Trash2 className="size-3.5" />
-            </Button>
-          </div>
-        </div>
-        <div className="flex flex-wrap items-center gap-x-2 font-mono text-xs text-muted-foreground">
-          <span className="min-w-0 truncate">{account.appId}</span>
-          <span className="flex items-center gap-1.5">
-            <span>{isShowSecret ? account.appSecret : '••••••••'}</span>
+    <div className="min-w-0 rounded-lg bg-muted/50 px-3 py-2.5">
+      <div className="flex items-center">
+        <span className="text-[11px] font-medium text-muted-foreground select-none">{label}</span>
+        <div className="ml-auto flex items-center">
+          {isMaskable && (
             <button
               type="button"
               onClick={() => setIsShowSecret(!isShowSecret)}
               aria-label={isShowSecret ? '隐藏密钥' : '显示密钥'}
-              className="text-muted-foreground transition-colors hover:text-foreground"
+              title={isShowSecret ? '隐藏密钥' : '显示密钥'}
+              className="rounded p-1 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
             >
               {isShowSecret ? <EyeOff className="size-3.5" /> : <Eye className="size-3.5" />}
             </button>
-          </span>
+          )}
+          <button
+            type="button"
+            onClick={() => void copy()}
+            aria-label={`复制 ${label}`}
+            title="复制"
+            className="rounded p-1 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+          >
+            {isCopied ? <CheckCircle2 className="size-3.5 text-emerald-600" /> : <Copy className="size-3.5" />}
+          </button>
         </div>
+      </div>
+      <p className="mt-1 truncate font-mono text-xs">{isMasked ? '••••••••••••' : value}</p>
+    </div>
+  )
+}
+
+/**
+ * 已添加账号的一张卡：名称/已验证徽章/编辑移除，下面 AppID 与 AppSecret 两块凭据。
+ * 窄窗口下徽章文字收起、两块凭据上下排
+ */
+function AccountCard({ account, onEdit, onRemove }: { account: I_WechatApiAccount; onEdit: () => void; onRemove: () => void }) {
+  return (
+    <div className="rounded-xl border bg-card p-3 min-[480px]:p-4">
+      <div className="flex items-center gap-2">
+        <p className="min-w-0 flex-1 truncate text-sm font-semibold">{account.name}</p>
+        <span className="inline-flex shrink-0 items-center gap-0.5 rounded-full bg-emerald-500/10 px-1 py-px text-[10px] font-normal text-emerald-600 min-[360px]:pl-1.5">
+          <CheckCircle2 className="size-2.5" />
+          <span className="hidden min-[360px]:inline">已验证</span>
+        </span>
+        <div className="flex shrink-0 items-center">
+          <Button
+            size="icon"
+            variant="ghost"
+            className="size-7 text-muted-foreground/60 hover:text-foreground"
+            onClick={onEdit}
+            title={`修改「${account.name}」`}
+          >
+            <Pencil className="size-3.5" />
+          </Button>
+          <Button
+            size="icon"
+            variant="ghost"
+            className="size-7 text-muted-foreground/60 hover:text-red-500"
+            onClick={onRemove}
+            title={`移除「${account.name}」`}
+          >
+            <Trash2 className="size-3.5" />
+          </Button>
+        </div>
+      </div>
+      <div className="mt-3 grid grid-cols-1 gap-2 min-[520px]:grid-cols-2">
+        <CredentialTile label="AppID" value={account.appId} isMaskable={false} />
+        <CredentialTile label="AppSecret" value={account.appSecret} isMaskable />
       </div>
     </div>
   )
@@ -318,13 +347,15 @@ const WechatSettings = () => {
           </div>
         </a>
 
-        {/* 已添加的账号（inset grouped 列表）；添加/编辑入口在行尾与右上角 */}
+        {/* 已添加的账号：每个账号一张卡；添加入口在右上角与空态里 */}
         <div className="space-y-2">
           <div className="flex items-center justify-between gap-3 px-1">
-            <h3 className="flex shrink-0 items-baseline gap-2 whitespace-nowrap text-sm font-medium">
+            <h3 className="flex shrink-0 items-center gap-2 whitespace-nowrap text-sm font-semibold">
               已添加的账号
               {accounts.length > 0 && (
-                <span className="hidden text-xs font-normal text-muted-foreground min-[400px]:inline">{accounts.length} 个</span>
+                <span className="hidden rounded-full bg-muted px-1.5 py-px text-[11px] font-normal text-muted-foreground min-[400px]:inline">
+                  {accounts.length}
+                </span>
               )}
             </h3>
             {accounts.length > 0 && (
@@ -334,28 +365,28 @@ const WechatSettings = () => {
               </Button>
             )}
           </div>
-          <div className="overflow-hidden rounded-xl border bg-card [&>*+*]:border-t [&>*+*]:border-border/70">
-            {accounts.length === 0 ? (
-              <div className="px-4 py-10 text-center">
-                <KeyRound className="mx-auto size-8 text-muted-foreground/40" />
-                <p className="mt-2 text-sm text-muted-foreground">还没有添加账号</p>
-                <p className="mt-1 text-xs leading-relaxed text-muted-foreground/70">调官方接口验证后保存，凭据仅存本机</p>
-                <Button size="sm" variant="outline" className="mt-3 gap-1" onClick={openAdd}>
-                  <Plus className="size-3.5" />
-                  添加账号
-                </Button>
-              </div>
-            ) : (
-              accounts.map((account) => (
-                <AccountRow
+          {accounts.length === 0 ? (
+            <div className="rounded-xl border bg-card px-4 py-10 text-center">
+              <WechatSettingsIcon className="mx-auto size-10 opacity-90" />
+              <p className="mt-3 text-sm font-medium">还没有添加账号</p>
+              <p className="mt-1 text-xs text-muted-foreground">调官方接口验证后保存，凭据仅存本机</p>
+              <Button size="sm" variant="outline" className="mt-4 gap-1" onClick={openAdd}>
+                <Plus className="size-3.5" />
+                添加账号
+              </Button>
+            </div>
+          ) : (
+            <div className="space-y-2">
+              {accounts.map((account) => (
+                <AccountCard
                   key={account.id}
                   account={account}
                   onEdit={() => openEdit(account)}
                   onRemove={() => remove(account)}
                 />
-              ))
-            )}
-          </div>
+              ))}
+            </div>
+          )}
           <p className="px-1 text-xs text-muted-foreground">添加时经官方接口验证，凭据仅保存在本机</p>
         </div>
       </div>
