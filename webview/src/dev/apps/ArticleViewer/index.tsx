@@ -163,8 +163,9 @@ const VIEWER_UNI_MARGIN = 15;
         try {
           ev = new TouchEvent(type, { bubbles: true, cancelable: true, composed: true }); // 无 Touch 构造器的浏览器
         } catch {
-          // 触摸事件构造器整体不可用时（桌面壳的系统网页视图）：SMIL 的事件基按事件名监听、不认事件类，
-          // 派发同名的普通事件同样起跑。少了这层兜底，监听器会在这里抛异常中断——一次触摸都派发不出去
+          // 桌面壳的系统网页视图没有触摸事件构造器（2026-12-07 实测：TouchEvent 未定义）：SMIL 的事件基
+          // 按事件名监听、不认事件类，派发同名的普通事件同样起跑。少了这层兜底，监听器会在这里抛异常
+          // 中断——一次触摸都派发不出去，桌面壳里触摸模拟整个失效
           ev = new Event(type, { bubbles: true, cancelable: true, composed: true });
         }
       }
