@@ -40,11 +40,11 @@ const closeWindow = (): void => {
   void currentWindow.close()
 }
 
-/** 与站内动作图标同规格的线性图标（20px，stroke 2） */
+/** 与站内动作图标同档的线性图标（18px，stroke 2） */
 const iconSvg = (paths: string): string =>
-  `<svg fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" style="width:20px;height:20px">${paths}</svg>`
+  `<svg fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" style="width:18px;height:18px">${paths}</svg>`
 
-/** 造一枚窗控按钮；关闭键悬停红底白字，其余悬停淡色底 */
+/** 造一枚窗控按钮：22px 见方（略小于站内动作的 24px），关闭键悬停红底白字，其余悬停淡色底 */
 function createControlButton(props: { label: string; paths: string; isClose: boolean; onClick: () => void }): HTMLButtonElement {
   const button = document.createElement('button')
   button.type = 'button'
@@ -52,8 +52,8 @@ function createControlButton(props: { label: string; paths: string; isClose: boo
   button.title = props.label
   button.innerHTML = iconSvg(props.paths)
   button.style.cssText = [
-    'display:flex;align-items:center;justify-content:center;width:46px;height:100%',
-    'background:transparent;border:none;padding:0;cursor:default',
+    'display:flex;align-items:center;justify-content:center;width:22px;height:22px',
+    'background:transparent;border:none;padding:0;cursor:default;border-radius:4px',
     'color:var(--color-foreground, inherit)',
   ].join(';')
   button.addEventListener('mouseenter', () => {
@@ -72,18 +72,22 @@ function createControlButton(props: { label: string; paths: string; isClose: boo
   return button
 }
 
-/** 往导航栏右端装窗口控制条（幂等）：条贴住窗口右缘，不占导航栏内容布局 */
+/** 往导航栏内容行末尾装窗口控制条（幂等）：普通流内元素，塞在 GitHub 之后，不叠在内容上 */
 function installWindowControls(navbar: Element): void {
   if (isNotNil(navbar.querySelector(WINDOW_CONTROLS_SELECTOR))) return
+  // 套件导航栏结构：header > 限宽容器 div > 内容行 div（桌面构建已不限宽）。控制条进行尾
+  const row = navbar.firstElementChild?.firstElementChild
+  if (isNil(row)) return
   const strip = document.createElement('div')
   strip.setAttribute('data-expubgo-window-controls', '')
-  strip.style.cssText = 'position:absolute;top:0;right:0;height:100%;display:flex;align-items:stretch;z-index:60;'
+  strip.style.cssText = 'display:flex;align-items:center;gap:5px;margin-left:10px;flex-shrink:0;'
   strip.append(
     createControlButton({ label: '最小化', paths: '<path d="M5 12h14"/>', isClose: false, onClick: minimizeWindow }),
-    createControlButton({ label: '全屏', paths: '<rect width="18" height="18" x="3" y="3" rx="2"/>', isClose: false, onClick: toggleMaximizeOrFullscreen }),
+    // 最大化方块缩到 12/24，与减号、叉号视觉等重
+    createControlButton({ label: '全屏', paths: '<rect width="12" height="12" x="6" y="6" rx="1.5"/>', isClose: false, onClick: toggleMaximizeOrFullscreen }),
     createControlButton({ label: '关闭', paths: '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>', isClose: true, onClick: closeWindow }),
   )
-  navbar.append(strip)
+  row.append(strip)
 }
 
 /** 给导航栏挂窗口拖动标记与窗口控制条（都幂等） */

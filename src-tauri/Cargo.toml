@@ -25,3 +25,7 @@ tauri = { version = "2.13.0", features = [] }
 tauri-plugin-log = "2"
 tauri-plugin-opener = "2"
 tauri-plugin-http = "2"
+
+# macOS 专属：藏掉系统红绿灯（窗口控制改自绘，见 webview/src/dev/desktop/runtime.ts）
+[target.'cfg(target_os = "macos")'.dependencies]
+objc2-app-kit = "0.3"

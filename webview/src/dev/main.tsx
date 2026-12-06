@@ -39,17 +39,14 @@ if (isDesktopRuntime()) {
   referrerMeta.content = 'no-referrer';
   referrerMeta.setAttribute('data-expubgo', 'referrer-policy-desktop');
   document.head.appendChild(referrerMeta);
-  // 窗口控制条（最小化/全屏/关闭）由桌面运行时装在导航栏右缘（runtime.ts），这里只备样式：
-  // - 控制条 absolute 贴导航栏右缘、不占布局；窗口偏窄时给套件导航栏的内容行补右内边距，
-  //   让内容让出控制条的宽度（挤压发生在这里），宽窗口（≥1720）内容保持原对齐不动。
-  //   138px = 3 × 46px 键宽；clamp(…) 同套件导航栏的默认留白，那边改了这里要跟着改。
+  // 窗口控制条（最小化/全屏/关闭）由桌面运行时塞进导航栏内容行末尾（runtime.ts，
+  // 普通流内元素、桌面构建导航栏不限宽），这里只备样式：
   // - 导航栏不渲染或被收起时（404 页、设置里收起导航栏），不垫高内容（会凭空多出滚动条，
   //   顶部留白也难看），改用一条透明横条浮在顶部充当拖动区。
   // 同样必须早于首次渲染，所以在这里同步注入
   const chromeStyle = document.createElement('style');
   chromeStyle.id = 'expubgo-desktop-chrome';
   chromeStyle.textContent = [
-    '@media (max-width: 1720px) { [data-expub-site-navbar] > div > div { box-sizing: border-box; padding-right: calc(clamp(16px, 2vw, 32px) + 138px) !important; } }',
     '[data-expubgo-drag-strip] { position: fixed; top: 0; left: 0; right: 0; height: 28px; z-index: 2147483000; display: none; }',
     'html:not(:has([data-expub-site-navbar]:not([inert]))) [data-expubgo-drag-strip] { display: block; }',
   ].join('\n');

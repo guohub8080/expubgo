@@ -15,6 +15,7 @@ import {
 } from "@guohub8080/expub-suitekit/layout";
 import PreviewErrorBoundary from "../../ErrorBoundary";
 import useGlobalSettings from "../../../store/useGlobalSettings";
+import { IS_DESKTOP } from "@dev/desktop";
 import { NavbarActions } from "./navbar/NavbarActions.tsx";
 import { NavbarBrand } from "./navbar/NavbarBrand.tsx";
 import { NavbarCapsule } from "./navbar/NavbarCapsule.tsx";
@@ -38,8 +39,9 @@ const MainLayout = () => {
         brand: NavbarBrand,
         center: NavbarCapsule,
         actions: <NavbarActions />,
-        // 内容行两档宽度：≤1647px 视口收 1400，超宽屏放到 1536（原 max-w-[1400px] min-[1800px]:max-w-[1536px] 的平滑等价）
-        contentMaxWidth: 'min(1536px, max(1400px, 85vw))',
+        // 内容行两档宽度：≤1647px 视口收 1400，超宽屏放到 1536（原 max-w-[1400px] min-[1800px]:max-w-[1536px] 的平滑等价）。
+        // 桌面构建不限宽：窗口控制条（runtime.ts）作为普通流内元素塞进行末，限宽会在窄窗口把它挤下去
+        contentMaxWidth: IS_DESKTOP ? 'none' : 'min(1536px, max(1400px, 85vw))',
         panel: (state) => (
           <ExPubNavPanel
             open={state.open}

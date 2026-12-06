@@ -25,6 +25,30 @@ pub fn run() {
             .build(),
         )?;
       }
+      // 藏掉系统红绿灯：窗口保留标题栏样式（圆角、阴影、backgroundColor 都还在），
+      // 只把三枚标准按钮藏起来——窗口控制由页面导航栏右缘的自绘条负责（runtime.ts）。
+      // 各平台代码放在 macOS 分支，其他平台本来就只有自绘控制。
+      #[cfg(target_os = "macos")]
+      {
+        use objc2_app_kit::NSWindowButton;
+        let buttons = [
+          NSWindowButton::CloseButton,
+          NSWindowButton::MiniaturizeButton,
+          NSWindowButton::ZoomButton,
+        ];
+        for window in app.webview_windows().values() {
+          if let Ok(ns_window) = window.ns_window() {
+            let ns_window = ns_window as *mut objc2_app_kit::NSWindow;
+            if let Some(ns_window) = unsafe { ns_window.as_ref() } {
+              for button in buttons {
+                if let Some(button) = ns_window.standardWindowButton(button) {
+                  button.setHidden(true);
+                }
+              }
+            }
+          }
+        }
+      }
       Ok(())
     })
     .build(tauri::generate_context!())
