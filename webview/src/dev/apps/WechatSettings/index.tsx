@@ -30,7 +30,7 @@ const VERIFY_ERROR_HINTS: Record<string, string> = {
   '40125': 'AppSecret 不正确（重置过就用新密钥）',
   '41002': '缺少 AppID',
   '41004': '缺少 AppSecret',
-  '40164': '本机 IP 不在公众号白名单，点下方地址复制，去开发者平台添加后重试',
+  '40164': '本机 IP 不在白名单，复制下方地址去开发者平台添加',
 }
 
 /** 结构化的验证失败：人话提示 + 本机地址（可点击复制）+ 原始详情（排查用） */
@@ -132,21 +132,19 @@ function VerifyErrorCard({ failure }: { failure: I_VerifyFailure }) {
           <p className="text-xs text-muted-foreground select-none">本机出口 IP</p>
           {failure.ips.map((ip) => (
             <div key={ip} className="flex items-center gap-2">
-              <span className="w-10 shrink-0 rounded border border-red-500/30 bg-red-500/10 px-1 py-px text-center text-[10px] text-red-600 select-none dark:text-red-400">
-                {ip.includes(':') ? 'IPv6' : 'IPv4'}
+              {/* 版本标签与地址同块，复制动作单独在旁 */}
+              <span className="inline-flex items-center gap-1.5 rounded-md border border-red-500/30 bg-red-500/10 px-2 py-0.5 font-mono text-xs text-red-600 dark:text-red-400">
+                <span className="text-[10px] opacity-70 select-none">{ip.includes(':') ? 'IPv6' : 'IPv4'}</span>
+                {ip}
               </span>
               <button
                 type="button"
                 onClick={() => void copyIp(ip)}
-                title="点击复制"
-                className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 font-mono text-xs transition-colors ${
-                  copiedIp === ip
-                    ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-600'
-                    : 'border-red-500/30 bg-red-500/10 text-red-600 dark:text-red-400 hover:bg-red-500/15'
-                }`}
+                aria-label={`复制 ${ip}`}
+                title="复制"
+                className="text-muted-foreground transition-colors hover:text-foreground"
               >
-                {copiedIp === ip ? <CheckCircle2 className="size-3" /> : <Copy className="size-3" />}
-                {ip}
+                {copiedIp === ip ? <CheckCircle2 className="size-3.5 text-emerald-600" /> : <Copy className="size-3.5" />}
               </button>
             </div>
           ))}
