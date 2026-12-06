@@ -20,7 +20,7 @@
         "minWidth": 200,
         "minHeight": 600,
         "resizable": true,
-        "backgroundColor": "#0f172a"
+        "backgroundColor": "#f5f7fa"
       }
     ],
     "security": {
