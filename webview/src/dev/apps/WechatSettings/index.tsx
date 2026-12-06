@@ -132,7 +132,7 @@ function AvatarView({ url, className }: { url: string; className: string }) {
     setIsBroken(false)
   }, [url])
   const isUsable = url !== '' && isWebImageUrl(url) && !isBroken
-  const boxClass = `${className} shrink-0 overflow-hidden rounded-md border border-black/10 bg-black/5 select-none`
+  const boxClass = `${className} shrink-0 overflow-hidden bg-black/5 select-none`
   if (!isUsable) return <div className={boxClass} aria-hidden />
   return (
     <img
@@ -154,7 +154,7 @@ function AccountCard({ account, onEdit, onRemove }: { account: I_WechatApiAccoun
   return (
     <div className="rounded-xl border bg-card p-3 min-[480px]:p-4">
       <div className="flex items-center gap-2">
-        <AvatarView url={defaultTo(account.avatarUrl, '')} className="size-9" />
+        <AvatarView url={defaultTo(account.avatarUrl, '')} className="size-9 rounded-lg" />
         <p className="min-w-0 flex-1 truncate text-sm font-semibold">{account.name}</p>
         <span className="inline-flex shrink-0 items-center gap-0.5 rounded-full bg-emerald-500/10 px-1 py-px text-[10px] font-normal text-emerald-600 min-[360px]:pl-1.5">
           <CheckCircle2 className="size-2.5" />
@@ -434,7 +434,7 @@ const WechatSettings = () => {
           <div className="space-y-4">
             <div className="space-y-1.5">
               <Label htmlFor="wechat-account-avatar">头像（网页链接，可选）</Label>
-              <AvatarView url={avatarUrl.trim()} className="mx-auto size-16 rounded-lg" />
+              <AvatarView url={avatarUrl.trim()} className="size-20 rounded-lg" />
               <Input
                 id="wechat-account-avatar"
                 value={avatarUrl}
