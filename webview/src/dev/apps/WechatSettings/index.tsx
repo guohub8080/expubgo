@@ -427,7 +427,7 @@ const WechatSettings = () => {
             <DialogTitle>{isEditing ? '修改账号' : '添加账号'}</DialogTitle>
             <DialogDescription>
               {isEditing
-                ? '只改名称直接保存；改了 AppID 或 Secret 会先调官方接口重新验证'
+                ? '凭据有改动才重新验证'
                 : '先调官方接口验证凭据，通过才添加'}
             </DialogDescription>
           </DialogHeader>
