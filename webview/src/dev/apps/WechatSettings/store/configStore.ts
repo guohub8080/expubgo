@@ -12,6 +12,8 @@ export interface I_WechatApiAccount {
   name: string
   appId: string
   appSecret: string
+  /** 头像图片的网页链接（可选，仅 http/https）；官方接口给不了公众号头像，由用户自填，展示时拉伸 */
+  avatarUrl?: string
 }
 
 /** 单 key 落盘；列表项删除 = 从数组移除 */

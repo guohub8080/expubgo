@@ -6,7 +6,7 @@
  * （微信接口不允许网页跨域直连）。
  * 布局：单列居中（最宽 672），任何窗口宽度下比例一致；开发者平台入口在最上面。
  */
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useAtomValue, useSetAtom } from 'jotai'
 import { AlertCircle, ArrowUpRight, CheckCircle2, Copy, Eye, EyeOff, Fingerprint, KeyRound, Loader2, Network, Pencil, Plus, Trash2 } from 'lucide-react'
 import toast from 'react-hot-toast'
@@ -122,14 +122,39 @@ function CredentialTile({ label, value, isMaskable }: { label: string; value: st
   )
 }
 
+/** 判断一个字符串是不是可用的网页图片链接（仅 http/https；官方接口给不了公众号头像，由用户自填） */
+const isWebImageUrl = (value: string): boolean => /^https?:\/\//i.test(value)
+
+/** 账号头像：网页链接图片拉伸成圆角矩形；空链接或加载失败回退为圆角矩形占位块 */
+function AvatarView({ url, className }: { url: string; className: string }) {
+  const [isBroken, setIsBroken] = useState(false)
+  useEffect(() => {
+    setIsBroken(false)
+  }, [url])
+  const isUsable = url !== '' && isWebImageUrl(url) && !isBroken
+  const boxClass = `${className} shrink-0 overflow-hidden rounded-md border border-black/10 bg-black/5 select-none`
+  if (!isUsable) return <div className={boxClass} aria-hidden />
+  return (
+    <img
+      src={url}
+      alt=""
+      className={`${boxClass} object-fill`}
+      referrerPolicy="no-referrer"
+      draggable={false}
+      onError={() => setIsBroken(true)}
+    />
+  )
+}
+
 /**
- * 已添加账号的一张卡：名称/已验证徽章/编辑移除，下面 AppID 与 AppSecret 两块凭据。
+ * 已添加账号的一张卡：名称/头像/已验证徽章/编辑移除，下面 AppID 与 AppSecret 两块凭据。
  * 窄窗口下徽章文字收起、两块凭据上下排
  */
 function AccountCard({ account, onEdit, onRemove }: { account: I_WechatApiAccount; onEdit: () => void; onRemove: () => void }) {
   return (
     <div className="rounded-xl border bg-card p-3 min-[480px]:p-4">
       <div className="flex items-center gap-2">
+        <AvatarView url={defaultTo(account.avatarUrl, '')} className="h-7 w-10" />
         <p className="min-w-0 flex-1 truncate text-sm font-semibold">{account.name}</p>
         <span className="inline-flex shrink-0 items-center gap-0.5 rounded-full bg-emerald-500/10 px-1 py-px text-[10px] font-normal text-emerald-600 min-[360px]:pl-1.5">
           <CheckCircle2 className="size-2.5" />
@@ -227,11 +252,14 @@ const WechatSettings = () => {
   const [name, setName] = useState('')
   const [appId, setAppId] = useState('')
   const [appSecret, setAppSecret] = useState('')
+  const [avatarUrl, setAvatarUrl] = useState('')
   const [isShowSecret, setIsShowSecret] = useState(false)
   const [isVerifying, setIsVerifying] = useState(false)
   const [verifyError, setVerifyError] = useState<I_VerifyFailure | null>(null)
 
   const isFormReady = name.trim() !== '' && appId.trim() !== '' && appSecret.trim() !== ''
+  /** 头像填了但不是网页链接：拦下提交，一行提示 */
+  const isAvatarInvalid = avatarUrl.trim() !== '' && !isWebImageUrl(avatarUrl.trim())
   const isEditing = isNotNil(editingId)
 
   /** 打开添加对话框：干净表单（无上次残留的输入与报错） */
@@ -240,17 +268,19 @@ const WechatSettings = () => {
     setName('')
     setAppId('')
     setAppSecret('')
+    setAvatarUrl('')
     setIsShowSecret(false)
     setVerifyError(null)
     setIsAddOpen(true)
   }
 
-  /** 打开修改对话框：表单预填该账号现值；只改名称不重新验证，改凭据则先验证 */
+  /** 打开修改对话框：表单预填该账号现值；只改名称/头像不重新验证，改凭据则先验证 */
   const openEdit = (account: I_WechatApiAccount) => {
     setEditingId(account.id)
     setName(account.name)
     setAppId(account.appId)
     setAppSecret(account.appSecret)
+    setAvatarUrl(defaultTo(account.avatarUrl, ''))
     setIsShowSecret(false)
     setVerifyError(null)
     setIsAddOpen(true)
@@ -258,12 +288,13 @@ const WechatSettings = () => {
 
   /** 提交：新增必走验证；修改时凭据没变直接存，变了重新验证。通过才写盘 */
   const submit = async () => {
-    if (!isFormReady || isVerifying) return
-    const next = { name: name.trim(), appId: appId.trim(), appSecret: appSecret.trim() }
+    if (!isFormReady || isAvatarInvalid || isVerifying) return
+    const avatar = avatarUrl.trim()
+    const next = { name: name.trim(), appId: appId.trim(), appSecret: appSecret.trim(), avatarUrl: avatar === '' ? undefined : avatar }
     const existing = isNotNil(editingId) ? accounts.find((account) => account.id === editingId) : undefined
     const credentialsChanged = isNil(existing) || existing.appId !== next.appId || existing.appSecret !== next.appSecret
     if (isNotNil(existing) && !credentialsChanged) {
-      setAccounts(accounts.map((account) => (account.id === editingId ? { ...account, name: next.name } : account)))
+      setAccounts(accounts.map((account) => (account.id === editingId ? { ...account, name: next.name, avatarUrl: next.avatarUrl } : account)))
       setIsAddOpen(false)
       toast.success(`已修改「${next.name}」`)
       return
@@ -402,6 +433,22 @@ const WechatSettings = () => {
           </DialogHeader>
           <div className="space-y-4">
             <div className="space-y-1.5">
+              <Label htmlFor="wechat-account-avatar">头像（网页链接，可选）</Label>
+              <div className="flex items-center gap-2.5">
+                <AvatarView url={avatarUrl.trim()} className="h-9 w-12" />
+                <Input
+                  id="wechat-account-avatar"
+                  value={avatarUrl}
+                  onChange={(event) => setAvatarUrl(event.target.value)}
+                  placeholder="https://… 图片地址，留空用占位块"
+                  spellCheck={false}
+                  autoComplete="off"
+                  className="min-w-0 flex-1 font-mono text-sm"
+                />
+              </div>
+              {isAvatarInvalid && <p className="text-xs text-destructive">仅支持 http/https 网页链接</p>}
+            </div>
+            <div className="space-y-1.5">
               <Label htmlFor="wechat-account-name">账号名称</Label>
               <Input
                 id="wechat-account-name"
@@ -451,7 +498,7 @@ const WechatSettings = () => {
             <Button variant="outline" onClick={() => setIsAddOpen(false)}>
               取消
             </Button>
-            <Button onClick={() => void submit()} disabled={!isFormReady || isVerifying}>
+            <Button onClick={() => void submit()} disabled={!isFormReady || isAvatarInvalid || isVerifying}>
               {isVerifying ? <Loader2 className="size-3.5 animate-spin" /> : <Plus className="size-3.5" />}
               {isVerifying ? '验证中…' : isEditing ? '保存修改' : '添加并验证'}
             </Button>
