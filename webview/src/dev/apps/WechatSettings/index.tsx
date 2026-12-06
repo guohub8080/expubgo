@@ -4,8 +4,7 @@
  * 先调官方「获取凭据」接口（稳定版 stable_token，不会顶掉已在服务器上使用的普通
  * access_token）重新验证，只改名称则直接保存。凭据仅落盘本机；验证请求走桌面接缝
  * （微信接口不允许网页跨域直连）。
- * 布局：窄屏单列（平台卡在上、账号列表在下）；xl 宽屏分两层——账号列表在左，
- * 平台卡与说明在右吸附。
+ * 布局：单列居中（最宽 672），任何窗口宽度下比例一致；开发者平台入口在最上面。
  */
 import { useState } from 'react'
 import { useAtomValue, useSetAtom } from 'jotai'
@@ -69,55 +68,60 @@ function parseVerifyError({ code, message }: { code: number; message: string }):
   return { hint, ips: extractIps(message), raw: message }
 }
 
-/** 已添加账号的一行（iOS 列表行）：彩色 squircle 首字 + 名称/已验证徽章 + AppID + 密钥打码 + 编辑/移除 */
+/**
+ * 已添加账号的一行（iOS 列表行）：彩色 squircle 首字 + 名称/已验证徽章/编辑移除，
+ * 第二行 AppID 与密钥打码。窄窗口下首字与徽章文字依次收起、密钥自动换到下一行，不挤爆
+ */
 function AccountRow({ account, onEdit, onRemove }: { account: I_WechatApiAccount; onEdit: () => void; onRemove: () => void }) {
   const [isShowSecret, setIsShowSecret] = useState(false)
   const initial = account.name.trim()[0] || '?'
   return (
     <div className="flex items-center gap-3 px-4 py-2.5">
-      <div className="flex size-9 shrink-0 items-center justify-center rounded-[22%] bg-gradient-to-br from-primary/25 to-primary/10 text-sm font-semibold text-primary select-none">
+      <div className="hidden size-9 shrink-0 items-center justify-center rounded-[22%] bg-gradient-to-br from-primary/25 to-primary/10 text-sm font-semibold text-primary select-none min-[400px]:flex">
         {initial}
       </div>
-      <div className="min-w-0 flex-1">
-        <p className="flex items-center gap-1.5 text-sm font-medium">
-          <span className="truncate">{account.name}</span>
-          <span className="inline-flex shrink-0 items-center gap-0.5 rounded-full bg-emerald-500/10 px-1.5 py-px text-[10px] font-normal text-emerald-600">
+      <div className="min-w-0 flex-1 space-y-0.5">
+        <div className="flex items-center gap-1.5">
+          <p className="min-w-0 truncate text-sm font-medium">{account.name}</p>
+          <span className="inline-flex shrink-0 items-center gap-0.5 rounded-full bg-emerald-500/10 px-1 py-px text-[10px] font-normal text-emerald-600 min-[360px]:pl-1.5">
             <CheckCircle2 className="size-2.5" />
-            已验证
+            <span className="hidden min-[360px]:inline">已验证</span>
           </span>
-        </p>
-        <p className="truncate font-mono text-xs text-muted-foreground">{account.appId}</p>
-      </div>
-      <div className="flex shrink-0 items-center gap-1.5 font-mono text-xs text-muted-foreground">
-        <span>{isShowSecret ? account.appSecret : '••••••••'}</span>
-        <button
-          type="button"
-          onClick={() => setIsShowSecret(!isShowSecret)}
-          aria-label={isShowSecret ? '隐藏密钥' : '显示密钥'}
-          className="text-muted-foreground transition-colors hover:text-foreground"
-        >
-          {isShowSecret ? <EyeOff className="size-3.5" /> : <Eye className="size-3.5" />}
-        </button>
-      </div>
-      <div className="flex shrink-0 items-center">
-        <Button
-          size="icon"
-          variant="ghost"
-          className="size-7 text-muted-foreground/60 hover:text-foreground"
-          onClick={onEdit}
-          title={`修改「${account.name}」`}
-        >
-          <Pencil className="size-3.5" />
-        </Button>
-        <Button
-          size="icon"
-          variant="ghost"
-          className="size-7 text-muted-foreground/60 hover:text-red-500"
-          onClick={onRemove}
-          title={`移除「${account.name}」`}
-        >
-          <Trash2 className="size-3.5" />
-        </Button>
+          <div className="ml-auto flex shrink-0 items-center">
+            <Button
+              size="icon"
+              variant="ghost"
+              className="size-7 text-muted-foreground/60 hover:text-foreground"
+              onClick={onEdit}
+              title={`修改「${account.name}」`}
+            >
+              <Pencil className="size-3.5" />
+            </Button>
+            <Button
+              size="icon"
+              variant="ghost"
+              className="size-7 text-muted-foreground/60 hover:text-red-500"
+              onClick={onRemove}
+              title={`移除「${account.name}」`}
+            >
+              <Trash2 className="size-3.5" />
+            </Button>
+          </div>
+        </div>
+        <div className="flex flex-wrap items-center gap-x-2 font-mono text-xs text-muted-foreground">
+          <span className="min-w-0 truncate">{account.appId}</span>
+          <span className="flex items-center gap-1.5">
+            <span>{isShowSecret ? account.appSecret : '••••••••'}</span>
+            <button
+              type="button"
+              onClick={() => setIsShowSecret(!isShowSecret)}
+              aria-label={isShowSecret ? '隐藏密钥' : '显示密钥'}
+              className="text-muted-foreground transition-colors hover:text-foreground"
+            >
+              {isShowSecret ? <EyeOff className="size-3.5" /> : <Eye className="size-3.5" />}
+            </button>
+          </span>
+        </div>
       </div>
     </div>
   )
@@ -269,21 +273,46 @@ const WechatSettings = () => {
   }
 
   return (
-    <section className="w-full px-4 pb-4">
-      {/* 窄屏单列（平台卡在上）；xl 宽屏分两层：账号列表在左，平台卡吸附在右 */}
-      <div className="mx-auto grid w-full max-w-[560px] grid-cols-1 items-start gap-5 xl:max-w-none xl:grid-cols-[minmax(0,1fr)_300px] xl:gap-6">
+    <section className="w-full px-4 pt-3 pb-6">
+      <div className="mx-auto w-full max-w-2xl space-y-4">
+        {/* 开发者平台入口：凭据与 IP 白名单都在那里管理 */}
+        <div className="flex items-center gap-3 rounded-xl border bg-card px-4 py-3">
+          <div className="hidden size-9 shrink-0 items-center justify-center rounded-[22%] bg-primary/10 text-primary min-[480px]:flex">
+            <KeyRound className="size-4" />
+          </div>
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-sm font-medium">
+              <span className="min-[400px]:hidden">开发者平台</span>
+              <span className="hidden min-[400px]:inline">微信开发者平台</span>
+            </p>
+            <p className="hidden truncate text-xs text-muted-foreground min-[360px]:block">AppID、AppSecret 与 IP 白名单在那里管理</p>
+          </div>
+          <a
+            href={DEVELOPER_PLATFORM_URL}
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg border px-3 text-xs font-medium transition-colors hover:bg-accent"
+          >
+            <span className="hidden min-[400px]:inline">打开开发者平台</span>
+            <span className="min-[400px]:hidden">打开</span>
+            <ExternalLink className="size-3.5 text-muted-foreground" />
+          </a>
+        </div>
+
         {/* 已添加的账号（inset grouped 列表）；添加/编辑入口在行尾与右上角 */}
-        <div className="min-w-0 space-y-2 xl:order-1">
-          <div className="flex items-center justify-between px-1">
-            <h3 className="text-sm font-medium">已添加的账号</h3>
+        <div className="space-y-2">
+          <div className="flex items-center justify-between gap-3 px-1">
+            <h3 className="flex shrink-0 items-baseline gap-2 whitespace-nowrap text-sm font-medium">
+              已添加的账号
+              {accounts.length > 0 && (
+                <span className="hidden text-xs font-normal text-muted-foreground min-[400px]:inline">{accounts.length} 个</span>
+              )}
+            </h3>
             {accounts.length > 0 && (
-              <div className="flex items-center gap-3">
-                <span className="text-xs text-muted-foreground">{accounts.length} 个 · 添加时均已验证</span>
-                <Button size="sm" variant="outline" className="h-7 gap-1 px-2.5 text-xs" onClick={openAdd}>
-                  <Plus className="size-3.5" />
-                  添加账号
-                </Button>
-              </div>
+              <Button size="sm" variant="outline" className="h-7 shrink-0 gap-1 px-2.5 text-xs" onClick={openAdd}>
+                <Plus className="hidden size-3.5 min-[400px]:block" />
+                添加账号
+              </Button>
             )}
           </div>
           <div className="overflow-hidden rounded-xl border bg-card [&>*+*]:border-t [&>*+*]:border-border/70">
@@ -308,34 +337,13 @@ const WechatSettings = () => {
               ))
             )}
           </div>
-        </div>
-
-        {/* 平台去向卡：宽屏时在右列吸附 */}
-        <div className="flex flex-col gap-3 rounded-xl border bg-card px-4 py-3 xl:sticky xl:top-20 xl:order-2">
-          <div className="flex items-center gap-3">
-            <div className="flex size-9 shrink-0 items-center justify-center rounded-[22%] bg-primary/10 text-primary">
-              <KeyRound className="size-4" />
-            </div>
-            <p className="min-w-0 flex-1 text-sm font-medium">凭据与 IP 白名单在微信开发者平台管理</p>
-          </div>
-          <p className="text-xs leading-relaxed text-muted-foreground">
-            添加时自动调官方接口验证；凭据仅保存在本机
-          </p>
-          <a
-            href={DEVELOPER_PLATFORM_URL}
-            target="_blank"
-            rel="noreferrer"
-            className="inline-flex items-center gap-1.5 self-start rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors hover:bg-accent"
-          >
-            打开开发者平台
-            <ExternalLink className="size-3.5 text-muted-foreground" />
-          </a>
+          <p className="px-1 text-xs text-muted-foreground">添加时经官方接口验证，凭据仅保存在本机</p>
         </div>
       </div>
 
       {/* 添加 / 修改账号：点按钮弹出的对话框（错误就地展示，成功自动关闭） */}
       <Dialog open={isAddOpen} onOpenChange={setIsAddOpen}>
-        <DialogContent aria-describedby={undefined} className="max-w-md">
+        <DialogContent aria-describedby={undefined} className="flex max-w-md flex-col rounded-lg max-[480px]:max-w-[calc(100vw-2rem)]">
           <DialogHeader>
             <DialogTitle>{isEditing ? '修改账号' : '添加账号'}</DialogTitle>
             <DialogDescription>
