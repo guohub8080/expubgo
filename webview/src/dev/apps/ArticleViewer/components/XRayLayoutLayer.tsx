@@ -412,26 +412,34 @@ export default function XRayLayoutLayer({
   const stringFields = isNotNil(selectedEntry) ? stringFieldsOf(selectedEntry) : []
   const isSelectedLocked = isNotNil(selectedKey) && lockedKeys.has(selectedKey)
 
-  // 框位跟踪：rAF 命令式写 style（节点从通道注册表取）；几何读写分相避免强制回流
+  // 框位跟踪：rAF 命令式写 style（节点从通道注册表取）；几何读写分相避免强制回流。
+  // 框只是标注层，不得反过来影响页面滚动（站长定：滚动条滚到哪就是哪，框不能带着它走）：
+  // ① 下界钉在页面内容底——框是文档流里的绝对定位元素，飘到内容底以下会把文档可滚动高度
+  //    撑长、滚动条跟着框伸缩；越下界的框截到内容底，整只在界外的隐藏（上/左/右溢出
+  //    不撑滚动区，照旧允许，能看到云飘哪去了）；② 整层退出滚动锚定（见 JSX 的 overflowAnchor）
   useEffect(() => {
     if (!isActive) return
     let frameId = 0
     const loop = () => {
       const containerRect = boxRef.current?.getBoundingClientRect()
       if (isNotNil(containerRect)) {
+        // 页面内容底（文档里没有框时的底边）= body 盒底与视口底的较低者；留半像素防亚像素取整
+        const bottomLimit = Math.max(document.body.getBoundingClientRect().bottom, window.innerHeight) - 0.5
         const batch: Array<[HTMLDivElement, DOMRect]> = []
         frameRefs.current.forEach((frameElement, entryKey) => {
           const node = xrayStore.getNode(entryKey)
-          if (isNil(node)) return
+          // 取不到节点的框不留旧位置（否则冻在原地成残影）
+          if (isNil(node)) { frameElement.style.display = 'none'; return }
           batch.push([frameElement, node.getBoundingClientRect()])
         })
         for (const [frameElement, nodeRect] of batch) {
-          if (nodeRect.width === 0 || nodeRect.height === 0) { frameElement.style.display = 'none'; continue }
+          const frameHeight = Math.min(nodeRect.height, bottomLimit - nodeRect.top)
+          if (nodeRect.width === 0 || frameHeight <= 0) { frameElement.style.display = 'none'; continue }
           frameElement.style.display = 'block'
           frameElement.style.left = `${((nodeRect.x - containerRect.x) / containerRect.width) * 100}%`
           frameElement.style.top = `${((nodeRect.y - containerRect.y) / containerRect.height) * 100}%`
           frameElement.style.width = `${(nodeRect.width / containerRect.width) * 100}%`
-          frameElement.style.height = `${(nodeRect.height / containerRect.height) * 100}%`
+          frameElement.style.height = `${(frameHeight / containerRect.height) * 100}%`
         }
       }
       frameId = requestAnimationFrame(loop)
@@ -529,9 +537,11 @@ export default function XRayLayoutLayer({
   return (
     <div ref={boxRef} style={{ position: 'relative' }}>
       {children}
-      {/* 框线允许溢出预览区（能看到云飘哪去了）；层叠低于左右栏(zIndex 40)，盖不住面板 */}
+      {/* 框线允许溢出预览区（能看到云飘哪去了）；层叠低于左右栏(zIndex 40)，盖不住面板。
+          overflowAnchor none：框随动画上下走时，滚动锚定若选中框作锚点会反向滚动页面去钉住它——
+          整层退出锚定候选，框只跟着内容走，永远不带动滚动 */}
       {isActive && (
-        <div style={{ position: 'absolute', inset: 0, zIndex: 30, pointerEvents: 'none' }}>
+        <div style={{ position: 'absolute', inset: 0, zIndex: 30, pointerEvents: 'none', overflowAnchor: 'none' }}>
           {entries.map((entry) => {
             const isSelected = selectedKey === entry.key
             const isLocked = lockedKeys.has(entry.key)
