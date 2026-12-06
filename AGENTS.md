@@ -172,7 +172,7 @@ PUBLISHERS_MODE=include|exclude
 
 实测（2026-12-06）：修复前文章 6 张图有 3 张占位图，另 3 张靠源码里逐张写的 `referrerpolicy` 属性；修复后开发模式与打包版都是 6 张真图，打包版里 http 的局域网源也能拉取。初始化脚本在 Rust 里同样能做（`WebviewWindowBuilder::initialization_script`，窗口须 `create: false` 改手动创建），效果相同，但每改一次都要重编 Rust，所以放网页侧。**不要**改写图片地址或做中间人代理（破坏预览页纯度）。局限：依赖图床「空来源放行」的现状，哪天它改了规则，壳里没有浏览器扩展那种补真 Referer 的手段。
 
-**沉浸式标题栏（2026-12-06）**：窗口配置 `titleBarStyle: "Overlay"` + `hiddenTitle: true`，系统标题栏融入窗口——页面顶到窗口最上，红绿灯悬在导航栏左端，滚动条也贴到窗口顶。标题栏没了，拖动窗口得靠页面自己划区域，靠四件事成立（Rust 源码零改动）：
+**沉浸式标题栏（2026-12-06）**：窗口配置 `titleBarStyle: "Overlay"` + `hiddenTitle: true`，系统标题栏融入窗口——页面顶到窗口最上，红绿灯悬在导航栏左端；页面主滚动条离窗口顶约 8px，原因见本节末尾。标题栏没了，拖动窗口得靠页面自己划区域，靠四件事成立（Rust 源码零改动）：
 
 1. **权限**：`capabilities/default.json` 放行 `core:window:allow-start-dragging`（不在 `core:default` 里，要显式加）。双击导航栏缩放窗口用的 `internal-toggle-maximize` 在默认权限集里已有，不用加。
 2. **拖动区**：`runtime.ts` 的 `installNavbarDragging` 给套件导航栏挂 `data-tauri-drag-region="deep"`——套件不透传属性，只能在桌面侧补标记；`deep` 指整棵子树可拖，链接、按钮、输入框、带 `tabindex` 的元素照常可点。导航栏会卸载重挂（404 页不渲染），用 MutationObserver 盯新节点补标记。
@@ -180,6 +180,8 @@ PUBLISHERS_MODE=include|exclude
 4. **没有导航栏的页面**（404、设置里收起导航栏）：不垫高内容（会凭空多出滚动条，顶部留白也难看），改用一条 `position: fixed` 的透明横条浮在顶部 28px 充当拖动区，选择器 `html:not(:has([data-expub-site-navbar]:not([inert])))` 时才显示。代价是这类页面顶部 28px 内的内容点不到。
 
 红绿灯与品牌区的视觉间距、拖动手感需要人眼确认，自动化截不了桌面窗口。
+
+**滚动条为什么不贴顶（2026-12-06 实测）**：页面主滚动条离窗口顶 8px、离窗口底 7px，不是布局问题，页面自己也没法把它挪上去。这是系统网页视图的行为：主滚动条要避开窗口圆角（我的推断，依据是无边框的方角窗口里上下留白都是 0）。带标题栏的窗口里，内容区本就从标题栏下方开始，所以只在底部看得到那 7px；沉浸式标题栏把内容顶到窗口上缘后，顶部这 8px 也露了出来。数字与窗口大小、滚动条样式（经典 / 悬浮）无关，WKWebView 外面包不包容器视图也一样，和 Tauri 无关。桌面框架没有开关能改，要贴顶只能隐藏原生滚动条、在页面里自己画，不值得。
 
 **应用图标（2026-12-06）**：图形是站点 favicon（`webview/src/dev/assets/svgs/logoSvg/favicon.svg`，白底立方体标）。macOS 和其他平台的规则不同，所以有两张 1024 母版，都在 `src-tauri/icons/source/`：
 
