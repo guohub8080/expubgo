@@ -320,7 +320,7 @@ const WechatSettings = () => {
           className="group block rounded-xl border bg-card p-3 transition-colors hover:border-[#07C160]/45 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring min-[480px]:p-4"
         >
           <div className="flex items-center gap-3">
-            <WechatDevPlatformIcon className="hidden size-9 shrink-0 min-[400px]:block" />
+            <WechatDevPlatformIcon className="hidden size-7 shrink-0 min-[400px]:block" />
             <p className="min-w-0 flex-1 truncate text-sm font-semibold">
               <span className="min-[400px]:hidden">开发者平台</span>
               <span className="hidden min-[400px]:inline">微信开发者平台</span>
