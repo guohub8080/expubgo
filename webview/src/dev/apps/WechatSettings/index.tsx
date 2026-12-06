@@ -311,19 +311,19 @@ const WechatSettings = () => {
 
   return (
     <section className="w-full px-4 pt-3 pb-6">
-      <div className="mx-auto w-full max-w-2xl space-y-4">
-        {/* 开发者平台入口：微信绿底的入口卡，与下面白底的账号卡区分；整卡可点 */}
+      <div className="mx-auto w-full max-w-2xl space-y-10">
+        {/* 开发者平台入口：浅绿底的入口卡（调色板 lightGreen50），与下面白底的账号卡区分；整卡可点 */}
         <a
           href={DEVELOPER_PLATFORM_URL}
           target="_blank"
           rel="noreferrer"
-          className="group block rounded-xl border border-[#07C160]/30 bg-card bg-gradient-to-br from-[#07C160]/14 via-[#07C160]/6 to-[#07C160]/0 p-3 transition-colors hover:border-[#07C160]/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring min-[480px]:p-4"
+          className="group block rounded-xl border border-[#C5E1A5] bg-[#F1F8E9] p-3 transition-colors hover:border-[#AED581] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring min-[480px]:p-4"
         >
           <div className="flex items-center gap-3">
             <WechatDevPlatformIcon className="hidden size-7 shrink-0 min-[400px]:block" />
-            <p className="min-w-0 flex-1 truncate text-sm font-semibold">
-              <span className="min-[400px]:hidden">开发者平台</span>
-              <span className="hidden min-[400px]:inline">微信开发者平台</span>
+            <p className="min-w-0 flex-1 text-sm leading-5 font-semibold">
+              <span className="min-[520px]:hidden">打开开发者平台以绑定</span>
+              <span className="hidden min-[520px]:inline">快速打开微信开发者平台以绑定</span>
             </p>
             <span className="inline-flex h-8 shrink-0 items-center gap-1 rounded-lg bg-[#07C160] pr-2.5 pl-2.5 text-xs font-medium text-white transition-colors group-hover:bg-[#06ad56] min-[360px]:gap-1 min-[360px]:pr-2">
               <span className="hidden min-[360px]:inline">打开</span>
@@ -337,7 +337,7 @@ const WechatSettings = () => {
               return (
                 <span
                   key={item.label}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-[#07C160]/20 bg-background/70 pr-3 pl-2.5 py-1 text-xs"
+                  className="inline-flex items-center gap-1.5 rounded-full border border-[#DCEDC8] bg-background/70 pr-3 pl-2.5 py-1 text-xs"
                 >
                   <Icon className="size-3.5 shrink-0 text-[#07C160]" />
                   <span className="font-medium">{item.label}</span>
