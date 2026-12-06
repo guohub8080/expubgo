@@ -76,11 +76,11 @@ const ReactOutputEditor: React.FC<ReactOutputEditorProps> = ({ onOpenFullscreen 
       title="React 输出"
       value={reactOutput}
       onChange={setReactOutput}
-      readOnly={true}
+      isReadOnly={true}
       placeholder="// 转换后的React代码将显示在这里"
       language="jsx"
-      highlight={true}
-      showToggle={false}
+      isHighlight={true}
+      isShowToggle={false}
       toolbarButtons={toolbarButtons}
     />
   );

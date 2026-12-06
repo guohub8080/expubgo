@@ -242,7 +242,7 @@ const Settings: React.FC = () => {
                 </div>
                 <Switch
                   checked={navbar.isHidden}
-                  onCheckedChange={(checked) => set('navbar', { isHidden: checked })}
+                  onCheckedChange={(isChecked) => set('navbar', { isHidden: isChecked })}
                 />
               </div>
             </div>
@@ -436,7 +436,7 @@ const Settings: React.FC = () => {
                     placeholder="跟随中文字体"
                     followValue="follow-chinese"
                     followLabel="跟随中文"
-                    excludeChinese
+                    isExcludeChinese
                   />
                 </div>
 

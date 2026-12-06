@@ -16,7 +16,7 @@ interface OklchSlidersProps {
   /**
    * 透明度启用状态
    */
-  enableAlpha?: boolean;
+  isEnableAlpha?: boolean;
   /**
    * 透明度变化回调
    */
@@ -27,7 +27,7 @@ interface OklchSlidersProps {
   alpha?: number;
 }
 
-export const OklchSliders: React.FC<OklchSlidersProps> = ({ hex, onColorChange, enableAlpha = false, onAlphaChange, alpha = 1 }) => {
+export const OklchSliders: React.FC<OklchSlidersProps> = ({ hex, onColorChange, isEnableAlpha = false, onAlphaChange, alpha = 1 }) => {
   const [oklchValues, setOklchValues] = React.useState({ l: 0.5, c: 0.2, h: 0 });
   const [decimalPlaces, setDecimalPlaces] = React.useState(4);
 
@@ -206,7 +206,7 @@ export const OklchSliders: React.FC<OklchSlidersProps> = ({ hex, onColorChange, 
       <div className="mt-4">
         <CopyButton
           value={
-            enableAlpha
+            isEnableAlpha
               ? `oklch(${oklchValues.l.toFixed(decimalPlaces)} ${oklchValues.c.toFixed(decimalPlaces)} ${oklchValues.h.toFixed(decimalPlaces)}deg / ${alpha.toFixed(decimalPlaces)})`
               : formatOklch({
                   mode: 'oklch',
@@ -217,7 +217,7 @@ export const OklchSliders: React.FC<OklchSlidersProps> = ({ hex, onColorChange, 
                 })
           }
         >
-          {enableAlpha ? '复制OKLCH颜色' : '复制OKLCH颜色'}
+          {isEnableAlpha ? '复制OKLCH颜色' : '复制OKLCH颜色'}
         </CopyButton>
       </div>
     </div>

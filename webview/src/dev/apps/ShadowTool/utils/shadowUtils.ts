@@ -4,13 +4,13 @@ import { ShadowConfig } from '../store/useShadowStore';
  * 生成 box-shadow CSS 值
  */
 export function generateBoxShadow(config: ShadowConfig, colorFormat: ColorFormat = 'hex'): string {
-  const { offsetX, offsetY, blur, spread, color, inset } = config;
+  const { offsetX, offsetY, blur, spread, color, isInset } = config;
 
   // 将颜色格式化为指定格式
   const formattedColor = formatColor(color, colorFormat);
 
   const parts = [
-    inset ? 'inset' : '',
+    isInset ? 'inset' : '',
     `${offsetX}px`,
     `${offsetY}px`,
     `${blur}px`,

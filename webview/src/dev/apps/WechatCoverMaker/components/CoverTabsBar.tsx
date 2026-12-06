@@ -28,7 +28,7 @@ export const CoverTabsBar = ({ value, onValueChange, tabs }: CoverTabsBarProps) 
     <div className="flex justify-center">
       <TabsPrimitive.List className="inline-flex items-center gap-1 rounded-full border border-border/60 bg-muted p-1">
         {tabs.map((tab) => {
-          const active = tab.value === value
+          const isActive = tab.value === value
           return (
             <TabsPrimitive.Trigger
               key={tab.value}
@@ -37,10 +37,10 @@ export const CoverTabsBar = ({ value, onValueChange, tabs }: CoverTabsBarProps) 
               className={cn(
                 'relative inline-flex items-center justify-center rounded-full px-4 py-1.5 text-sm text-muted-foreground',
                 'transition-colors duration-200 hover:text-foreground',
-                active && 'text-foreground',
+                isActive && 'text-foreground',
               )}
             >
-              {active && (
+              {isActive && (
                 <motion.div
                   layoutId="cover-tabs-pill"
                   transition={SPRING}

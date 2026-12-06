@@ -14,7 +14,7 @@ interface KelvinIntensitySlidersProps {
   /**
    * 透明度启用状态
    */
-  enableAlpha?: boolean;
+  isEnableAlpha?: boolean;
   /**
    * 当前透明度值 (0-1)
    */
@@ -91,7 +91,7 @@ function rgbToKelvin(r: number, g: number, b: number): number {
   return Math.round(CCT);
 }
 
-export const KelvinIntensitySliders: React.FC<KelvinIntensitySlidersProps> = ({ hex, onColorChange, enableAlpha = false, alpha = 1 }) => {
+export const KelvinIntensitySliders: React.FC<KelvinIntensitySlidersProps> = ({ hex, onColorChange, isEnableAlpha = false, alpha = 1 }) => {
   const [kelvinValue, setKelvinValue] = React.useState(5500); // 日光色温
   const [intensityValue, setIntensityValue] = React.useState(100); // 强度百分比
 

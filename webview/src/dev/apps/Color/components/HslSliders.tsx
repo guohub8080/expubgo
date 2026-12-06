@@ -15,7 +15,7 @@ interface HslSlidersProps {
   /**
    * 透明度启用状态
    */
-  enableAlpha?: boolean;
+  isEnableAlpha?: boolean;
   /**
    * 透明度变化回调
    */
@@ -26,7 +26,7 @@ interface HslSlidersProps {
   alpha?: number;
 }
 
-export const HslSliders: React.FC<HslSlidersProps> = ({ hex, onColorChange, enableAlpha = false, onAlphaChange, alpha = 1 }) => {
+export const HslSliders: React.FC<HslSlidersProps> = ({ hex, onColorChange, isEnableAlpha = false, onAlphaChange, alpha = 1 }) => {
   const [hslValues, setHslValues] = React.useState({ h: 0, s: 100, l: 50 });
 
   // 当外部颜色变化时，更新HSL滑块值
@@ -48,9 +48,9 @@ export const HslSliders: React.FC<HslSlidersProps> = ({ hex, onColorChange, enab
     setHslValues(newHsl);
 
     // 将HSL值转换为十六进制，保留当前的alpha值
-    const alphaValue = enableAlpha ? (alpha || 1) : 1;
+    const alphaValue = isEnableAlpha ? (alpha || 1) : 1;
     const rgba = hslaToRgba({ ...newHsl, a: alphaValue });
-    const newHex = toHex(rgba, enableAlpha).replace(/^#/, '');
+    const newHex = toHex(rgba, isEnableAlpha).replace(/^#/, '');
     onColorChange(newHex);
   };
 
@@ -152,12 +152,12 @@ export const HslSliders: React.FC<HslSlidersProps> = ({ hex, onColorChange, enab
       <div className="mt-4">
         <CopyButton
           value={
-            enableAlpha
+            isEnableAlpha
               ? `hsla(${hslValues.h}, ${hslValues.s}%, ${hslValues.l}%, ${alpha.toFixed(2)})`
               : `hsl(${hslValues.h}, ${hslValues.s}%, ${hslValues.l}%)`
           }
         >
-          {enableAlpha ? '复制HSLA颜色' : '复制HSL颜色'}
+          {isEnableAlpha ? '复制HSLA颜色' : '复制HSL颜色'}
         </CopyButton>
       </div>
     </div>

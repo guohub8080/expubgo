@@ -20,11 +20,11 @@ export type ActionPanelTabKey = (typeof ACTION_PANEL_TABS)[number][0];
 
 /** 激活态 Tab 左侧图标容器：固定 20px 方盒，flex 居中（内容始终中心缩放）；svg 百分比尺寸随容器缩放；
  *  未激活时方盒（连同右边距）过渡为 0，图标随容器等比收拢，文字两种态都保持居中 */
-function TabLeadingIcon({ active, children }: { active: boolean; children: ReactNode }) {
+function TabLeadingIcon({ isActive, children }: { isActive: boolean; children: ReactNode }) {
   return (
     <span
       aria-hidden="true"
-      className={`flex items-center justify-center transition-all duration-200 ${active ? 'mr-2 h-5 w-5' : 'mr-0 h-0 w-0'}`}
+      className={`flex items-center justify-center transition-all duration-200 ${isActive ? 'mr-2 h-5 w-5' : 'mr-0 h-0 w-0'}`}
     >
       {children}
     </span>
@@ -78,10 +78,10 @@ const TAB_ICONS: Record<ActionPanelTabKey, ReactNode> = {
  *    flex-grow 可动画，切换时宽窄与高矮同时渐变
  *  - 选中态白芯（bg-card）盖线与卡片连体 + 左侧图标展开；未选态蓝灰芯 + 图标收拢为 0
  *  - -mb-px 底边压过卡片顶线 1px；首 Tab 不带 -ml-px（对齐卡片左边框），其后 Tab -ml-px 共享分隔线 */
-function ShapedTab({ active, onClick, joined, icon, children }: {
-  active: boolean;
+function ShapedTab({ isActive, onClick, isJoined, icon, children }: {
+  isActive: boolean;
   onClick: () => void;
-  joined?: boolean;
+  isJoined?: boolean;
   icon?: ReactNode;
   children: ReactNode;
 }) {
@@ -89,14 +89,14 @@ function ShapedTab({ active, onClick, joined, icon, children }: {
     <button
       type="button"
       onClick={onClick}
-      aria-pressed={active}
-      className={`-mb-px ${joined ? '-ml-px' : ''} flex min-w-0 cursor-pointer items-center justify-center truncate border-x border-t transition-all duration-200 ${
-        active
+      aria-pressed={isActive}
+      className={`-mb-px ${isJoined ? '-ml-px' : ''} flex min-w-0 cursor-pointer items-center justify-center truncate border-x border-t transition-all duration-200 ${
+        isActive
           ? 'h-11 flex-[1.2] rounded-t-lg border-border bg-card px-6 text-sm font-medium text-foreground'
           : 'h-8 flex-1 rounded-t-md border-border bg-slate-200/70 px-4 text-[13px] font-normal text-slate-600 hover:bg-slate-300/70 hover:text-slate-800'
       }`}
     >
-      <TabLeadingIcon active={active}>{icon}</TabLeadingIcon>
+      <TabLeadingIcon isActive={isActive}>{icon}</TabLeadingIcon>
       <span className="relative">{children}</span>
     </button>
   );
@@ -152,9 +152,9 @@ export default function PanelTabBar({ activeTab, onTabChange, isMobileDrawer, on
         {ACTION_PANEL_TABS.map(([key, label], i) => (
           <ShapedTab
             key={key}
-            active={activeTab === key}
+            isActive={activeTab === key}
             onClick={() => onTabChange(key)}
-            joined={i > 0}
+            isJoined={i > 0}
             icon={TAB_ICONS[key]}
           >
             {label}

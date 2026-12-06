@@ -74,11 +74,11 @@ const fieldStepOf = (fieldValue: number): number => (Number.isInteger(fieldValue
 const inspectorFieldsOf = (entry: I_XrayEntry): InspectorField[] => {
   const fields: InspectorField[] = []
   // 白名单模式：写了 fields 就只呈现列出的字段；不写则全自动化（数值字段各出一行）
-  const allowlist = isNotNil(entry.fields)
+  const isAllowlist = isNotNil(entry.fields)
   Object.entries(entry.properties).forEach(([fieldName, fieldValue]) => {
     if (fieldName === 'key') return
     const fieldConfig = entry.fields?.[fieldName]
-    if (allowlist && isNil(fieldConfig)) return
+    if (isAllowlist && isNil(fieldConfig)) return
     // { value, ... } 对象形态一律走「值行+Pivot 卡」（与 valuePivotFieldsOf 同源判定），不在此展开
     if (isPlainObject(fieldValue) && isNumber((fieldValue as ValuePivotField).value)) return
     // keySplines 卡专属形态（{ x1, y1, x2, y2 }）走专属卡，不在此展开
@@ -137,18 +137,18 @@ const stringFieldsOf = (entry: I_XrayEntry): StringField[] => {
   return fields
 }
 
-/** 检查器值行（addonBefore 形态；inGroup=嵌入组合框时前缀只圆左上角）。fieldLabel=显示名，fieldName=原始字段名（语义判定/补丁键用） */
-function InspectorFieldRow({ fieldLabel, fieldName, value, step, min, max, onValueChange, inGroup = false }: { fieldLabel: string; fieldName: string; value: number; step: number; min?: number; max?: number; onValueChange: (nextValue: number) => void; inGroup?: boolean }) {
+/** 检查器值行（addonBefore 形态；isInGroup=嵌入组合框时前缀只圆左上角）。fieldLabel=显示名，fieldName=原始字段名（语义判定/补丁键用） */
+function InspectorFieldRow({ fieldLabel, fieldName, value, step, min, max, onValueChange, isInGroup = false }: { fieldLabel: string; fieldName: string; value: number; step: number; min?: number; max?: number; onValueChange: (nextValue: number) => void; isInGroup?: boolean }) {
   // 字段语义区间：呈现注解优先；opacity 0~1 闭区间；其余维持正值下界（步进型分数 0.05 起）、无上界
   const isOpacityField = fieldName === 'opacity' || fieldName.endsWith('.opacity')
   const fieldMin = isNotNil(min) ? min : isOpacityField ? 0 : step === 1 ? undefined : 0.05
   const fieldMax = isNotNil(max) ? max : isOpacityField ? 1 : undefined
   return (
     <div
-      className={inGroup ? 'flex h-8 items-stretch' : 'flex h-8 items-stretch overflow-hidden rounded-md border border-input bg-transparent shadow-xs transition-[color,box-shadow] focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/50'}
+      className={isInGroup ? 'flex h-8 items-stretch' : 'flex h-8 items-stretch overflow-hidden rounded-md border border-input bg-transparent shadow-xs transition-[color,box-shadow] focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/50'}
     >
       <span
-        className={`flex w-20 items-center justify-center border-r border-input bg-muted text-xs text-muted-foreground select-none ${inGroup ? 'rounded-tl-md' : 'rounded-l-md'}`}
+        className={`flex w-20 items-center justify-center border-r border-input bg-muted text-xs text-muted-foreground select-none ${isInGroup ? 'rounded-tl-md' : 'rounded-l-md'}`}
         style={{ fontFamily: 'var(--expub-code-font-family)' }}
       >
         {fieldLabel}
@@ -219,7 +219,7 @@ function PivotCard({ fieldLabel, pivotField, elementWidth, elementHeight, onPivo
   onPivotCoordinateChange: (partial: { x?: number; y?: number }) => void
 }) {
   const isAnchorForm = 'preset' in pivotField
-  const hasGrid = isNumber(elementWidth) && isNumber(elementHeight)
+  const isHasGrid = isNumber(elementWidth) && isNumber(elementHeight)
   const gridElementWidth = defaultTo(elementWidth, 0)
   const gridElementHeight = defaultTo(elementHeight, 0)
   const anchorPointOf = (anchor: T_PivotAnchor): { x: number; y: number } =>
@@ -240,7 +240,7 @@ function PivotCard({ fieldLabel, pivotField, elementWidth, elementHeight, onPivo
               onPivotReplace({ x: Math.round(displayPoint.x), y: Math.round(displayPoint.y) })
               return
             }
-            if (!hasGrid) return
+            if (!isHasGrid) return
             const nearest = PIVOT_ANCHORS.reduce((best, anchor) => {
               const point = anchorPointOf(anchor)
               if (isNil(best)) return { anchor, point }
@@ -271,7 +271,7 @@ function PivotCard({ fieldLabel, pivotField, elementWidth, elementHeight, onPivo
         <div className="flex items-center gap-4">
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 23px)', flexShrink: 0, alignSelf: 'center', border: '1px solid color-mix(in oklab, var(--color-muted-foreground) 45%, transparent)', borderRadius: 3, overflow: 'hidden' }}>
             {PIVOT_ANCHORS.map((anchor, gridIndex) => {
-              const active = pivotField.preset === anchor
+              const isActive = pivotField.preset === anchor
               return (
                 <button
                   key={anchor}
@@ -284,7 +284,7 @@ function PivotCard({ fieldLabel, pivotField, elementWidth, elementHeight, onPivo
                     width: 23, height: 23, padding: 0, cursor: 'pointer',
                     borderRight: gridIndex % 3 !== 2 ? '1px solid color-mix(in oklab, var(--color-muted-foreground) 45%, transparent)' : undefined,
                     borderBottom: gridIndex < 6 ? '1px solid color-mix(in oklab, var(--color-muted-foreground) 45%, transparent)' : undefined,
-                    background: active ? 'var(--color-primary)' : 'transparent',
+                    background: isActive ? 'var(--color-primary)' : 'transparent',
                   }}
                 />
               )
@@ -384,11 +384,11 @@ function useXrayPanelHost() {
 }
 
 export default function XRayLayoutLayer({
-  active,
+  isActive,
   rootRef: _rootRef,
   children,
 }: {
-  active: boolean
+  isActive: boolean
   rootRef: { current: HTMLDivElement | null }
   children: React.ReactNode
 }) {
@@ -414,7 +414,7 @@ export default function XRayLayoutLayer({
 
   // 框位跟踪：rAF 命令式写 style（节点从通道注册表取）；几何读写分相避免强制回流
   useEffect(() => {
-    if (!active) return
+    if (!isActive) return
     let frameId = 0
     const loop = () => {
       const containerRect = boxRef.current?.getBoundingClientRect()
@@ -438,11 +438,11 @@ export default function XRayLayoutLayer({
     }
     frameId = requestAnimationFrame(loop)
     return () => cancelAnimationFrame(frameId)
-  }, [active])
+  }, [isActive])
 
   // 键盘微调 x/y 字段（存在才生效）：方向键 ±1 / Shift ±10
   useEffect(() => {
-    if (!active || isNil(selectedEntry) || lockedKeys.has(selectedEntry.key)) return
+    if (!isActive || isNil(selectedEntry) || lockedKeys.has(selectedEntry.key)) return
     const onKeyDown = (event: KeyboardEvent) => {
       const tagName = document.activeElement?.tagName.toLowerCase()
       if (tagName === 'input' || tagName === 'textarea') return
@@ -464,7 +464,7 @@ export default function XRayLayoutLayer({
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [active, selectedEntry, lockedKeys])
+  }, [isActive, selectedEntry, lockedKeys])
 
   /** 按注册顺序前后步进选择（自动滚动定位到节点） */
   const stepSelection = (direction: 1 | -1) => {
@@ -524,13 +524,13 @@ export default function XRayLayoutLayer({
   }
 
   const fillAlphaHex = Math.round(xrayFillOpacity * 2.55).toString(16).padStart(2, '0')
-  const fillValid = /^#[0-9a-f]{6}$/i.test(xrayFillColor)
+  const isFillValid = /^#[0-9a-f]{6}$/i.test(xrayFillColor)
 
   return (
     <div ref={boxRef} style={{ position: 'relative' }}>
       {children}
       {/* 框线允许溢出预览区（能看到云飘哪去了）；层叠低于左右栏(zIndex 40)，盖不住面板 */}
-      {active && (
+      {isActive && (
         <div style={{ position: 'absolute', inset: 0, zIndex: 30, pointerEvents: 'none' }}>
           {entries.map((entry) => {
             const isSelected = selectedKey === entry.key
@@ -544,7 +544,7 @@ export default function XRayLayoutLayer({
                 style={{
                   position: 'absolute',
                   border: `2px dashed ${isLocked ? 'var(--color-muted-foreground)' : isSelected ? xraySelectedColor : xrayFrameColor}`,
-                  background: !isLocked && isSelected && fillValid ? `${xrayFillColor}${fillAlphaHex}` : 'transparent',
+                  background: !isLocked && isSelected && isFillValid ? `${xrayFillColor}${fillAlphaHex}` : 'transparent',
                   boxSizing: 'border-box',
                   cursor: isLocked ? 'not-allowed' : 'move',
                   touchAction: 'none',
@@ -567,7 +567,7 @@ export default function XRayLayoutLayer({
           })}
         </div>
       )}
-      {active && isNotNil(panelHost) && createPortal(
+      {isActive && isNotNil(panelHost) && createPortal(
         <div style={{ fontSize: 12, display: 'flex', flexDirection: 'column', gap: 16, fontFamily: 'var(--expub-code-font-family)' }}>
           {/* 面板主体注入 ActionPanel XRay 区的宿主 div（随操作栏滚动）。
               空状态只是一句灰色提示（不带「图层选择与属性」标题）；使用说明在区头部 ? 弹窗 */}
@@ -679,7 +679,7 @@ export default function XRayLayoutLayer({
                         min={fieldConfig?.min}
                         max={fieldConfig?.max}
                         onValueChange={(nextValue) => xrayStore.patchProperties(selectedEntry.key, { [`${fieldName}.value`]: nextValue })}
-                        inGroup
+                        isInGroup
                       />
                       {isNotNil(valuePivot.pivot) && (
                         <div className="border-t border-input" style={{ padding: '8px 32px 12px', display: 'flex', flexDirection: 'column', gap: 8 }}>

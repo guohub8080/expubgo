@@ -6,7 +6,7 @@ import { TailwindColor } from "./components/TailwindColor.tsx";
 
 const Color: React.FC = () => {
   const [activeTab, setActiveTab] = React.useState<"iro" | "google" | "tailwind">("iro");
-  const [enableAlpha, setEnableAlpha] = React.useState(false);
+  const [isEnableAlpha, setIsEnableAlpha] = React.useState(false);
   const [alpha, setAlpha] = React.useState(1);
   const {
     hex,
@@ -14,7 +14,7 @@ const Color: React.FC = () => {
     rgba,
     hsla,
     displayOklch,
-    invalid,
+    isInvalid,
     displayHex,
     displayRgba,
     displayHsla,
@@ -26,7 +26,7 @@ const Color: React.FC = () => {
     setUniversalInput,
     detectedKind,
     recognizeUniversalInput,
-  } = useColorState({ externalAlpha: alpha, enableAlpha, onExternalAlphaChange: setAlpha, onEnableAlphaChange: setEnableAlpha });
+  } = useColorState({ externalAlpha: alpha, isEnableAlpha, onExternalAlphaChange: setAlpha, onEnableAlphaChange: setIsEnableAlpha });
 
   return (
     <div className="px-6 py-4 max-w-7xl mx-auto">
@@ -73,8 +73,8 @@ const Color: React.FC = () => {
         <IroLayoutExamples
           hex={hex}
           onColorChange={setHex}
-          enableAlpha={enableAlpha}
-          onEnableAlphaChange={setEnableAlpha}
+          isEnableAlpha={isEnableAlpha}
+          onEnableAlphaChange={setIsEnableAlpha}
           alpha={alpha}
           onAlphaChange={setAlpha}
           handlePickWithEyedropper={handlePickWithEyedropper}

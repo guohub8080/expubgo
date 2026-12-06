@@ -23,11 +23,11 @@ interface EmbeddedIroPickerProps {
   /**
    * 是否启用透明度控制
    */
-  enableAlpha?: boolean;
+  isEnableAlpha?: boolean;
   /**
    * 是否在简洁模式下显示（更小尺寸）
    */
-  compact?: boolean;
+  isCompact?: boolean;
 }
 
 export const EmbeddedIroPicker: React.FC<EmbeddedIroPickerProps> = ({
@@ -35,8 +35,8 @@ export const EmbeddedIroPicker: React.FC<EmbeddedIroPickerProps> = ({
   onColorChange,
   onAlphaChange,
   alpha = 1,
-  enableAlpha = false,
-  compact = false
+  isEnableAlpha = false,
+  isCompact = false
 }) => {
   const pickerRef = React.useRef<HTMLDivElement>(null);
   const colorPickerRef = React.useRef<any>(null);
@@ -51,20 +51,20 @@ export const EmbeddedIroPicker: React.FC<EmbeddedIroPickerProps> = ({
       try {
         // 创建 iro.js 取色器配置
         const config: any = {
-          width: compact ? 200 : 280,
-          height: compact ? 200 : 280,
+          width: isCompact ? 200 : 280,
+          height: isCompact ? 200 : 280,
           color: initialColor,
           padding: 8,
           borderWidth: 1,
           borderColor: '#ffffff',
           wheelLightness: true,
           wheelAngle: 270,
-          sliderSize: compact ? 12 : 16,
+          sliderSize: isCompact ? 12 : 16,
           layoutDirection: 'vertical'
         };
 
         // 添加透明度支持
-        if (enableAlpha) {
+        if (isEnableAlpha) {
           config.transparency = true;
           config.layout = [
             iro.ui.Wheel,
@@ -94,7 +94,7 @@ export const EmbeddedIroPicker: React.FC<EmbeddedIroPickerProps> = ({
             onColorChange(newHex);
 
             // 如果启用了透明度控制，同时回调透明度变化
-            if (enableAlpha && onAlphaChange) {
+            if (isEnableAlpha && onAlphaChange) {
               const newAlpha = color.alpha || 1;
               onAlphaChange(newAlpha);
             }
@@ -123,7 +123,7 @@ export const EmbeddedIroPicker: React.FC<EmbeddedIroPickerProps> = ({
         setIsInitialized(false);
       }
     };
-  }, [compact, enableAlpha]);
+  }, [isCompact, isEnableAlpha]);
 
   // 当外部颜色变化时，更新取色器颜色
   React.useEffect(() => {
@@ -134,25 +134,25 @@ export const EmbeddedIroPicker: React.FC<EmbeddedIroPickerProps> = ({
         colorPickerRef.current.color.set(newColor);
 
         // 如果启用透明度控制，更新透明度
-        if (enableAlpha && rgba.a !== undefined) {
+        if (isEnableAlpha && rgba.a !== undefined) {
           colorPickerRef.current.color.alpha = rgba.a / 255;
         }
       }
     }
-  }, [hex, isInitialized, enableAlpha]);
+  }, [hex, isInitialized, isEnableAlpha]);
 
   // 当透明度变化时更新取色器
   React.useEffect(() => {
-    if (colorPickerRef.current && isInitialized && enableAlpha) {
+    if (colorPickerRef.current && isInitialized && isEnableAlpha) {
       colorPickerRef.current.color.alpha = alpha;
     }
-  }, [alpha, isInitialized, enableAlpha]);
+  }, [alpha, isInitialized, isEnableAlpha]);
 
   return (
     <div className="embedded-iro-picker">
       <div
         ref={pickerRef}
-        className={`${compact ? 'w-[200px] h-[200px]' : 'w-[280px] h-[280px]'}`}
+        className={`${isCompact ? 'w-[200px] h-[200px]' : 'w-[280px] h-[280px]'}`}
       />
     </div>
   );

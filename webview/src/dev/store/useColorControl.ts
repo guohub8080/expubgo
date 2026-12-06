@@ -29,12 +29,12 @@ export const setColorModeAtom = atom(null, (get, set, mode: ColorMode) => {
  * 开关透明度（原 useEffect 联动语义收进 write atom）：
  * 开启且 alpha 为 1 → 落到半透明 0.5；关闭 → 强制 alpha 为 1
  */
-export const setEnableAlphaAtom = atom(null, (get, set, enable: boolean) => {
+export const setEnableAlphaAtom = atom(null, (get, set, isEnable: boolean) => {
   const prev = get(colorControlAtom);
   let alpha = prev.alpha;
-  if (enable && alpha === 1) alpha = 0.5;
-  if (!enable) alpha = 1;
-  set(colorControlAtom, { ...prev, enableAlpha: enable, alpha });
+  if (isEnable && alpha === 1) alpha = 0.5;
+  if (!isEnable) alpha = 1;
+  set(colorControlAtom, { ...prev, enableAlpha: isEnable, alpha });
 });
 
 /** 设置透明度（clamp 0-1） */

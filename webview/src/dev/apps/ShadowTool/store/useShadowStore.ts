@@ -14,7 +14,7 @@ export interface ShadowConfig {
 	blur: number
 	spread: number // 仅 box-shadow 使用
 	color: string
-	inset: boolean // 仅 box-shadow 使用
+	isInset: boolean // 仅 box-shadow 使用
 	outputFormat: OutputFormat
 }
 
@@ -25,7 +25,7 @@ export const defaultConfig: ShadowConfig = {
 	blur: 8,
 	spread: 0,
 	color: 'rgba(0, 0, 0, 0.25)',
-	inset: false,
+	isInset: false,
 	outputFormat: 'css',
 }
 

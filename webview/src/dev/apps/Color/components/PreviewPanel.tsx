@@ -10,7 +10,7 @@ interface PreviewPanelProps {
   setHex: (v: string) => void;
   rgba: RGBA | null;
   hsla: HSLA | null;
-  invalid: boolean;
+  isInvalid: boolean;
   onPickWithInput: () => void;
   onPickWithEyedropper: () => void;
   colorInputRef: React.RefObject<HTMLInputElement>;
@@ -26,13 +26,13 @@ interface PreviewPanelProps {
   // Store双向绑定相关props
   alpha?: number;
   setAlpha?: (alpha: number) => void;
-  enableAlpha?: boolean;
+  isEnableAlpha?: boolean;
 
   /**
    * 简洁模式：仅展示预览与两枚按钮（选择颜色 / 浏览器取色）
    * 用于"颜色信息"页左侧的大色块预览
    */
-  simple?: boolean;
+  isSimple?: boolean;
 }
 
 type TonalStop = {
@@ -46,7 +46,7 @@ export const PreviewPanel: React.FC<PreviewPanelProps> = ({
   setHex,
   rgba,
   hsla,
-  invalid,
+  isInvalid,
   onPickWithInput,
   onPickWithEyedropper,
   colorInputRef,
@@ -60,8 +60,8 @@ export const PreviewPanel: React.FC<PreviewPanelProps> = ({
   displayOklch,
   alpha = 1,
   setAlpha,
-  enableAlpha = false,
-  simple,
+  isEnableAlpha = false,
+  isSimple,
 }) => {
   const tonalStops = useMemo<TonalStop[]>(() => {
     if (!hsla) return [];
@@ -108,7 +108,7 @@ export const PreviewPanel: React.FC<PreviewPanelProps> = ({
 
         <div className="space-y-6 p-6">
           {/* 浏览器取色按钮 */}
-          {simple && (
+          {isSimple && (
             <button
               className="w-full rounded-lg border bg-white px-3 py-2 text-sm font-medium shadow-sm transition hover:bg-primary hover:text-primary-foreground"
               onClick={onPickWithEyedropper}
@@ -117,7 +117,7 @@ export const PreviewPanel: React.FC<PreviewPanelProps> = ({
             </button>
           )}
 
-          {!simple && (
+          {!isSimple && (
             <div className="space-y-4">
               {/* HEX 输入区域 */}
               <div className="space-y-2">
@@ -133,7 +133,7 @@ export const PreviewPanel: React.FC<PreviewPanelProps> = ({
                     placeholder="f44d0dff"
                   />
                 </div>
-                {invalid && (
+                {isInvalid && (
                   <p className="text-sm text-destructive">
                     颜色格式无法解析。支持 3/4/6/8 位十六进制，默认补全 alpha。
                   </p>
@@ -156,9 +156,9 @@ export const PreviewPanel: React.FC<PreviewPanelProps> = ({
               hex={hex}
               onColorChange={setHex}
               alpha={alpha}
-              enableAlpha={enableAlpha}
+              isEnableAlpha={isEnableAlpha}
               onAlphaChange={setAlpha}
-              compact={simple}
+              isCompact={isSimple}
             />
           </div>
 
@@ -178,7 +178,7 @@ export const PreviewPanel: React.FC<PreviewPanelProps> = ({
             </div>
           </div>
 
-          {!simple && tonalStops.length > 0 && (
+          {!isSimple && tonalStops.length > 0 && (
             <div className="space-y-2">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">
@@ -209,8 +209,8 @@ export const PreviewPanel: React.FC<PreviewPanelProps> = ({
             </div>
           )}
 
-          {/* simple 模式下，不在左侧展示万能识别框 */}
-          {!simple && (
+          {/* isSimple 模式下，不在左侧展示万能识别框 */}
+          {!isSimple && (
             <div className="space-y-3">
               <div className="flex items-center justify-between gap-2">
                 <label className="text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">

@@ -22,7 +22,7 @@ interface ColorPickerWithStoreProps {
   /**
    * 是否启用透明度
    */
-  enableAlpha: boolean;
+  isEnableAlpha: boolean;
   /**
    * 颜色选择器的宽度
    */
@@ -41,7 +41,7 @@ export const ColorPickerWithStore: React.FC<ColorPickerWithStoreProps> = ({
   setHex,
   alpha,
   setAlpha,
-  enableAlpha,
+  isEnableAlpha,
   width = 240,
   height = 240,
 }) => {
@@ -67,7 +67,7 @@ export const ColorPickerWithStore: React.FC<ColorPickerWithStoreProps> = ({
 
     // 解析新的颜色值来更新alpha
     const newRgba = parseHexColor(cleanHex);
-    if (newRgba && enableAlpha) {
+    if (newRgba && isEnableAlpha) {
       // 将0-255的alpha值转换为0-1
       const alphaValue = Math.round((newRgba.a / 255) * 100) / 100;
       setAlpha(alphaValue);
@@ -76,7 +76,7 @@ export const ColorPickerWithStore: React.FC<ColorPickerWithStoreProps> = ({
 
   // 外部alpha值变化时，同步更新hex中的alpha部分
   useEffect(() => {
-    if (currentRgba && enableAlpha) {
+    if (currentRgba && isEnableAlpha) {
       // 将0-1的alpha转换为0-255
       const targetAlpha = Math.round(alpha * 255);
 
@@ -87,7 +87,7 @@ export const ColorPickerWithStore: React.FC<ColorPickerWithStoreProps> = ({
         setHex(updatedHex);
       }
     }
-  }, [alpha, currentRgba, enableAlpha, setHex]);
+  }, [alpha, currentRgba, isEnableAlpha, setHex]);
 
   return (
     <div style={{ width, height }}>

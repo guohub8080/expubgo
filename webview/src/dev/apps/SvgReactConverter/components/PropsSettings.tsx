@@ -15,18 +15,18 @@ const PropsSettings: React.FC = () => {
   const updateSettings = useSetAtom(updateSettingsAtom);
 
   const [localConfigs, setLocalConfigs] = useState<Record<string, PropDetailConfig>>({});
-  const [dialogOpen, setDialogOpen] = useState<boolean>(false);
+  const [isDialogOpen, setIsDialogOpen] = useState<boolean>(false);
 
   // 新属性表单状态
   const [newPropName, setNewPropName] = useState<string>('');
   const [newPropType, setNewPropType] = useState<PropDetailConfig['type']>('string');
-  const [newPropRequired, setNewPropRequired] = useState<boolean>(false);
+  const [isNewPropRequired, setIsNewPropRequired] = useState<boolean>(false);
   const [newPropDefault, setNewPropDefault] = useState<string>('');
 
   // 编辑模式
   const [editingProp, setEditingProp] = useState<string | null>(null);
   const [editPropType, setEditPropType] = useState<PropDetailConfig['type']>('string');
-  const [editPropRequired, setEditPropRequired] = useState<boolean>(false);
+  const [isEditPropRequired, setIsEditPropRequired] = useState<boolean>(false);
   const [editPropDefault, setEditPropDefault] = useState<string>('');
 
   // 获取所有已配置的属性
@@ -70,9 +70,9 @@ const PropsSettings: React.FC = () => {
   };
 
   // 打开对话框时，初始化本地配置
-  const handleDialogOpen = (open: boolean) => {
-    setDialogOpen(open);
-    if (open) {
+  const handleDialogOpen = (isOpen: boolean) => {
+    setIsDialogOpen(isOpen);
+    if (isOpen) {
       // 复制当前配置到本地状态
       setLocalConfigs({ ...(settings.propsDetailConfig || {}) });
       setEditingProp(null);
@@ -87,7 +87,7 @@ const PropsSettings: React.FC = () => {
 
     const newConfig: PropDetailConfig = {
       type: newPropType,
-      required: newPropRequired,
+      required: isNewPropRequired,
       access: 'destruct' // 默认解构模式
     };
 
@@ -107,7 +107,7 @@ const PropsSettings: React.FC = () => {
     // 重置表单
     setNewPropName('');
     setNewPropType('string');
-    setNewPropRequired(false);
+    setIsNewPropRequired(false);
     setNewPropDefault('');
   };
 
@@ -118,7 +118,7 @@ const PropsSettings: React.FC = () => {
 
     setEditingProp(name);
     setEditPropType(config.type);
-    setEditPropRequired(config.required || false);
+    setIsEditPropRequired(config.required || false);
     setEditPropDefault(config.defaultValue || '');
   };
 
@@ -129,7 +129,7 @@ const PropsSettings: React.FC = () => {
     const newConfig: PropDetailConfig = {
       ...localConfigs[editingProp],
       type: editPropType,
-      required: editPropRequired
+      required: isEditPropRequired
     };
 
     // 更新默认值
@@ -177,7 +177,7 @@ const PropsSettings: React.FC = () => {
         </CardTitle>
         <Switch
           checked={settings.needsProps}
-          onCheckedChange={(checked: boolean) => updateSettings({ needsProps: checked })}
+          onCheckedChange={(isChecked: boolean) => updateSettings({ needsProps: isChecked })}
         />
       </CardHeader>
 
@@ -185,7 +185,7 @@ const PropsSettings: React.FC = () => {
       {settings.needsProps && (
         <CardContent className="space-y-3">
           {/* 属性配置卡片 - 第一个 */}
-          <Dialog open={dialogOpen} onOpenChange={handleDialogOpen}>
+          <Dialog open={isDialogOpen} onOpenChange={handleDialogOpen}>
             <DialogTrigger asChild>
               <button className="w-full text-left">
                 <Card className="cursor-pointer hover:border-primary/50 transition-colors my-0 space-y-3 !py-3">
@@ -238,8 +238,8 @@ const PropsSettings: React.FC = () => {
 
                     <div className="flex items-center gap-2 px-3">
                       <Switch
-                        checked={newPropRequired}
-                        onCheckedChange={setNewPropRequired}
+                        checked={isNewPropRequired}
+                        onCheckedChange={setIsNewPropRequired}
                       />
                       <Label className="text-xs cursor-pointer">必填</Label>
                     </div>
@@ -345,8 +345,8 @@ const PropsSettings: React.FC = () => {
                                 {/* 必填开关 */}
                                 <div className="flex items-center gap-2">
                                   <Switch
-                                    checked={editPropRequired}
-                                    onCheckedChange={setEditPropRequired}
+                                    checked={isEditPropRequired}
+                                    onCheckedChange={setIsEditPropRequired}
                                   />
                                   <Label className="text-xs cursor-pointer">必填</Label>
                                 </div>
@@ -382,7 +382,7 @@ const PropsSettings: React.FC = () => {
                   <Button onClick={handleClearAll} variant="outline" className="flex-1">
                     清空全部
                   </Button>
-                  <Button onClick={() => setDialogOpen(false)} className="flex-1">
+                  <Button onClick={() => setIsDialogOpen(false)} className="flex-1">
                     关闭
                   </Button>
                 </div>
@@ -396,7 +396,7 @@ const PropsSettings: React.FC = () => {
             <Switch
               id="propsAccessMode"
               checked={settings.propsAccessMode === 'direct'}
-              onCheckedChange={(checked: boolean) => updateSettings({ propsAccessMode: checked ? 'direct' : 'destruct' })}
+              onCheckedChange={(isChecked: boolean) => updateSettings({ propsAccessMode: isChecked ? 'direct' : 'destruct' })}
             />
           </div>
 
@@ -428,7 +428,7 @@ const PropsSettings: React.FC = () => {
             <Switch
               id="enableRestSpread"
               checked={settings.enableRestSpread}
-              onCheckedChange={(checked: boolean) => updateSettings({ enableRestSpread: checked })}
+              onCheckedChange={(isChecked: boolean) => updateSettings({ enableRestSpread: isChecked })}
             />
           </div>
 

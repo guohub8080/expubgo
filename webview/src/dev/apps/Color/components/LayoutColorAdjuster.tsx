@@ -19,11 +19,11 @@ interface LayoutColorAdjusterProps {
   /**
    * 是否显示当前颜色值
    */
-  showColorValue?: boolean;
+  isShowColorValue?: boolean;
   /**
    * 是否显示透明度控制
    */
-  showAlphaControl?: boolean;
+  isShowAlphaControl?: boolean;
   /**
    * 当前透明度值 (0-1)
    */
@@ -38,8 +38,8 @@ export const LayoutColorAdjuster: React.FC<LayoutColorAdjusterProps> = ({
   hex,
   onColorChange,
   layout = "compact-wheel",
-  showColorValue = true,
-  showAlphaControl = false,
+  isShowColorValue = true,
+  isShowAlphaControl = false,
   alpha = 1,
   onAlphaChange,
 }) => {
@@ -103,7 +103,7 @@ export const LayoutColorAdjuster: React.FC<LayoutColorAdjusterProps> = ({
         };
 
         // 添加透明度支持
-        if (showAlphaControl) {
+        if (isShowAlphaControl) {
           iroConfig.transparency = true;
         }
 
@@ -124,7 +124,7 @@ export const LayoutColorAdjuster: React.FC<LayoutColorAdjusterProps> = ({
             onColorChange(newHex);
 
             // 如果启用了透明度控制，同时回调透明度变化
-            if (showAlphaControl && onAlphaChange) {
+            if (isShowAlphaControl && onAlphaChange) {
               const newAlpha = color.alpha || 1;
               onAlphaChange(newAlpha);
             }
@@ -153,7 +153,7 @@ export const LayoutColorAdjuster: React.FC<LayoutColorAdjusterProps> = ({
         setIsInitialized(false);
       }
     };
-  }, [layout, showAlphaControl]);
+  }, [layout, isShowAlphaControl]);
 
   // 当外部颜色变化时，更新取色器颜色
   useEffect(() => {
@@ -164,19 +164,19 @@ export const LayoutColorAdjuster: React.FC<LayoutColorAdjusterProps> = ({
         colorPickerRef.current.color.set(newColor);
 
         // 如果启用透明度控制，更新透明度
-        if (showAlphaControl && rgba.a !== undefined) {
+        if (isShowAlphaControl && rgba.a !== undefined) {
           colorPickerRef.current.color.alpha = rgba.a / 255;
         }
       }
     }
-  }, [hex, isInitialized, showAlphaControl]);
+  }, [hex, isInitialized, isShowAlphaControl]);
 
   // 当透明度变化时更新取色器
   useEffect(() => {
-    if (colorPickerRef.current && isInitialized && showAlphaControl) {
+    if (colorPickerRef.current && isInitialized && isShowAlphaControl) {
       colorPickerRef.current.color.alpha = alpha;
     }
-  }, [alpha, isInitialized, showAlphaControl]);
+  }, [alpha, isInitialized, isShowAlphaControl]);
 
   return (
     <div className="space-y-2">
@@ -189,7 +189,7 @@ export const LayoutColorAdjuster: React.FC<LayoutColorAdjusterProps> = ({
       </div>
 
       {/* 颜色值显示 */}
-      {showColorValue && displayHex && (
+      {isShowColorValue && displayHex && (
         <div className="text-center">
           <div className="inline-flex items-center gap-2 rounded-lg bg-muted/50 px-3 py-1">
             <div
@@ -202,7 +202,7 @@ export const LayoutColorAdjuster: React.FC<LayoutColorAdjusterProps> = ({
       )}
 
       {/* 透明度控制 */}
-      {showAlphaControl && (
+      {isShowAlphaControl && (
         <div className="space-y-1">
           <div className="flex justify-between text-xs text-muted-foreground">
             <span>透明度</span>

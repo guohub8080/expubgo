@@ -15,7 +15,7 @@ import { mainCoverAtom, isMmbizUrl } from '../store/coverImageStore'
 
 const MainCoverPanel = () => {
 	const [source, setSource] = useAtom(mainCoverAtom)
-	const [dragging, setDragging] = useState(false)
+	const [isDragging, setIsDragging] = useState(false)
 	const [urlInput, setUrlInput] = useState('')
 	const [urlError, setUrlError] = useState<string | null>(null)
 	const fileInputRef = useRef<HTMLInputElement>(null)
@@ -29,7 +29,7 @@ const MainCoverPanel = () => {
 
 	const onDrop = (event: DragEvent<HTMLDivElement>) => {
 		event.preventDefault()
-		setDragging(false)
+		setIsDragging(false)
 		const file = event.dataTransfer.files[0]
 		if (isNotNil(file)) loadLocalFile(file)
 	}
@@ -63,13 +63,13 @@ const MainCoverPanel = () => {
 				className={cn(
 					'relative w-full max-w-[900px] aspect-[2.35/1] rounded-lg border border-dashed border-border bg-muted/40',
 					'flex items-center justify-center overflow-hidden',
-					dragging && 'border-primary bg-primary/5',
+					isDragging && 'border-primary bg-primary/5',
 				)}
 				onDragOver={(event) => {
 					event.preventDefault()
-					setDragging(true)
+					setIsDragging(true)
 				}}
-				onDragLeave={() => setDragging(false)}
+				onDragLeave={() => setIsDragging(false)}
 				onDrop={onDrop}
 				onClick={() => {
 					if (isNil(source)) fileInputRef.current?.click()

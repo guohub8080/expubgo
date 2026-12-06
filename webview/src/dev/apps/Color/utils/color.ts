@@ -13,8 +13,8 @@ export function clamp(value: number, min: number, max: number) {
 
 export function parseHexColor(input: string): RGBA | null {
   const hex = input.trim().replace(/^#/, "").toLowerCase();
-  const valid = /^[0-9a-f]{3,8}$/.test(hex);
-  if (!valid) return null;
+  const isValid = /^[0-9a-f]{3,8}$/.test(hex);
+  if (!isValid) return null;
 
   let r = 0, g = 0, b = 0, a = 255;
   if (hex.length === 3 || hex.length === 4) {
@@ -33,12 +33,12 @@ export function parseHexColor(input: string): RGBA | null {
   return { r, g, b, a };
 }
 
-export function toHex({ r, g, b, a }: RGBA, includeAlpha = true): string {
+export function toHex({ r, g, b, a }: RGBA, isIncludeAlpha = true): string {
   const rh = r.toString(16).padStart(2, "0");
   const gh = g.toString(16).padStart(2, "0");
   const bh = b.toString(16).padStart(2, "0");
   const ah = a.toString(16).padStart(2, "0");
-  return "#" + rh + gh + bh + (includeAlpha ? ah : "");
+  return "#" + rh + gh + bh + (isIncludeAlpha ? ah : "");
 }
 
 export function rgbaToHsla({ r, g, b, a }: RGBA): HSLA {
@@ -171,8 +171,8 @@ export function detectAndParseColor(input: string): { rgba: RGBA | null; kind: D
     if (!rgba) return { rgba: null, kind: 'unknown' };
 
     // 根据长度和透明度判断类型
-    const hasAlpha = hexMatch.length === 4 || hexMatch.length === 8;
-    const kind: DetectedKind = hasAlpha ? 'rgba' : 'hex';
+    const isHasAlpha = hexMatch.length === 4 || hexMatch.length === 8;
+    const kind: DetectedKind = isHasAlpha ? 'rgba' : 'hex';
     return { rgba, kind };
   }
 

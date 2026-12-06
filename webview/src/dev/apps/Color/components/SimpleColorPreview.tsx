@@ -15,7 +15,7 @@ interface SimpleColorPreviewProps {
   /**
    * 是否显示颜色值
    */
-  showValues?: boolean;
+  isShowValues?: boolean;
   /**
    * 预览区域大小
    */
@@ -23,7 +23,7 @@ interface SimpleColorPreviewProps {
   /**
    * 是否显示边框
    */
-  bordered?: boolean;
+  isBordered?: boolean;
 }
 
 export const SimpleColorPreview: React.FC<SimpleColorPreviewProps> = ({
@@ -31,9 +31,9 @@ export const SimpleColorPreview: React.FC<SimpleColorPreviewProps> = ({
   displayHex,
   displayRgba,
   displayHsla,
-  showValues = true,
+  isShowValues = true,
   size = "medium",
-  bordered = true,
+  isBordered = true,
 }) => {
   // 解析颜色
   const rgba = useMemo(() => {
@@ -61,7 +61,7 @@ export const SimpleColorPreview: React.FC<SimpleColorPreviewProps> = ({
   };
 
   // 边框类名
-  const borderClasses = bordered ? "rounded-2xl border" : "";
+  const borderClasses = isBordered ? "rounded-2xl border" : "";
 
   return (
     <div className={`overflow-hidden ${borderClasses} bg-gradient-to-br from-muted/40 via-background to-background shadow-sm`}>
@@ -73,7 +73,7 @@ export const SimpleColorPreview: React.FC<SimpleColorPreviewProps> = ({
         />
 
         {/* 颜色值显示 */}
-        {showValues && rgba && (
+        {isShowValues && rgba && (
           <div className="pointer-events-none absolute inset-x-4 bottom-4 rounded-xl border border-white/20 bg-black/20 backdrop-blur-sm p-3 text-white shadow-lg">
             <div className="text-xs uppercase tracking-[0.22em] text-white/70">当前颜色</div>
             <div className="mt-2 space-y-1">
@@ -92,7 +92,7 @@ export const SimpleColorPreview: React.FC<SimpleColorPreviewProps> = ({
       </div>
 
       {/* 底部信息栏（可选） */}
-      {showValues && (
+      {isShowValues && (
         <div className="p-4 bg-background/50">
           <div className="grid grid-cols-3 gap-2 text-xs text-center">
             <div>

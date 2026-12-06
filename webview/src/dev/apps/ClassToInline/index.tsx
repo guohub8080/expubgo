@@ -22,7 +22,7 @@ const ClassToInline: React.FC = () => {
     language: 'jsx'
   });
 
-  const [previewFullscreen, setPreviewFullscreen] = useState(false);
+  const [isPreviewFullscreen, setIsPreviewFullscreen] = useState(false);
 
   // TODO: 等待用户实现转换逻辑
   const handleConvert = () => {
@@ -30,7 +30,7 @@ const ClassToInline: React.FC = () => {
     // 转换逻辑将由用户提供
   };
 
-  const canConvert = !!htmlInput && !!cssInput;
+  const isCanConvert = !!htmlInput && !!cssInput;
 
   const openCodeViewer = (title: string, content: string, language: 'xml' | 'jsx') => {
     setCodeViewer({
@@ -51,7 +51,7 @@ const ClassToInline: React.FC = () => {
         {/* 田字格布局 - 固定等大 */}
         <div className="grid grid-cols-2 grid-rows-2 gap-3 h-full overflow-hidden">
           {/* 左上：预览 */}
-          <PreviewCard onOpenFullscreen={() => setPreviewFullscreen(true)} />
+          <PreviewCard onOpenFullscreen={() => setIsPreviewFullscreen(true)} />
 
           {/* 右上：HTML输入编辑器 */}
           <HtmlInputCard onOpenFullscreen={openCodeViewer} />
@@ -64,7 +64,7 @@ const ClassToInline: React.FC = () => {
             onOpenFullscreen={openCodeViewer}
             onConvert={handleConvert}
             isConverting={false}
-            canConvert={canConvert}
+            isCanConvert={isCanConvert}
           />
         </div>
       </div>
@@ -80,8 +80,8 @@ const ClassToInline: React.FC = () => {
       )}
 
       {/* 全屏预览 */}
-      {previewFullscreen && (
-        <FullscreenPreview onClose={() => setPreviewFullscreen(false)} />
+      {isPreviewFullscreen && (
+        <FullscreenPreview onClose={() => setIsPreviewFullscreen(false)} />
       )}
     </div>
   );

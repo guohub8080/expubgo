@@ -54,17 +54,17 @@ interface PublisherConfig {
  */
 
 interface SideListProps {
-  inDrawer?: boolean;
+  isInDrawer?: boolean;
 }
 
-export default function SideList({ inDrawer = false }: SideListProps) {
+export default function SideList({ isInDrawer = false }: SideListProps) {
   const navigate = useNavigate();
   const location = useLocation();
   const { setMobileSideList, setFullscreenMenu, isMobileShowSideList } = useArticleViewerStore();
   const networkManifests = useNetworkManifests();
 
   const [articles, setArticles] = useState<ArticleListItem[]>([]);
-  const [showPublisherDialog, setShowPublisherDialog] = useState(false);
+  const [isShowPublisherDialog, setIsShowPublisherDialog] = useState(false);
 
   // 从路由路径中提取 publisher（匹配 /view/<name>/<id>）
   const currentPublisher = React.useMemo(() => {
@@ -262,7 +262,7 @@ export default function SideList({ inDrawer = false }: SideListProps) {
 
   return (
     <>
-      <Card className={cn("h-full overflow-hidden p-0", inDrawer && "rounded-none")}>
+      <Card className={cn("h-full overflow-hidden p-0", isInDrawer && "rounded-none")}>
         <div className="h-full flex flex-col">
 
           {/* 顶部：标题、搜索图标（上下 padding 对称 8px，按钮 py-1.5 控制总高） */}
@@ -270,7 +270,7 @@ export default function SideList({ inDrawer = false }: SideListProps) {
             <div className="flex items-center justify-between">
               <button
                 type="button"
-                onClick={() => setShowPublisherDialog(true)}
+                onClick={() => setIsShowPublisherDialog(true)}
                 className="flex items-center gap-2 cursor-pointer rounded-xl px-3 py-1.5 -ml-1.5 transition-colors duration-200 hover:bg-foreground/5"
               >
                 {/* Publisher 头像：圆角跟随 publisher 声明的 avatarRadius（书本封面同源数据），未声明 = 0 方角 */}
@@ -402,7 +402,7 @@ export default function SideList({ inDrawer = false }: SideListProps) {
       <FullscreenArticleMenu />
 
       {/* Publisher 切换面板 */}
-      <Dialog open={showPublisherDialog} onOpenChange={setShowPublisherDialog}>
+      <Dialog open={isShowPublisherDialog} onOpenChange={setIsShowPublisherDialog}>
         <DialogContent aria-describedby={undefined} className="max-w-[900px] w-[calc(100%-32px)] p-0 gap-0" onOpenAutoFocus={(e) => e.preventDefault()}>
           <DialogTitle className="sr-only">切换发布者</DialogTitle>
           <div className="flex flex-col">
@@ -436,7 +436,7 @@ export default function SideList({ inDrawer = false }: SideListProps) {
                       width: 175,
                       height: 215,
                     }}
-                    onClick={() => { setShowPublisherDialog(false); switchPublisher(pub.publisherId) }}
+                    onClick={() => { setIsShowPublisherDialog(false); switchPublisher(pub.publisherId) }}
                   >
                     <BookCard
                       onClick={() => {}}
@@ -518,9 +518,9 @@ function ArticleItem({
             都没声明 = 官方居中裁剪两格全出。中缝 gap-3 对齐卡片横向留白；
             裁切走微信归一化公式（coverCrop 共享模块）。两图各自 rounded-md 全圆角 */}
         {isSideListShowCover && article.cover?.url && (() => {
-          const has235 = isNotNil(article.cover.crops?.['picCrop_235_1'])
-          const has11 = isNotNil(article.cover.crops?.['picCrop_1_1'])
-          const declared = has235 || has11
+          const isHas235 = isNotNil(article.cover.crops?.['picCrop_235_1'])
+          const isHas11 = isNotNil(article.cover.crops?.['picCrop_1_1'])
+          const isDeclared = isHas235 || isHas11
           const placeholder = (text: string) => (
             <div className="flex h-full w-full items-center justify-center text-[11px] text-muted-foreground/70">
               {text}
@@ -528,11 +528,11 @@ function ArticleItem({
           )
           return (
             <div className="flex gap-3" style={{ aspectRatio: '3.35 / 1' }}>
-              <div className="min-w-0 flex-[2.35] overflow-hidden rounded-md bg-muted" style={declared && !has235 ? undefined : coverListItemStyle(article.cover, 'picCrop_235_1')}>
-                {declared && !has235 && placeholder('无主图')}
+              <div className="min-w-0 flex-[2.35] overflow-hidden rounded-md bg-muted" style={isDeclared && !isHas235 ? undefined : coverListItemStyle(article.cover, 'picCrop_235_1')}>
+                {isDeclared && !isHas235 && placeholder('无主图')}
               </div>
-              <div className="min-w-0 flex-1 overflow-hidden rounded-md bg-muted" style={declared && !has11 ? undefined : coverListItemStyle(article.cover, 'picCrop_1_1')}>
-                {declared && !has11 && placeholder('无次图')}
+              <div className="min-w-0 flex-1 overflow-hidden rounded-md bg-muted" style={isDeclared && !isHas11 ? undefined : coverListItemStyle(article.cover, 'picCrop_1_1')}>
+                {isDeclared && !isHas11 && placeholder('无次图')}
               </div>
             </div>
           );

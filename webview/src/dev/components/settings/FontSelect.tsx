@@ -18,7 +18,7 @@ interface FontSelectProps {
   /** 限定可选 category（cjk- 前缀匹配前缀段） */
   restrict?: string[]
   /** 排除覆盖中文的族（英文槽专用：CJK 字体在英文槽会按 CSS 栈先到先得吞掉中文渲染） */
-  excludeChinese?: boolean
+  isExcludeChinese?: boolean
   /** 「跟随」项的 value（如 follow-chinese）；onChange 会把该值归一为 null */
   followValue?: string
   followLabel?: string
@@ -27,10 +27,10 @@ interface FontSelectProps {
   systemLabel?: string
 }
 
-export function FontSelect({ value, onChange, placeholder, restrict, excludeChinese, followValue, followLabel, systemValue, systemLabel }: FontSelectProps) {
-  // 选项平铺：按目录顺序直接列出，不做分组；restrict/excludeChinese 的过滤规则不变
+export function FontSelect({ value, onChange, placeholder, restrict, isExcludeChinese, followValue, followLabel, systemValue, systemLabel }: FontSelectProps) {
+  // 选项平铺：按目录顺序直接列出，不做分组；restrict/isExcludeChinese 的过滤规则不变
   const fonts = webfont.catalogByCategory()
-    .map((g) => ({ ...g, fonts: excludeChinese ? g.fonts.filter((f) => !f.meta.coversChinese) : g.fonts }))
+    .map((g) => ({ ...g, fonts: isExcludeChinese ? g.fonts.filter((f) => !f.meta.coversChinese) : g.fonts }))
     .filter((g) => {
       if (g.fonts.length === 0) return false
       if (!restrict) return true

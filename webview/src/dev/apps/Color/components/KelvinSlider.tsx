@@ -14,7 +14,7 @@ interface KelvinSliderProps {
   /**
    * 透明度启用状态
    */
-  enableAlpha?: boolean;
+  isEnableAlpha?: boolean;
   /**
    * 透明度变化回调
    */
@@ -95,7 +95,7 @@ function rgbToKelvin(r: number, g: number, b: number): number {
   return Math.round(CCT);
 }
 
-export const KelvinSlider: React.FC<KelvinSliderProps> = ({ hex, onColorChange, enableAlpha = false, onAlphaChange, alpha = 1 }) => {
+export const KelvinSlider: React.FC<KelvinSliderProps> = ({ hex, onColorChange, isEnableAlpha = false, onAlphaChange, alpha = 1 }) => {
   const [kelvinValue, setKelvinValue] = React.useState(5500); // 日光色温
 
   // 当外部颜色变化时，更新色温值

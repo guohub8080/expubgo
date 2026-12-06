@@ -8,17 +8,17 @@ interface ResultOutputCardProps {
   onOpenFullscreen: (title: string, content: string, language: 'xml' | 'jsx') => void;
   onConvert?: () => void;
   isConverting?: boolean;
-  canConvert?: boolean;
+  isCanConvert?: boolean;
 }
 
 const ResultOutputCard: React.FC<ResultOutputCardProps> = ({
   onOpenFullscreen,
   onConvert,
   isConverting = false,
-  canConvert = true
+  isCanConvert = true
 }) => {
   const { htmlInput, cssInput } = useClassToInlineStore();
-  const [copied, setCopied] = useState(false);
+  const [isCopied, setIsCopied] = useState(false);
 
   // 生成单个 HTML 文件（包含 CSS）
   const generateSingleHTML = () => {
@@ -47,8 +47,8 @@ ${htmlInput}
 
     try {
       await navigator.clipboard.writeText(singleHTML);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000); // 2秒后恢复
+      setIsCopied(true);
+      setTimeout(() => setIsCopied(false), 2000); // 2秒后恢复
     } catch (error) {
       console.error('复制失败:', error);
     }
@@ -80,9 +80,9 @@ ${htmlInput}
               variant="default"
               onClick={copySingleHTML}
               className="w-full justify-start"
-              disabled={copied}
+              disabled={isCopied}
             >
-              {copied ? (
+              {isCopied ? (
                 <>
                   <Check className="w-4 h-4 mr-2" />
                   已复制到剪贴板

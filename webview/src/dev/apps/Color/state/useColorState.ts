@@ -10,7 +10,7 @@ interface UseColorStateProps {
   /**
    * 外部传入的透明度启用状态
    */
-  enableAlpha?: boolean;
+  isEnableAlpha?: boolean;
   /**
    * 外部透明度变化时的回调
    */
@@ -18,11 +18,11 @@ interface UseColorStateProps {
   /**
    * 外部透明度启用状态变化回调
    */
-  onEnableAlphaChange?: (enabled: boolean) => void;
+  onEnableAlphaChange?: (isEnabled: boolean) => void;
 }
 
 
-export function useColorState({ externalAlpha, enableAlpha = false, onExternalAlphaChange, onEnableAlphaChange }: UseColorStateProps = {}) {
+export function useColorState({ externalAlpha, isEnableAlpha = false, onExternalAlphaChange, onEnableAlphaChange }: UseColorStateProps = {}) {
   const defaultHex = "f44d0dff"; // 默认红色
   const [hex, setHex] = useState<string>(defaultHex);
   const [detectedKind, setDetectedKind] = useState<DetectedKind>('hex');
@@ -34,20 +34,20 @@ export function useColorState({ externalAlpha, enableAlpha = false, onExternalAl
 
   // 监听外部透明度变化，更新HEX值
   useEffect(() => {
-    if (enableAlpha && externalAlpha !== undefined && rgba) {
+    if (isEnableAlpha && externalAlpha !== undefined && rgba) {
       // 保持RGB值不变，只更新透明度
       const newRgba = { ...rgba, a: Math.round(externalAlpha * 255) };
       const newHex = toHex(newRgba, true).replace(/^#/, '');
       setHex(newHex);
     }
-  }, [externalAlpha, enableAlpha, rgba]);
+  }, [externalAlpha, isEnableAlpha, rgba]);
 
   const displayHex = rgba ? toHex(rgba, true) : "";
   const displayRgba = rgba ? rgbaToCss(rgba) : "";
   const displayHsla = hsla ? `hsla(${hsla.h}, ${hsla.s}%, ${hsla.l}%, ${hsla.a})` : "";
   const displayOklch = oklch ? formatOklch(oklch) : "";
 
-  const invalid = rgba == null;
+  const isInvalid = rgba == null;
 
   const colorInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -67,7 +67,7 @@ export function useColorState({ externalAlpha, enableAlpha = false, onExternalAl
         setHex(picked + "ff"); // 强制设置为不透明
 
         // 如果透明度开关是开着的，关闭它
-        if (enableAlpha && onEnableAlphaChange) {
+        if (isEnableAlpha && onEnableAlphaChange) {
           setTimeout(() => {
             onEnableAlphaChange(false);
           }, 0);
@@ -112,9 +112,9 @@ export function useColorState({ externalAlpha, enableAlpha = false, onExternalAl
     setHex(newHex);
 
     // 检测透明度并自动切换开关
-    const hasAlpha = rgba.a < 255; // alpha < 255 表示有透明度
+    const isHasAlpha = rgba.a < 255; // alpha < 255 表示有透明度
 
-    if (hasAlpha && !enableAlpha && onEnableAlphaChange) {
+    if (isHasAlpha && !isEnableAlpha && onEnableAlphaChange) {
       // 识别到透明度但开关是关的 -> 打开开关
       setTimeout(() => {
         onEnableAlphaChange(true);
@@ -124,7 +124,7 @@ export function useColorState({ externalAlpha, enableAlpha = false, onExternalAl
         }
       }, 0);
       toast.success(`识别为 ${kind.toUpperCase()} (含透明度)`);
-    } else if (!hasAlpha && enableAlpha && onEnableAlphaChange) {
+    } else if (!isHasAlpha && isEnableAlpha && onEnableAlphaChange) {
       // 无透明度但开关是开的 -> 关闭开关
       setTimeout(() => {
         onEnableAlphaChange(false);
@@ -141,7 +141,7 @@ export function useColorState({ externalAlpha, enableAlpha = false, onExternalAl
     rgba,
     hsla,
     oklch,
-    invalid,
+    isInvalid,
     displayHex,
     displayRgba,
     displayHsla,

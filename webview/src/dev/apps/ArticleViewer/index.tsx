@@ -32,8 +32,8 @@ const VIEWER_UNI_MARGIN = 15;
 
   // 检测是否应该使用抽屉模式
   // <1340px 左侧使用抽屉（避免挤压中间预览区），<1024px 左右都使用抽屉
-  const [shouldUseLeftDrawer, setShouldUseLeftDrawer] = useState(false);
-  const [shouldUseRightDrawer, setShouldUseRightDrawer] = useState(false);
+  const [isShouldUseLeftDrawer, setIsShouldUseLeftDrawer] = useState(false);
+  const [isShouldUseRightDrawer, setIsShouldUseRightDrawer] = useState(false);
 
   // 中栏容器引用，用于计算可用宽度
   const mainContainerRef = React.useRef<HTMLDivElement>(null);
@@ -61,8 +61,8 @@ const VIEWER_UNI_MARGIN = 15;
       const width = window.innerWidth;
 
       // 检测是否应该使用抽屉模式（阈值统一取 ARTICLE_VIEWER_LAYOUT，与 Navigation 按钮同源）
-      setShouldUseLeftDrawer(width < ARTICLE_VIEWER_LAYOUT.LEFT_DRAWER_BREAKPOINT);
-      setShouldUseRightDrawer(width < ARTICLE_VIEWER_LAYOUT.RIGHT_DRAWER_BREAKPOINT);
+      setIsShouldUseLeftDrawer(width < ARTICLE_VIEWER_LAYOUT.LEFT_DRAWER_BREAKPOINT);
+      setIsShouldUseRightDrawer(width < ARTICLE_VIEWER_LAYOUT.RIGHT_DRAWER_BREAKPOINT);
 
       // 确定当前断点
       let currentBreakpoint: 'narrow' | 'medium' | 'wide';
@@ -131,9 +131,9 @@ const VIEWER_UNI_MARGIN = 15;
   }, [setSideList, setActionPanel, setPreviewMaxAvailableWidth, setPreviewWidth]);
 
   // 计算实际显示的栏数和布局方式
-  const showLeftColumn = isShowSideList && !shouldUseLeftDrawer;
-  const showRightColumn = isShowActionPanel && !shouldUseRightDrawer;
-  const visibleColumns = [showLeftColumn, true, showRightColumn].filter(Boolean).length;
+  const isShowLeftColumn = isShowSideList && !isShouldUseLeftDrawer;
+  const isShowRightColumn = isShowActionPanel && !isShouldUseRightDrawer;
+  const visibleColumns = [isShowLeftColumn, true, isShowRightColumn].filter(Boolean).length;
 
 
   return (
@@ -142,27 +142,27 @@ const VIEWER_UNI_MARGIN = 15;
       style={{ minHeight: `calc(100vh - ${navigationHeight}px)` }}
     >
       {/* 左侧抽屉 - 小于1280px时使用 */}
-      <Sheet open={isMobileShowSideList} onOpenChange={(open) => {
-        if (!open) {
+      <Sheet open={isMobileShowSideList} onOpenChange={(isOpen) => {
+        if (!isOpen) {
           const active = document.activeElement
           if (active instanceof HTMLElement && active.closest('[data-slot="sheet-content"]')) active.blur()
         }
-        setMobileSideList(open)
+        setMobileSideList(isOpen)
       }}>
         <SheetContent side="left" className="p-0" hideClose={true} style={{ width: `${ARTICLE_VIEWER_LAYOUT.SIDE_LIST_WIDTH}px` }}>
           <SheetTitle className="sr-only">文章列表</SheetTitle>
           <SheetDescription className="sr-only">浏览文章目录</SheetDescription>
-          <SideList inDrawer />
+          <SideList isInDrawer />
         </SheetContent>
       </Sheet>
 
       {/* 右侧抽屉 - 小于1024px时使用 */}
-      <Sheet open={isMobileShowActionPanel} onOpenChange={(open) => {
-        if (!open) {
+      <Sheet open={isMobileShowActionPanel} onOpenChange={(isOpen) => {
+        if (!isOpen) {
           const active = document.activeElement
           if (active instanceof HTMLElement && active.closest('[data-slot="sheet-content"]')) active.blur()
         }
-        setMobileActionPanel(open)
+        setMobileActionPanel(isOpen)
       }}>
         <SheetContent side="right" className="p-0" hideClose={true} style={{ width: `${ARTICLE_VIEWER_LAYOUT.ACTION_PANEL_WIDTH}px` }}>
           <SheetTitle className="sr-only">预览配置</SheetTitle>
@@ -185,7 +185,7 @@ const VIEWER_UNI_MARGIN = 15;
       >
         {/* 左栏：文章列表 - sticky 定位。padding 只留外缘与上下（uni）；内侧（右）贴齐——
             卡片对中缝的视觉间距 = 容器 gap 一个 uni，与右栏对称 */}
-        {showLeftColumn && (
+        {isShowLeftColumn && (
           <aside
             className="flex-shrink-0 sticky"
             style={{
@@ -215,7 +215,7 @@ const VIEWER_UNI_MARGIN = 15;
         </main>
 
         {/* 右栏：操作功能 - sticky 定位（上下与右侧留白同 VIEWER_UNI_MARGIN） */}
-        {showRightColumn && (
+        {isShowRightColumn && (
           <aside
             className="flex-shrink-0 sticky flex flex-col"
             style={{

@@ -4,7 +4,7 @@ import { ColorMode } from "@dev/store/useColorControl";
 interface ColorModeSelectorProps {
   value: ColorMode;
   onChange: (mode: ColorMode) => void;
-  enableAlpha: boolean;
+  isEnableAlpha: boolean;
 }
 
 const colorModesBase = [
@@ -21,22 +21,22 @@ const colorModesWithAlpha = [
   { value: 'oklch' as const, label: 'OKLCH', description: 'oklch(l,c,h,a)' },
 ];
 
-export function ColorModeSelector({ value, onChange, enableAlpha }: ColorModeSelectorProps) {
+export function ColorModeSelector({ value, onChange, isEnableAlpha }: ColorModeSelectorProps) {
   // 根据透明度状态选择不同的颜色模式列表
-  const colorModes = enableAlpha ? colorModesWithAlpha : colorModesBase;
+  const colorModes = isEnableAlpha ? colorModesWithAlpha : colorModesBase;
 
   // 如果当前模式不在可用模式中（比如从rgba切换到不透明状态），需要切换到对应的模式
   React.useEffect(() => {
-    if (!enableAlpha && (value === 'rgba' || value === 'hsla')) {
+    if (!isEnableAlpha && (value === 'rgba' || value === 'hsla')) {
       // 如果透明度被关闭，切换到对应的非透明模式
       if (value === 'rgba') onChange('rgb');
       if (value === 'hsla') onChange('hsl');
-    } else if (enableAlpha && (value === 'rgb' || value === 'hsl')) {
+    } else if (isEnableAlpha && (value === 'rgb' || value === 'hsl')) {
       // 如果透明度被打开，切换到对应的透明模式
       if (value === 'rgb') onChange('rgba');
       if (value === 'hsl') onChange('hsla');
     }
-  }, [enableAlpha, value, onChange]);
+  }, [isEnableAlpha, value, onChange]);
 
   return (
     <div>

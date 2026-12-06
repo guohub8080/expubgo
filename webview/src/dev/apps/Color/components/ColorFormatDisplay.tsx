@@ -16,11 +16,11 @@ interface ColorFormatDisplayProps {
   /**
    * 透明度启用状态
    */
-  enableAlpha?: boolean;
+  isEnableAlpha?: boolean;
   /**
    * 透明度启用状态变化回调
    */
-  onEnableAlphaChange?: (enabled: boolean) => void;
+  onEnableAlphaChange?: (isEnabled: boolean) => void;
 }
 
 interface CopyButtonProps {
@@ -28,14 +28,14 @@ interface CopyButtonProps {
 }
 
 const CopyButton: React.FC<CopyButtonProps> = ({ value }) => {
-  const [copied, setCopied] = useState(false);
+  const [isCopied, setIsCopied] = useState(false);
 
   const handleCopy = async () => {
     try {
       await navigator.clipboard.writeText(value);
-      setCopied(true);
+      setIsCopied(true);
       toast.success("已复制");
-      setTimeout(() => setCopied(false), 1500);
+      setTimeout(() => setIsCopied(false), 1500);
     } catch {
       toast.error("复制失败");
     }
@@ -47,7 +47,7 @@ const CopyButton: React.FC<CopyButtonProps> = ({ value }) => {
       className="p-1.5 rounded-md border bg-background hover:bg-muted transition-colors cursor-pointer"
       title="点击复制"
     >
-      {copied ? (
+      {isCopied ? (
         <svg className="w-4 h-4 text-green-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
           <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
         </svg>
@@ -63,7 +63,7 @@ const CopyButton: React.FC<CopyButtonProps> = ({ value }) => {
 export const ColorFormatDisplay: React.FC<ColorFormatDisplayProps> = ({
   hex,
   onColorChange,
-  enableAlpha = false,
+  isEnableAlpha = false,
   onEnableAlphaChange,
 }) => {
   const [colorInput, setColorInput] = useState("");
@@ -73,10 +73,10 @@ export const ColorFormatDisplay: React.FC<ColorFormatDisplayProps> = ({
   const hsla = useMemo(() => (rgba ? rgbaToHsla(rgba) : null), [rgba]);
   const oklch = useMemo(() => (rgba ? rgbaToOklch(rgba) : null), [rgba]);
 
-  const displayHex = rgba ? (enableAlpha ? toHex(rgba, true) : toHex(rgba, true).slice(0, 7)) : "";
-  const displayRgba = rgba ? (enableAlpha ? rgbaToCss(rgba) : `rgb(${rgba.r}, ${rgba.g}, ${rgba.b})`) : "";
-  const displayHsla = hsla ? (enableAlpha ? `hsla(${Math.round(hsla.h || 0)}, ${Math.round(hsla.s || 0)}%, ${Math.round(hsla.l || 0)}%, ${(hsla.a || 1).toFixed(2)})` : `hsl(${Math.round(hsla.h || 0)}, ${Math.round(hsla.s || 0)}%, ${Math.round(hsla.l || 0)}%)`) : "";
-  const displayOklch = oklch ? (enableAlpha ? `oklch(${(oklch.l || 0).toFixed(4)} ${(oklch.c || 0).toFixed(4)} ${(oklch.h || 0).toFixed(2)} / ${(oklch.alpha || 1).toFixed(3)})` : `oklch(${(oklch.l || 0).toFixed(4)} ${(oklch.c || 0).toFixed(4)} ${(oklch.h || 0).toFixed(2)})`) : "";
+  const displayHex = rgba ? (isEnableAlpha ? toHex(rgba, true) : toHex(rgba, true).slice(0, 7)) : "";
+  const displayRgba = rgba ? (isEnableAlpha ? rgbaToCss(rgba) : `rgb(${rgba.r}, ${rgba.g}, ${rgba.b})`) : "";
+  const displayHsla = hsla ? (isEnableAlpha ? `hsla(${Math.round(hsla.h || 0)}, ${Math.round(hsla.s || 0)}%, ${Math.round(hsla.l || 0)}%, ${(hsla.a || 1).toFixed(2)})` : `hsl(${Math.round(hsla.h || 0)}, ${Math.round(hsla.s || 0)}%, ${Math.round(hsla.l || 0)}%)`) : "";
+  const displayOklch = oklch ? (isEnableAlpha ? `oklch(${(oklch.l || 0).toFixed(4)} ${(oklch.c || 0).toFixed(4)} ${(oklch.h || 0).toFixed(2)} / ${(oklch.alpha || 1).toFixed(3)})` : `oklch(${(oklch.l || 0).toFixed(4)} ${(oklch.c || 0).toFixed(4)} ${(oklch.h || 0).toFixed(2)})`) : "";
   const rgbaCss = rgba ? rgbaToCss(rgba) : "#000000";
 
   // 处理颜色输入转换
@@ -120,7 +120,7 @@ export const ColorFormatDisplay: React.FC<ColorFormatDisplayProps> = ({
             <div className="text-xs text-muted-foreground/70">Alpha 支持</div>
           </div>
           <Switch
-            checked={enableAlpha}
+            checked={isEnableAlpha}
             onCheckedChange={onEnableAlphaChange}
             className="scale-90"
           />

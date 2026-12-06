@@ -22,7 +22,7 @@ interface PreviewAndConvertProps {
 
 const PreviewAndConvert: React.FC<PreviewAndConvertProps> = ({ onConversionComplete }) => {
   const svgInput = useAtomValue(svgInputAtom);
-  const converting = useAtomValue(convertingAtom);
+  const isConverting = useAtomValue(convertingAtom);
   const setReactOutput = useSetAtom(reactOutputAtom);
   const setConverting = useSetAtom(convertingAtom);
 
@@ -101,11 +101,11 @@ const PreviewAndConvert: React.FC<PreviewAndConvertProps> = ({ onConversionCompl
           {/* 转换按钮 */}
           <Button
             onClick={handleManualConvert}
-            disabled={!svgInput.trim() || converting}
+            disabled={!svgInput.trim() || isConverting}
             size="sm"
             className="flex-1 max-w-[100px]"
           >
-            {converting ? (
+            {isConverting ? (
               <>
                 <RefreshCw className="w-3 h-3 mr-1 animate-spin" />
                 转换中

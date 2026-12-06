@@ -57,7 +57,7 @@ const ShadowPresets: React.FC = () => {
       blur: preset.config.blur,
       spread: preset.config.spread,
       color: preset.config.color,
-      inset: false
+      isInset: false
     });
   };
 

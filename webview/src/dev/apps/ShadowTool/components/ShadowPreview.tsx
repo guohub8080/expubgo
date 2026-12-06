@@ -18,20 +18,20 @@ interface ShadowPreviewProps {
 
 const ShadowPreview: React.FC<ShadowPreviewProps> = ({ colorFormat }) => {
   const config = useAtomValue(shadowConfigAtom);
-  const [copied, setCopied] = useState(false);
+  const [isCopied, setIsCopied] = useState(false);
 
   const [previewSize, setPreviewSize] = useState(150);
   const [previewBorderRadius, setPreviewBorderRadius] = useState(8);
   const [previewBgColor, setPreviewBgColor] = useState('rgba(245, 245, 244, 1)');
-  const [bgColorPopoverOpen, setBgColorPopoverOpen] = useState(false);
+  const [isBgColorPopoverOpen, setIsBgColorPopoverOpen] = useState(false);
 
   const cssCode = generateCSSCode(config, colorFormat);
 
   const handleCopy = async () => {
     try {
       await navigator.clipboard.writeText(cssCode);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
+      setIsCopied(true);
+      setTimeout(() => setIsCopied(false), 2000);
     } catch (error) {
       console.error('复制失败:', error);
     }
@@ -57,7 +57,7 @@ const ShadowPreview: React.FC<ShadowPreviewProps> = ({ colorFormat }) => {
     borderRadius: `${previewBorderRadius}px`,
     ...(config.type === 'box-shadow'
       ? {
-          boxShadow: `${config.inset ? 'inset ' : ''}${config.offsetX}px ${config.offsetY}px ${config.blur}px ${config.spread}px ${config.color}`
+          boxShadow: `${config.isInset ? 'inset ' : ''}${config.offsetX}px ${config.offsetY}px ${config.blur}px ${config.spread}px ${config.color}`
         }
       : {
           filter: `drop-shadow(${config.offsetX}px ${config.offsetY}px ${config.blur}px ${config.color})`
@@ -88,7 +88,7 @@ const ShadowPreview: React.FC<ShadowPreviewProps> = ({ colorFormat }) => {
           {/* 紧凑控制条 */}
           <div className="flex items-center gap-3 px-1">
             {/* 背景颜色 */}
-            <Popover open={bgColorPopoverOpen} onOpenChange={setBgColorPopoverOpen}>
+            <Popover open={isBgColorPopoverOpen} onOpenChange={setIsBgColorPopoverOpen}>
               <PopoverTrigger asChild>
                 <button
                   className="w-6 h-6 rounded-md border border-border/60 flex-shrink-0 cursor-pointer hover:ring-2 hover:ring-primary/30 transition-all"
@@ -144,7 +144,7 @@ const ShadowPreview: React.FC<ShadowPreviewProps> = ({ colorFormat }) => {
                 onClick={handleCopy}
                 className="h-6 px-2 gap-1 text-xs"
               >
-                {copied ? (
+                {isCopied ? (
                   <><Check className="w-3 h-3" />已复制</>
                 ) : (
                   <><Copy className="w-3 h-3" />复制</>

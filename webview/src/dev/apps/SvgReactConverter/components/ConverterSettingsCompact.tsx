@@ -15,7 +15,7 @@ import { useAtomValue, useSetAtom } from 'jotai';
 import { settingsAtom, updateSettingsAtom } from '../store/useConverterStore';
 
 interface ConverterSettingsCompactProps {
-  compact?: boolean;
+  isCompact?: boolean;
 }
 
 // 帮助提示组件
@@ -39,7 +39,7 @@ const HelpTip: React.FC<{ content: string | React.ReactNode }> = ({ content }) =
   </Popover>
 );
 
-const ConverterSettingsCompact: React.FC<ConverterSettingsCompactProps> = ({ compact = false }) => {
+const ConverterSettingsCompact: React.FC<ConverterSettingsCompactProps> = ({ isCompact = false }) => {
   const settings = useAtomValue(settingsAtom);
   const updateSettings = useSetAtom(updateSettingsAtom);
 
@@ -180,7 +180,7 @@ const ConverterSettingsCompact: React.FC<ConverterSettingsCompactProps> = ({ com
               <Switch
                 id="removeIds"
                 checked={settings.removeIds}
-                onCheckedChange={(checked: boolean) => updateSettings({ removeIds: checked })}
+                onCheckedChange={(isChecked: boolean) => updateSettings({ removeIds: isChecked })}
               />
               <Label htmlFor="removeIds" className="text-sm">去除ID</Label>
             </div>
@@ -190,7 +190,7 @@ const ConverterSettingsCompact: React.FC<ConverterSettingsCompactProps> = ({ com
               <Switch
                 id="flattenStyles"
                 checked={settings.flattenStyles}
-                onCheckedChange={(checked: boolean) => updateSettings({ flattenStyles: checked })}
+                onCheckedChange={(isChecked: boolean) => updateSettings({ flattenStyles: isChecked })}
               />
               <Label htmlFor="flattenStyles" className="text-sm">Class展平</Label>
               <HelpTip content={
@@ -216,7 +216,7 @@ const ConverterSettingsCompact: React.FC<ConverterSettingsCompactProps> = ({ com
               <Switch
                 id="convertStyleToObject"
                 checked={settings.convertStyleToObject}
-                onCheckedChange={(checked: boolean) => updateSettings({ convertStyleToObject: checked })}
+                onCheckedChange={(isChecked: boolean) => updateSettings({ convertStyleToObject: isChecked })}
               />
               <Label htmlFor="convertStyleToObject" className="text-sm">Style转Object</Label>
               <HelpTip content={

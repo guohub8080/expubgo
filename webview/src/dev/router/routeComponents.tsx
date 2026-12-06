@@ -47,10 +47,10 @@ export function resilientLazy(load: () => Promise<{ default: React.ComponentType
 
 	function ResilientLazy() {
 		const [component, setComponent] = useState<{ Loaded: React.ComponentType<any> } | null>(resolved)
-		const [failed, setFailed] = useState(false)
+		const [isFailed, setIsFailed] = useState(false)
 
 		const attempt = useCallback(() => {
-			setFailed(false)
+			setIsFailed(false)
 			if (isNotNil(resolved)) {
 				setComponent(resolved)
 				return
@@ -61,7 +61,7 @@ export function resilientLazy(load: () => Promise<{ default: React.ComponentType
 					setComponent(resolved)
 				})
 				.catch(() => {
-					setFailed(true)
+					setIsFailed(true)
 				})
 				.finally(() => {
 					pending = null
@@ -78,7 +78,7 @@ export function resilientLazy(load: () => Promise<{ default: React.ComponentType
 			const { Loaded } = component
 			return <Loaded />
 		}
-		if (failed) return <LoadFailedFallback onRetry={attempt} />
+		if (isFailed) return <LoadFailedFallback onRetry={attempt} />
 		return <LoadingFallback />
 	}
 	return ResilientLazy

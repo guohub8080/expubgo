@@ -40,9 +40,9 @@ export default function PreviewArea() {
   // 来源状态写进 store 供面板显示。结果记着来源路径：换文章而新源码未到时照旧画静态，不串文章
   const [liveSource, setLiveSource] = useState<{ path: string; source: I_WechatArticleSource } | null>(null);
   const livePath = isNotNil(handleArticle) ? articleSourcePathOf(handleArticle._filePath) : null;
-  const hasRouteArticle = isNotNil(routeArticle);
+  const isHasRouteArticle = isNotNil(routeArticle);
   useEffect(() => {
-    if (!isSvgXRay || (isNil(livePath) && !hasRouteArticle)) {
+    if (!isSvgXRay || (isNil(livePath) && !isHasRouteArticle)) {
       setXrayLive((prev) => (prev.state === 'off' ? prev : { state: 'off', message: '' }));
       return;
     }
@@ -50,10 +50,10 @@ export default function PreviewArea() {
       setXrayLive({ state: 'static', message: '' });
       return;
     }
-    let cancelled = false;
+    let isCancelled = false;
     setXrayLive((prev) => (prev.state === 'loading' ? prev : { state: 'loading', message: '' }));
     loadArticleSource(livePath).then((result) => {
-      if (cancelled) return;
+      if (isCancelled) return;
       if (isNotNil(result.source)) {
         setLiveSource({ path: livePath, source: result.source });
         setXrayLive({ state: 'live', message: '' });
@@ -61,8 +61,8 @@ export default function PreviewArea() {
         setXrayLive({ state: 'static', message: result.error });
       }
     });
-    return () => { cancelled = true; };
-  }, [isSvgXRay, livePath, hasRouteArticle, setXrayLive]);
+    return () => { isCancelled = true; };
+  }, [isSvgXRay, livePath, isHasRouteArticle, setXrayLive]);
   const liveJsx = isSvgXRay && isNotNil(liveSource) && liveSource.path === livePath ? liveSource.source.jsx : null;
 
   // 刷新预览的滚动还原：nonce 变化（非首载）且带着还原位 → 等内容长回再跳回原阅读处。
@@ -76,8 +76,8 @@ export default function PreviewArea() {
     if (y == null) return;
     const started = Date.now();
     const tryScroll = () => {
-      const tallEnough = document.documentElement.scrollHeight >= y + window.innerHeight;
-      if (tallEnough || Date.now() - started > 10000) {
+      const isTallEnough = document.documentElement.scrollHeight >= y + window.innerHeight;
+      if (isTallEnough || Date.now() - started > 10000) {
         window.scrollTo({ top: y });
         setPreviewScrollRestore(null); // 一次性消费
       } else {
@@ -125,15 +125,15 @@ export default function PreviewArea() {
   rememberedPosRef.current = rememberedScrollPos;
   useEffect(() => {
     if (!isRememberScroll) return;
-    let collapsed = true; // 挂载即视为未长成——覆盖初始矮文档到长成的迁移
+    let isCollapsed = true; // 挂载即视为未长成——覆盖初始矮文档到长成的迁移
     const timer = setInterval(() => {
       const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
       if (maxScroll < 400) {
-        collapsed = true;
+        isCollapsed = true;
         return;
       }
-      if (!collapsed) return;
-      collapsed = false;
+      if (!isCollapsed) return;
+      isCollapsed = false;
       const target = rememberedPosRef.current;
       if (window.scrollY < 50 && target > 50) {
         window.scrollTo({ top: Math.min(target, maxScroll) });
@@ -218,7 +218,7 @@ export default function PreviewArea() {
               ③ 占位——暂无文章 / 加载失败 / 工具页，不挂内容引用（复制、发送读的是正文容器）
               内容引用是模块级 ref，直接挂在 ①② 上（重挂载时 React 自动换向）。
               XRay 透视拖拽包裹文章层：框选 useXRay 登记的元素可视化调位 */}
-          <XRayLayoutLayer active={isSvgXRay} rootRef={previewContentRef}>
+          <XRayLayoutLayer isActive={isSvgXRay} rootRef={previewContentRef}>
           {isNotNil(liveJsx) ? (
             <article
               key={`live-${previewRefreshNonce}`}

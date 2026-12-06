@@ -17,7 +17,7 @@ export function useIntegratedColorState() {
   const displayHsla = hsla ? `hsla(${hsla.h}, ${hsla.s}%, ${hsla.l}%, ${hsla.a})` : "";
   const displayOklch = oklch ? formatOklch(oklch) : "";
 
-  const invalid = rgba == null;
+  const isInvalid = rgba == null;
 
   const colorInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -81,7 +81,7 @@ export function useIntegratedColorState() {
     rgba,
     hsla,
     oklch,
-    invalid,
+    isInvalid,
     displayHex,
     displayRgba,
     displayHsla,

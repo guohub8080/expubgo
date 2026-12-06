@@ -15,7 +15,7 @@ interface LabSlidersProps {
   /**
    * 透明度启用状态
    */
-  enableAlpha?: boolean;
+  isEnableAlpha?: boolean;
   /**
    * 透明度变化回调
    */
@@ -26,7 +26,7 @@ interface LabSlidersProps {
   alpha?: number;
 }
 
-export const LabSliders: React.FC<LabSlidersProps> = ({ hex, onColorChange, enableAlpha = false, onAlphaChange, alpha = 1 }) => {
+export const LabSliders: React.FC<LabSlidersProps> = ({ hex, onColorChange, isEnableAlpha = false, onAlphaChange, alpha = 1 }) => {
   const [labValues, setLabValues] = React.useState({ l: 50, a: 0, b: 0 });
 
   // 当外部颜色变化时，更新LAB滑块值
@@ -246,12 +246,12 @@ export const LabSliders: React.FC<LabSlidersProps> = ({ hex, onColorChange, enab
       <div className="mt-4">
         <CopyButton
           value={
-            enableAlpha
+            isEnableAlpha
               ? `lab(${labValues.l.toFixed(2)}% ${labValues.a.toFixed(1)} ${labValues.b.toFixed(1)} / ${alpha.toFixed(2)})`
               : `lab(${labValues.l.toFixed(2)}% ${labValues.a.toFixed(1)} ${labValues.b.toFixed(1)})`
           }
         >
-          {enableAlpha ? '复制LABA颜色' : '复制LAB颜色'}
+          {isEnableAlpha ? '复制LABA颜色' : '复制LAB颜色'}
         </CopyButton>
       </div>
     </div>

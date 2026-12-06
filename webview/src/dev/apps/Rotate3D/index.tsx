@@ -51,7 +51,7 @@ function Field({ label, value, onChange, min, max, step = 1, unit = "" }: {
 
 export default function Rotate3D() {
   const { transform, update, reset } = useRotate3DStore()
-  const [copied, setCopied] = useState(false)
+  const [isCopied, setIsCopied] = useState(false)
 
   const cssTransform = buildCSSTransform(transform)
   const cssCode = `transform: ${cssTransform};${transform.transformOrigin !== "50% 50%" ? `\ntransform-origin: ${transform.transformOrigin};` : ""}`
@@ -88,8 +88,8 @@ export default function Rotate3D() {
               </div>
               {/* 复制按钮 - 右下角 */}
               <div className="absolute bottom-2 right-2">
-                <Button size="default" onClick={() => { navigator.clipboard.writeText(cssCode); setCopied(true); setTimeout(() => setCopied(false), 1500) }} className="h-9 text-sm px-4 shadow-sm">
-                  {copied ? "已复制 ✓" : "复制代码"}
+                <Button size="default" onClick={() => { navigator.clipboard.writeText(cssCode); setIsCopied(true); setTimeout(() => setIsCopied(false), 1500) }} className="h-9 text-sm px-4 shadow-sm">
+                  {isCopied ? "已复制 ✓" : "复制代码"}
                 </Button>
               </div>
             </Card>

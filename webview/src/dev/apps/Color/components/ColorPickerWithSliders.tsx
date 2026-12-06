@@ -22,7 +22,7 @@ interface ColorPickerWithSlidersProps {
   /**
    * 是否启用透明度控制
    */
-  enableAlpha?: boolean;
+  isEnableAlpha?: boolean;
 }
 
 export const ColorPickerWithSliders: React.FC<ColorPickerWithSlidersProps> = ({
@@ -30,7 +30,7 @@ export const ColorPickerWithSliders: React.FC<ColorPickerWithSlidersProps> = ({
   onColorChange,
   onAlphaChange,
   alpha = 1,
-  enableAlpha = false,
+  isEnableAlpha = false,
 }) => {
   const rgbPickerRef = useRef<HTMLDivElement>(null);
   const hslPickerRef = useRef<HTMLDivElement>(null);
@@ -144,7 +144,7 @@ export const ColorPickerWithSliders: React.FC<ColorPickerWithSlidersProps> = ({
       }
 
       // 创建透明度滑块
-      if (enableAlpha && alphaPickerRef.current && !alphaColorPickerRef.current) {
+      if (isEnableAlpha && alphaPickerRef.current && !alphaColorPickerRef.current) {
         alphaColorPickerRef.current = iro.ColorPicker(alphaPickerRef.current, {
           width: 320,
           color: iroColor,
@@ -211,7 +211,7 @@ export const ColorPickerWithSliders: React.FC<ColorPickerWithSlidersProps> = ({
       }
       setIsInitialized(false);
     };
-  }, [enableAlpha]);
+  }, [isEnableAlpha]);
 
   // 当外部颜色变化时，同步更新所有滑块
   useEffect(() => {
@@ -224,7 +224,7 @@ export const ColorPickerWithSliders: React.FC<ColorPickerWithSlidersProps> = ({
       if (hslColorPickerRef.current) {
         hslColorPickerRef.current.color.set(iroColor);
       }
-      if (alphaColorPickerRef.current && enableAlpha) {
+      if (alphaColorPickerRef.current && isEnableAlpha) {
         alphaColorPickerRef.current.color.set(iroColor);
         if (rgba?.a !== undefined) {
           alphaColorPickerRef.current.color.alpha = rgba.a / 255;
@@ -233,7 +233,7 @@ export const ColorPickerWithSliders: React.FC<ColorPickerWithSlidersProps> = ({
     } catch (error) {
       console.warn('Error updating picker colors:', error);
     }
-  }, [iroColor, isInitialized, enableAlpha, rgba?.a]);
+  }, [iroColor, isInitialized, isEnableAlpha, rgba?.a]);
 
   if (!rgba || !hsla) {
     return <div className="text-muted-foreground">颜色格式无效</div>;
@@ -341,7 +341,7 @@ export const ColorPickerWithSliders: React.FC<ColorPickerWithSlidersProps> = ({
         </div>
 
         {/* 透明度滑块 */}
-        {enableAlpha && (
+        {isEnableAlpha && (
           <div className="rounded-2xl border border-border/50 bg-gradient-to-br from-card via-card to-slate-50/30 dark:to-slate-950/10 p-6 shadow-sm hover:shadow-md transition-shadow">
             <div className="flex items-center gap-2 mb-5">
               <div className="h-8 w-1 rounded-full bg-gradient-to-b from-transparent via-gray-400 to-black"></div>

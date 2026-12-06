@@ -23,7 +23,7 @@ interface IroColorInfoPickerProps {
   /**
    * 是否启用透明度控制
    */
-  enableAlpha?: boolean;
+  isEnableAlpha?: boolean;
   /**
    * 选择器尺寸
    */
@@ -35,11 +35,11 @@ interface IroColorInfoPickerProps {
   /**
    * 是否显示颜色信息
    */
-  showColorInfo?: boolean;
+  isShowColorInfo?: boolean;
   /**
    * 是否显示颜色格式
    */
-  showFormats?: boolean;
+  isShowFormats?: boolean;
 }
 
 export const IroColorInfoPicker: React.FC<IroColorInfoPickerProps> = ({
@@ -47,11 +47,11 @@ export const IroColorInfoPicker: React.FC<IroColorInfoPickerProps> = ({
   onColorChange,
   onAlphaChange,
   alpha = 1,
-  enableAlpha = false,
+  isEnableAlpha = false,
   size = "medium",
   layout = "wheel-slider",
-  showColorInfo = true,
-  showFormats = true,
+  isShowColorInfo = true,
+  isShowFormats = true,
 }) => {
   const pickerRef = useRef<HTMLDivElement>(null);
   const colorPickerRef = useRef<any>(null);
@@ -105,7 +105,7 @@ export const IroColorInfoPicker: React.FC<IroColorInfoPickerProps> = ({
         };
 
         // 添加透明度支持
-        if (enableAlpha) {
+        if (isEnableAlpha) {
           config.transparency = true;
         }
 
@@ -127,7 +127,7 @@ export const IroColorInfoPicker: React.FC<IroColorInfoPickerProps> = ({
             onColorChange(newHex);
 
             // 如果启用了透明度控制，同时回调透明度变化
-            if (enableAlpha && onAlphaChange) {
+            if (isEnableAlpha && onAlphaChange) {
               const newAlpha = color.alpha || 1;
               onAlphaChange(newAlpha);
             }
@@ -156,7 +156,7 @@ export const IroColorInfoPicker: React.FC<IroColorInfoPickerProps> = ({
         setIsInitialized(false);
       }
     };
-  }, [size, layout, enableAlpha]);
+  }, [size, layout, isEnableAlpha]);
 
   // 当外部颜色变化时，更新取色器颜色
   useEffect(() => {
@@ -167,19 +167,19 @@ export const IroColorInfoPicker: React.FC<IroColorInfoPickerProps> = ({
         colorPickerRef.current.color.set(newColor);
 
         // 如果启用透明度控制，更新透明度
-        if (enableAlpha && rgba.a !== undefined) {
+        if (isEnableAlpha && rgba.a !== undefined) {
           colorPickerRef.current.color.alpha = rgba.a / 255;
         }
       }
     }
-  }, [hex, isInitialized, enableAlpha]);
+  }, [hex, isInitialized, isEnableAlpha]);
 
   // 当透明度变化时更新取色器
   useEffect(() => {
-    if (colorPickerRef.current && isInitialized && enableAlpha) {
+    if (colorPickerRef.current && isInitialized && isEnableAlpha) {
       colorPickerRef.current.color.alpha = alpha;
     }
-  }, [alpha, isInitialized, enableAlpha]);
+  }, [alpha, isInitialized, isEnableAlpha]);
 
   return (
     <div className="space-y-4">
@@ -192,7 +192,7 @@ export const IroColorInfoPicker: React.FC<IroColorInfoPickerProps> = ({
       </div>
 
       {/* 颜色信息显示 */}
-      {showColorInfo && rgba && (
+      {isShowColorInfo && rgba && (
         <div className="rounded-xl border bg-card p-4">
           <div className="space-y-3">
             {/* 颜色预览 */}
@@ -210,7 +210,7 @@ export const IroColorInfoPicker: React.FC<IroColorInfoPickerProps> = ({
             </div>
 
             {/* 颜色格式显示 */}
-            {showFormats && (
+            {isShowFormats && (
               <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                 <div className="space-y-1">
                   <div className="text-xs text-muted-foreground">RGBA</div>
@@ -240,7 +240,7 @@ export const IroColorInfoPicker: React.FC<IroColorInfoPickerProps> = ({
             </div>
 
             {/* 透明度显示 */}
-            {enableAlpha && (
+            {isEnableAlpha && (
               <div className="space-y-1">
                 <div className="flex justify-between text-xs text-muted-foreground">
                   <span>透明度</span>

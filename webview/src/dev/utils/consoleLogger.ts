@@ -14,7 +14,7 @@ import { ExPubConsoleLogger } from '@guohub8080/expub-suitekit/errors';
 import { isString } from 'es-toolkit/predicate';
 import type { ConsoleLogEntry } from '@dev/store/useConsoleLogStore';
 
-function argHasStackTrace(args: readonly unknown[]): boolean {
+function isArgHasStackTrace(args: readonly unknown[]): boolean {
   return args.some(arg =>
     arg instanceof Error ||
     (isString(arg) && (arg.includes('Error:') || arg.includes('at ')))
@@ -30,7 +30,7 @@ function parseLocation(
   let line: number | undefined;
   let column: number | undefined;
 
-  if (level === 'error' && argHasStackTrace(args)) {
+  if (level === 'error' && isArgHasStackTrace(args)) {
     const stackMatch = message.match(/at\s+(.+?)\s+\((.+?):(\d+):(\d+)\)/);
     if (stackMatch) {
       const [, , matchedUrl, matchedLine, matchedColumn] = stackMatch;
@@ -43,10 +43,10 @@ function parseLocation(
   return { url, line, column };
 }
 
-const hasWindow = typeof window !== 'undefined';
+const isHasWindow = typeof window !== 'undefined';
 
 // HMR/重复初始化时先停掉上一实例，避免 console 被层层包装。
-if (hasWindow) {
+if (isHasWindow) {
   const previous = (
     window as unknown as {
       __consoleLogger?: { stop?: () => void; restore?: () => void };
@@ -71,7 +71,7 @@ export const globalConsoleLogger = new ExPubConsoleLogger({
 globalConsoleLogger.start();
 
 // 同时挂载到 window 对象，方便其他地方访问
-if (hasWindow) {
+if (isHasWindow) {
   (window as unknown as Record<string, unknown>).__consoleLogger =
     globalConsoleLogger;
 }

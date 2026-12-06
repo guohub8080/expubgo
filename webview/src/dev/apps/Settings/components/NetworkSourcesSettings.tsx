@@ -30,21 +30,21 @@ import {
 } from '@dev/articles/networkSources'
 
 /** 作者条目（iOS 列表行）：squircle 头像 + 名称 + 篇数 + chevron；底部分割线左缩进对齐文本 */
-function PublisherEntry({ publisherId, name, avatar, articleCount, firstArticleId, hideTopDivider }: {
+function PublisherEntry({ publisherId, name, avatar, articleCount, firstArticleId, isHideTopDivider }: {
   publisherId: string
   name: string
   avatar?: string
   articleCount: number
   firstArticleId?: string
   /** 紧跟源信息行的首条目：分组头自带满宽底线，隐藏自身缩进线避免双线 */
-  hideTopDivider?: boolean
+  isHideTopDivider?: boolean
 }) {
   const initial = name.trim()[0] || '?'
   return (
     <Link
       to={`/view/${publisherId}/${defaultTo(firstArticleId, '_empty')}`}
       className={`group/pub relative flex items-center gap-3 px-3.5 py-2.5 transition-colors hover:bg-accent/70
-                  ${hideTopDivider ? '' : 'before:absolute before:left-[54px] before:right-0 before:top-0 before:h-px before:bg-border/70'}`}
+                  ${isHideTopDivider ? '' : 'before:absolute before:left-[54px] before:right-0 before:top-0 before:h-px before:bg-border/70'}`}
     >
       {avatar ? (
         <img src={avatar} alt="" className="size-8 rounded-[22%] object-cover shrink-0" />
@@ -62,25 +62,25 @@ function PublisherEntry({ publisherId, name, avatar, articleCount, firstArticleI
 }
 
 /** 源信息行（分组头）：状态点 + 地址小字 + 操作；底部满宽分割线紧贴行底（分组头与首条目间不留空隙） */
-function SourceHeader({ url, online, failed, refreshing, onRefresh, onRemove }: {
+function SourceHeader({ url, isOnline, isFailed, isRefreshing, onRefresh, onRemove }: {
   url: string
-  online: boolean
+  isOnline: boolean
   /** 本会话重连失败（红点；原因显示在下方作者条目区） */
-  failed?: boolean
-  refreshing: boolean
+  isFailed?: boolean
+  isRefreshing: boolean
   onRefresh: () => void
   onRemove: () => void
 }) {
-  const dotTitle = failed ? '连接失败（点重连重试）' : online ? '已连接' : '待连接（点重连拉取）'
+  const dotTitle = isFailed ? '连接失败（点重连重试）' : isOnline ? '已连接' : '待连接（点重连拉取）'
   return (
     <div className="flex items-center gap-2 px-3.5 pt-2 pb-1.5 border-b border-border/70">
       <span className="relative flex size-2 shrink-0" title={dotTitle}>
-        {online ? (
+        {isOnline ? (
           <>
             <span className="absolute inline-flex size-full rounded-full bg-emerald-400/60 animate-ping" />
             <span className="relative inline-flex size-2 rounded-full bg-emerald-500" />
           </>
-        ) : failed ? (
+        ) : isFailed ? (
           <span className="relative inline-flex size-2 rounded-full bg-red-500" />
         ) : (
           <span className="relative inline-flex size-2 rounded-full bg-muted-foreground/30" />
@@ -94,8 +94,8 @@ function SourceHeader({ url, online, failed, refreshing, onRefresh, onRemove }: 
         {url}
       </span>
       <Button size="icon" variant="ghost" className="size-6 text-muted-foreground/60 hover:text-foreground" title="重连"
-        onClick={onRefresh} disabled={refreshing}>
-        <RefreshCw className={`size-3 ${refreshing ? 'animate-spin' : ''}`} />
+        onClick={onRefresh} disabled={isRefreshing}>
+        <RefreshCw className={`size-3 ${isRefreshing ? 'animate-spin' : ''}`} />
       </Button>
       <Button size="icon" variant="ghost" className="size-6 text-muted-foreground/60 hover:text-red-500" title="删除源"
         onClick={onRemove}>
@@ -114,7 +114,7 @@ const NetworkSourcesSettings: React.FC = () => {
   const [searchParams, setSearchParams] = useSearchParams()
   const sourceParam = searchParams.get('source')
   const [input, setInput] = useState(() => defaultTo(sourceParam, 'http://localhost:6799'))
-  const [adding, setAdding] = useState(false)
+  const [isAdding, setIsAdding] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [successInfo, setSuccessInfo] = useState<string | null>(null)
   const [refreshingUrl, setRefreshingUrl] = useState<string | null>(null)
@@ -137,7 +137,7 @@ const NetworkSourcesSettings: React.FC = () => {
   }, [sources, manifests])
 
   const connect = useCallback(async (url: string) => {
-    setAdding(true)
+    setIsAdding(true)
     setError(null)
     setSuccessInfo(null)
     try {
@@ -147,7 +147,7 @@ const NetworkSourcesSettings: React.FC = () => {
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e))
     } finally {
-      setAdding(false)
+      setIsAdding(false)
     }
   }, [add])
 
@@ -190,7 +190,7 @@ const NetworkSourcesSettings: React.FC = () => {
   }, [sourceParam, searchParams, setSearchParams, connect, refreshSource])
 
   const handleAdd = () => {
-    if (adding || input.trim() === '') return
+    if (isAdding || input.trim() === '') return
     void connect(input)
   }
 
@@ -211,9 +211,9 @@ const NetworkSourcesSettings: React.FC = () => {
           className="pl-3 text-[13px]"
           style={{ fontFamily: 'var(--expub-code-font-family)' }}
         />
-        <Button onClick={handleAdd} disabled={adding || input.trim() === ''} variant="outline">
-          {adding ? <Loader2 className="size-4 animate-spin" /> : <Plus className="size-4" />}
-          {adding ? '连接中' : '连接'}
+        <Button onClick={handleAdd} disabled={isAdding || input.trim() === ''} variant="outline">
+          {isAdding ? <Loader2 className="size-4 animate-spin" /> : <Plus className="size-4" />}
+          {isAdding ? '连接中' : '连接'}
         </Button>
       </div>
 
@@ -254,7 +254,7 @@ const NetworkSourcesSettings: React.FC = () => {
             {sources.map((s) => {
               const manifest = manifests[s.url]
               const status = statuses[s.url]
-              const failed = status?.state === 'error'
+              const isFailed = status?.state === 'error'
               const entries: React.ReactNode[] = []
               if (manifest && manifest.publishers.length > 0) {
                 manifest.publishers.forEach((p, idx) => {
@@ -269,14 +269,14 @@ const NetworkSourcesSettings: React.FC = () => {
                       avatar={p.avatar ? `${s.url}/${p.avatar.replace(/^\.\//, '').replace(/^\/+/, '')}` : undefined}
                       articleCount={p.articles.length}
                       firstArticleId={firstArticleId}
-                      hideTopDivider={idx === 0}
+                      isHideTopDivider={idx === 0}
                     />,
                   )
                 })
               } else {
                 entries.push(
                   <div key={`${s.url}:state`} className="relative px-3.5 py-2.5 text-xs text-muted-foreground flex items-start gap-1.5">
-                    {failed ? (
+                    {isFailed ? (
                       // 本会话重连失败：直接亮失败原因（不再挂「正在拉取」的假转圈）
                       <>
                         <AlertCircle className="size-3 shrink-0 mt-0.5 text-red-500" />
@@ -296,9 +296,9 @@ const NetworkSourcesSettings: React.FC = () => {
                 <React.Fragment key={s.url}>
                   <SourceHeader
                     url={s.url}
-                    online={!isNil(manifest)}
-                    failed={failed}
-                    refreshing={refreshingUrl === s.url}
+                    isOnline={!isNil(manifest)}
+                    isFailed={isFailed}
+                    isRefreshing={refreshingUrl === s.url}
                     onRefresh={() => handleRefresh(s.url)}
                     onRemove={() => remove(s.url)}
                   />

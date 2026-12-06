@@ -23,7 +23,7 @@ interface IroColorPickerProps {
   /**
    * 是否显示透明度控制
    */
-  enableAlpha?: boolean;
+  isEnableAlpha?: boolean;
   /**
    * 选色器类型
    */
@@ -43,7 +43,7 @@ export const IroColorPicker: React.FC<IroColorPickerProps> = ({
   onColorChange,
   width = 300,
   height = 300,
-  enableAlpha = false,
+  isEnableAlpha = false,
   layout = 'wheel',
   onAlphaChange,
   alpha = 1
@@ -67,7 +67,7 @@ export const IroColorPicker: React.FC<IroColorPickerProps> = ({
         };
 
         // 添加透明度支持
-        if (enableAlpha) {
+        if (isEnableAlpha) {
           config.transparency = true;
         }
 
@@ -89,7 +89,7 @@ export const IroColorPicker: React.FC<IroColorPickerProps> = ({
             onColorChange(newHex);
 
             // 如果启用了透明度控制，同时回调透明度变化
-            if (enableAlpha && onAlphaChange) {
+            if (isEnableAlpha && onAlphaChange) {
               const newAlpha = color.alpha || 1;
               onAlphaChange(newAlpha);
             }
@@ -130,24 +130,24 @@ export const IroColorPicker: React.FC<IroColorPickerProps> = ({
         colorPickerRef.current.color.set(newColor);
 
         // 如果启用透明度控制，更新透明度
-        if (enableAlpha && rgba.a !== undefined) {
+        if (isEnableAlpha && rgba.a !== undefined) {
           colorPickerRef.current.color.alpha = rgba.a / 255;
         }
       }
     }
-  }, [hex, isInitialized, enableAlpha]);
+  }, [hex, isInitialized, isEnableAlpha]);
 
   // 当透明度变化时更新取色器
   React.useEffect(() => {
-    if (colorPickerRef.current && isInitialized && enableAlpha) {
+    if (colorPickerRef.current && isInitialized && isEnableAlpha) {
       colorPickerRef.current.color.alpha = alpha;
     }
-  }, [alpha, isInitialized, enableAlpha]);
+  }, [alpha, isInitialized, isEnableAlpha]);
 
   return (
     <div className="iro-color-picker-container">
       <div ref={pickerRef} style={{ width, height }} />
-      {enableAlpha && (
+      {isEnableAlpha && (
         <div className="mt-4 space-y-2">
           <div className="flex justify-between text-xs text-muted-foreground">
             <span>透明度</span>

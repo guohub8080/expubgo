@@ -57,9 +57,9 @@ export const useSvgConversion = (svgInput: string) => {
         // 处理特殊属性
         if (attr.name === 'class') {
           // 根据preserveMode决定是否保留class
-          const shouldPreserveClass = settings.preserveMode === 'all' || settings.preserveMode === 'classes-only';
+          const isShouldPreserveClass = settings.preserveMode === 'all' || settings.preserveMode === 'classes-only';
 
-          if (shouldPreserveClass) {
+          if (isShouldPreserveClass) {
             attributes[attr.name] = attr.value;
           }
         } else if (attr.name === 'id') {
@@ -68,9 +68,9 @@ export const useSvgConversion = (svgInput: string) => {
             return;
           }
           // 根据preserveMode决定是否保留id
-          const shouldPreserveId = settings.preserveMode === 'all' || settings.preserveMode === 'ids-only';
+          const isShouldPreserveId = settings.preserveMode === 'all' || settings.preserveMode === 'ids-only';
 
-          if (shouldPreserveId) {
+          if (isShouldPreserveId) {
             attributes[attr.name] = attr.value;
           }
         } else if (attr.name === 'style') {

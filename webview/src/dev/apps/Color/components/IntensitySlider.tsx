@@ -14,7 +14,7 @@ interface IntensitySliderProps {
   /**
    * 透明度启用状态
    */
-  enableAlpha?: boolean;
+  isEnableAlpha?: boolean;
   /**
    * 透明度变化回调
    */
@@ -25,7 +25,7 @@ interface IntensitySliderProps {
   alpha?: number;
 }
 
-export const IntensitySlider: React.FC<IntensitySliderProps> = ({ hex, onColorChange, enableAlpha = false, onAlphaChange, alpha = 1 }) => {
+export const IntensitySlider: React.FC<IntensitySliderProps> = ({ hex, onColorChange, isEnableAlpha = false, onAlphaChange, alpha = 1 }) => {
   const [intensityValue, setIntensityValue] = React.useState(100); // 强度百分比
   const [baseColor, setBaseColor] = React.useState({ r: 255, g: 255, b: 255 }); // 基础颜色
 

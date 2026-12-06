@@ -201,15 +201,15 @@ export function BookCard({
 }) {
   const spineGrad = `linear-gradient(to bottom, ${spineColors[0]}, ${spineColors[1]})`
   const coverGrad = `linear-gradient(to bottom right, ${coverColors[0]}, ${coverColors[1]})`
-  const [hovered, setHovered] = useState(false)
+  const [isHovered, setIsHovered] = useState(false)
 
   return (
     <div
       onClick={onClick}
       className="group cursor-pointer relative"
       style={{ width: 125, height: 155 }}
-      onMouseEnter={() => setHovered(true)}
-      onMouseLeave={() => setHovered(false)}
+      onMouseEnter={() => setIsHovered(true)}
+      onMouseLeave={() => setIsHovered(false)}
     >
       {/* 纸页梯形 - 左窄右宽透视 */}
       <div
@@ -223,8 +223,8 @@ export function BookCard({
           background: 'linear-gradient(to bottom right, rgba(255,255,255,0.9), rgba(255,255,255,0.4))',
           borderRadius: 10,
           border: '1px solid var(--color-border)',
-          boxShadow: hovered ? '4px 6px 12px rgba(0,0,0,0.1)' : '2px 3px 6px rgba(0,0,0,0.06)',
-          transform: hovered
+          boxShadow: isHovered ? '4px 6px 12px rgba(0,0,0,0.1)' : '2px 3px 6px rgba(0,0,0,0.06)',
+          transform: isHovered
             ? 'perspective(500px) rotateY(-5deg) translateX(5px)'
             : 'perspective(500px) rotateY(-5deg) translateY(2px)',
           transformOrigin: '0% 50%',
@@ -244,11 +244,11 @@ export function BookCard({
           borderRadius: 10,
           border: '1px solid var(--color-border)',
           zIndex: 6,
-          transform: hovered
+          transform: isHovered
             ? 'perspective(400px) rotateY(-14deg) rotateZ(6deg) scale(0.9) translateX(18px) translateY(-7px)'
             : 'perspective(500px) rotateY(-2deg) rotateZ(0.3deg)',
           transformOrigin: '0% 50%',
-          boxShadow: hovered ? '2px 3px 8px rgba(0,0,0,0.08)' : '1px 1px 3px rgba(0,0,0,0.03)',
+          boxShadow: isHovered ? '2px 3px 8px rgba(0,0,0,0.08)' : '1px 1px 3px rgba(0,0,0,0.03)',
         }}
       >
         {/* 横线纹理区域 - 限制在中间，左右留 paddingX，被封面遮住时不外露 */}
@@ -285,8 +285,8 @@ export function BookCard({
           background: coverGrad,
           width: 125,
           height: 155,
-          boxShadow: hovered ? '0 2px 8px rgba(0,0,0,0.12)' : 'none',
-          transform: hovered
+          boxShadow: isHovered ? '0 2px 8px rgba(0,0,0,0.12)' : 'none',
+          transform: isHovered
             ? 'translateY(0px) perspective(700px) rotateY(-25deg) '
             : 'none',
           transformOrigin: '0% 50%',

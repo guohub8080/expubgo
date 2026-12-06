@@ -13,40 +13,40 @@ export function ViewNavbarActions() {
   const { width } = useWindowSize();
 
   // 与主布局同源的抽屉断点（勿写裸数字）
-  const shouldUseLeftDrawer = width < LEFT_DRAWER_BREAKPOINT;
-  const shouldUseRightDrawer = width < RIGHT_DRAWER_BREAKPOINT;
+  const isShouldUseLeftDrawer = width < LEFT_DRAWER_BREAKPOINT;
+  const isShouldUseRightDrawer = width < RIGHT_DRAWER_BREAKPOINT;
 
   return (
     <>
       <button
         onClick={() => {
-          if (shouldUseLeftDrawer) setMobileSideList(true);
+          if (isShouldUseLeftDrawer) setMobileSideList(true);
           else toggleSideList();
         }}
         className="size-6 flex items-center justify-center hover:opacity-80 hover:scale-110 transition-all duration-300"
-        title={isShowSideList && !shouldUseLeftDrawer ? "隐藏文章列表" : "显示文章列表"}
+        title={isShowSideList && !isShouldUseLeftDrawer ? "隐藏文章列表" : "显示文章列表"}
       >
-        {isShowSideList && !shouldUseLeftDrawer ? (
+        {isShowSideList && !isShouldUseLeftDrawer ? (
           <PanelLeftClose className="size-5" />
         ) : (
           <PanelLeftOpen className="size-5" />
         )}
-        <span className="sr-only">{isShowSideList && !shouldUseLeftDrawer ? "隐藏文章列表" : "显示文章列表"}</span>
+        <span className="sr-only">{isShowSideList && !isShouldUseLeftDrawer ? "隐藏文章列表" : "显示文章列表"}</span>
       </button>
       <button
         onClick={() => {
-          if (shouldUseRightDrawer) setMobileActionPanel(true);
+          if (isShouldUseRightDrawer) setMobileActionPanel(true);
           else toggleActionPanel();
         }}
         className="size-6 flex items-center justify-center hover:opacity-80 hover:scale-110 transition-all duration-300"
-        title={isShowActionPanel && !shouldUseRightDrawer ? "隐藏操作面板" : "显示操作面板"}
+        title={isShowActionPanel && !isShouldUseRightDrawer ? "隐藏操作面板" : "显示操作面板"}
       >
-        {isShowActionPanel && !shouldUseRightDrawer ? (
+        {isShowActionPanel && !isShouldUseRightDrawer ? (
           <PanelRightClose className="size-5" />
         ) : (
           <PanelRightOpen className="size-5" />
         )}
-        <span className="sr-only">{isShowActionPanel && !shouldUseRightDrawer ? "隐藏操作面板" : "显示操作面板"}</span>
+        <span className="sr-only">{isShowActionPanel && !isShouldUseRightDrawer ? "隐藏操作面板" : "显示操作面板"}</span>
       </button>
     </>
   );

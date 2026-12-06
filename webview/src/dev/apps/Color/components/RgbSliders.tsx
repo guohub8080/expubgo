@@ -15,7 +15,7 @@ interface RgbSlidersProps {
   /**
    * 透明度启用状态
    */
-  enableAlpha?: boolean;
+  isEnableAlpha?: boolean;
   /**
    * 透明度变化回调
    */
@@ -26,7 +26,7 @@ interface RgbSlidersProps {
   alpha?: number;
 }
 
-export const RgbSliders: React.FC<RgbSlidersProps> = ({ hex, onColorChange, enableAlpha = false, onAlphaChange, alpha = 1 }) => {
+export const RgbSliders: React.FC<RgbSlidersProps> = ({ hex, onColorChange, isEnableAlpha = false, onAlphaChange, alpha = 1 }) => {
   const [rgbValues, setRgbValues] = React.useState({ r: 255, g: 0, b: 0 });
 
   // 当外部颜色变化时，更新RGB滑块值
@@ -47,8 +47,8 @@ export const RgbSliders: React.FC<RgbSlidersProps> = ({ hex, onColorChange, enab
     setRgbValues(newRgb);
 
     // 将RGB值转换为十六进制，保留当前的alpha值
-    const alphaValue = enableAlpha ? Math.round((alpha || 1) * 255) : 255;
-    const newHex = toHex({ ...newRgb, a: alphaValue }, enableAlpha).replace(/^#/, '');
+    const alphaValue = isEnableAlpha ? Math.round((alpha || 1) * 255) : 255;
+    const newHex = toHex({ ...newRgb, a: alphaValue }, isEnableAlpha).replace(/^#/, '');
     onColorChange(newHex);
   };
 
@@ -167,12 +167,12 @@ export const RgbSliders: React.FC<RgbSlidersProps> = ({ hex, onColorChange, enab
       <div className="mt-4">
         <CopyButton
           value={
-            enableAlpha
+            isEnableAlpha
               ? `rgba(${rgbValues.r}, ${rgbValues.g}, ${rgbValues.b}, ${alpha.toFixed(2)})`
               : `rgb(${rgbValues.r}, ${rgbValues.g}, ${rgbValues.b})`
           }
         >
-          {enableAlpha ? '复制RGBA颜色' : '复制RGB颜色'}
+          {isEnableAlpha ? '复制RGBA颜色' : '复制RGB颜色'}
         </CopyButton>
       </div>
     </div>

@@ -20,7 +20,7 @@ const ShadowControls: React.FC<ShadowControlsProps> = ({ colorFormat, onColorFor
   const updateConfig = useSetAtom(updateShadowConfigAtom);
 
   // Popover 打开状态
-  const [popoverOpen, setPopoverOpen] = useState(false);
+  const [isPopoverOpen, setIsPopoverOpen] = useState(false);
 
   // 将 rgba 字符串转换为 react-colorful 的格式
   const getRgbaObject = (color: string) => {
@@ -189,7 +189,7 @@ const ShadowControls: React.FC<ShadowControlsProps> = ({ colorFormat, onColorFor
           {/* 颜色输入区域 */}
           <div className="flex items-center gap-2">
             {/* 颜色方块 + 取色器 */}
-            <Popover open={popoverOpen} onOpenChange={setPopoverOpen}>
+            <Popover open={isPopoverOpen} onOpenChange={setIsPopoverOpen}>
               <PopoverTrigger asChild>
                 <button
                   className="w-10 h-10 rounded border-2 border-border flex-shrink-0 cursor-pointer hover:border-primary transition-colors"
@@ -239,8 +239,8 @@ const ShadowControls: React.FC<ShadowControlsProps> = ({ colorFormat, onColorFor
           <div className="space-y-2">
             <Label className="text-sm">阴影类型</Label>
             <Tabs
-              value={config.inset ? 'inset' : 'outset'}
-              onValueChange={(value) => updateConfig({ inset: value === 'inset' })}
+              value={config.isInset ? 'inset' : 'outset'}
+              onValueChange={(value) => updateConfig({ isInset: value === 'inset' })}
               className="w-full"
             >
               <TabsList className="grid w-full grid-cols-2 h-9 bg-muted">

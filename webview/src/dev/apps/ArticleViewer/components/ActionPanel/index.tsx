@@ -99,12 +99,12 @@ const BORDER_PRESET_COLORS = [
 
 /** 预览选项可折叠区块头：整行即折叠触发区（含标题/结果值/箭头），折叠后仅保留本行。
  *  valueClassName 可覆盖结果徽章配色（如封面区改动的橙色警示态） */
-function SectionHead({ title, value, collapsed, onToggle, valueClassName, icon }: { title: string; value: string | number; collapsed: boolean; onToggle: () => void; valueClassName?: string; icon?: React.ReactNode }) {
+function SectionHead({ title, value, isCollapsed, onToggle, valueClassName, icon }: { title: string; value: string | number; isCollapsed: boolean; onToggle: () => void; valueClassName?: string; icon?: React.ReactNode }) {
   return (
     <button
       type="button"
       onClick={onToggle}
-      aria-label={collapsed ? `展开${title}` : `折叠${title}`}
+      aria-label={isCollapsed ? `展开${title}` : `折叠${title}`}
       className="flex w-full cursor-pointer select-none items-center justify-between"
     >
       <Label className="text-sm font-medium flex items-center gap-1.5">{icon}{title}</Label>
@@ -112,7 +112,7 @@ function SectionHead({ title, value, collapsed, onToggle, valueClassName, icon }
         <Badge className={cn('text-xs bg-primary text-primary-foreground', valueClassName)} style={{ fontFamily: 'var(--expub-code-font-family)' }}>
           {value}
         </Badge>
-        {collapsed
+        {isCollapsed
           ? <ChevronRight className="size-4 text-muted-foreground" />
           : <ChevronDown className="size-4 text-muted-foreground" />}
       </div>
@@ -216,17 +216,17 @@ function CoverCropEditor({ label, description, aspect, url, crop, onChange, onIm
   url: string;
   crop: CoverCropTuple | null;
   onChange: (c: CoverCropTuple) => void;
-  onImgStatus?: (ok: boolean, w?: number, h?: number) => void;
+  onImgStatus?: (isOk: boolean, w?: number, h?: number) => void;
 }) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const [imgAR, setImgAR] = useState(0); // 原图宽高比（w/h）
-  const [imgError, setImgError] = useState(false);
+  const [isImgError, setIsImgError] = useState(false);
   const [cellFocus, setCellFocus] = useState<number | null>(null);
   const [cellDraft, setCellDraft] = useState<string | null>(null);
   const gesture = useRef<{ mode: string; cx: number; cy: number; orig: CoverCropTuple } | null>(null);
 
   // 换地址即重试：错误态只对当前 url 生效
-  useEffect(() => { setImgError(false); }, [url]);
+  useEffect(() => { setIsImgError(false); }, [url]);
   // 显示/手势基准：用户改过用显式坐标，否则现算默认裁法（普通图官方居中；组合图左/右段）
   const effective: CoverCropTuple = isNotNil(crop) ? crop : (imgAR > 0 ? coverDefaultCrop(aspect, imgAR) : [0, 0, 0, 0]);
 
@@ -254,7 +254,7 @@ function CoverCropEditor({ label, description, aspect, url, crop, onChange, onIm
   const onImageLoad = (e: React.SyntheticEvent<HTMLImageElement>) => {
     const img = e.currentTarget;
     if (img.naturalWidth === 0 || img.naturalHeight === 0) return;
-    setImgError(false);
+    setIsImgError(false);
     const ar = img.naturalWidth / img.naturalHeight;
     setImgAR(ar);
     // 组合封面图（AR≈3.35）：左/右段裁法落成显式坐标——官方居中默认对组合图是错的，
@@ -297,22 +297,22 @@ function CoverCropEditor({ label, description, aspect, url, crop, onChange, onIm
       onChange(normalize([ox1 + dx, oy1 + dy, ox2 + dx, oy2 + dy]));
       return;
     }
-    const hasE = mode.includes('e'), hasW = mode.includes('w');
-    const hasN = mode.includes('n'), hasS = mode.includes('s');
+    const isHasE = mode.includes('e'), isHasW = mode.includes('w');
+    const isHasN = mode.includes('n'), isHasS = mode.includes('s');
     let x = ox1, y = oy1, w = ow, h = oh;
-    if (hasE || hasW) {
+    if (isHasE || isHasW) {
       // 横向驱动：宽变→高按比例随动；对侧边/角锚定
-      w = hasE ? ow + dx : ow - dx;
+      w = isHasE ? ow + dx : ow - dx;
       h = (w * imgAR) / aspect;
-      if (hasW) x = ox2 - w;
-      if (hasN) y = oy2 - h;
-      else if (!hasS) y = oy1 + (oh - h) / 2;
+      if (isHasW) x = ox2 - w;
+      if (isHasN) y = oy2 - h;
+      else if (!isHasS) y = oy1 + (oh - h) / 2;
       onChange(normalize([x, y, x + w, y + h]));
     } else {
       // 纵向驱动（纯 n/s）：高变→宽随动，水平居中
-      h = hasS ? oh + dy : oh - dy;
+      h = isHasS ? oh + dy : oh - dy;
       w = (h * aspect) / imgAR;
-      if (hasN) y = oy2 - h;
+      if (isHasN) y = oy2 - h;
       x = ox1 + (ow - w) / 2;
       onChange(normalize([x, y, x + w, y + h], 'h'));
     }
@@ -356,7 +356,7 @@ function CoverCropEditor({ label, description, aspect, url, crop, onChange, onIm
           className="relative w-full overflow-hidden rounded-md border bg-muted/40"
           style={{ aspectRatio: `${COVER_PANE_AR} / 1` }}
         >
-          {imgError ? (
+          {isImgError ? (
             <div className="absolute inset-0 flex flex-col items-center justify-center gap-1.5 text-muted-foreground">
               <ImageIcon className="size-6 text-destructive/70" />
               <span className="text-xs">图片加载失败</span>
@@ -374,7 +374,7 @@ function CoverCropEditor({ label, description, aspect, url, crop, onChange, onIm
                   width: `${imgW}%`, height: `${imgH}%`,
                 }}
                 onLoad={onImageLoad}
-                onError={() => { setImgError(true); onImgStatus?.(false); }}
+                onError={() => { setIsImgError(true); onImgStatus?.(false); }}
               />
               {imgAR === 0 && (
                 <div className="absolute inset-0 flex items-center justify-center text-xs text-muted-foreground">
@@ -470,12 +470,12 @@ const XRAY_COLOR_PRESETS = [
   { value: '#F59E0B', label: '黄' },
 ] as const;
 
-function XRayColorSection({ title, collapsed, onToggle, color, onChange, opacity, onOpacityChange }: { title: string; collapsed: boolean; onToggle: () => void; color: string; onChange: (c: string) => void; opacity?: number; onOpacityChange?: (v: number) => void }) {
+function XRayColorSection({ title, isCollapsed, onToggle, color, onChange, opacity, onOpacityChange }: { title: string; isCollapsed: boolean; onToggle: () => void; color: string; onChange: (c: string) => void; opacity?: number; onOpacityChange?: (v: number) => void }) {
   const isPreset = XRAY_COLOR_PRESETS.some(c => c.value === color);
   return (
     <div className="space-y-4">
-      <SectionHead title={title} value={color.toUpperCase()} collapsed={collapsed} onToggle={onToggle} />
-      {collapsed !== true && (
+      <SectionHead title={title} value={color.toUpperCase()} isCollapsed={isCollapsed} onToggle={onToggle} />
+      {isCollapsed !== true && (
         <div className="grid grid-cols-9 gap-1.5">
           {XRAY_COLOR_PRESETS.map(c => (
             <button
@@ -607,7 +607,7 @@ export default function ActionPanel() {
   // XRay 通道订阅：文章没有 useXRay 绑定时，XRay 区只剩空状态红字提示
   //（三个颜色折叠区跟随隐藏——没有可调对象，颜色配置无意义）
   const xrayEntries = useXrayEntries()
-  const hasXrayEntries = xrayEntries.length > 0
+  const isHasXrayEntries = xrayEntries.length > 0
 
   // SVG 交互：鼠标事件桥（桌面 mousedown/up → touchstart/end，本页 DOM 版）
   // 配对语义（同真实触摸）：touchstart 记录目标，touchend 派发给同一目标；
@@ -704,21 +704,21 @@ export default function ActionPanel() {
   }, []);
 
   // 复制成功状态
-  const [copyRichTextSuccess, setCopyRichTextSuccess] = useState(false);
-  const [copyTitleSuccess, setCopyTitleSuccess] = useState(false);
-  const [copySubtitleSuccess, setCopySubtitleSuccess] = useState(false);
-  const [copyCoverSuccess, setCopyCoverSuccess] = useState(false);
-  const [copyHTMLSuccess, setCopyHTMLSuccess] = useState(false);
+  const [isCopyRichTextSuccess, setIsCopyRichTextSuccess] = useState(false);
+  const [isCopyTitleSuccess, setIsCopyTitleSuccess] = useState(false);
+  const [isCopySubtitleSuccess, setIsCopySubtitleSuccess] = useState(false);
+  const [isCopyCoverSuccess, setIsCopyCoverSuccess] = useState(false);
+  const [isCopyHTMLSuccess, setIsCopyHTMLSuccess] = useState(false);
   // 复制中状态:两个复制按钮互斥（双击会发两次剪贴板写入）
   const [copying, setCopying] = useState<'rich' | 'html' | null>(null);
   // 发送至 expub-wechat-plugin 中状态
-  const [sendToExPubWeChatPlugin, setSendToExPubWeChatPlugin] = useState(false);
+  const [isSendToExPubWeChatPlugin, setIsSendToExPubWeChatPlugin] = useState(false);
   // 封面图折叠区（占位，功能待实现）——默认折叠只留区块头
-  const [coverCollapsed, setCoverCollapsed] = useState(true);
+  const [isCoverCollapsed, setIsCoverCollapsed] = useState(true);
   // 封面图设置弹窗与图片地址：域名必须是微信图床（mmbiz.qpic.cn，不限协议），
   // 校验通过后预览才生效；裁剪点位 = 微信官方归一化模型（picCrop_235_1 / picCrop_1_1，
   // [x1,y1,x2,y2] 0–1 相对原图），键缺失 = 官方默认居中，可原样直通插件 mp_editor_change_cover
-  const [showCoverSettings, setShowCoverSettings] = useState(false);
+  const [isShowCoverSettings, setIsShowCoverSettings] = useState(false);
   // 初始值来自文章 meta 声明的 cover 属性（同 title/subtitle 的携带方式），会话内可改
   const [coverUrl, setCoverUrl] = useState(() => defaultTo(article?.cover?.url, ''));
   const [coverCrops, setCoverCrops] = useState<Partial<Record<CoverRatioKey, CoverCropTuple>>>(() => defaultTo(article?.cover?.crops, {}));
@@ -741,26 +741,26 @@ export default function ActionPanel() {
   const openCoverSettings = () => {
     setDraftUrl(coverUrl);
     setDraftCrops({ ...coverCrops });
-    setShowCoverSettings(true);
+    setIsShowCoverSettings(true);
   };
   // 图片验证反馈：地址变更即转「验证中」，编辑器图加载回执后落到 ok（带原图尺寸）/error
   const [coverImgStatus, setCoverImgStatus] = useState<{ state: 'idle' | 'loading' | 'ok' | 'error'; w?: number; h?: number }>({ state: 'idle' });
-  const coverUrlValid = isWechatImgUrl(coverUrl);
-  const draftUrlValid = isWechatImgUrl(draftUrl);
-  const draftUrlInvalid = draftUrl !== '' && !draftUrlValid;
+  const isCoverUrlValid = isWechatImgUrl(coverUrl);
+  const isDraftUrlValid = isWechatImgUrl(draftUrl);
+  const isDraftUrlInvalid = draftUrl !== '' && !isDraftUrlValid;
   // 折叠区预览图加载失败标记（coverUrl 变更即重置）——失败时用占位图标，不显示裂图
-  const [coverPreviewImgError, setCoverPreviewImgError] = useState(false);
-  useEffect(() => { setCoverPreviewImgError(false); }, [coverUrl]);
+  const [isCoverPreviewImgError, setIsCoverPreviewImgError] = useState(false);
+  useEffect(() => { setIsCoverPreviewImgError(false); }, [coverUrl]);
   // 发送前封面提示（非阻塞）：未配置封面 / 配置与文章声明不一致（或文章未声明）→ toast 提醒，流程照常
-  const coverMissing = !coverUrlValid;
+  const isCoverMissing = !isCoverUrlValid;
   // 从本文图片选择：展开时扫描预览容器正文，微信图床图可选，非微信图床（本地/外链）
   // 置灰说明——封面必须已上传微信图床（本地与网络文章都画在同一个预览容器里）
-  const [showArticleImages, setShowArticleImages] = useState(false);
+  const [isShowArticleImages, setIsShowArticleImages] = useState(false);
   const [articleCoverImages, setArticleCoverImages] = useState<{ usable: string[]; blocked: string[] } | null>(null);
   const toggleArticleImages = async () => {
-    const next = !showArticleImages;
-    setShowArticleImages(next);
-    if (!next) return;
+    const isNext = !isShowArticleImages;
+    setIsShowArticleImages(isNext);
+    if (!isNext) return;
     setArticleCoverImages(null);
     const raws = new Set<string>();
     const scope: ParentNode | null = previewContentRef.current;
@@ -783,26 +783,26 @@ export default function ActionPanel() {
     });
     setArticleCoverImages({ usable, blocked });
   };
-  const coverMatchesArticle = (() => {
-    if (coverMissing) return true;
+  const isCoverMatchesArticle = (() => {
+    if (isCoverMissing) return true;
     const declared = article?.cover;
     if (isNil(declared) || declared.url === '') return false;
     if (tryWechatImgUrl(declared.url) !== tryWechatImgUrl(coverUrl)) return false;
-    const cropSame = (key: CoverRatioKey) => {
+    const isCropSame = (key: CoverRatioKey) => {
       const a = coverCrops[key];
       const b = declared.crops?.[key];
       if (isNil(a) && isNil(b)) return true;
       if (isNil(a) || isNil(b)) return false;
       return a.every((v, i) => Math.abs(v - b[i]) < 1e-6);
     };
-    return cropSame('picCrop_235_1') && cropSame('picCrop_1_1');
+    return isCropSame('picCrop_235_1') && isCropSame('picCrop_1_1');
   })();
 
   /** 发送至插件：正文 HTML 与「复制富文本」同源（预览容器的 innerHTML）；
    *  封面有效时随载荷携带——键名即 mp_editor_change_cover 的 picCrop 参数，插件侧原样消费 */
   const sendToPlugin = async () => {
-    if (pluginProbe !== 'ready' || sendToExPubWeChatPlugin) return;
-    setSendToExPubWeChatPlugin(true);
+    if (pluginProbe !== 'ready' || isSendToExPubWeChatPlugin) return;
+    setIsSendToExPubWeChatPlugin(true);
     try {
       const html = previewContentRef.current?.innerHTML;
       if (!html) {
@@ -813,7 +813,7 @@ export default function ActionPanel() {
       const ack = await sendExPubInject({
         title: defaultTo(article?.title, ''),
         subtitle: defaultTo(article?.subtitle, ''),
-        ...(coverUrlValid && {
+        ...(isCoverUrlValid && {
           cover: {
             oriImgUrl: coverUrl,
             ...(isNotNil(coverBigCrop) && { picCrop_235_1: [...coverBigCrop] }),
@@ -835,12 +835,12 @@ export default function ActionPanel() {
       console.error('发送至插件失败:', error);
       toast.error(`发送失败：${(error as Error).message}`);
     } finally {
-      setSendToExPubWeChatPlugin(false);
+      setIsSendToExPubWeChatPlugin(false);
     }
   };
   // 插件探测五态：probing / ready / missing / stale（内容脚本孤儿化）/ outdated（协议过旧）
   const [pluginProbe, setPluginProbe] = useState<'probing' | 'ready' | 'missing' | 'stale' | 'outdated'>('probing');
-  const [showPluginInstallDialog, setShowPluginInstallDialog] = useState(false);
+  const [isShowPluginInstallDialog, setIsShowPluginInstallDialog] = useState(false);
   // 手动「重新检测」重跑探测（nonce 变化重建 effect）
   const [pluginProbeNonce, setPluginProbeNonce] = useState(0);
 
@@ -851,7 +851,7 @@ export default function ActionPanel() {
   useEffect(() => {
     // 桌面壳里没有浏览器扩展，不探测（发送入口也不渲染）
     if (IS_DESKTOP) return;
-    let cancelled = false;
+    let isCancelled = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
     let attempts = 0;
     setPluginProbe('probing');
@@ -865,19 +865,19 @@ export default function ActionPanel() {
     const run = async () => {
       attempts += 1;
       const next = await probeOnce();
-      if (cancelled) return;
+      if (isCancelled) return;
       setPluginProbe(next);
       if (next === 'missing' && attempts < 3) {
-        timer = setTimeout(() => { if (!cancelled) void run(); }, attempts === 1 ? 1000 : 3000);
+        timer = setTimeout(() => { if (!isCancelled) void run(); }, attempts === 1 ? 1000 : 3000);
       }
     };
     void run();
-    return () => { cancelled = true; if (timer) clearTimeout(timer); };
+    return () => { isCancelled = true; if (timer) clearTimeout(timer); };
   }, [pluginProbeNonce]);
 
   // 后台重试若探到 ready（内容脚本迟到），顺手关掉可能已打开的安装说明
   useEffect(() => {
-    if (pluginProbe === 'ready') setShowPluginInstallDialog(false);
+    if (pluginProbe === 'ready') setIsShowPluginInstallDialog(false);
   }, [pluginProbe]);
 
   // 复制富文本到剪贴板
@@ -902,8 +902,8 @@ export default function ActionPanel() {
         })
       ]);
 
-      setCopyRichTextSuccess(true);
-      setTimeout(() => setCopyRichTextSuccess(false), 1000);
+      setIsCopyRichTextSuccess(true);
+      setTimeout(() => setIsCopyRichTextSuccess(false), 1000);
     } catch (error) {
       console.error('复制失败:', error);
     } finally {
@@ -929,8 +929,8 @@ export default function ActionPanel() {
 
       await navigator.clipboard.writeText(htmlContent);
 
-      setCopyHTMLSuccess(true);
-      setTimeout(() => setCopyHTMLSuccess(false), 1000);
+      setIsCopyHTMLSuccess(true);
+      setTimeout(() => setIsCopyHTMLSuccess(false), 1000);
     } catch (error) {
       console.error('复制失败:', error);
     } finally {
@@ -1036,7 +1036,7 @@ export default function ActionPanel() {
             {actionPanelTab === 'preview' && (<>
             {/* 内容宽度控制  border-b px-5 pb-2 不允许修改*/}
               <div className="space-y-4 border-b px-5 pb-3">
-                <SectionHead title="内容宽度" value={previewWidth} collapsed={panelSectionCollapsed.width !== false} onToggle={() => togglePanelSection('width')} />
+                <SectionHead title="内容宽度" value={previewWidth} isCollapsed={panelSectionCollapsed.width !== false} onToggle={() => togglePanelSection('width')} />
                 {panelSectionCollapsed.width === false && (<>
                   <Slider
                     value={[previewWidth]}
@@ -1055,7 +1055,7 @@ export default function ActionPanel() {
 
               {/* 内边距控制 border-b px-5 pb-2 不允许修改 */}
               <div className="space-y-4 border-b px-5 pb-3">
-                <SectionHead title="内边距" value={previewPadding} collapsed={panelSectionCollapsed.padding !== false} onToggle={() => togglePanelSection('padding')} />
+                <SectionHead title="内边距" value={previewPadding} isCollapsed={panelSectionCollapsed.padding !== false} onToggle={() => togglePanelSection('padding')} />
                 {panelSectionCollapsed.padding === false && (<>
                   <Slider
                     value={[previewPadding]}
@@ -1074,7 +1074,7 @@ export default function ActionPanel() {
 
               {/* 画布颜色（展开态 pb-4：色板收尾多 4px 呼吸，折叠回标准 12px 档） */}
               <div className={cn('space-y-4 border-b px-5', panelSectionCollapsed.canvas === false ? 'pb-4' : 'pb-3')}>
-                <SectionHead title="画布颜色" value={colorBadgeValue(previewBackgroundColor)} collapsed={panelSectionCollapsed.canvas !== false} onToggle={() => togglePanelSection('canvas')} />
+                <SectionHead title="画布颜色" value={colorBadgeValue(previewBackgroundColor)} isCollapsed={panelSectionCollapsed.canvas !== false} onToggle={() => togglePanelSection('canvas')} />
 
                 {/* 预设颜色选项（折叠时隐藏） */}
                 {panelSectionCollapsed.canvas === false && (
@@ -1183,7 +1183,7 @@ export default function ActionPanel() {
 
               {/* 边框颜色（展开态 pb-4：色板收尾多 4px 呼吸，折叠回标准 12px 档） */}
               <div className={cn('space-y-4 border-b px-5', panelSectionCollapsed.border === false ? 'pb-4' : 'pb-3')}>
-                <SectionHead title="边框颜色" value={colorBadgeValue(previewBorderColor)} collapsed={panelSectionCollapsed.border !== false} onToggle={() => togglePanelSection('border')} />
+                <SectionHead title="边框颜色" value={colorBadgeValue(previewBorderColor)} isCollapsed={panelSectionCollapsed.border !== false} onToggle={() => togglePanelSection('border')} />
 
                 {/* 预设颜色选项（折叠时隐藏） */}
                 {panelSectionCollapsed.border === false && (
@@ -1297,21 +1297,21 @@ export default function ActionPanel() {
                 <SectionHead
                   title="封面图"
                   value={
-                    coverMissing
+                    isCoverMissing
                       ? (isNotNil(article?.cover) && article?.cover?.url !== '') ? '原文有封面' : '未设置'
-                      : coverMatchesArticle ? '已设置'
+                      : isCoverMatchesArticle ? '已设置'
                         : (isNil(article?.cover) || article?.cover?.url === '') ? '未保存' : '留意修改'
                   }
                   valueClassName={
                     // 未设置但原文有封面 / 有改动未保存 = 橙色提醒；已设置/已一致 = 默认蓝
-                    (coverMissing && isNotNil(article?.cover) && article?.cover?.url !== '') || (!coverMissing && !coverMatchesArticle)
+                    (isCoverMissing && isNotNil(article?.cover) && article?.cover?.url !== '') || (!isCoverMissing && !isCoverMatchesArticle)
                       ? 'bg-orange-500 text-white hover:bg-orange-500'
                       : undefined
                   }
-                  collapsed={coverCollapsed}
-                  onToggle={() => setCoverCollapsed(v => !v)}
+                  isCollapsed={isCoverCollapsed}
+                  onToggle={() => setIsCoverCollapsed(v => !v)}
                 />
-                {coverCollapsed !== true && (
+                {isCoverCollapsed !== true && (
                   <div className="space-y-3">
                     {/* 预览行：2.35:1 主图与 1:1 次图同排等高——宽按 2.35:1 分配则高度天然相等，随面板宽自适应。
                         点击任一预览即打开配置弹窗（与「配置封面图」按钮同路） */}
@@ -1321,14 +1321,14 @@ export default function ActionPanel() {
                         style={{ aspectRatio: '2.35 / 1' }}
                         onClick={openCoverSettings}
                       >
-                        {coverUrlValid ? (
+                        {isCoverUrlValid ? (
                           isNotNil(coverBigCrop) ? (
                             <div className="h-full w-full" style={coverPreviewStyle(coverUrl, coverBigCrop)} />
-                          ) : coverPreviewImgError ? (
+                          ) : isCoverPreviewImgError ? (
                             <div className="flex h-full w-full items-center justify-center text-muted-foreground">
                               <ImageIcon className="size-5 opacity-60" />
                             </div>
-                          ) : <img src={coverUrl} alt="封面预览" className="h-full w-full object-cover" onError={() => setCoverPreviewImgError(true)} />
+                          ) : <img src={coverUrl} alt="封面预览" className="h-full w-full object-cover" onError={() => setIsCoverPreviewImgError(true)} />
                         ) : (
                           <div className="flex h-full w-full flex-col items-center justify-center gap-1 text-muted-foreground">
                             <ImageIcon className="size-5 opacity-50" />
@@ -1341,14 +1341,14 @@ export default function ActionPanel() {
                         style={{ aspectRatio: '1 / 1' }}
                         onClick={openCoverSettings}
                       >
-                        {coverUrlValid ? (
+                        {isCoverUrlValid ? (
                           isNotNil(coverSmallCrop) ? (
                             <div className="h-full w-full" style={coverPreviewStyle(coverUrl, coverSmallCrop)} />
-                          ) : coverPreviewImgError ? (
+                          ) : isCoverPreviewImgError ? (
                             <div className="flex h-full w-full items-center justify-center text-muted-foreground">
                               <ImageIcon className="size-5 opacity-60" />
                             </div>
-                          ) : <img src={coverUrl} alt="封面次图" className="h-full w-full object-cover" onError={() => setCoverPreviewImgError(true)} />
+                          ) : <img src={coverUrl} alt="封面次图" className="h-full w-full object-cover" onError={() => setIsCoverPreviewImgError(true)} />
                         ) : (
                           <div className="flex h-full w-full items-center justify-center text-muted-foreground">
                             <ImageIcon className="size-4 opacity-50" />
@@ -1367,9 +1367,9 @@ export default function ActionPanel() {
                       </ButtonGroupItem>
                       <ButtonGroupItem
                         className="h-9"
-                        disabled={!coverUrlValid}
+                        disabled={!isCoverUrlValid}
                         onClick={async () => {
-                          if (!coverUrlValid) return;
+                          if (!isCoverUrlValid) return;
                           const crops: Partial<Record<CoverRatioKey, CoverCropTuple>> = {};
                           if (isNotNil(coverBigCrop)) crops['picCrop_235_1'] = coverBigCrop;
                           if (isNotNil(coverSmallCrop)) crops['picCrop_1_1'] = coverSmallCrop;
@@ -1378,14 +1378,14 @@ export default function ActionPanel() {
                               Object.keys(crops).length > 0 ? { oriImgUrl: coverUrl, crops } : { oriImgUrl: coverUrl },
                               null, 2,
                             ));
-                            setCopyCoverSuccess(true);
-                            setTimeout(() => setCopyCoverSuccess(false), 1000);
+                            setIsCopyCoverSuccess(true);
+                            setTimeout(() => setIsCopyCoverSuccess(false), 1000);
                           } catch (error) {
                             console.error('复制失败:', error);
                           }
                         }}
                       >
-                        {copyCoverSuccess
+                        {isCopyCoverSuccess
                           ? <><Check className="size-4" />已复制</>
                           : <><Copy className="size-4" />复制封面信息</>}
                       </ButtonGroupItem>
@@ -1399,7 +1399,7 @@ export default function ActionPanel() {
                   title="SVG 专属配置"
                   icon={<Shapes className="size-4 text-primary" />}
                   value={`${(isSvgMouseBridge ? 1 : 0) + (isSvgTimeFreeze ? 1 : 0)}/2`}
-                  collapsed={panelSectionCollapsed.svg !== false}
+                  isCollapsed={panelSectionCollapsed.svg !== false}
                   onToggle={() => togglePanelSection('svg')}
                 />
                 {panelSectionCollapsed.svg === false && (<>
@@ -1584,24 +1584,24 @@ export default function ActionPanel() {
                 )}
                 {/* 位置框 / 选中颜色（XRay 区最前，可折叠同预览选项风格；仅影响 dev 框线，不进产物）。
                     空状态（无绑定元素）整体隐藏——只剩注入面板的红字提示 */}
-                {hasXrayEntries && (<>
+                {isHasXrayEntries && (<>
                 <XRayColorSection
                   title="位置框颜色"
-                  collapsed={panelSectionCollapsed.xrayFrame !== false}
+                  isCollapsed={panelSectionCollapsed.xrayFrame !== false}
                   onToggle={() => togglePanelSection('xrayFrame')}
                   color={xrayFrameColor}
                   onChange={setXrayFrameColor}
                 />
                 <XRayColorSection
                   title="选中边框颜色"
-                  collapsed={panelSectionCollapsed.xraySel !== false}
+                  isCollapsed={panelSectionCollapsed.xraySel !== false}
                   onToggle={() => togglePanelSection('xraySel')}
                   color={xraySelectedColor}
                   onChange={setXraySelectedColor}
                 />
                 <XRayColorSection
                   title="选中内容颜色"
-                  collapsed={panelSectionCollapsed.xrayFill !== false}
+                  isCollapsed={panelSectionCollapsed.xrayFill !== false}
                   onToggle={() => togglePanelSection('xrayFill')}
                   color={xrayFillColor}
                   onChange={setXrayFillColor}
@@ -1699,13 +1699,13 @@ export default function ActionPanel() {
                 <ButtonTableRow>
                   <ButtonGroupItem
                     className="h-11"
-                    disabled={sendToExPubWeChatPlugin || pluginProbe === 'probing'}
+                    disabled={isSendToExPubWeChatPlugin || pluginProbe === 'probing'}
                     onClick={() => {
-                      if (pluginProbe !== 'ready') { setShowPluginInstallDialog(true); return; }
+                      if (pluginProbe !== 'ready') { setIsShowPluginInstallDialog(true); return; }
                       // 封面提示（不阻塞发送）：未配置 / 仅为前端调整（与文章声明不一致或文章未声明）
-                      if (coverMissing) {
+                      if (isCoverMissing) {
                         toast('未配置封面图：本次发送不携带封面，微信端需手动设置', { icon: '⚠️' });
-                      } else if (!coverMatchesArticle) {
+                      } else if (!isCoverMatchesArticle) {
                         toast('封面为面板内前端调整（与文章声明不一致，刷新即失），已按当前配置携带', { icon: '⚠️' });
                       }
                       void sendToPlugin();
@@ -1731,7 +1731,7 @@ export default function ActionPanel() {
                         <PlugZap className="h-4 w-4" />
                         <span className="text-sm font-medium">插件版本过旧，请更新</span>
                       </>
-                    ) : sendToExPubWeChatPlugin ? (
+                    ) : isSendToExPubWeChatPlugin ? (
                       <>
                         <Loader2 className="h-4 w-4 animate-spin" />
                         <span className="text-sm font-medium">发送中…</span>
@@ -1755,14 +1755,14 @@ export default function ActionPanel() {
                       if (!article?.title) return;
                       try {
                         await navigator.clipboard.writeText(article.title);
-                        setCopyTitleSuccess(true);
-                        setTimeout(() => setCopyTitleSuccess(false), 1000);
+                        setIsCopyTitleSuccess(true);
+                        setTimeout(() => setIsCopyTitleSuccess(false), 1000);
                       } catch (error) {
                         console.error('复制失败:', error);
                       }
                     }}
                   >
-                    {copyTitleSuccess ? (
+                    {isCopyTitleSuccess ? (
                       <>
                         <Check className="h-4 w-4" />
                         <span className="text-sm font-medium">已复制</span>
@@ -1783,14 +1783,14 @@ export default function ActionPanel() {
                       if (!article?.subtitle) return;
                       try {
                         await navigator.clipboard.writeText(article.subtitle);
-                        setCopySubtitleSuccess(true);
-                        setTimeout(() => setCopySubtitleSuccess(false), 1000);
+                        setIsCopySubtitleSuccess(true);
+                        setTimeout(() => setIsCopySubtitleSuccess(false), 1000);
                       } catch (error) {
                         console.error('复制失败:', error);
                       }
                     }}
                   >
-                    {copySubtitleSuccess ? (
+                    {isCopySubtitleSuccess ? (
                       <>
                         <Check className="h-4 w-4" />
                         <span className="text-sm font-medium">已复制</span>
@@ -1816,7 +1816,7 @@ export default function ActionPanel() {
                       <Loader2 className="h-5 w-5 animate-spin" />
                       <span className="text-sm font-medium">复制中…</span>
                     </>
-                  ) : copyRichTextSuccess ? (
+                  ) : isCopyRichTextSuccess ? (
                     <>
                       <Check className="h-5 w-5" />
                       <span className="text-sm font-medium">复制成功</span>
@@ -1839,7 +1839,7 @@ export default function ActionPanel() {
                       <Loader2 className="h-5 w-5 animate-spin" />
                       <span className="text-sm font-medium">复制中…</span>
                     </>
-                  ) : copyHTMLSuccess ? (
+                  ) : isCopyHTMLSuccess ? (
                     <>
                       <Check className="h-5 w-5" />
                       <span className="text-sm font-medium">复制成功</span>
@@ -1856,7 +1856,7 @@ export default function ActionPanel() {
             </section>
 
             {/* 插件安装说明——探测未通过时点击按钮弹出 */}
-            <Dialog open={showPluginInstallDialog} onOpenChange={setShowPluginInstallDialog}>
+            <Dialog open={isShowPluginInstallDialog} onOpenChange={setIsShowPluginInstallDialog}>
               <DialogContent aria-describedby={undefined} className="max-w-md">
                 <DialogHeader>
                   <DialogTitle>
@@ -1943,7 +1943,7 @@ export default function ActionPanel() {
                     variant="outline"
                     className="w-full"
                     onClick={() => {
-                      setShowPluginInstallDialog(false);
+                      setIsShowPluginInstallDialog(false);
                       setPluginProbeNonce((n) => n + 1);
                     }}
                   >
@@ -1955,14 +1955,14 @@ export default function ActionPanel() {
             </Dialog>
 
             {/* 封面图设置弹窗——图片地址 + 双比例归一化裁剪（picCrop 官方模型） */}
-            <Dialog open={showCoverSettings} onOpenChange={setShowCoverSettings}>
+            <Dialog open={isShowCoverSettings} onOpenChange={setIsShowCoverSettings}>
               <DialogContent aria-describedby={undefined} className="max-h-[92vh] w-[96vw] max-w-6xl overflow-y-auto">
                 <DialogHeader>
                   <DialogTitle>配置封面图</DialogTitle>
                 </DialogHeader>
                 <div className="space-y-5">
                   {/* 地址行（addonBefore 形态，同 XRay 检查器）：左 muted 标签块 + 无边框输入 + 右侧验证状态 */}
-                  <div className={`flex h-8 items-stretch overflow-hidden rounded-md border bg-background shadow-xs transition-[color,box-shadow] focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/50 dark:bg-input/30 ${draftUrlInvalid ? 'border-destructive' : 'border-input'}`}>
+                  <div className={`flex h-8 items-stretch overflow-hidden rounded-md border bg-background shadow-xs transition-[color,box-shadow] focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/50 dark:bg-input/30 ${isDraftUrlInvalid ? 'border-destructive' : 'border-input'}`}>
                     <span className="flex w-20 shrink-0 items-center justify-center border-r border-input bg-muted text-xs text-muted-foreground select-none">
                       图片地址
                     </span>
@@ -1975,12 +1975,12 @@ export default function ActionPanel() {
                         setCoverImgStatus({ state: isWechatImgUrl(e.target.value) ? 'loading' : 'idle' });
                       }}
                       placeholder="https://mmbiz.qpic.cn/mmbiz_png/…"
-                      aria-invalid={draftUrlInvalid}
+                      aria-invalid={isDraftUrlInvalid}
                       className="h-full min-w-0 flex-1 border-0 bg-transparent pl-2.5 pr-2 font-mono text-xs outline-none"
                     />
                     {/* 验证状态（addonAfter，与左标签块镜像对称）：空闲态以 — × — 幽微占位，输入区两端皆有锚定 */}
                     <div className="flex shrink-0 select-none items-center gap-1 border-l border-input bg-muted px-2.5 text-xs">
-                      {draftUrlInvalid ? (
+                      {isDraftUrlInvalid ? (
                         <><X className="size-3.5 text-destructive" /><span className="text-destructive">仅支持 mmbiz.qpic.cn</span></>
                       ) : coverImgStatus.state === 'loading' ? (
                         <><Loader2 className="size-3.5 animate-spin" /><span className="text-muted-foreground">验证中</span></>
@@ -2001,9 +2001,9 @@ export default function ActionPanel() {
                       className="inline-flex cursor-pointer items-center gap-1.5 text-xs text-muted-foreground transition-colors hover:text-foreground"
                     >
                       <Images className="size-3.5" />
-                      {showArticleImages ? '收起本文图片' : '从本文图片选择'}
+                      {isShowArticleImages ? '收起本文图片' : '从本文图片选择'}
                     </button>
-                    {showArticleImages && (isNil(articleCoverImages) ? (
+                    {isShowArticleImages && (isNil(articleCoverImages) ? (
                       <p className="text-xs text-muted-foreground">正在扫描本文图片…</p>
                     ) : articleCoverImages.usable.length === 0 && articleCoverImages.blocked.length === 0 ? (
                       <p className="text-xs text-muted-foreground">本文中没有找到图片。</p>
@@ -2020,7 +2020,7 @@ export default function ActionPanel() {
                                   setDraftUrl(u);
                                   setDraftCrops({}); // 换图 = 旧坐标作废
                                   setCoverImgStatus({ state: 'loading' });
-                                  setShowArticleImages(false);
+                                  setIsShowArticleImages(false);
                                 }}
                                 className="mb-2 block w-full cursor-pointer break-inside-avoid overflow-hidden rounded-md border transition-shadow hover:ring-2 hover:ring-primary"
                               >
@@ -2054,10 +2054,10 @@ export default function ActionPanel() {
                         label="主图"
                         description="公众号文章头图 · 900 × 383"
                         aspect={2.35}
-                        url={draftUrlValid ? normalizeWechatImgUrl(draftUrl) : ''}
+                        url={isDraftUrlValid ? normalizeWechatImgUrl(draftUrl) : ''}
                         crop={defaultTo(draftBigCrop, null)}
                         onChange={(c) => setDraftCrops(prev => ({ ...prev, 'picCrop_235_1': c }))}
-                        onImgStatus={(ok, w, h) => setCoverImgStatus(ok ? { state: 'ok', w, h } : { state: 'error' })}
+                        onImgStatus={(isOk, w, h) => setCoverImgStatus(isOk ? { state: 'ok', w, h } : { state: 'error' })}
                       />
                     </div>
                     <div className="rounded-lg border bg-muted/30 p-3">
@@ -2065,10 +2065,10 @@ export default function ActionPanel() {
                         label="次图"
                         description="分享卡片缩略图 · 383 × 383"
                         aspect={1}
-                        url={draftUrlValid ? normalizeWechatImgUrl(draftUrl) : ''}
+                        url={isDraftUrlValid ? normalizeWechatImgUrl(draftUrl) : ''}
                         crop={defaultTo(draftSmallCrop, null)}
                         onChange={(c) => setDraftCrops(prev => ({ ...prev, 'picCrop_1_1': c }))}
-                        onImgStatus={(ok, w, h) => setCoverImgStatus(ok ? { state: 'ok', w, h } : { state: 'error' })}
+                        onImgStatus={(isOk, w, h) => setCoverImgStatus(isOk ? { state: 'ok', w, h } : { state: 'error' })}
                       />
                     </div>
                   </div>
@@ -2082,7 +2082,7 @@ export default function ActionPanel() {
                         setCoverCrops({});
                         setDraftUrl('');
                         setDraftCrops({});
-                        setShowCoverSettings(false); // 移除即关闭弹窗（预览区随之回落未设置态）
+                        setIsShowCoverSettings(false); // 移除即关闭弹窗（预览区随之回落未设置态）
                       }}
                     >
                       移除封面
@@ -2091,7 +2091,7 @@ export default function ActionPanel() {
                       <Button
                         variant="outline"
                         className="min-w-24"
-                        onClick={() => setShowCoverSettings(false)}
+                        onClick={() => setIsShowCoverSettings(false)}
                       >
                         取消
                       </Button>
@@ -2099,9 +2099,9 @@ export default function ActionPanel() {
                         className="min-w-24"
                         onClick={() => {
                           // 提交时归一为带协议的绝对地址（无协议输入自动补 https:）
-                          setCoverUrl(draftUrlValid ? normalizeWechatImgUrl(draftUrl) : draftUrl);
+                          setCoverUrl(isDraftUrlValid ? normalizeWechatImgUrl(draftUrl) : draftUrl);
                           setCoverCrops(draftCrops);
-                          setShowCoverSettings(false);
+                          setIsShowCoverSettings(false);
                         }}
                       >
                         确认

@@ -19,20 +19,20 @@ const SvgInputEditor: React.FC<SvgInputEditorProps> = ({ onOpenFullscreen }) => 
   const setSvgInput = useSetAtom(svgInputAtom);
   const setReactOutput = useSetAtom(reactOutputAtom);
 
-  const [highlight, setHighlight] = useState<boolean>(false);
-  const [showClearConfirm, setShowClearConfirm] = useState<boolean>(false);
+  const [isHighlight, setIsHighlight] = useState<boolean>(false);
+  const [isShowClearConfirm, setIsShowClearConfirm] = useState<boolean>(false);
   const [formattedCode, setFormattedCode] = useState<string>('');
   const [isDragging, setIsDragging] = useState<boolean>(false);
   const dragCounterRef = useRef<number>(0);
 
   // 格式化代码
   useEffect(() => {
-    if (highlight && svgInput) {
+    if (isHighlight && svgInput) {
       formatXmlWithAttributeBreaks(svgInput).then(setFormattedCode);
     } else if (!svgInput) {
       setFormattedCode('');
     }
-  }, [highlight, svgInput]);
+  }, [isHighlight, svgInput]);
 
   // 文件上传处理
   const handleFileUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -102,7 +102,7 @@ const SvgInputEditor: React.FC<SvgInputEditorProps> = ({ onOpenFullscreen }) => 
   const handleClearInput = () => {
     setSvgInput('');
     setReactOutput('');
-    setShowClearConfirm(false);
+    setIsShowClearConfirm(false);
   };
 
   return (
@@ -120,24 +120,24 @@ const SvgInputEditor: React.FC<SvgInputEditorProps> = ({ onOpenFullscreen }) => 
           {/* 中间：代码/文本切换tab */}
           <div className="flex items-center gap-1 bg-muted/30 rounded-lg p-1">
             <Button
-              variant={!highlight ? "default" : "ghost"}
+              variant={!isHighlight ? "default" : "ghost"}
               size="sm"
-              onClick={() => setHighlight(false)}
+              onClick={() => setIsHighlight(false)}
               className={cn(
                 "h-6 w-6 p-0",
-                !highlight ? "bg-primary text-primary-foreground hover:bg-primary/90" : "hover:bg-muted"
+                !isHighlight ? "bg-primary text-primary-foreground hover:bg-primary/90" : "hover:bg-muted"
               )}
               title="文本模式"
             >
               <Type className="w-3.5 h-3.5" />
             </Button>
             <Button
-              variant={highlight ? "default" : "ghost"}
+              variant={isHighlight ? "default" : "ghost"}
               size="sm"
-              onClick={() => setHighlight(true)}
+              onClick={() => setIsHighlight(true)}
               className={cn(
                 "h-6 w-6 p-0",
-                highlight ? "bg-primary text-primary-foreground hover:bg-primary/90" : "hover:bg-muted"
+                isHighlight ? "bg-primary text-primary-foreground hover:bg-primary/90" : "hover:bg-muted"
               )}
               title="代码模式"
             >
@@ -165,13 +165,13 @@ const SvgInputEditor: React.FC<SvgInputEditorProps> = ({ onOpenFullscreen }) => 
 
             {/* 清空按钮 - hover 触发确认 */}
             {svgInput && (
-              <Popover open={showClearConfirm} onOpenChange={setShowClearConfirm}>
+              <Popover open={isShowClearConfirm} onOpenChange={setIsShowClearConfirm}>
                 <PopoverTrigger asChild>
                   <Button
                     variant="ghost"
                     size="sm"
                     className="h-6 w-6 p-0"
-                    onMouseEnter={() => setShowClearConfirm(true)}
+                    onMouseEnter={() => setIsShowClearConfirm(true)}
                   >
                     <Trash2 className="w-3 h-3" />
                   </Button>
@@ -199,9 +199,9 @@ const SvgInputEditor: React.FC<SvgInputEditorProps> = ({ onOpenFullscreen }) => 
           </div>
         </CardTitle>
       </CardHeader>
-      <CardContent className="flex-1 p-0 overflow-hidden" style={{ backgroundColor: highlight ? '#1E1E1E' : 'transparent' }}>
+      <CardContent className="flex-1 p-0 overflow-hidden" style={{ backgroundColor: isHighlight ? '#1E1E1E' : 'transparent' }}>
         <div className="w-full h-full relative overflow-auto">
-          {highlight ? (
+          {isHighlight ? (
             <div className="w-full h-full">
               <SyntaxHighlighter
                 language="xml"

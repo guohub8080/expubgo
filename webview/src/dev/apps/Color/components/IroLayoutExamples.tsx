@@ -24,11 +24,11 @@ interface IroLayoutExamplesProps {
   /**
    * 是否显示透明度控制
    */
-  enableAlpha?: boolean;
+  isEnableAlpha?: boolean;
   /**
    * 透明度启用状态变化回调
    */
-  onEnableAlphaChange?: (enabled: boolean) => void;
+  onEnableAlphaChange?: (isEnabled: boolean) => void;
   /**
    * 透明度变化回调
    */
@@ -62,7 +62,7 @@ type LayoutType = 'default' | 'box' | 'sliders' | 'circle';
 export const IroLayoutExamples: React.FC<IroLayoutExamplesProps> = ({
   hex,
   onColorChange,
-  enableAlpha = false,
+  isEnableAlpha = false,
   onEnableAlphaChange,
   onAlphaChange,
   alpha = 1,
@@ -178,7 +178,7 @@ export const IroLayoutExamples: React.FC<IroLayoutExamplesProps> = ({
           }
 
           // 添加透明度支持
-          if (enableAlpha) {
+          if (isEnableAlpha) {
             config.transparency = true;
           }
 
@@ -199,7 +199,7 @@ export const IroLayoutExamples: React.FC<IroLayoutExamplesProps> = ({
               onColorChange(newHex);
 
               // 如果启用了透明度控制，同时回调透明度变化
-              if (enableAlpha && onAlphaChange) {
+              if (isEnableAlpha && onAlphaChange) {
                 const newAlpha = color.alpha || 1;
                 onAlphaChange(newAlpha);
               }
@@ -251,11 +251,11 @@ export const IroLayoutExamples: React.FC<IroLayoutExamplesProps> = ({
   React.useEffect(() => {
     if (colorPickerRefs.current.alpha && colorPickerRefs.current.alpha.set) {
       colorPickerRefs.current.alpha.set({
-        transparency: enableAlpha,
+        transparency: isEnableAlpha,
         alpha: alpha
       });
     }
-  }, [enableAlpha, alpha]);
+  }, [isEnableAlpha, alpha]);
 
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -264,7 +264,7 @@ export const IroLayoutExamples: React.FC<IroLayoutExamplesProps> = ({
         className="color-picker-card rounded-xl border bg-card p-0 overflow-hidden cursor-pointer transition-all duration-200 hover:shadow-lg flex flex-col"
         onClick={async () => {
           try {
-            const hexValue = `#${enableAlpha ? hex.toUpperCase() : hex.slice(0, 6).toUpperCase()}`;
+            const hexValue = `#${isEnableAlpha ? hex.toUpperCase() : hex.slice(0, 6).toUpperCase()}`;
             await navigator.clipboard.writeText(hexValue);
             toast.success(`已复制 ${hexValue}`);
           } catch (error) {
@@ -277,7 +277,7 @@ export const IroLayoutExamples: React.FC<IroLayoutExamplesProps> = ({
           {/* 色块层 - 最上方 */}
           <div className="absolute inset-x-0 top-0 h-34 relative">
             {/* 棋盘背景 - 仅在启用透明度时显示 */}
-            {enableAlpha && (
+            {isEnableAlpha && (
               <div
                 className="absolute inset-0"
                 style={{
@@ -293,7 +293,7 @@ export const IroLayoutExamples: React.FC<IroLayoutExamplesProps> = ({
             <div
               className="absolute inset-0"
               style={{
-                background: enableAlpha
+                background: isEnableAlpha
                   ? `rgba(${parseInt(hex.slice(0, 2), 16)}, ${parseInt(hex.slice(2, 4), 16)}, ${parseInt(hex.slice(4, 6), 16)}, ${alpha})`
                   : `#${hex}`
               }}
@@ -309,7 +309,7 @@ export const IroLayoutExamples: React.FC<IroLayoutExamplesProps> = ({
                 className="text-3xl font-mono font-bold text-gray-900 dark:text-white select-none"
                 style={{ fontFamily: 'misans' }}
               >
-                #{enableAlpha ? hex.toUpperCase() : hex.slice(0, 6).toUpperCase()}
+                #{isEnableAlpha ? hex.toUpperCase() : hex.slice(0, 6).toUpperCase()}
               </span>
             </div>
 
@@ -318,7 +318,7 @@ export const IroLayoutExamples: React.FC<IroLayoutExamplesProps> = ({
               className="ml-2"
               onClick={(e) => e.stopPropagation()}
             >
-              <CopyButton value={enableAlpha ? hex.toUpperCase() : hex.slice(0, 6).toUpperCase()}>
+              <CopyButton value={isEnableAlpha ? hex.toUpperCase() : hex.slice(0, 6).toUpperCase()}>
                 HEX
               </CopyButton>
             </div>
@@ -393,10 +393,10 @@ export const IroLayoutExamples: React.FC<IroLayoutExamplesProps> = ({
       <div className="color-picker-card rounded-xl border bg-card p-4 flex flex-col">
         <div className="flex justify-between items-center mb-2">
           <h3 className="text-base font-semibold text-foreground">
-            {enableAlpha ? "包含透明度" : "不包含透明度"}
+            {isEnableAlpha ? "包含透明度" : "不包含透明度"}
           </h3>
           <Switch
-            checked={enableAlpha}
+            checked={isEnableAlpha}
             onCheckedChange={onEnableAlphaChange}
             className="scale-90"
           />
@@ -407,9 +407,9 @@ export const IroLayoutExamples: React.FC<IroLayoutExamplesProps> = ({
               <div className="flex items-center justify-between mb-1">
                 <span className="text-xs font-medium text-gray-600 dark:text-gray-400">Alpha</span>
                 <div className="flex items-center gap-2 transition-all duration-300 ease-in-out" style={{
-                  opacity: enableAlpha ? 1 : 0,
-                  transform: enableAlpha ? 'translateX(0)' : 'translateX(10px)',
-                  visibility: enableAlpha ? 'visible' : 'hidden'
+                  opacity: isEnableAlpha ? 1 : 0,
+                  transform: isEnableAlpha ? 'translateX(0)' : 'translateX(10px)',
+                  visibility: isEnableAlpha ? 'visible' : 'hidden'
                 }}>
                   <span className="text-sm font-mono text-white bg-gray-600 px-2 py-1 rounded" style={{ fontFamily: 'var(--expub-theme-font-family)' }}>
                     {Math.round(alpha * 100)}%
@@ -424,7 +424,7 @@ export const IroLayoutExamples: React.FC<IroLayoutExamplesProps> = ({
                   className="rounded-full absolute inset-0 z-0 transition-opacity duration-300 ease-in-out"
                   style={{
                     pointerEvents: 'none',
-                    opacity: enableAlpha ? 1 : 0,
+                    opacity: isEnableAlpha ? 1 : 0,
                     backgroundImage:
                       'linear-gradient(45deg, #ccc 25%, transparent 25%), linear-gradient(135deg, #ccc 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #ccc 75%), linear-gradient(135deg, transparent 75%, #ccc 75%)',
                     backgroundSize: '10px 10px',
@@ -438,7 +438,7 @@ export const IroLayoutExamples: React.FC<IroLayoutExamplesProps> = ({
                   className="rounded-full absolute inset-0 z-0 transition-opacity duration-300 ease-in-out"
                   style={{
                     pointerEvents: 'none',
-                    opacity: enableAlpha ? 1 : 0,
+                    opacity: isEnableAlpha ? 1 : 0,
                     background: `linear-gradient(to right,
                       rgba(${parseInt(hex.slice(0, 2), 16)}, ${parseInt(hex.slice(2, 4), 16)}, ${parseInt(hex.slice(4, 6), 16)}, 0),
                       rgba(${parseInt(hex.slice(0, 2), 16)}, ${parseInt(hex.slice(2, 4), 16)}, ${parseInt(hex.slice(4, 6), 16)}, 1))`
@@ -450,7 +450,7 @@ export const IroLayoutExamples: React.FC<IroLayoutExamplesProps> = ({
                   className="rounded-full absolute inset-0 z-0 transition-opacity duration-300 ease-in-out"
                   style={{
                     pointerEvents: 'none',
-                    opacity: enableAlpha ? 0 : 1,
+                    opacity: isEnableAlpha ? 0 : 1,
                     backgroundColor: '#9ca3af'
                   }}
                 />
@@ -465,15 +465,15 @@ export const IroLayoutExamples: React.FC<IroLayoutExamplesProps> = ({
                     const newAlpha = parseInt(e.target.value) / 100;
                     onAlphaChange?.(newAlpha);
                   }}
-                  disabled={!enableAlpha}
+                  disabled={!isEnableAlpha}
                   className="slider-rounded w-full h-8 appearance-none cursor-pointer absolute inset-0 z-10"
                   style={{
                     background: 'transparent',
                     // 当透明度关闭时隐藏滑块圆圈，带动画效果
-                    opacity: enableAlpha ? 1 : 0,
-                    pointerEvents: enableAlpha ? 'auto' : 'none',
+                    opacity: isEnableAlpha ? 1 : 0,
+                    pointerEvents: isEnableAlpha ? 'auto' : 'none',
                     transition: 'opacity 0.3s ease-in-out, transform 0.3s ease-in-out',
-                    transform: enableAlpha ? 'scale(1)' : 'scale(0.8)'
+                    transform: isEnableAlpha ? 'scale(1)' : 'scale(0.8)'
                   }}
                 />
               </div>
@@ -487,7 +487,7 @@ export const IroLayoutExamples: React.FC<IroLayoutExamplesProps> = ({
       <RgbSliders
         hex={hex}
         onColorChange={onColorChange}
-        enableAlpha={enableAlpha}
+        isEnableAlpha={isEnableAlpha}
         onAlphaChange={onAlphaChange}
         alpha={alpha}
       />
@@ -496,7 +496,7 @@ export const IroLayoutExamples: React.FC<IroLayoutExamplesProps> = ({
       <HslSliders
         hex={hex}
         onColorChange={onColorChange}
-        enableAlpha={enableAlpha}
+        isEnableAlpha={isEnableAlpha}
         onAlphaChange={onAlphaChange}
         alpha={alpha}
       />
@@ -505,7 +505,7 @@ export const IroLayoutExamples: React.FC<IroLayoutExamplesProps> = ({
       <OklchSliders
         hex={hex}
         onColorChange={onColorChange}
-        enableAlpha={enableAlpha}
+        isEnableAlpha={isEnableAlpha}
         onAlphaChange={onAlphaChange}
         alpha={alpha}
       />
@@ -514,7 +514,7 @@ export const IroLayoutExamples: React.FC<IroLayoutExamplesProps> = ({
       <LabSliders
         hex={hex}
         onColorChange={onColorChange}
-        enableAlpha={enableAlpha}
+        isEnableAlpha={isEnableAlpha}
         onAlphaChange={onAlphaChange}
         alpha={alpha}
       />
@@ -540,7 +540,7 @@ export const IroLayoutExamples: React.FC<IroLayoutExamplesProps> = ({
       <KelvinSlider
         hex={hex}
         onColorChange={onColorChange}
-        enableAlpha={enableAlpha}
+        isEnableAlpha={isEnableAlpha}
         onAlphaChange={onAlphaChange}
         alpha={alpha}
       />
@@ -549,7 +549,7 @@ export const IroLayoutExamples: React.FC<IroLayoutExamplesProps> = ({
       <IntensitySlider
         hex={hex}
         onColorChange={onColorChange}
-        enableAlpha={enableAlpha}
+        isEnableAlpha={isEnableAlpha}
         onAlphaChange={onAlphaChange}
         alpha={alpha}
       />
