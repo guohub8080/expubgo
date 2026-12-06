@@ -172,16 +172,16 @@ PUBLISHERS_MODE=include|exclude
 
 实测（2026-12-06）：修复前文章 6 张图有 3 张占位图，另 3 张靠源码里逐张写的 `referrerpolicy` 属性；修复后开发模式与打包版都是 6 张真图，打包版里 http 的局域网源也能拉取。初始化脚本在 Rust 里同样能做（`WebviewWindowBuilder::initialization_script`，窗口须 `create: false` 改手动创建），效果相同，但每改一次都要重编 Rust，所以放网页侧。**不要**改写图片地址或做中间人代理（破坏预览页纯度）。局限：依赖图床「空来源放行」的现状，哪天它改了规则，壳里没有浏览器扩展那种补真 Referer 的手段。
 
-**沉浸式标题栏（2026-12-06）**：窗口配置 `titleBarStyle: "Overlay"` + `hiddenTitle: true`，系统标题栏融入窗口——页面顶到窗口最上，红绿灯悬在导航栏左端；页面主滚动条离窗口顶约 8px，原因见本节末尾。标题栏没了，拖动窗口得靠页面自己划区域，靠四件事成立（Rust 源码零改动）：
+**无边框窗口与自绘窗口控制（2026-12-06）**：窗口配置 `decorations: false`，红绿灯与系统标题栏整体去掉——窗口控制是导航栏右缘的自绘控制条（最小化 / 全屏 / 关闭，由 `runtime.ts` 装进套件导航栏， absolute 贴右缘不占布局；macOS 中键切全屏、Windows/Linux 切最大化），双构建外观同构。页面顶到窗口最上；窗口变方角，页面主滚动条离窗口顶的 8px 让位随之消失（圆角没了，WebKit 不再避让，见下）。标题栏没了，拖动窗口得靠页面自己划区域，靠这几件事成立（Rust 源码零改动）：
 
-1. **权限**：`capabilities/default.json` 放行 `core:window:allow-start-dragging`（不在 `core:default` 里，要显式加）。双击导航栏缩放窗口用的 `internal-toggle-maximize` 在默认权限集里已有，不用加。
-2. **拖动区**：`runtime.ts` 的 `installNavbarDragging` 给套件导航栏挂 `data-tauri-drag-region="deep"`——套件不透传属性，只能在桌面侧补标记；`deep` 指整棵子树可拖，链接、按钮、输入框、带 `tabindex` 的元素照常可点。导航栏会卸载重挂（404 页不渲染），用 MutationObserver 盯新节点补标记。
-3. **让位**：`main.tsx` 桌面分支注入样式，给导航栏的限宽容器补左内边距，使品牌区离窗口左缘不小于 88px。宽度按导航栏自身的 `100%` 算、不用 `vw`：占位滚动条环境下 `vw` 比导航栏宽一个滚动条，会差 4px（实测）。式子里的 `clamp(16px, 2vw, 32px)` 与 `min(1536px, max(1400px, 85vw))` 分别是套件导航栏的默认留白和 `MainLayout` 传进去的内容宽度，那边改了这里要跟着改。
+1. **权限**：`capabilities/default.json` 放行 `core:window:allow-start-dragging`（拖动），以及自绘键用的 `allow-minimize` / `allow-close` / `allow-toggle-maximize` / `allow-set-fullscreen` / `allow-is-fullscreen`。双击导航栏缩放窗口用的 `internal-toggle-maximize` 在默认权限集里已有，不用加。
+2. **拖动区**：`runtime.ts` 给套件导航栏挂 `data-tauri-drag-region="deep"`——套件不透传属性，只能在桌面侧补标记；`deep` 指整棵子树可拖，链接、按钮、输入框、带 `tabindex` 的元素照常可点。导航栏会卸载重挂（404 页不渲染），用 MutationObserver 盯新节点补标记与控制条。
+3. **让位**：控制条 138px（3 × 46px 键宽）。窗口偏窄（<1720px）时 `main.tsx` 桌面分支注入样式给导航栏的内容行补右内边距，内容让出控制条宽度；宽窗口内容保持原对齐。`clamp(16px, 2vw, 32px)` 是套件导航栏的默认留白，那边改了这里要跟着改。
 4. **没有导航栏的页面**（404、设置里收起导航栏）：不垫高内容（会凭空多出滚动条，顶部留白也难看），改用一条 `position: fixed` 的透明横条浮在顶部 28px 充当拖动区，选择器 `html:not(:has([data-expub-site-navbar]:not([inert])))` 时才显示。代价是这类页面顶部 28px 内的内容点不到。
 
-红绿灯与品牌区的视觉间距、拖动手感需要人眼确认，自动化截不了桌面窗口。
+自绘键的关闭走 `window.close()` → `CloseRequested` → 壳里拦截为隐藏（见「关窗只隐藏」），与原红绿灯行为一致；控制条与拖动手感需要人眼确认，自动化截不了桌面窗口。
 
-**滚动条为什么不贴顶（2026-12-06 实测）**：页面主滚动条离窗口顶 8px、离窗口底 7px，不是布局问题，页面自己也没法把它挪上去。这是系统网页视图的行为：WebKit 给主滚动条排位置时按 `scrollbarAvoidanceCornerRadii()`（滚动条避让用的窗口圆角半径）让出上下两角，留白 = 圆角半径 − 半个滚动条宽度，再与内容内边距取较大值（WebCore `platform/ScrollView.cpp`，`adjustScrollbarRectsIfNeeded` 一段）。带标题栏的窗口里，内容区本就从标题栏下方开始，所以只在底部看得到那 7px；沉浸式标题栏把内容顶到窗口上缘后，顶部这 8px 也露了出来。数字与窗口大小、滚动条样式（经典 / 悬浮）无关，WKWebView 外面包不包容器视图也一样，和 Tauri 无关。桌面框架没有开关能改，要贴顶只能隐藏原生滚动条、在页面里自己画，不值得。
+**滚动条为什么不贴顶（2026-12-06 实测）**：此前 `titleBarStyle: "Overlay"`（红绿灯时期）页面主滚动条离窗口顶 8px、离窗口底 7px——WebKit 给主滚动条排位置时按 `scrollbarAvoidanceCornerRadii()`（滚动条避让用的窗口圆角半径）让出上下两角，留白 = 圆角半径 − 半个滚动条宽度（WebCore `platform/ScrollView.cpp`）。与窗口大小、滚动条样式（经典 / 悬浮）无关，WKWebView 外面包不包容器视图也一样。改成 `decorations: false` 后窗口无圆角，避让半径为 0，滚动条回归贴顶贴底。桌面框架没有开关能改圆角避让，要贴顶只能隐藏原生滚动条、在页面里自己画，不值得。
 
 **应用图标（2026-12-06）**：图形是站点 favicon（`webview/src/dev/assets/svgs/logoSvg/favicon.svg`，白底立方体标）。macOS 和其他平台的规则不同，所以有两张 1024 母版，都在 `src-tauri/icons/source/`：
 

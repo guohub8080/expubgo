@@ -13,8 +13,7 @@
     "windows": [
       {
         "title": "ExPubGo",
-        "titleBarStyle": "Overlay",
-        "hiddenTitle": true,
+        "decorations": false,
         "width": 1440,
         "height": 900,
         "minWidth": 200,

@@ -39,18 +39,17 @@ if (isDesktopRuntime()) {
   referrerMeta.content = 'no-referrer';
   referrerMeta.setAttribute('data-expubgo', 'referrer-policy-desktop');
   document.head.appendChild(referrerMeta);
-  // 系统标题栏融入窗口：红绿灯悬在导航栏左端，页面侧让位。
-  // - 导航栏的内容是居中的限宽容器，离窗口左边的距离随窗口宽度变。给容器补左内边距，让品牌区离窗口
-  //   左缘不小于 88px（红绿灯右侧留白）。宽度一律按导航栏自身的 100% 算，不用 vw：占位滚动条环境下
-  //   vw 比导航栏宽一个滚动条，会差 4px。clamp(…) 与 min(…) 两个字面量同套件导航栏的默认留白和
-  //   MainLayout 的内容宽度保持一致，那边改了这里要跟着改。
+  // 窗口控制条（最小化/全屏/关闭）由桌面运行时装在导航栏右缘（runtime.ts），这里只备样式：
+  // - 控制条 absolute 贴导航栏右缘、不占布局；窗口偏窄时给套件导航栏的内容行补右内边距，
+  //   让内容让出控制条的宽度（挤压发生在这里），宽窗口（≥1720）内容保持原对齐不动。
+  //   138px = 3 × 46px 键宽；clamp(…) 同套件导航栏的默认留白，那边改了这里要跟着改。
   // - 导航栏不渲染或被收起时（404 页、设置里收起导航栏），不垫高内容（会凭空多出滚动条，
-  //   顶部留白也难看），改用一条透明横条浮在顶部充当拖动区，红绿灯底下永远有可拖的地方。
+  //   顶部留白也难看），改用一条透明横条浮在顶部充当拖动区。
   // 同样必须早于首次渲染，所以在这里同步注入
   const chromeStyle = document.createElement('style');
   chromeStyle.id = 'expubgo-desktop-chrome';
   chromeStyle.textContent = [
-    '[data-expub-site-navbar] > div { box-sizing: border-box; padding-left: max(0px, calc(88px - clamp(16px, 2vw, 32px) - max(0px, (100% - min(1536px, max(1400px, 85vw))) / 2))) !important; }',
+    '@media (max-width: 1720px) { [data-expub-site-navbar] > div > div { box-sizing: border-box; padding-right: calc(clamp(16px, 2vw, 32px) + 138px) !important; } }',
     '[data-expubgo-drag-strip] { position: fixed; top: 0; left: 0; right: 0; height: 28px; z-index: 2147483000; display: none; }',
     'html:not(:has([data-expub-site-navbar]:not([inert]))) [data-expubgo-drag-strip] { display: block; }',
   ].join('\n');
