@@ -312,12 +312,12 @@ const WechatSettings = () => {
   return (
     <section className="w-full px-4 pt-3 pb-6">
       <div className="mx-auto w-full max-w-2xl space-y-4">
-        {/* 开发者平台入口：整卡可点，卡片上列出在那里管理的三样东西 */}
+        {/* 开发者平台入口：微信绿底的入口卡，与下面白底的账号卡区分；整卡可点 */}
         <a
           href={DEVELOPER_PLATFORM_URL}
           target="_blank"
           rel="noreferrer"
-          className="group block rounded-xl border bg-card p-3 transition-colors hover:border-[#07C160]/45 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring min-[480px]:p-4"
+          className="group block rounded-xl border border-[#07C160]/30 bg-card bg-gradient-to-br from-[#07C160]/14 via-[#07C160]/6 to-[#07C160]/0 p-3 transition-colors hover:border-[#07C160]/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring min-[480px]:p-4"
         >
           <div className="flex items-center gap-3">
             <WechatDevPlatformIcon className="hidden size-7 shrink-0 min-[400px]:block" />
@@ -330,18 +330,19 @@ const WechatSettings = () => {
               <ArrowUpRight className="size-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
             </span>
           </div>
-          {/* 宽屏三列各带一行说明；窄屏收成只带名称的小胶囊，自动换行 */}
-          <div className="mt-3 flex flex-wrap gap-2 min-[520px]:grid min-[520px]:grid-cols-3">
+          {/* 在那里管理的三样东西：单行小胶囊，自动换行 */}
+          <div className="mt-3 flex flex-wrap gap-2">
             {PLATFORM_ITEMS.map((item) => {
               const Icon = item.icon
               return (
-                <div key={item.label} className="flex items-center gap-2.5 rounded-lg bg-muted/50 px-3 py-2.5">
-                  <Icon className="size-4 shrink-0 text-muted-foreground" />
-                  <div className="min-w-0">
-                    <p className="truncate text-xs font-medium">{item.label}</p>
-                    <p className="hidden truncate text-[11px] text-muted-foreground min-[520px]:block">{item.detail}</p>
-                  </div>
-                </div>
+                <span
+                  key={item.label}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-[#07C160]/20 bg-background/70 pr-3 pl-2.5 py-1 text-xs"
+                >
+                  <Icon className="size-3.5 shrink-0 text-[#07C160]" />
+                  <span className="font-medium">{item.label}</span>
+                  <span className="text-[11px] text-muted-foreground">{item.detail}</span>
+                </span>
               )
             })}
           </div>
