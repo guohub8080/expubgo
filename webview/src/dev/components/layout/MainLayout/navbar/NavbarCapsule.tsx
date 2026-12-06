@@ -54,7 +54,8 @@ export function NavbarCapsule(state: ExPubNavbarCenterState) {
         "text-sm font-medium text-foreground hover:text-foreground transition-all duration-200",
         "px-4 py-2 rounded-full hover:bg-accent",
         "cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
-        "flex items-center justify-center gap-2 pointer-events-auto",
+        // min-w-0：窄屏并入行内后空间不够时整体收缩，标题截断，不压到右侧动作
+        "flex min-w-0 items-center justify-center gap-2 pointer-events-auto",
         "hover:shadow-[inset_0_0_0_1.5px_rgb(148_163_184/0.3)]",
         isNavigationPanelOpen && "bg-accent text-foreground shadow-[inset_0_0_0_1.5px_rgb(148_163_184/0.3)]"
       )}
@@ -71,7 +72,7 @@ export function NavbarCapsule(state: ExPubNavbarCenterState) {
           {currentNavItem.icon}
         </ExPubIconBox>
       ) : null}
-      <div className="h-5 flex items-center justify-center">{pageTitle}</div>
+      <div className="h-5 min-w-0 truncate">{pageTitle}</div>
     </div>
   )
 }

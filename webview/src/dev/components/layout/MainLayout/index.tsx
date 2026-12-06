@@ -21,6 +21,13 @@ import { NavbarBrand } from "./navbar/NavbarBrand.tsx";
 import { NavbarCapsule } from "./navbar/NavbarCapsule.tsx";
 import NavigationPanel from "./navbar/NavigationPanel.tsx";
 
+/**
+ * 导航栏进入窄屏紧凑形态的视口分界：字标收起只剩图标，中区胶囊并入行内、
+ * 紧跟图标左对齐（不再悬在正中）。两件事由套件按这一个值同一次渲染切换。
+ * 整个应用最窄按 400 设计。
+ */
+const NAVBAR_COMPACT_BREAKPOINT = 550;
+
 const MainLayout = () => {
   const location = useLocation();
   const { setLastVisitedUrl } = useGlobalSettings();
@@ -42,6 +49,7 @@ const MainLayout = () => {
         // 内容行两档宽度：≤1647px 视口收 1400，超宽屏放到 1536（原 max-w-[1400px] min-[1800px]:max-w-[1536px] 的平滑等价）。
         // 桌面构建不限宽：窗口控制条（runtime.ts）作为普通流内元素塞进行末，限宽会在窄窗口把它挤下去
         contentMaxWidth: IS_DESKTOP ? 'none' : 'min(1536px, max(1400px, 85vw))',
+        centerInlineBreakpoint: NAVBAR_COMPACT_BREAKPOINT,
         panel: (state) => (
           <ExPubNavPanel
             open={state.open}

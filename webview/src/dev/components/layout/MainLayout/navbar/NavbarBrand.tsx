@@ -34,7 +34,14 @@ export function NavbarBrand(state: ExPubNavbarBrandState) {
             height: `${iconSize}px`
           }}
         />
-        <div className="h-[22px] w-auto -ml-2.5 transition-all duration-300 max-[550px]:hidden flex items-start pt-[5px]">
+        {/* 字标：导航栏进入窄屏紧凑形态时收起。紧凑与否由套件给（断点在 MainLayout 的
+            centerInlineBreakpoint 一处声明）——和中区胶囊并入行内是同一次渲染切换的，不会错帧 */}
+        <div
+          className={cn(
+            "h-[22px] w-auto -ml-2.5 transition-all duration-300 items-start pt-[5px]",
+            state.isCompact ? "hidden" : "flex"
+          )}
+        >
           <PureText />
         </div>
       </div>
