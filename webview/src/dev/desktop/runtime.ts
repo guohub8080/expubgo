@@ -74,9 +74,9 @@ function installWindowControls(navbar: Element): void {
   const strip = document.createElement('div')
   strip.setAttribute('data-expubgo-window-controls', '')
   // 内容行自带 clamp(16px, 2vw, 32px) 的行内留白（套件导航栏默认），负外边距抵掉它，
-  // 让关闭键落在离窗口右缘约 10px 处，而不是被默认留白推得远离边缘
+  // 让关闭键落在离窗口右缘约 5px 处，而不是被默认留白推得远离边缘
   strip.style.cssText =
-    'display:flex;align-items:center;gap:5px;margin-left:10px;flex-shrink:0;margin-right:calc(10px - clamp(16px, 2vw, 32px));'
+    'display:flex;align-items:center;gap:5px;margin-left:10px;flex-shrink:0;margin-right:calc(5px - clamp(16px, 2vw, 32px));'
   strip.append(
     createControlButton({ label: '最小化', paths: '<path d="M5 12h14"/>', isClose: false, onClick: minimizeWindow }),
     // 最大化方块缩到 12/24，与减号、叉号视觉等重；行为三端统一为最大化/还原
