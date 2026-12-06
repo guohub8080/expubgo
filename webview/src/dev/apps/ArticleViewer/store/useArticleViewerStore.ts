@@ -35,8 +35,8 @@ export const showPreviewBorderAtom = st<boolean>('showPreviewBorder', false);
 export const previewBorderColorAtom = st<string>('previewBorderColor', 'transparent');
 export const previewBackgroundColorAtom = st<string>('previewBackgroundColor', '#ffffff');
 // SVG 交互文章：鼠标事件桥（桌面 mousedown/up → touchstart/end，默认关——必须显式开启，
-// 避免静默桥接搅乱真实触摸测试，见 AGENTS「事件桥」教训）
-export const svgMouseBridgeAtom = st<boolean>('svgMouseBridge', false);
+// 避免静默桥接搅乱真实触摸测试，见 AGENTS「事件桥」教训）。存储键沿用旧名 svgMouseBridge：键跟着改，已存的开关会被重置
+export const isSvgMouseBridgeAtom = st<boolean>('svgMouseBridge', false);
 // SVG 交互文章：冻结时间功能开关（开后显示定格检查控件）
 export const svgTimeFreezeAtom = st<boolean>('svgTimeFreeze', false);
 // 微信图片点击弹出模拟（真 <img> 点按弹查看器，svg 背景图天然不弹——任意文章可用，
@@ -123,7 +123,7 @@ export function useArticleViewerStore() {
   const showPreviewBorder = useAtomValue(showPreviewBorderAtom);
   const previewBorderColor = useAtomValue(previewBorderColorAtom);
   const previewBackgroundColor = useAtomValue(previewBackgroundColorAtom);
-  const svgMouseBridge = useAtomValue(svgMouseBridgeAtom);
+  const isSvgMouseBridge = useAtomValue(isSvgMouseBridgeAtom);
   const svgTimeFreeze = useAtomValue(svgTimeFreezeAtom);
   const imgPopSim = useAtomValue(imgPopSimAtom);
   const svgXRay = useAtomValue(svgXRayAtom);
@@ -156,7 +156,7 @@ export function useArticleViewerStore() {
   const setPreviewPadding = useSetAtom(previewPaddingAtom);
   const setPreviewBorderColor = useSetAtom(previewBorderColorAtom);
   const setPreviewBackgroundColor = useSetAtom(previewBackgroundColorAtom);
-  const setSvgMouseBridge = useSetAtom(svgMouseBridgeAtom);
+  const setIsSvgMouseBridge = useSetAtom(isSvgMouseBridgeAtom);
   const setSvgTimeFreeze = useSetAtom(svgTimeFreezeAtom);
   const setImgPopSim = useSetAtom(imgPopSimAtom);
   const setSvgXRay = useSetAtom(svgXRayAtom);
@@ -195,7 +195,7 @@ export function useArticleViewerStore() {
     showPreviewBorder,
     previewBorderColor,
     previewBackgroundColor,
-    svgMouseBridge,
+    isSvgMouseBridge,
     svgTimeFreeze,
     imgPopSim,
     svgXRay,
@@ -236,7 +236,7 @@ export function useArticleViewerStore() {
     setPreviewPadding,
     setPreviewBorderColor,
     setPreviewBackgroundColor,
-    setSvgMouseBridge,
+    setIsSvgMouseBridge,
     setSvgTimeFreeze,
     setImgPopSim,
     setSvgXRay,

@@ -568,8 +568,8 @@ export default function ActionPanel() {
     previewContentRef,
     setMobileActionPanel,
     mobileShowActionPanel,
-    svgMouseBridge,
-    setSvgMouseBridge,
+    isSvgMouseBridge,
+    setIsSvgMouseBridge,
     svgTimeFreeze,
     svgXRay,
     imgPopSim,
@@ -618,7 +618,7 @@ export default function ActionPanel() {
   // 桥接合成的 touchend 同样冒泡，天然被引擎捕获。
   const bridgePressRef = useRef<{ target: Element; x: number; y: number } | null>(null);
   useEffect(() => {
-    if (!svgMouseBridge) return;
+    if (!isSvgMouseBridge) return;
     const makeTouch = (type: 'touchstart' | 'touchend', target: Element, x: number, y: number) => {
       let ev: Event;
       try {
@@ -651,7 +651,7 @@ export default function ActionPanel() {
       document.removeEventListener('mousedown', onDown);
       document.removeEventListener('mouseup', onUp);
     };
-  }, [svgMouseBridge, previewContentRef]);
+  }, [isSvgMouseBridge, previewContentRef]);
 
   // 时钟引擎（协议 hook）：集体定格/续播 + touchend 点击零点自动记录。getRoot 限定
   // 预览容器——面板自身图标的 svg 不连坐；挂载创建、卸载销毁由 hook 负责
@@ -1398,7 +1398,7 @@ export default function ActionPanel() {
                 <SectionHead
                   title="SVG 专属配置"
                   icon={<Shapes className="size-4 text-primary" />}
-                  value={`${(svgMouseBridge ? 1 : 0) + (svgTimeFreeze ? 1 : 0)}/2`}
+                  value={`${(isSvgMouseBridge ? 1 : 0) + (svgTimeFreeze ? 1 : 0)}/2`}
                   collapsed={panelSectionCollapsed.svg !== false}
                   onToggle={() => togglePanelSection('svg')}
                 />
@@ -1406,15 +1406,15 @@ export default function ActionPanel() {
                 {/* 鼠标事件桥：微信里交互走 touch 事件，桌面鼠标点不动；桥接后可在桌面预览触发 */}
                 <div className="flex items-center justify-between gap-2">
                   <Label htmlFor="svg-mouse-bridge" className="text-xs text-muted-foreground cursor-pointer">
-                    {svgMouseBridge ? '已开启移动端点击模拟' : '移动端触摸模拟关闭'}
+                    {isSvgMouseBridge ? '已开启移动端点击模拟' : '移动端触摸模拟关闭'}
                     <span className="block text-[11px] text-muted-foreground/70">
-                      {svgMouseBridge ? '点击事件为 touch 触发' : '点击事件作为 click 触发'}
+                      {isSvgMouseBridge ? '点击事件为 touch 触发' : '点击事件作为 click 触发'}
                     </span>
                   </Label>
                   <Switch
                     id="svg-mouse-bridge"
-                    checked={svgMouseBridge}
-                    onCheckedChange={(v) => setSvgMouseBridge(v)}
+                    checked={isSvgMouseBridge}
+                    onCheckedChange={(v) => setIsSvgMouseBridge(v)}
                   />
                 </div>
                 {/* 冻结时间开关：开后才显示定格检查控件 */}
