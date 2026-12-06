@@ -559,7 +559,7 @@ export default function ActionPanel() {
     previewMaxAvailableWidth,
     previewPadding,
     setPreviewPadding,
-    showPreviewBorder,
+    isShowPreviewBorder,
     toggleShowPreviewBorder,
     previewBorderColor,
     setPreviewBorderColor,
@@ -567,15 +567,15 @@ export default function ActionPanel() {
     setPreviewBackgroundColor,
     previewContentRef,
     setMobileActionPanel,
-    mobileShowActionPanel,
+    isMobileShowActionPanel,
     isSvgMouseBridge,
     setIsSvgMouseBridge,
-    svgTimeFreeze,
-    svgXRay,
-    imgPopSim,
-    setSvgTimeFreeze,
-    setImgPopSim,
-    setSvgXRay,
+    isSvgTimeFreeze,
+    isSvgXRay,
+    isImgPopSim,
+    setIsSvgTimeFreeze,
+    setIsImgPopSim,
+    setIsSvgXRay,
     xrayLive,
     panelSectionCollapsed,
     actionPanelTab,
@@ -591,8 +591,8 @@ export default function ActionPanel() {
     setXrayFillOpacity,
     refreshPreview,
     setPreviewScrollRestore,
-    rememberScroll,
-    setRememberScroll,
+    isRememberScroll,
+    setIsRememberScroll,
     rememberedScrollPos,
     setRememberedScrollPos
   } = useArticleViewerStore();
@@ -670,7 +670,7 @@ export default function ActionPanel() {
   // 图片弹出模拟：点击预览区内真 <img> → 全屏查看器（模拟微信阅读端行为，任意文章可用）。
   // svg 背景图不是 img 标签，天然不触发——与微信一致；监听挂 document 存活于刷新重挂载
   useEffect(() => {
-    if (!imgPopSim) return;
+    if (!isImgPopSim) return;
     const onClick = (e: MouseEvent) => {
       const root = previewContentRef.current;
       if (!root) return;
@@ -684,7 +684,7 @@ export default function ActionPanel() {
     };
     document.addEventListener('click', onClick);
     return () => document.removeEventListener('click', onClick);
-  }, [imgPopSim, previewContentRef]);
+  }, [isImgPopSim, previewContentRef]);
 
   // Esc 关闭查看器
   useEffect(() => {
@@ -1398,7 +1398,7 @@ export default function ActionPanel() {
                 <SectionHead
                   title="SVG 专属配置"
                   icon={<Shapes className="size-4 text-primary" />}
-                  value={`${(isSvgMouseBridge ? 1 : 0) + (svgTimeFreeze ? 1 : 0)}/2`}
+                  value={`${(isSvgMouseBridge ? 1 : 0) + (isSvgTimeFreeze ? 1 : 0)}/2`}
                   collapsed={panelSectionCollapsed.svg !== false}
                   onToggle={() => togglePanelSection('svg')}
                 />
@@ -1420,18 +1420,18 @@ export default function ActionPanel() {
                 {/* 冻结时间开关：开后才显示定格检查控件 */}
                 <div className="flex items-center justify-between gap-2">
                   <Label htmlFor="svg-time-freeze" className="text-xs text-muted-foreground cursor-pointer">
-                    {svgTimeFreeze ? '已开启冻结时间检查' : '未开启冻结时间功能'}
+                    {isSvgTimeFreeze ? '已开启冻结时间检查' : '未开启冻结时间功能'}
                     <span className="block text-[11px] text-muted-foreground/70">
-                      {svgTimeFreeze ? '可定格在点击后第 X 秒检查画面' : '作品将正常播放'}
+                      {isSvgTimeFreeze ? '可定格在点击后第 X 秒检查画面' : '作品将正常播放'}
                     </span>
                   </Label>
                   <Switch
                     id="svg-time-freeze"
-                    checked={svgTimeFreeze}
-                    onCheckedChange={(v) => setSvgTimeFreeze(v)}
+                    checked={isSvgTimeFreeze}
+                    onCheckedChange={(v) => setIsSvgTimeFreeze(v)}
                   />
                 </div>
-                {svgTimeFreeze && (
+                {isSvgTimeFreeze && (
                 <div className="flex items-center gap-2">
                   {/* shadcn 风格 NumberField（Base UI 原语封装） */}
                   <NumberField
@@ -1566,14 +1566,14 @@ export default function ActionPanel() {
                     <Switch
                       id="svg-xray"
                       aria-label="XRay 透视模式开关"
-                      checked={svgXRay}
-                      onCheckedChange={(v) => setSvgXRay(v)}
+                      checked={isSvgXRay}
+                      onCheckedChange={(v) => setIsSvgXRay(v)}
                     />
                   </div>
                 </div>
                 {/* 中栏来源（透视开启时显示）：源码活渲染才调得了参；静态成品 = 这篇文章没有
                     可加载的 JSX 源。来源状态由 PreviewArea 写入 store */}
-                {svgXRay && (
+                {isSvgXRay && (
                   <p className="text-xs leading-relaxed text-muted-foreground">
                     {xrayLive.state === 'live' && '中栏：源码活渲染。调完点下方「复制全部调整信息」贴回源码，再跑 pnpm gen:articles'}
                     {xrayLive.state === 'loading' && '正在加载文章源码…'}
@@ -1615,7 +1615,7 @@ export default function ActionPanel() {
                     active 时 Portal 总有内容（空状态提示或操作面板）；关闭时 Portal
                     不渲染，留 0 高占位只会白吃 space-y 的 16px 间距。
                     -mt-1：注入内容与上方间距收 16→12px，与线下 pb-3 对称 */}
-                {svgXRay && (<div ref={setXrayPanelHost} className="-mt-1" />)}
+                {isSvgXRay && (<div ref={setXrayPanelHost} className="-mt-1" />)}
               </div>
             </>)}
             {/* Tab=preview 第二段：图片弹出模拟（预览行为模拟，任意文章可用） */}
@@ -1625,30 +1625,30 @@ export default function ActionPanel() {
               <div className="space-y-4 border-b px-5 pb-3">
                 <div className="flex items-center justify-between gap-2">
                   <Label htmlFor="svg-img-pop-sim" className="text-xs text-muted-foreground cursor-pointer">
-                    {imgPopSim ? '已开启图片弹出模拟' : '未开启图片弹出功能'}
+                    {isImgPopSim ? '已开启图片弹出模拟' : '未开启图片弹出功能'}
                     <span className="block text-[11px] text-muted-foreground/70">
-                      {imgPopSim ? '点击图片将模拟微信弹出' : '点击图片将不模拟微信弹出'}
+                      {isImgPopSim ? '点击图片将模拟微信弹出' : '点击图片将不模拟微信弹出'}
                     </span>
                   </Label>
                   <Switch
                     id="svg-img-pop-sim"
-                    checked={imgPopSim}
-                    onCheckedChange={(v) => setImgPopSim(v)}
+                    checked={isImgPopSim}
+                    onCheckedChange={(v) => setIsImgPopSim(v)}
                   />
                 </div>
                 {/* 记住浏览位置：开启时滚动持续写入持久化存储，刷新后自动跳回（钳到当时最底）；关闭即清位 */}
                 <div className="flex items-center justify-between gap-2">
                   <Label htmlFor="remember-scroll" className="text-xs text-muted-foreground cursor-pointer">
-                    {rememberScroll ? '已开启浏览位置记忆' : '未开启浏览位置记忆'}
+                    {isRememberScroll ? '已开启浏览位置记忆' : '未开启浏览位置记忆'}
                     <span className="block text-[11px] text-muted-foreground/70">
-                      {rememberScroll ? '刷新后自动回到当前阅读处' : '刷新后回到页面顶部'}
+                      {isRememberScroll ? '刷新后自动回到当前阅读处' : '刷新后回到页面顶部'}
                     </span>
                   </Label>
                   <Switch
                     id="remember-scroll"
-                    checked={rememberScroll}
+                    checked={isRememberScroll}
                     onCheckedChange={(v) => {
-                      setRememberScroll(v); // 开关本体必须先写，否则写位 atom 的守卫直接 return
+                      setIsRememberScroll(v); // 开关本体必须先写，否则写位 atom 的守卫直接 return
                       if (!v) setRememberedScrollPos(0); // 关闭即清掉已存滚动位
                       else setRememberedScrollPos(document.documentElement.scrollHeight - window.innerHeight);
                     }}

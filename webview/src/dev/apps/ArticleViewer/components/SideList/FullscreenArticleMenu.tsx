@@ -57,7 +57,7 @@ const filterArticles = (
 export default function FullscreenArticleMenu() {
   const navigate = useNavigate();
   const location = useLocation();
-  const { showFullscreenMenu, setFullscreenMenu, setMobileSideList } = useArticleViewerStore();
+  const { isShowFullscreenMenu, setFullscreenMenu, setMobileSideList } = useArticleViewerStore();
 
   const [articles, setArticles] = useState<ArticleListItem[]>([]);
   const [allCategories, setAllCategories] = useState<string[]>([]);
@@ -95,7 +95,7 @@ export default function FullscreenArticleMenu() {
   };
 
   return (
-    <Dialog open={showFullscreenMenu} onOpenChange={setFullscreenMenu}>
+    <Dialog open={isShowFullscreenMenu} onOpenChange={setFullscreenMenu}>
       <DialogContent
         aria-describedby={undefined}
         className="sm:max-w-[96vw] md:max-w-[88vw] lg:max-w-[80vw] h-[90vh] flex flex-col p-0 gap-0"

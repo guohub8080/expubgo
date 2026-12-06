@@ -17,7 +17,7 @@ import XRayLayoutLayer from '../XRayLayoutLayer';
  * 功能：把当前路由的文章对象（节点树）画出来；XRay 透视模式开启时临时改挂文章的 JSX 源（调参）
  */
 export default function PreviewArea() {
-  const { previewWidth, previewPadding, previewBorderColor, previewBackgroundColor, previewContentRef, previewRefreshNonce, svgXRay, setXrayLive, previewScrollRestore, setPreviewScrollRestore, rememberScroll, rememberedScrollPos, setRememberedScrollPos } = useArticleViewerStore();
+  const { previewWidth, previewPadding, previewBorderColor, previewBackgroundColor, previewContentRef, previewRefreshNonce, isSvgXRay, setXrayLive, previewScrollRestore, setPreviewScrollRestore, isRememberScroll, rememberedScrollPos, setRememberedScrollPos } = useArticleViewerStore();
   const location = useLocation();
 
   // 当前路由挂的文章：本地文章在 handle 上（随静态路由自带，预渲染在 Node 里直接可读），
@@ -42,7 +42,7 @@ export default function PreviewArea() {
   const livePath = isNotNil(handleArticle) ? articleSourcePathOf(handleArticle._filePath) : null;
   const hasRouteArticle = isNotNil(routeArticle);
   useEffect(() => {
-    if (!svgXRay || (isNil(livePath) && !hasRouteArticle)) {
+    if (!isSvgXRay || (isNil(livePath) && !hasRouteArticle)) {
       setXrayLive((prev) => (prev.state === 'off' ? prev : { state: 'off', message: '' }));
       return;
     }
@@ -62,8 +62,8 @@ export default function PreviewArea() {
       }
     });
     return () => { cancelled = true; };
-  }, [svgXRay, livePath, hasRouteArticle, setXrayLive]);
-  const liveJsx = svgXRay && isNotNil(liveSource) && liveSource.path === livePath ? liveSource.source.jsx : null;
+  }, [isSvgXRay, livePath, hasRouteArticle, setXrayLive]);
+  const liveJsx = isSvgXRay && isNotNil(liveSource) && liveSource.path === livePath ? liveSource.source.jsx : null;
 
   // 刷新预览的滚动还原：nonce 变化（非首载）且带着还原位 → 等内容长回再跳回原阅读处。
   // 重挂载瞬间内容高度塌陷，窗口滚动被钳到顶；rAF 轮询等
@@ -96,11 +96,11 @@ export default function PreviewArea() {
   // 都是过渡值，写入存储会把记忆位越磨越浅（实测 600 → 74 的侵蚀链），静默期一概不存
   const suppressSaveUntilRef = useRef(0);
   useEffect(() => {
-    if (rememberScroll) suppressSaveUntilRef.current = Date.now() + 3500;
-  }, [rememberScroll]);
+    if (isRememberScroll) suppressSaveUntilRef.current = Date.now() + 3500;
+  }, [isRememberScroll]);
   const lastSaveRef = useRef(0);
   useEffect(() => {
-    if (!rememberScroll) return;
+    if (!isRememberScroll) return;
     const onScroll = () => {
       if (Date.now() < suppressSaveUntilRef.current) return;
       // 塌陷态的钳制位置不落盘：源页热重载/内容塌陷时文档缩到视口级，浏览器把滚动钳到顶，
@@ -113,7 +113,7 @@ export default function PreviewArea() {
     };
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
-  }, [rememberScroll, setRememberedScrollPos]);
+  }, [isRememberScroll, setRememberedScrollPos]);
 
   // 记忆位置统一还原器（interval 300ms，刻意不依赖 rAF——自动化/特殊环境 rAF 停摆）：
   // 「未长成/塌陷」= maxScroll<400，挂载初期（文章还没画出来）、源页热重载
@@ -124,7 +124,7 @@ export default function PreviewArea() {
   const rememberedPosRef = useRef(rememberedScrollPos);
   rememberedPosRef.current = rememberedScrollPos;
   useEffect(() => {
-    if (!rememberScroll) return;
+    if (!isRememberScroll) return;
     let collapsed = true; // 挂载即视为未长成——覆盖初始矮文档到长成的迁移
     const timer = setInterval(() => {
       const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
@@ -140,7 +140,7 @@ export default function PreviewArea() {
       }
     }, 300);
     return () => clearInterval(timer);
-  }, [rememberScroll]);
+  }, [isRememberScroll]);
 
   // 路由变化时滚动到顶部（首挂载除外——首次进页的落点属于上面的「挂载恢复」：
   // 两者在同一帧各发一次滚动，置顶的 smooth 动画会覆盖恢复的瞬时跳转，实测曾致
@@ -218,7 +218,7 @@ export default function PreviewArea() {
               ③ 占位——暂无文章 / 加载失败 / 工具页，不挂内容引用（复制、发送读的是正文容器）
               内容引用是模块级 ref，直接挂在 ①② 上（重挂载时 React 自动换向）。
               XRay 透视拖拽包裹文章层：框选 useXRay 登记的元素可视化调位 */}
-          <XRayLayoutLayer active={svgXRay} rootRef={previewContentRef}>
+          <XRayLayoutLayer active={isSvgXRay} rootRef={previewContentRef}>
           {isNotNil(liveJsx) ? (
             <article
               key={`live-${previewRefreshNonce}`}

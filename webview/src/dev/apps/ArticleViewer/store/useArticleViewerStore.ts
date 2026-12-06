@@ -24,26 +24,27 @@ export const ARTICLE_VIEWER_LAYOUT = {
  */
 
 // ────── 持久化字段 ──────
+// 存储键是落盘标识，不随变量改名：键跟着变，已存的设置会被重置
 const st = <T,>(key: string, def: T) => atomWithStorage<T>(`pub-editor.${key}`, def);
 
-export const showSideListAtom = st<boolean>('showSideList', true);
-export const showActionPanelAtom = st<boolean>('showActionPanel', true);
+export const isShowSideListAtom = st<boolean>('showSideList', true);
+export const isShowActionPanelAtom = st<boolean>('showActionPanel', true);
 export const previewWidthAtom = st<number>('previewWidth', ARTICLE_VIEWER_LAYOUT.PREVIEW_MAX_WIDTH);
 export const previewMaxWidthAtom = st<number>('previewMaxWidth', ARTICLE_VIEWER_LAYOUT.PREVIEW_MAX_WIDTH);
 export const previewPaddingAtom = st<number>('previewPadding', ARTICLE_VIEWER_LAYOUT.PREVIEW_DEFAULT_PADDING);
-export const showPreviewBorderAtom = st<boolean>('showPreviewBorder', false);
+export const isShowPreviewBorderAtom = st<boolean>('showPreviewBorder', false);
 export const previewBorderColorAtom = st<string>('previewBorderColor', 'transparent');
 export const previewBackgroundColorAtom = st<string>('previewBackgroundColor', '#ffffff');
 // SVG 交互文章：鼠标事件桥（桌面 mousedown/up → touchstart/end，默认关——必须显式开启，
-// 避免静默桥接搅乱真实触摸测试，见 AGENTS「事件桥」教训）。存储键沿用旧名 svgMouseBridge：键跟着改，已存的开关会被重置
+// 避免静默桥接搅乱真实触摸测试，见 AGENTS「事件桥」教训）
 export const isSvgMouseBridgeAtom = st<boolean>('svgMouseBridge', false);
 // SVG 交互文章：冻结时间功能开关（开后显示定格检查控件）
-export const svgTimeFreezeAtom = st<boolean>('svgTimeFreeze', false);
+export const isSvgTimeFreezeAtom = st<boolean>('svgTimeFreeze', false);
 // 微信图片点击弹出模拟（真 <img> 点按弹查看器，svg 背景图天然不弹——任意文章可用，
 // 用于本地验证「防误弹/强弹出」策略，不必上真机）
-export const imgPopSimAtom = st<boolean>('imgPopSim', false);
+export const isImgPopSimAtom = st<boolean>('imgPopSim', false);
 // SVG 交互：XRay 透视拖拽（框选 data-layout-key 元素可视化调位，默认关）
-export const svgXRayAtom = st<boolean>('svgXRay', false);
+export const isSvgXRayAtom = st<boolean>('svgXRay', false);
 // 预览选项区块折叠态（width/padding/canvas/border/xray* → 缺省即折叠，显式 false 才展开；
 // key 带 2 = 弃用旧 key（旧值里残留显式展开态，换 key 让「默认全折叠」立即生效））
 export const panelSectionCollapsedAtom = st<Record<string, boolean>>('panelSectionCollapsed2', {});
@@ -55,18 +56,18 @@ export const xraySelectedColorAtom = st<string>('xraySelectedColor', '#DC2626');
 export const xrayFillColorAtom = st<string>('xrayFillColor', '#DC2626');
 export const xrayFillOpacityAtom = st<number>('xrayFillOpacity', 70);
 // 文章列表（SideList）显示开关（Settings「文章列表」卡片；默认全开保持现状）
-export const sideListShowCoverAtom = st<boolean>('sideListShowCover', true);
-export const sideListShowTagAtom = st<boolean>('sideListShowTag', false);
-export const sideListShowStampAtom = st<boolean>('sideListShowStamp', true);
-export const sideListShowAuthorAtom = st<boolean>('sideListShowAuthor', false);
-export const sideListShowSubtitleAtom = st<boolean>('sideListShowSubtitle', true);
+export const isSideListShowCoverAtom = st<boolean>('sideListShowCover', true);
+export const isSideListShowTagAtom = st<boolean>('sideListShowTag', false);
+export const isSideListShowStampAtom = st<boolean>('sideListShowStamp', true);
+export const isSideListShowAuthorAtom = st<boolean>('sideListShowAuthor', false);
+export const isSideListShowSubtitleAtom = st<boolean>('sideListShowSubtitle', true);
 /** 时间展示样式（仅在显示时间开启时有意义）：false=仅日期，true=详细到秒 */
-export const sideListStampDetailAtom = st<boolean>('sideListStampDetail', false);
+export const isSideListStampDetailAtom = st<boolean>('sideListStampDetail', false);
 
 // ────── 纯内存字段 ──────
-export const mobileShowSideListAtom = atom<boolean>(false);
-export const mobileShowActionPanelAtom = atom<boolean>(false);
-export const showFullscreenMenuAtom = atom<boolean>(false);
+export const isMobileShowSideListAtom = atom<boolean>(false);
+export const isMobileShowActionPanelAtom = atom<boolean>(false);
+export const isShowFullscreenMenuAtom = atom<boolean>(false);
 // 预览区域最大可用宽度（根据容器动态计算）
 export const previewMaxAvailableWidthAtom = atom<number>(ARTICLE_VIEWER_LAYOUT.PREVIEW_MAX_WIDTH);
 
@@ -92,41 +93,41 @@ export const previewScrollRestoreAtom = atom<number | null>(NO_RESTORE_POS);
 
 // 「记住浏览位置」开关（预览配置）：开启时滚动位置持续写入 localStorage（钳到内容底部），
 // 下次刷新自动跳回；关闭即清掉已存的滚动位。maxScroll 是滚动时的钳制上限（文档高-视口高）
-export const rememberScrollAtom = st<boolean>('rememberScroll', false);
+export const isRememberScrollAtom = st<boolean>('rememberScroll', false);
 export const rememberedScrollPosAtom = st<number>('rememberedScrollPos', 0);
 export const setRememberedScrollPosAtom = atom(
   null,
   (get, set, maxScroll: number) => {
-    if (!get(rememberScrollAtom)) return;
+    if (!get(isRememberScrollAtom)) return;
     set(rememberedScrollPosAtom, Math.min(Math.round(window.scrollY), Math.max(0, maxScroll)));
   },
 );
 
 // ────── write atoms（toggle 语义）──────
-export const toggleSideListAtom = atom(null, (get, set) => set(showSideListAtom, !get(showSideListAtom)));
-export const toggleActionPanelAtom = atom(null, (get, set) => set(showActionPanelAtom, !get(showActionPanelAtom)));
-export const toggleShowPreviewBorderAtom = atom(null, (get, set) => set(showPreviewBorderAtom, !get(showPreviewBorderAtom)));
+export const toggleSideListAtom = atom(null, (get, set) => set(isShowSideListAtom, !get(isShowSideListAtom)));
+export const toggleActionPanelAtom = atom(null, (get, set) => set(isShowActionPanelAtom, !get(isShowActionPanelAtom)));
+export const toggleShowPreviewBorderAtom = atom(null, (get, set) => set(isShowPreviewBorderAtom, !get(isShowPreviewBorderAtom)));
 
 /**
  * 消费侧薄 hook（保持原 useArticleViewerStore API，组件零改动）
  */
 export function useArticleViewerStore() {
-  const showSideList = useAtomValue(showSideListAtom);
-  const showActionPanel = useAtomValue(showActionPanelAtom);
-  const mobileShowSideList = useAtomValue(mobileShowSideListAtom);
-  const mobileShowActionPanel = useAtomValue(mobileShowActionPanelAtom);
-  const showFullscreenMenu = useAtomValue(showFullscreenMenuAtom);
+  const isShowSideList = useAtomValue(isShowSideListAtom);
+  const isShowActionPanel = useAtomValue(isShowActionPanelAtom);
+  const isMobileShowSideList = useAtomValue(isMobileShowSideListAtom);
+  const isMobileShowActionPanel = useAtomValue(isMobileShowActionPanelAtom);
+  const isShowFullscreenMenu = useAtomValue(isShowFullscreenMenuAtom);
   const previewWidth = useAtomValue(previewWidthAtom);
   const previewMaxAvailableWidth = useAtomValue(previewMaxAvailableWidthAtom);
   const previewMaxWidth = useAtomValue(previewMaxWidthAtom);
   const previewPadding = useAtomValue(previewPaddingAtom);
-  const showPreviewBorder = useAtomValue(showPreviewBorderAtom);
+  const isShowPreviewBorder = useAtomValue(isShowPreviewBorderAtom);
   const previewBorderColor = useAtomValue(previewBorderColorAtom);
   const previewBackgroundColor = useAtomValue(previewBackgroundColorAtom);
   const isSvgMouseBridge = useAtomValue(isSvgMouseBridgeAtom);
-  const svgTimeFreeze = useAtomValue(svgTimeFreezeAtom);
-  const imgPopSim = useAtomValue(imgPopSimAtom);
-  const svgXRay = useAtomValue(svgXRayAtom);
+  const isSvgTimeFreeze = useAtomValue(isSvgTimeFreezeAtom);
+  const isImgPopSim = useAtomValue(isImgPopSimAtom);
+  const isSvgXRay = useAtomValue(isSvgXRayAtom);
   const panelSectionCollapsed = useAtomValue(panelSectionCollapsedAtom);
   const actionPanelTab = useAtomValue(actionPanelTabAtom);
   const xrayFrameColor = useAtomValue(xrayFrameColorAtom);
@@ -134,22 +135,22 @@ export function useArticleViewerStore() {
   const xrayFillColor = useAtomValue(xrayFillColorAtom);
   const xrayFillOpacity = useAtomValue(xrayFillOpacityAtom);
   const previewRefreshNonce = useAtomValue(previewRefreshNonceAtom);
-  const sideListShowCover = useAtomValue(sideListShowCoverAtom);
-  const sideListShowTag = useAtomValue(sideListShowTagAtom);
-  const sideListShowStamp = useAtomValue(sideListShowStampAtom);
-  const sideListShowAuthor = useAtomValue(sideListShowAuthorAtom);
-  const sideListShowSubtitle = useAtomValue(sideListShowSubtitleAtom);
-  const sideListStampDetail = useAtomValue(sideListStampDetailAtom);
+  const isSideListShowCover = useAtomValue(isSideListShowCoverAtom);
+  const isSideListShowTag = useAtomValue(isSideListShowTagAtom);
+  const isSideListShowStamp = useAtomValue(isSideListShowStampAtom);
+  const isSideListShowAuthor = useAtomValue(isSideListShowAuthorAtom);
+  const isSideListShowSubtitle = useAtomValue(isSideListShowSubtitleAtom);
+  const isSideListStampDetail = useAtomValue(isSideListStampDetailAtom);
 
   const toggleSideList = useSetAtom(toggleSideListAtom);
   const toggleActionPanel = useSetAtom(toggleActionPanelAtom);
   const toggleShowPreviewBorder = useSetAtom(toggleShowPreviewBorderAtom);
 
-  const setShowSideList = useSetAtom(showSideListAtom);
-  const setShowActionPanel = useSetAtom(showActionPanelAtom);
-  const setMobileSideList = useSetAtom(mobileShowSideListAtom);
-  const setMobileActionPanel = useSetAtom(mobileShowActionPanelAtom);
-  const setFullscreenMenu = useSetAtom(showFullscreenMenuAtom);
+  const setIsShowSideList = useSetAtom(isShowSideListAtom);
+  const setIsShowActionPanel = useSetAtom(isShowActionPanelAtom);
+  const setMobileSideList = useSetAtom(isMobileShowSideListAtom);
+  const setMobileActionPanel = useSetAtom(isMobileShowActionPanelAtom);
+  const setFullscreenMenu = useSetAtom(isShowFullscreenMenuAtom);
   const setPreviewWidth = useSetAtom(previewWidthAtom);
   const setPreviewMaxAvailableWidth = useSetAtom(previewMaxAvailableWidthAtom);
   const setPreviewMaxWidth = useSetAtom(previewMaxWidthAtom);
@@ -157,9 +158,9 @@ export function useArticleViewerStore() {
   const setPreviewBorderColor = useSetAtom(previewBorderColorAtom);
   const setPreviewBackgroundColor = useSetAtom(previewBackgroundColorAtom);
   const setIsSvgMouseBridge = useSetAtom(isSvgMouseBridgeAtom);
-  const setSvgTimeFreeze = useSetAtom(svgTimeFreezeAtom);
-  const setImgPopSim = useSetAtom(imgPopSimAtom);
-  const setSvgXRay = useSetAtom(svgXRayAtom);
+  const setIsSvgTimeFreeze = useSetAtom(isSvgTimeFreezeAtom);
+  const setIsImgPopSim = useSetAtom(isImgPopSimAtom);
+  const setIsSvgXRay = useSetAtom(isSvgXRayAtom);
   const xrayLive = useAtomValue(xrayLiveAtom);
   const setXrayLive = useSetAtom(xrayLiveAtom);
   const setPanelSectionCollapsed = useSetAtom(panelSectionCollapsedAtom);
@@ -168,37 +169,37 @@ export function useArticleViewerStore() {
   const setXraySelectedColor = useSetAtom(xraySelectedColorAtom);
   const setXrayFillColor = useSetAtom(xrayFillColorAtom);
   const setXrayFillOpacity = useSetAtom(xrayFillOpacityAtom);
-  const setSideListShowCover = useSetAtom(sideListShowCoverAtom);
-  const setSideListShowTag = useSetAtom(sideListShowTagAtom);
-  const setSideListShowStamp = useSetAtom(sideListShowStampAtom);
-  const setSideListShowAuthor = useSetAtom(sideListShowAuthorAtom);
-  const setSideListShowSubtitle = useSetAtom(sideListShowSubtitleAtom);
-  const setSideListStampDetail = useSetAtom(sideListStampDetailAtom);
+  const setIsSideListShowCover = useSetAtom(isSideListShowCoverAtom);
+  const setIsSideListShowTag = useSetAtom(isSideListShowTagAtom);
+  const setIsSideListShowStamp = useSetAtom(isSideListShowStampAtom);
+  const setIsSideListShowAuthor = useSetAtom(isSideListShowAuthorAtom);
+  const setIsSideListShowSubtitle = useSetAtom(isSideListShowSubtitleAtom);
+  const setIsSideListStampDetail = useSetAtom(isSideListStampDetailAtom);
   const refreshPreview = useSetAtom(bumpPreviewRefreshAtom);
   const previewScrollRestore = useAtomValue(previewScrollRestoreAtom);
   const setPreviewScrollRestore = useSetAtom(previewScrollRestoreAtom);
-  const rememberScroll = useAtomValue(rememberScrollAtom);
-  const setRememberScroll = useSetAtom(rememberScrollAtom);
+  const isRememberScroll = useAtomValue(isRememberScrollAtom);
+  const setIsRememberScroll = useSetAtom(isRememberScrollAtom);
   const rememberedScrollPos = useAtomValue(rememberedScrollPosAtom);
   const setRememberedScrollPos = useSetAtom(setRememberedScrollPosAtom);
 
   return {
-    showSideList,
-    showActionPanel,
-    mobileShowSideList,
-    mobileShowActionPanel,
-    showFullscreenMenu,
+    isShowSideList,
+    isShowActionPanel,
+    isMobileShowSideList,
+    isMobileShowActionPanel,
+    isShowFullscreenMenu,
     previewWidth,
     previewMaxAvailableWidth,
     previewMaxWidth,
     previewPadding,
-    showPreviewBorder,
+    isShowPreviewBorder,
     previewBorderColor,
     previewBackgroundColor,
     isSvgMouseBridge,
-    svgTimeFreeze,
-    imgPopSim,
-    svgXRay,
+    isSvgTimeFreeze,
+    isImgPopSim,
+    isSvgXRay,
     panelSectionCollapsed,
     actionPanelTab,
     xrayFrameColor,
@@ -206,16 +207,16 @@ export function useArticleViewerStore() {
     xrayFillColor,
     xrayFillOpacity,
     previewRefreshNonce,
-    sideListShowCover,
-    sideListShowTag,
-    sideListShowStamp,
-    sideListShowAuthor,
-    sideListShowSubtitle,
-    sideListStampDetail,
+    isSideListShowCover,
+    isSideListShowTag,
+    isSideListShowStamp,
+    isSideListShowAuthor,
+    isSideListShowSubtitle,
+    isSideListStampDetail,
     previewScrollRestore,
     setPreviewScrollRestore,
-    rememberScroll,
-    setRememberScroll,
+    isRememberScroll,
+    setIsRememberScroll,
     rememberedScrollPos,
     setRememberedScrollPos,
     refreshPreview,
@@ -225,8 +226,8 @@ export function useArticleViewerStore() {
     toggleActionPanel,
     toggleShowPreviewBorder,
 
-    setSideList: setShowSideList,
-    setActionPanel: setShowActionPanel,
+    setSideList: setIsShowSideList,
+    setActionPanel: setIsShowActionPanel,
     setMobileSideList,
     setMobileActionPanel,
     setFullscreenMenu,
@@ -237,21 +238,21 @@ export function useArticleViewerStore() {
     setPreviewBorderColor,
     setPreviewBackgroundColor,
     setIsSvgMouseBridge,
-    setSvgTimeFreeze,
-    setImgPopSim,
-    setSvgXRay,
+    setIsSvgTimeFreeze,
+    setIsImgPopSim,
+    setIsSvgXRay,
     xrayLive,
     setXrayLive,
     setXrayFrameColor,
     setXraySelectedColor,
     setXrayFillColor,
     setXrayFillOpacity,
-    setSideListShowCover,
-    setSideListShowTag,
-    setSideListShowStamp,
-    setSideListShowAuthor,
-    setSideListShowSubtitle,
-    setSideListStampDetail,
+    setIsSideListShowCover,
+    setIsSideListShowTag,
+    setIsSideListShowStamp,
+    setIsSideListShowAuthor,
+    setIsSideListShowSubtitle,
+    setIsSideListStampDetail,
     togglePanelSection: (key: string) => setPanelSectionCollapsed(prev => ({ ...prev, [key]: !defaultTo(prev[key], true) })),
     setActionPanelTab,
   };

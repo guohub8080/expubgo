@@ -40,12 +40,12 @@ const VIEWER_UNI_MARGIN = 15;
 
   // PC 端和移动端状态管理
   const {
-    showSideList,
-    showActionPanel,
+    isShowSideList,
+    isShowActionPanel,
     setSideList,
     setActionPanel,
-    mobileShowSideList,
-    mobileShowActionPanel,
+    isMobileShowSideList,
+    isMobileShowActionPanel,
     setMobileSideList,
     setMobileActionPanel,
     setPreviewMaxAvailableWidth,
@@ -131,8 +131,8 @@ const VIEWER_UNI_MARGIN = 15;
   }, [setSideList, setActionPanel, setPreviewMaxAvailableWidth, setPreviewWidth]);
 
   // 计算实际显示的栏数和布局方式
-  const showLeftColumn = showSideList && !shouldUseLeftDrawer;
-  const showRightColumn = showActionPanel && !shouldUseRightDrawer;
+  const showLeftColumn = isShowSideList && !shouldUseLeftDrawer;
+  const showRightColumn = isShowActionPanel && !shouldUseRightDrawer;
   const visibleColumns = [showLeftColumn, true, showRightColumn].filter(Boolean).length;
 
 
@@ -142,7 +142,7 @@ const VIEWER_UNI_MARGIN = 15;
       style={{ minHeight: `calc(100vh - ${navigationHeight}px)` }}
     >
       {/* 左侧抽屉 - 小于1280px时使用 */}
-      <Sheet open={mobileShowSideList} onOpenChange={(open) => {
+      <Sheet open={isMobileShowSideList} onOpenChange={(open) => {
         if (!open) {
           const active = document.activeElement
           if (active instanceof HTMLElement && active.closest('[data-slot="sheet-content"]')) active.blur()
@@ -157,7 +157,7 @@ const VIEWER_UNI_MARGIN = 15;
       </Sheet>
 
       {/* 右侧抽屉 - 小于1024px时使用 */}
-      <Sheet open={mobileShowActionPanel} onOpenChange={(open) => {
+      <Sheet open={isMobileShowActionPanel} onOpenChange={(open) => {
         if (!open) {
           const active = document.activeElement
           if (active instanceof HTMLElement && active.closest('[data-slot="sheet-content"]')) active.blur()

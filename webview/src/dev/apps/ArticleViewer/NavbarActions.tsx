@@ -8,7 +8,7 @@ import { useWindowSize } from 'react-use';
 import { ARTICLE_VIEWER_LAYOUT, useArticleViewerStore } from './store/useArticleViewerStore';
 
 export function ViewNavbarActions() {
-  const { showSideList, showActionPanel, toggleSideList, toggleActionPanel, setMobileSideList, setMobileActionPanel } = useArticleViewerStore();
+  const { isShowSideList, isShowActionPanel, toggleSideList, toggleActionPanel, setMobileSideList, setMobileActionPanel } = useArticleViewerStore();
   const { LEFT_DRAWER_BREAKPOINT, RIGHT_DRAWER_BREAKPOINT } = ARTICLE_VIEWER_LAYOUT;
   const { width } = useWindowSize();
 
@@ -24,14 +24,14 @@ export function ViewNavbarActions() {
           else toggleSideList();
         }}
         className="size-6 flex items-center justify-center hover:opacity-80 hover:scale-110 transition-all duration-300"
-        title={showSideList && !shouldUseLeftDrawer ? "隐藏文章列表" : "显示文章列表"}
+        title={isShowSideList && !shouldUseLeftDrawer ? "隐藏文章列表" : "显示文章列表"}
       >
-        {showSideList && !shouldUseLeftDrawer ? (
+        {isShowSideList && !shouldUseLeftDrawer ? (
           <PanelLeftClose className="size-5" />
         ) : (
           <PanelLeftOpen className="size-5" />
         )}
-        <span className="sr-only">{showSideList && !shouldUseLeftDrawer ? "隐藏文章列表" : "显示文章列表"}</span>
+        <span className="sr-only">{isShowSideList && !shouldUseLeftDrawer ? "隐藏文章列表" : "显示文章列表"}</span>
       </button>
       <button
         onClick={() => {
@@ -39,14 +39,14 @@ export function ViewNavbarActions() {
           else toggleActionPanel();
         }}
         className="size-6 flex items-center justify-center hover:opacity-80 hover:scale-110 transition-all duration-300"
-        title={showActionPanel && !shouldUseRightDrawer ? "隐藏操作面板" : "显示操作面板"}
+        title={isShowActionPanel && !shouldUseRightDrawer ? "隐藏操作面板" : "显示操作面板"}
       >
-        {showActionPanel && !shouldUseRightDrawer ? (
+        {isShowActionPanel && !shouldUseRightDrawer ? (
           <PanelRightClose className="size-5" />
         ) : (
           <PanelRightOpen className="size-5" />
         )}
-        <span className="sr-only">{showActionPanel && !shouldUseRightDrawer ? "隐藏操作面板" : "显示操作面板"}</span>
+        <span className="sr-only">{isShowActionPanel && !shouldUseRightDrawer ? "隐藏操作面板" : "显示操作面板"}</span>
       </button>
     </>
   );

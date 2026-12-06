@@ -60,7 +60,7 @@ interface SideListProps {
 export default function SideList({ inDrawer = false }: SideListProps) {
   const navigate = useNavigate();
   const location = useLocation();
-  const { setMobileSideList, setFullscreenMenu, mobileShowSideList } = useArticleViewerStore();
+  const { setMobileSideList, setFullscreenMenu, isMobileShowSideList } = useArticleViewerStore();
   const networkManifests = useNetworkManifests();
 
   const [articles, setArticles] = useState<ArticleListItem[]>([]);
@@ -150,7 +150,7 @@ export default function SideList({ inDrawer = false }: SideListProps) {
 
   // 当抽屉打开时，也滚动列表内部到选中位置
   useEffect(() => {
-    if (mobileShowSideList && selectedKey && listContainerRef.current) {
+    if (isMobileShowSideList && selectedKey && listContainerRef.current) {
       setTimeout(() => {
         const el = listContainerRef.current?.querySelector(`[data-article-key="${selectedKey}"]`);
         if (el && listContainerRef.current) {
@@ -162,7 +162,7 @@ export default function SideList({ inDrawer = false }: SideListProps) {
         }
       }, 100);
     }
-  }, [mobileShowSideList, selectedKey]);
+  }, [isMobileShowSideList, selectedKey]);
 
   // 按 publisher 分组
   const groupedArticles = useMemo(() => {
@@ -500,7 +500,7 @@ function ArticleItem({
   onClick: () => void;
 }) {
   // 显示开关（Settings「文章列表」卡片，pub-editor.sideList* 持久化）
-  const { sideListShowCover, sideListShowTag, sideListShowStamp, sideListShowAuthor, sideListShowSubtitle, sideListStampDetail } = useArticleViewerStore();
+  const { isSideListShowCover, isSideListShowTag, isSideListShowStamp, isSideListShowAuthor, isSideListShowSubtitle, isSideListStampDetail } = useArticleViewerStore();
   return (
     <div
       data-article-key={article.viewKey}
@@ -517,7 +517,7 @@ function ArticleItem({
             只声明了其中一个裁剪（picCrop_*）时，另一格显示「无主图/无次图」占位；
             都没声明 = 官方居中裁剪两格全出。中缝 gap-3 对齐卡片横向留白；
             裁切走微信归一化公式（coverCrop 共享模块）。两图各自 rounded-md 全圆角 */}
-        {sideListShowCover && article.cover?.url && (() => {
+        {isSideListShowCover && article.cover?.url && (() => {
           const has235 = isNotNil(article.cover.crops?.['picCrop_235_1'])
           const has11 = isNotNil(article.cover.crops?.['picCrop_1_1'])
           const declared = has235 || has11
@@ -547,7 +547,7 @@ function ArticleItem({
         </h3>
 
         {/* 副标题（显示开关 + 文章携带） */}
-        {sideListShowSubtitle && article.subtitle && (
+        {isSideListShowSubtitle && article.subtitle && (
           <p className={cn(
             'text-xs leading-snug text-left line-clamp-2',
             selectedKey === article.viewKey ? 'text-white/80' : 'text-muted-foreground'
@@ -557,7 +557,7 @@ function ArticleItem({
         )}
 
         {/* 标签 */}
-        {sideListShowTag && article.tag && article.tag.length > 0 && (
+        {isSideListShowTag && article.tag && article.tag.length > 0 && (
           <div className="flex flex-wrap gap-1">
             {article.tag.map((tag, index) => (
               <span
@@ -577,22 +577,22 @@ function ArticleItem({
 
         {/* 日期和作者 */}
         <div className="space-y-1 text-xs">
-          {/* 日期（sideListShowStamp=显示与否；sideListStampDetail=true 详细到秒 / false 仅日期；星期恒显） */}
-          {sideListShowStamp && article.stamp && (
+          {/* 日期（isSideListShowStamp=显示与否；isSideListStampDetail=true 详细到秒 / false 仅日期；星期恒显） */}
+          {isSideListShowStamp && article.stamp && (
             <div className={cn(
               'flex items-center gap-1',
               selectedKey === article.viewKey ? 'text-white/80' : 'text-muted-foreground'
             )}>
               <Calendar className="h-3 w-3" />
               <span>
-                {getDayjs(article.stamp).format(sideListStampDetail ? 'YYYY-MM-DD HH:mm:ss' : 'YYYY-MM-DD')}
+                {getDayjs(article.stamp).format(isSideListStampDetail ? 'YYYY-MM-DD HH:mm:ss' : 'YYYY-MM-DD')}
                 <span className="ml-2">{['周日', '周一', '周二', '周三', '周四', '周五', '周六'][getDayjs(article.stamp).day()]}</span>
               </span>
             </div>
           )}
 
           {/* 作者 */}
-          {sideListShowAuthor && article.author && (
+          {isSideListShowAuthor && article.author && (
             <div className={cn(
               'flex items-center gap-1',
               selectedKey === article.viewKey ? 'text-white/80' : 'text-muted-foreground'
