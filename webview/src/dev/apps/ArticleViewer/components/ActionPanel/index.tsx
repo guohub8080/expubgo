@@ -1026,9 +1026,9 @@ export default function ActionPanel() {
         {/* 无 head 卡片（PanelCard 独立分叉，勿动共享 Card）：顶部无圆角，顶边线即 Tab 基线；
             移动端抽屉 Sheet 已有底色，卡片退化为无 chrome 容器 */}
         <PanelCard className={isMobileDrawer ? 'rounded-none border-0 bg-transparent' : undefined}>
-        {/* 内容区域。滚动条常驻（scroll 而非 auto）：两个 Tab 内容一长一短，auto 会让滚动条
-            在切 Tab 时出现/消失，经典滚动条环境下内容宽度跟着变、面板里左右跳 */}
-        <div className="flex-1 min-h-0 overflow-y-scroll pt-4 pb-0">
+        {/* 内容区域。滚动条按需出现（auto）：两个 Tab 内容一长一短，内容短的 Tab 不留轨道。
+            经典滚动条环境下两个 Tab 的内容宽度因此相差一个滚动条宽，但两段内容整块替换，不存在同屏对比 */}
+        <div className="flex-1 min-h-0 overflow-y-auto pt-4 pb-0">
           <div className="space-y-3">
           {/* 预览设置区域（Tab=preview 渲染：尺寸/颜色调节 + 图片弹出模拟）。
               space-y-3：区块间隔 12px，与区块自带 pb-3 对称——分隔线居中在上下两块内容之间 */}
