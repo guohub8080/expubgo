@@ -31,10 +31,10 @@ export const columns = [
 // 系统页面配置 - 用于Navigation组件显示标题和图标（不在首页显示）
 export const systemPages: CardData[] = [
   {
-    id: 'editor',
+    id: 'wechat-article-viewer',
     column: 'system',
-    title: '浏览文章',
-    description: '可复制到公众号或其他平台',
+    title: '微信文章预览',
+    description: '公众号文章预览与发送',
     icon: (
       <svg
         className="w-9 h-9"
@@ -52,7 +52,7 @@ export const systemPages: CardData[] = [
         />
       </svg>
     ),
-    href: routerPaths.articleviewer,
+    href: routerPaths.wechatArticleViewer,
     color: '#2589FF'
   },
   {

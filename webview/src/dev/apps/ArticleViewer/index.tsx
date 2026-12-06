@@ -151,7 +151,7 @@ const VIEWER_UNI_MARGIN = 15;
       }}>
         <SheetContent side="left" className="p-0" hideClose={true} style={{ width: `${ARTICLE_VIEWER_LAYOUT.SIDE_LIST_WIDTH}px` }}>
           <SheetTitle className="sr-only">文章列表</SheetTitle>
-          <SheetDescription className="sr-only">浏览文章目录</SheetDescription>
+          <SheetDescription className="sr-only">微信文章预览目录</SheetDescription>
           <SideList isInDrawer />
         </SheetContent>
       </Sheet>

@@ -3,7 +3,7 @@
  *
  * 架构依据见 AGENTS.md「网络连接制度」：壳子永远是 HTTP 客户端，主动 fetch
  * 内容源的 manifest.json；每个源可承载多个作者（publishers 数组），每个作者
- * 注册为独立的 publisher，进入自己的 /view/<作者>/<文章> 子页面（打开时按清单
+ * 注册为独立的 publisher，进入自己的 /wechat/<作者>/<文章> 子页面（打开时按清单
  * 拉取文章对象，与本地文章同一渲染路径）。
  *
  * 数据流：
@@ -328,7 +328,7 @@ export async function ensureNetworkManifests(): Promise<void> {
 
 // ============================================ 查询（供路由/页面消费） ============================================
 
-/** 全部（源 × 作者）展平：每项带源根，供 /view/<作者>/<文章> 解析 */
+/** 全部（源 × 作者）展平：每项带源根，供 /wechat/<作者>/<文章> 解析 */
 export interface NetworkPublisherRef {
   sourceUrl: string
   publisher: NetworkManifestPublisher

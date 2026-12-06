@@ -66,9 +66,9 @@ export default function SideList({ isInDrawer = false }: SideListProps) {
   const [articles, setArticles] = useState<ArticleListItem[]>([]);
   const [isShowPublisherDialog, setIsShowPublisherDialog] = useState(false);
 
-  // 从路由路径中提取 publisher（匹配 /view/<name>/<id>）
+  // 从路由路径中提取 publisher（匹配 /wechat/<name>/<id>）
   const currentPublisher = React.useMemo(() => {
-    const match = location.pathname.match(/\/view\/([^/]+)\/[A-Za-z0-9_-]+/);
+    const match = location.pathname.match(/\/wechat\/([^/]+)\/[A-Za-z0-9_-]+/);
     return match ? match[1] : null;
   }, [location.pathname]);
 
@@ -253,10 +253,10 @@ export default function SideList({ isInDrawer = false }: SideListProps) {
   const switchPublisher = (publisherId: string) => {
     const latestId = getPublisherLatestArticleId(publisherId);
     if (latestId) {
-      navigate(`/view/${publisherId}/${latestId}`);
+      navigate(`/wechat/${publisherId}/${latestId}`);
     } else {
       // 没有文章时，导航到 publisher 的 empty 路径，由 EmptyArticle 显示无文章提示
-      navigate(`/view/${publisherId}/_empty`);
+      navigate(`/wechat/${publisherId}/_empty`);
     }
   };
 

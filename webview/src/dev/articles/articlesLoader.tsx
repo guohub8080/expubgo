@@ -139,7 +139,7 @@ function scanArticleDir(articleDir: string, modules: Record<string, unknown>, pu
  * 侧栏列表 / 全屏搜索 / 分类筛选 / 最新文章查询等全部消费方自动与本地文章一致。
  *
  * 与本地文章的差异：不进静态路由表（generateArticleRoutes 只列本地文章），网络文章由
- * /view/:netPublisher/:netArticle 参数路由的 loader 按清单指向的文件拉取正文。
+ * /wechat/:netPublisher/:netArticle 参数路由的 loader 按清单指向的文件拉取正文。
  * 键按 source + publisher + id 命名空间——本地文章沿用裸 id，网络文章不再和本地/其他源的
  * 同名 id 互相覆盖；本地静态路由在前，天然优先。
  */
@@ -167,7 +167,7 @@ function findNetworkArticle(publisherId: string, articleId: string): ArticleData
 }
 
 /**
- * 按路由 /view/:publisher/:id 取文章登记项：本地裸 id 在前（静态路由优先），
+ * 按路由 /wechat/:publisher/:id 取文章登记项：本地裸 id 在前（静态路由优先），
  * 未命中再查网络命名空间。
  */
 export function getArticleByView(publisherId: string, articleId: string): ArticleData | undefined {
@@ -255,10 +255,10 @@ export function getArticleListItems(): ArticleListItem[] {
   const items: ArticleListItem[] = []
 
   for (const data of articleMap.values()) {
-    // 生成路径: /view/<publisherId>/<data.id>——map 键对网络文章是命名空间，
+    // 生成路径: /wechat/<publisherId>/<data.id>——map 键对网络文章是命名空间，
     // 不能直接当路由段
     const publisher = data.publisherId || 'expubgo'
-    const path = `/view/${publisher}/${data.id}`
+    const path = `/wechat/${publisher}/${data.id}`
 
     items.push({
       id: data.id,
@@ -311,8 +311,8 @@ function RouteArticleSlot(): null {
 }
 
 /**
- * 生成本地文章的静态路由：路径 /view/<publisherId>/<id>，文章对象挂在 handle 上。
- * 网络文章不进静态表，由 /view/:netPublisher/:netArticle 参数路由承接
+ * 生成本地文章的静态路由：路径 /wechat/<publisherId>/<id>，文章对象挂在 handle 上。
+ * 网络文章不进静态表，由 /wechat/:netPublisher/:netArticle 参数路由承接
  */
 export function generateArticleRoutes(): RouteObject[] {
   const routes: RouteObject[] = []

@@ -85,7 +85,7 @@ export const mainRoutes: RouteObject[] = [
  * 预渲染路径枚举：从路由树静态推导全部可预渲染的叶子路径。
  * 跳过：参数段（:x，运行时数据）、通配（*）、根重定向（空段）、
  * 无 path 的 index 路由（默认跳转，无独立内容）。
- * 父路由有孩子时不下钻后仍会经孩子产出叶子路径；纯参数孩子的父（如 view）自然无产出。
+ * 父路由有孩子时不下钻后仍会经孩子产出叶子路径；纯参数孩子的父（如 wechat）自然无产出。
  */
 export function listPrerenderPaths(): string[] {
     const paths: string[] = []

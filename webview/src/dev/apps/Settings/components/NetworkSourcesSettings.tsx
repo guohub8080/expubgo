@@ -42,7 +42,7 @@ function PublisherEntry({ publisherId, name, avatar, articleCount, firstArticleI
   const initial = name.trim()[0] || '?'
   return (
     <Link
-      to={`/view/${publisherId}/${defaultTo(firstArticleId, '_empty')}`}
+      to={`/wechat/${publisherId}/${defaultTo(firstArticleId, '_empty')}`}
       className={`group/pub relative flex items-center gap-3 px-3.5 py-2.5 transition-colors hover:bg-accent/70
                   ${isHideTopDivider ? '' : 'before:absolute before:left-[54px] before:right-0 before:top-0 before:h-px before:bg-border/70'}`}
     >

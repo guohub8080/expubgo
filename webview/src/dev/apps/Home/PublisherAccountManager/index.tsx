@@ -157,9 +157,9 @@ export default function PublisherAccountManager() {
               onClick={() => {
                 const latestId = defaultTo(getPublisherLatestArticleId(publisher.publisherId), latestNetworkArticleId(publisher.publisherId))
                 if (latestId) {
-                  navigate(`/view/${publisher.publisherId}/${latestId}`)
+                  navigate(`/wechat/${publisher.publisherId}/${latestId}`)
                 } else {
-                  navigate(`/view/${publisher.publisherId}/_empty`)
+                  navigate(`/wechat/${publisher.publisherId}/_empty`)
                 }
               }}
               initial={(isString(publisher.publisherName) ? publisher.publisherName : publisher.publisherName.join(''))[0]}

@@ -597,7 +597,7 @@ export default function ActionPanel() {
     setRememberedScrollPos
   } = useArticleViewerStore();
 
-  // 当前文章：按路由 /view/:publisher/:id 查登记项（嵌套路由下 useParams 拿不到子路由段）。
+  // 当前文章：按路由 /wechat/:publisher/:id 查登记项（嵌套路由下 useParams 拿不到子路由段）。
   // 本地与网络文章同一张表，差别只在登记项自带正文与否（正文一律由中栏按文章对象画出来）
   const location = useLocation();
   const publisherId = defaultTo(location.pathname.split('/')[2], '');

@@ -107,9 +107,9 @@ async function main() {
   }
   // GH Pages 保险：禁 Jekyll 处理（upload-pages-artifact 自带，直推 docs/ 场景兜底）
   fs.writeFileSync(path.join(DOCS, '.nojekyll'), '')
-  // CF Pages / Netlify 200 回退——仅分流 /view/*（网络文章动态深链走壳水合，避免
+  // CF Pages / Netlify 200 回退——仅分流 /wechat/*（网络文章动态深链走壳水合，避免
   // 闪 404）；其余未知路径落到 404.html 约定（预渲染 404 直出）。Vercel 同策略见 vercel.json
-  fs.writeFileSync(path.join(DOCS, '_redirects'), '/view/*  /index.html  200\n')
+  fs.writeFileSync(path.join(DOCS, '_redirects'), '/wechat/*  /index.html  200\n')
 
   log(`完成：${ok} 页预渲染，${failures.length} 页回落 SPA 壳`)
   if (failures.length > 0) {

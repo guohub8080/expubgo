@@ -22,7 +22,8 @@ const routerPaths = {
   wechatCoverMaker: "wechat-cover-maker",
 
   // 前端相关
-  articleviewer: "view",
+  // 微信文章预览
+  wechatArticleViewer: "wechat",
   color: "color",
   classInline: "class-inline",
   svgReact: "svg-react",

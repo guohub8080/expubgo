@@ -18,8 +18,8 @@ import { ensureNetworkManifests, resolveNetworkArticle } from "@dev/articles/net
 const ArticleViewer = resilientLazy(() => import("./index"))
 const EmptyArticle = resilientLazy(() => import("./components/EmptyArticle"))
 
-/** 进 /view 的落点：最新一篇文章；一篇都没有时落到占位地址（显示「暂无文章」） */
-const VIEW_ENTRY_PATH = defaultTo(getArticleListItems()[0]?.path, "/view/expubgo/default")
+/** 进 /wechat 的落点：最新一篇文章；一篇都没有时落到占位地址（显示「暂无文章」） */
+const VIEW_ENTRY_PATH = defaultTo(getArticleListItems()[0]?.path, "/wechat/expubgo/default")
 
 /** 网络文章的 loader 结果：成功带文章对象；拉取失败带一句人话原因；
  *  地址查不到任何登记文章时两者皆空（交给路由自带的「暂无文章」占位页） */
@@ -48,7 +48,7 @@ async function networkArticleLoader({ params }: LoaderFunctionArgs): Promise<Net
 }
 
 export const viewRoutes: RouteObject = {
-    path: "view",
+    path: "wechat",
     // 壳协议：viewer 页 navbar 右区注入列表/面板两按钮（匹配即挂载）
     handle: { [EXPUB_ROUTE_HANDLE_KEY]: { navbarSlots: { actions: <ViewNavbarActions /> } } },
     element: <Lazy><ArticleViewer /></Lazy>,

@@ -69,10 +69,10 @@ const contentGroup: ExPubNavGroup = {
   accent: '#4585F5',
   items: [
     {
-      id: 'editor',
-      title: '浏览文章',
-      description: '可复制到公众号或其他平台',
-      href: `/${routerPaths.articleviewer}`,
+      id: 'wechat-article-viewer',
+      title: '微信文章预览',
+      description: '公众号文章预览与发送',
+      href: `/${routerPaths.wechatArticleViewer}`,
       icon: <FileText className="w-full h-full" />,
       color: '#2589FF',
     },

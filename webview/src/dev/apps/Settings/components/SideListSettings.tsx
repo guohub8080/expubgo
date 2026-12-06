@@ -47,7 +47,7 @@ export default function SideListSettings() {
     { id: 'side-list-show-stamp', label: '显示时间', desc: '文章的发布日期与星期', value: isShowStamp, set: setIsShowStamp },
     ...(isShowStamp ? [{ id: 'side-list-show-stamp-detail', label: '精确到秒', desc: '时间从日期扩展为日期 + 时刻', value: isShowStampDetail, set: setStampDetail }] : []),
     { id: 'side-list-show-author', label: '显示作者', desc: '卡片底部时间上方的作者名', value: isShowAuthor, set: setIsShowAuthor },
-    { id: 'side-list-show-subtitle', label: '显示副标题', desc: '标题下方的一句话摘要（仅影响「浏览文章」页面）', value: isShowSubtitle, set: setIsShowSubtitle },
+    { id: 'side-list-show-subtitle', label: '显示副标题', desc: '标题下方的一句话摘要（仅影响「微信文章预览」页面）', value: isShowSubtitle, set: setIsShowSubtitle },
   ]
 
   const resetAll = () => {
@@ -64,7 +64,7 @@ export default function SideListSettings() {
       <CardHeader>
         <CardTitle className="text-xl">文章列表配置</CardTitle>
         <CardDescription>
-          控制「浏览文章」列表卡片的元素显示
+          控制「微信文章预览」列表卡片的元素显示
         </CardDescription>
         <CardAction>
           <Button
