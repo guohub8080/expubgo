@@ -303,7 +303,11 @@ PUBLISHERS_MODE=include|exclude
 ### 其他
 
 - **语言**：UI 文案、内容和大部分注释都是**中文**。
-- **布尔量以 `is` 开头**（2026-12-06 站长定）：布尔变量、布尔状态字段、返回布尔的函数一律 `isXxx`（如 `isVisible`、`isSvgMouseBridge`），对应的 setter 写 `setIsXxx`。存量布尔名大多没跟上，动到哪个改哪个，不要为此单独全量扫仓。
+- **布尔量以 `is` 开头**（2026-12-06 站长定）：布尔变量、布尔状态字段、返回布尔的函数一律 `isXxx`（如 `isVisible`、`isSvgMouseBridge`），对应的 setter 写 `setIsXxx`。**改名方式是纯加前缀、不改词序**：带动词的照加（`hasAlpha → isHasAlpha`、`enableAlpha → isEnableAlpha`），`shouldXxx → isShouldXxx`。`webview/src/dev` 下的应用代码已于 2026-12-06 全量改完（`3734f57`、`990a4e6`），新写的直接照此命名。**下列保持原名，不要"顺手改正"**：
+  - **落盘对象的字段**——它们是本地存储的形状，改名等于重置用户已存的设置（`ColorControlState.enableAlpha`、`SvgConverterSettings` 的各开关字段、`PropDetailConfig.required`）；本地存储键同理不动
+  - **描述外部数据的字段**——协议线格式、第三方回执里的名字（如插件回执的 `ok`）
+  - **别人的属性名**——组件库与浏览器 API 的 prop（`checked`、`open`、`readOnly`、`aria-invalid`、`firesTouchEvents`）
+  - **构建常量**（`__PUB_*__`、`__SINGLE_FILE__`）、通用逻辑函数（`and` / `or`）、单字母参数
 - **Web 部分是纯浏览器应用**，按 Web 标准开发，注意移动端浏览器兼容；桌面专属能力只经 `@dev/desktop` 接缝进入（见「桌面版（Tauri）与双构建隔离」），纯 Web 构建里不得出现任何桌面代码。
 
 ## 微信公众号兼容（expubgo 核心领域）
