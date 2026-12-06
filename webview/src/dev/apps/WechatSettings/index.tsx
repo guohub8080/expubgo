@@ -434,18 +434,16 @@ const WechatSettings = () => {
           <div className="space-y-4">
             <div className="space-y-1.5">
               <Label htmlFor="wechat-account-avatar">头像（网页链接，可选）</Label>
-              <div className="flex items-center gap-2.5">
-                <AvatarView url={avatarUrl.trim()} className="size-9" />
-                <Input
-                  id="wechat-account-avatar"
-                  value={avatarUrl}
-                  onChange={(event) => setAvatarUrl(event.target.value)}
-                  placeholder="https://… 图片地址"
-                  spellCheck={false}
-                  autoComplete="off"
-                  className="min-w-0 flex-1 font-mono text-sm"
-                />
-              </div>
+              <AvatarView url={avatarUrl.trim()} className="mx-auto size-16 rounded-lg" />
+              <Input
+                id="wechat-account-avatar"
+                value={avatarUrl}
+                onChange={(event) => setAvatarUrl(event.target.value)}
+                placeholder="https://… 图片地址"
+                spellCheck={false}
+                autoComplete="off"
+                className="font-mono text-sm"
+              />
               {isAvatarInvalid && <p className="text-xs text-destructive">仅支持 http/https 网页链接</p>}
             </div>
             <div className="space-y-1.5">
