@@ -161,7 +161,7 @@ PUBLISHERS_MODE=include|exclude
 - 必须早于一切渲染的桌面声明（例：整页请求不带 Referer）写在 `main.tsx` 的 `isDesktopRuntime()` 分支里同步执行，不要放进 `runtime.ts`——它是动态引入的，晚于首帧。纯 Web 构建里这个分支随 `IS_DESKTOP` 裁掉，改完用 `grep -r <专属标记> webview/dist` 复核确实没留痕迹。
 - 能不进 Rust 就不进：壳子代码每改一次，开发模式都要等重编；窗口还得改成手动创建才能挂初始化脚本。声明类、配置类的桌面行为优先放 `main.tsx` 的桌面分支或 `src-tauri/Info.plist`，改完在 `pnpm tauri dev` 里即时生效。注意出包例外不了：网页产物嵌在二进制里，`pnpm tauri build` 只要网页内容变了，主程序就要重编一遍（Release 约 2 分钟，机器负载高时更久）。
 
-**现状**：Tauri 2.13，应用标识 `top.guohub.expubgo`，窗口默认 1440×900（三栏布局需要 ≥1340）。只做了 macOS 本机出包；未做签名 / 公证 / 自动更新 / 桌面出包 CI。已接的桌面行为：外链交给系统浏览器（`tauri-plugin-opener`；应用里的 `target="_blank"` 与 `window.open` 都由 `runtime.ts` 接管）、导航栏「桌面版」版本徽标（验证用切片）、**沉浸式标题栏**（系统标题栏融入窗口，红绿灯嵌在导航栏左端，见下文）、**关窗只隐藏 + 点程序坞图标恢复**（`lib.rs` 拦 `CloseRequested` 调 `prevent_close` 后 `hide()`，`RunEvent::Reopen` 且无可见窗口时 `unminimize` + `show` + `set_focus`；退出走 Cmd+Q）。最后这条不能省：桌面框架在 macOS 上默认关窗后进程留在程序坞，却不处理程序坞图标的重开事件，不拦的话窗口关了就找不回来。
+**现状**：Tauri 2.13，应用标识 `top.guohub.expubgo`，窗口默认 1440×900（三栏布局需要 ≥1340）。只做了 macOS 本机出包；未做签名 / 公证 / 自动更新 / 桌面出包 CI。已接的桌面行为：外链交给系统浏览器（`tauri-plugin-opener`；应用里的 `target="_blank"` 与 `window.open` 都由 `runtime.ts` 接管）、**跨域请求走 Rust 侧**（`tauri-plugin-http`；微信配置页验证凭据用，放行范围仅 `https://api.weixin.qq.com/*`，应用侧经接缝 `fetchHttpTextDesktop` 调用——微信接口不允许网页跨域直连，浏览器里的 fetch 会被 CORS 拦死）、导航栏「桌面版」版本徽标（验证用切片）、**沉浸式标题栏**（系统标题栏融入窗口，红绿灯嵌在导航栏左端，见下文）、**关窗只隐藏 + 点程序坞图标恢复**（`lib.rs` 拦 `CloseRequested` 调 `prevent_close` 后 `hide()`，`RunEvent::Reopen` 且无可见窗口时 `unminimize` + `show` + `set_focus`；退出走 Cmd+Q）。最后这条不能省：桌面框架在 macOS 上默认关窗后进程留在程序坞，却不处理程序坞图标的重开事件，不拦的话窗口关了就找不回来。
 
 打包后深链接刷新由 Tauri 的 `index.html` 回退兜住，真路径路由不用改；打包版里 Service Worker 注册不了（`navigator.serviceWorker` 存在，但脚本地址必须是 http/https，`tauri://` 来源上注册直接报 TypeError——2026-12-06 实测；本项目唯一的 SW 是 dev 用的微信图代理，不受影响）。
 
@@ -185,7 +185,7 @@ PUBLISHERS_MODE=include|exclude
 
 **应用图标（2026-12-06）**：图形是站点 favicon（`webview/src/dev/assets/svgs/logoSvg/favicon.svg`，白底立方体标）。macOS 和其他平台的规则不同，所以有两张 1024 母版，都在 `src-tauri/icons/source/`：
 
-- **macOS 用底板版** `app-icon-macos-1024.png`：方圆底板占画布 80.5%（824/1024，四边各留 100 透明边距），标居中，外接框高约为底板的 74%；**底板色 #E3F2FD**（浅蓝，与站点主蓝 #1976D2 同族；初版纯白，2026-12-06 站长要求换底色）。其他 macOS 应用都是这个占幅，拿满幅图直接做会明显偏大（站长在 zpack 里定过的规则）。
+- **macOS 用底板版** `app-icon-macos-1024.png`：方圆底板占画布 80.5%（824/1024，四边各留 100 透明边距），标居中，外接框高约为底板的 74%；**底板是纵向渐变 #D0E2FF → #9CBFF0**（上浅下深；历经纯白 → 浅蓝 #E3F2FD → 渐变三轮，2026-12-06 站长定的方向是「再深一些，用渐变」，合成脚本里改两个 RGB 即可换）。其他 macOS 应用都是这个占幅，拿满幅图直接做会明显偏大（站长在 zpack 里定过的规则）。
 - **Windows / Linux 用满幅版** `app-icon-fullbleed-1024.png`：标裁掉透明边距后纵向撑满。任务栏里留白版会小一圈。
 
 `src-tauri/icons/` 里**只有 `icon.icns` 出自底板版**，其余（`icon.ico` 与各 PNG）全部出自满幅版。这样分就够：macOS 的开发模式和打包版都直接取 `icon.icns`，Windows 取 `icon.ico`，Linux 窗口图标取清单里第一张 PNG（`32x32.png`）。

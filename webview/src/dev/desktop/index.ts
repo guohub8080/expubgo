@@ -28,3 +28,12 @@ export async function loadDesktopRuntime(): Promise<typeof import('./runtime') |
   if (!__DESKTOP__) return null
   return import('./runtime')
 }
+
+/** 桌面侧跨域取响应文本（走 http 插件）。非桌面运行时（纯 Web 构建、或桌面版页面在普通
+ *  浏览器里打开）恒为 null——微信接口不允许网页跨域直连，验证类请求只能桌面用 */
+export async function fetchHttpTextDesktop(url: string, init?: { method?: string; body?: string }): Promise<string | null> {
+  if (!__DESKTOP__) return null
+  if (!isDesktopRuntime()) return null
+  const { desktopHttpText } = await import('./http')
+  return desktopHttpText(url, init)
+}

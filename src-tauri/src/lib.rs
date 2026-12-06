@@ -8,6 +8,8 @@ pub fn run() {
   tauri::Builder::default()
     // 外链交给系统浏览器：应用里的 target="_blank" 不应把主窗口导航走
     .plugin(tauri_plugin_opener::init())
+    // 跨域请求走 Rust 侧发出（微信配置页验证凭据用）；放行范围在 capabilities http:default
+    .plugin(tauri_plugin_http::init())
     .on_window_event(|window, event| {
       // 关窗只隐藏：关掉后应用留在程序坞，点图标时原样恢复（页面状态不丢）；退出走 Cmd+Q
       if let tauri::WindowEvent::CloseRequested { api, .. } = event {
