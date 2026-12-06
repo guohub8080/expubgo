@@ -154,7 +154,7 @@ function AccountCard({ account, onEdit, onRemove }: { account: I_WechatApiAccoun
   return (
     <div className="rounded-xl border bg-card p-3 min-[480px]:p-4">
       <div className="flex items-center gap-2">
-        <AvatarView url={defaultTo(account.avatarUrl, '')} className="h-7 w-10" />
+        <AvatarView url={defaultTo(account.avatarUrl, '')} className="size-9" />
         <p className="min-w-0 flex-1 truncate text-sm font-semibold">{account.name}</p>
         <span className="inline-flex shrink-0 items-center gap-0.5 rounded-full bg-emerald-500/10 px-1 py-px text-[10px] font-normal text-emerald-600 min-[360px]:pl-1.5">
           <CheckCircle2 className="size-2.5" />
@@ -435,12 +435,12 @@ const WechatSettings = () => {
             <div className="space-y-1.5">
               <Label htmlFor="wechat-account-avatar">头像（网页链接，可选）</Label>
               <div className="flex items-center gap-2.5">
-                <AvatarView url={avatarUrl.trim()} className="h-9 w-12" />
+                <AvatarView url={avatarUrl.trim()} className="size-9" />
                 <Input
                   id="wechat-account-avatar"
                   value={avatarUrl}
                   onChange={(event) => setAvatarUrl(event.target.value)}
-                  placeholder="https://… 图片地址，留空用占位块"
+                  placeholder="https://… 图片地址"
                   spellCheck={false}
                   autoComplete="off"
                   className="min-w-0 flex-1 font-mono text-sm"
