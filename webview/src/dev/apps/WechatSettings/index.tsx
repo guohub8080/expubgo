@@ -317,7 +317,7 @@ const WechatSettings = () => {
           href={DEVELOPER_PLATFORM_URL}
           target="_blank"
           rel="noreferrer"
-          className="group block rounded-xl border border-black/10 bg-black/5 p-3 transition-colors hover:border-black/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring min-[480px]:p-4"
+          className="group block rounded-xl border border-black/10 bg-black/5 p-3 transition-colors hover:border-black/35 hover:bg-black/8 hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring min-[480px]:p-4"
         >
           <div className="flex items-center gap-3">
             <WechatDevPlatformIcon className="hidden size-7 shrink-0 min-[400px]:block" />
