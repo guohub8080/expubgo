@@ -109,7 +109,7 @@ function AccountRow({ account, onRemove }: { account: I_WechatApiAccount; onRemo
   )
 }
 
-/** 验证失败的警示卡：人话提示 + 出口 IP 点击复制（IPv4 / IPv6 各一块）+ 原始详情小字 */
+/** 验证失败的警示卡：整卡浅红底，内部区块用更深一档的红色分层 */
 function VerifyErrorCard({ failure }: { failure: I_VerifyFailure }) {
   const [copiedIp, setCopiedIp] = useState<string | null>(null)
   const copyIp = async (ip: string) => {
@@ -122,27 +122,28 @@ function VerifyErrorCard({ failure }: { failure: I_VerifyFailure }) {
     }
   }
   return (
-    <div className="rounded-lg border border-red-500/25 bg-red-500/8 p-3">
+    <div className="space-y-3 rounded-lg border border-destructive/30 bg-destructive/8 p-3">
+      {/* 人话一句话 */}
       <div className="flex items-start gap-2">
-        <AlertCircle className="mt-0.5 size-4 shrink-0 text-red-500" />
-        <p className="text-sm leading-relaxed text-red-600 dark:text-red-400">{failure.hint}</p>
+        <AlertCircle className="mt-0.5 size-4 shrink-0 text-destructive" />
+        <p className="text-sm leading-relaxed text-destructive">{failure.hint}</p>
       </div>
+      {/* 出口 IP：版本标签 + 地址一行一条，行尾复制钮 */}
       {failure.ips.length > 0 && (
-        <div className="mt-2 space-y-1.5 pl-6">
-          <p className="text-xs text-muted-foreground select-none">本机出口 IP</p>
+        <div className="space-y-1.5">
+          <p className="text-xs font-medium text-muted-foreground select-none">本机出口 IP</p>
           {failure.ips.map((ip) => (
-            <div key={ip} className="flex items-center gap-2">
-              {/* 版本标签与地址同块，复制动作单独在旁 */}
-              <span className="inline-flex items-center gap-1.5 rounded-md border border-red-500/30 bg-red-500/10 px-2 py-0.5 font-mono text-xs text-red-600 dark:text-red-400">
-                <span className="text-[10px] opacity-70 select-none">{ip.includes(':') ? 'IPv6' : 'IPv4'}</span>
-                {ip}
+            <div key={ip} className="flex items-center gap-2 rounded-md bg-background/60 px-2 py-1.5">
+              <span className="w-9 shrink-0 text-center text-[10px] font-medium text-muted-foreground select-none">
+                {ip.includes(':') ? 'IPv6' : 'IPv4'}
               </span>
+              <code className="min-w-0 flex-1 truncate font-mono text-xs">{ip}</code>
               <button
                 type="button"
                 onClick={() => void copyIp(ip)}
                 aria-label={`复制 ${ip}`}
                 title="复制"
-                className="text-muted-foreground transition-colors hover:text-foreground"
+                className="shrink-0 rounded p-1 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
               >
                 {copiedIp === ip ? <CheckCircle2 className="size-3.5 text-emerald-600" /> : <Copy className="size-3.5" />}
               </button>
@@ -150,10 +151,13 @@ function VerifyErrorCard({ failure }: { failure: I_VerifyFailure }) {
           ))}
         </div>
       )}
+      {/* 原始报错：等宽字块 */}
       {failure.raw !== '' && (
-        <div className="mt-2 pl-6">
-          <p className="text-xs text-muted-foreground select-none">原始报错</p>
-          <p className="mt-1 break-all font-mono text-[11px] leading-relaxed text-muted-foreground/70">{failure.raw}</p>
+        <div>
+          <p className="text-xs font-medium text-muted-foreground select-none">原始报错</p>
+          <pre className="mt-1.5 whitespace-pre-wrap break-all rounded-md bg-background/60 px-2 py-1.5 font-mono text-[11px] leading-relaxed text-muted-foreground">
+            {failure.raw}
+          </pre>
         </div>
       )}
     </div>
