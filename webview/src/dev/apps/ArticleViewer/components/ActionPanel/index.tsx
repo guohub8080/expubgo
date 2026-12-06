@@ -666,6 +666,8 @@ export default function ActionPanel() {
   // 查看器底色与缩放模式
   const [imgPopBg, setImgPopBg] = useState<'black-trans' | 'white-trans' | 'black' | 'white' | 'gray'>('black-trans');
   const [imgPopFit, setImgPopFit] = useState<'full' | 'fit'>('fit');
+  // 图片缩放（百分比，50–300；经 CSS zoom 实现，放大后图片区可滚动平移）
+  const [imgPopZoom, setImgPopZoom] = useState(100);
 
   // 图片弹出模拟：点击预览区内真 <img> → 全屏查看器（模拟微信阅读端行为，任意文章可用）。
   // svg 背景图不是 img 标签，天然不触发——与微信一致；监听挂 document 存活于刷新重挂载
@@ -680,7 +682,11 @@ export default function ActionPanel() {
       if (!img || !root.contains(img)) return;
       e.preventDefault();
       const src = img.getAttribute('src');
-      if (src) setImgPopSrc(src);
+      if (src) {
+        // 每次打开都回到合适大小 + 100%，不带上一次的缩放
+        setImgPopZoom(100);
+        setImgPopSrc(src);
+      }
     };
     document.addEventListener('click', onClick);
     return () => document.removeEventListener('click', onClick);
@@ -940,7 +946,7 @@ export default function ActionPanel() {
 
   return (<>
       {/* 图片弹出模拟查看器（仿微信：全屏、图片居中、点击/Esc 关闭）——经 Portal 挂 body 防外层 transform 劫持。
-          底部工具条：底色（黑半透/白半透/纯黑/纯白/中性灰）× 大小（100%/缩放合适），检验图片在不同底上的观感 */}
+          底部工具条：底色（黑半透/白半透/纯黑/纯白/中性灰）× 大小（100%/缩放合适）× 缩放滑块（50–300%，放大后图片区可滚动平移），检验图片在不同底上的观感 */}
       {imgPopSrc && createPortal(
         <div
           onClick={() => setImgPopSrc(null)}
@@ -954,8 +960,9 @@ export default function ActionPanel() {
           aria-label="图片查看器（点击关闭）"
         >
           {/* 图片区:flex-1 吃掉工具条以外的高度——100% 模式在此区内撑满,先扣 bar 再满;
-              四周留 16px 呼吸边,不顶着全屏边沿 */}
-          <div className="flex-1 min-h-0 flex items-center justify-center p-4">
+              四周留 16px 呼吸边,不顶着全屏边沿。overflow-auto 配合 CSS zoom：
+              放大超过容器后出滚动条，可平移看细节 */}
+          <div className="flex-1 min-h-0 flex items-center justify-center p-4 overflow-auto">
             <img
               src={imgPopSrc}
               alt=""
@@ -964,10 +971,23 @@ export default function ActionPanel() {
                   ? 'w-full h-full object-contain'
                   : 'max-h-full max-w-full object-contain'
               }`}
+              style={{ zoom: imgPopZoom / 100 }}
               draggable={false}
               onClick={(e) => e.stopPropagation()}
             />
           </div>
+          {/* 关闭钮：右上角悬浮，不依赖点背景 / Esc（触屏场景也要能关） */}
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              setImgPopSrc(null);
+            }}
+            aria-label="关闭图片"
+            className="absolute right-4 top-4 z-10 flex size-9 items-center justify-center rounded-full bg-black/50 text-white/90 backdrop-blur-sm transition-colors hover:bg-black/70"
+          >
+            <X className="size-5" />
+          </button>
           {/* 底部工具条:流内占位(原 absolute 悬浮会压住图片底部),底色（文字钮）+ 大小（点击不冒泡关闭）——统一文字按钮，选中态高亮反色 */}
           <div
             className="mb-6 self-center flex items-center gap-1 rounded-full bg-black/70 px-3 py-1.5 backdrop-blur-sm"
@@ -1004,6 +1024,28 @@ export default function ActionPanel() {
                 {name}
               </button>
             ))}
+            {/* 缩放滑块：50–300%，点百分数回 100% */}
+            <div className="h-5 w-px bg-white/25 mx-1" />
+            <div className="flex items-center gap-2 px-1">
+              <span className="text-xs leading-none text-white/80 select-none">缩放</span>
+              <Slider
+                value={[imgPopZoom]}
+                onValueChange={(value: number[]) => setImgPopZoom(value[0])}
+                min={50}
+                max={300}
+                step={10}
+                className="w-28"
+                aria-label="图片缩放"
+              />
+              <button
+                type="button"
+                onClick={() => setImgPopZoom(100)}
+                title="重置为 100%"
+                className="w-11 text-right text-xs leading-none tabular-nums text-white/80 transition-colors hover:text-white"
+              >
+                {imgPopZoom}%
+              </button>
+            </div>
           </div>
         </div>,
         document.body,

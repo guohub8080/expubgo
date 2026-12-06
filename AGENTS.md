@@ -185,7 +185,7 @@ PUBLISHERS_MODE=include|exclude
 
 **应用图标（2026-12-06）**：图形是站点 favicon（`webview/src/dev/assets/svgs/logoSvg/favicon.svg`，白底立方体标）。macOS 和其他平台的规则不同，所以有两张 1024 母版，都在 `src-tauri/icons/source/`：
 
-- **macOS 用底板版** `app-icon-macos-1024.png`：方圆底板占画布 80.5%（824/1024，四边各留 100 透明边距），标居中，外接框高约为底板的 74%；**底板是纵向渐变 #D0E2FF → #9CBFF0**（上浅下深；历经纯白 → 浅蓝 #E3F2FD → 渐变三轮，2026-12-06 站长定的方向是「再深一些，用渐变」，合成脚本里改两个 RGB 即可换）。其他 macOS 应用都是这个占幅，拿满幅图直接做会明显偏大（站长在 zpack 里定过的规则）。
+- **macOS 用底板版** `app-icon-macos-1024.png`：方圆底板占画布 80.5%（824/1024，四边各留 100 透明边距），标居中，外接框高约为底板的 74%；**底板是纵向渐变 #FFFFFF → #9CBFF0**（上白下蓝；历经纯白 → 浅蓝 #E3F2FD → 蓝渐变 → 上白下蓝四轮，2026-12-06 站长定稿「上面是白色，下面是现在的这个颜色」，合成脚本里改两个 RGB 即可换）。其他 macOS 应用都是这个占幅，拿满幅图直接做会明显偏大（站长在 zpack 里定过的规则）。
 - **Windows / Linux 用满幅版** `app-icon-fullbleed-1024.png`：标裁掉透明边距后纵向撑满。任务栏里留白版会小一圈。
 
 `src-tauri/icons/` 里**只有 `icon.icns` 出自底板版**，其余（`icon.ico` 与各 PNG）全部出自满幅版。这样分就够：macOS 的开发模式和打包版都直接取 `icon.icns`，Windows 取 `icon.ico`，Linux 窗口图标取清单里第一张 PNG（`32x32.png`）。
