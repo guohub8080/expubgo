@@ -163,7 +163,7 @@ PUBLISHERS_MODE=include|exclude
 
 **现状**：Tauri 2.13，应用标识 `top.guohub.expubgo`，窗口默认 1440×900（三栏布局需要 ≥1340）。只做了 macOS 本机出包；未做签名 / 公证 / 自动更新 / 桌面出包 CI。已接的桌面行为：外链交给系统浏览器（`tauri-plugin-opener`；应用里的 `target="_blank"` 与 `window.open` 都由 `runtime.ts` 接管）、导航栏「桌面版」版本徽标（验证用切片）、**沉浸式标题栏**（系统标题栏融入窗口，红绿灯嵌在导航栏左端，见下文）、**关窗只隐藏 + 点程序坞图标恢复**（`lib.rs` 拦 `CloseRequested` 调 `prevent_close` 后 `hide()`，`RunEvent::Reopen` 且无可见窗口时 `unminimize` + `show` + `set_focus`；退出走 Cmd+Q）。最后这条不能省：桌面框架在 macOS 上默认关窗后进程留在程序坞，却不处理程序坞图标的重开事件，不拦的话窗口关了就找不回来。
 
-打包后深链接刷新由 Tauri 的 `index.html` 回退兜住，真路径路由不用改；打包版里 Service Worker 注册不了（`navigator.serviceWorker` 存在，但脚本地址必须是 http/https，`tauri://` 来源上注册直接报 TypeError——2026-12-06 实测；本项目唯一的 SW 是 dev 用的微信图代理，不受影响）；应用图标是脚手架默认图，正式图标用 `pnpm tauri icon <1024×1024 PNG>` 生成。
+打包后深链接刷新由 Tauri 的 `index.html` 回退兜住，真路径路由不用改；打包版里 Service Worker 注册不了（`navigator.serviceWorker` 存在，但脚本地址必须是 http/https，`tauri://` 来源上注册直接报 TypeError——2026-12-06 实测；本项目唯一的 SW 是 dev 用的微信图代理，不受影响）。
 
 **微信图床图片（桌面版自带，不靠扩展）**：图床按 Referer 白名单放行——带非微信来源只给 140×140 占位图，空来源给真图。桌面壳里没有浏览器扩展去补请求头，系统网页视图也不给拦截 https 请求的接口，所以走「不带来源」这条路。靠两处配置成立，网页内容零改动（文章里的图片地址不动）：
 
@@ -180,6 +180,17 @@ PUBLISHERS_MODE=include|exclude
 4. **没有导航栏的页面**（404、设置里收起导航栏）：不垫高内容（会凭空多出滚动条，顶部留白也难看），改用一条 `position: fixed` 的透明横条浮在顶部 28px 充当拖动区，选择器 `html:not(:has([data-expub-site-navbar]:not([inert])))` 时才显示。代价是这类页面顶部 28px 内的内容点不到。
 
 红绿灯与品牌区的视觉间距、拖动手感需要人眼确认，自动化截不了桌面窗口。
+
+**应用图标（2026-12-06）**：图形是站点 favicon（`webview/src/dev/assets/svgs/logoSvg/favicon.svg`，白底立方体标）。macOS 和其他平台的规则不同，所以有两张 1024 母版，都在 `src-tauri/icons/source/`：
+
+- **macOS 用底板版** `app-icon-macos-1024.png`：白色方圆底板占画布 80.5%（824/1024，四边各留 100 透明边距），标居中，外接框高约为底板的 74%。其他 macOS 应用都是这个占幅，拿满幅图直接做会明显偏大（站长在 zpack 里定过的规则）。
+- **Windows / Linux 用满幅版** `app-icon-fullbleed-1024.png`：标裁掉透明边距后纵向撑满。任务栏里留白版会小一圈。
+
+`src-tauri/icons/` 里**只有 `icon.icns` 出自底板版**，其余（`icon.ico` 与各 PNG）全部出自满幅版。这样分就够：macOS 的开发模式和打包版都直接取 `icon.icns`，Windows 取 `icon.ico`，Linux 窗口图标取清单里第一张 PNG（`32x32.png`）。
+
+重生成：`pnpm tauri icon <母版> -o <临时目录>` 两张母版各跑一次，按上面的归属把文件拷回 `src-tauri/icons/`。命令还会产出 Android / iOS 目录和 `64x64.png`，不要拷。
+
+**改了 `src-tauri/icons/` 下的文件后，开发模式不会自动重编**：图标是编译期读进程序的，`pnpm tauri dev` 只会重启程序，Dock 里还是旧图（2026-12-06 实测）。改完执行 `touch src-tauri/src/lib.rs` 触发一次重编。
 
 **打包版实测（2026-12-06）**：深链接重载后回到同一地址（`index.html` 回退成立）、localStorage 跨重载持久、`tauri://localhost` 是安全上下文、带 CORS 头的本地源可拉取、文章正常渲染（42 个 SVG）；关窗后窗口隐藏、页面实例存活，激活应用后原样恢复。没有用户手势的剪贴板写入被系统拒绝（`NotAllowedError`），「复制富文本」只能靠真实点击验证。
 
