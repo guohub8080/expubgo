@@ -312,12 +312,12 @@ const WechatSettings = () => {
   return (
     <section className="w-full px-4 pt-3 pb-6">
       <div className="mx-auto w-full max-w-2xl space-y-10">
-        {/* 开发者平台入口：浅绿底的入口卡（调色板 lightGreen50），与下面白底的账号卡区分；整卡可点 */}
+        {/* 开发者平台入口：浅绿底的入口卡（调色板 green50），与下面白底的账号卡区分；整卡可点 */}
         <a
           href={DEVELOPER_PLATFORM_URL}
           target="_blank"
           rel="noreferrer"
-          className="group block rounded-xl border border-[#C5E1A5] bg-[#F1F8E9] p-3 transition-colors hover:border-[#AED581] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring min-[480px]:p-4"
+          className="group block rounded-xl border border-[#C8E6C9] bg-[#E8F5E9] p-3 transition-colors hover:border-[#A5D6A7] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring min-[480px]:p-4"
         >
           <div className="flex items-center gap-3">
             <WechatDevPlatformIcon className="hidden size-7 shrink-0 min-[400px]:block" />
