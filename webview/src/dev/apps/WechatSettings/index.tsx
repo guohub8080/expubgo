@@ -321,23 +321,20 @@ const WechatSettings = () => {
         >
           <div className="flex items-center gap-3">
             <WechatDevPlatformIcon className="hidden size-7 shrink-0 min-[400px]:block" />
-            <p className="min-w-0 flex-1 text-sm leading-5 font-semibold">
-              <span className="min-[520px]:hidden">打开开发者平台以绑定</span>
-              <span className="hidden min-[520px]:inline">快速打开微信开发者平台以绑定</span>
-            </p>
+            <p className="min-w-0 flex-1 text-sm leading-5 font-semibold">打开微信开发者平台绑定微信公众号</p>
             <span className="inline-flex h-8 shrink-0 items-center gap-1 rounded-lg bg-[#07C160] pr-2.5 pl-2.5 text-xs font-medium text-white transition-colors group-hover:bg-[#06ad56] min-[360px]:gap-1 min-[360px]:pr-2">
               <span className="hidden min-[360px]:inline">打开</span>
               <ArrowUpRight className="size-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
             </span>
           </div>
-          {/* 在那里管理的三样东西：单行小胶囊，自动换行 */}
+          {/* 在那里管理的三样东西：半透明小胶囊，自动换行 */}
           <div className="mt-3 flex flex-wrap gap-2">
             {PLATFORM_ITEMS.map((item) => {
               const Icon = item.icon
               return (
                 <span
                   key={item.label}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-[#DCEDC8] bg-background/70 pr-3 pl-2.5 py-1 text-xs"
+                  className="inline-flex items-center gap-1.5 rounded-full border border-[#C8E6C9]/60 bg-white/45 pr-3 pl-2.5 py-1 text-xs backdrop-blur-[2px]"
                 >
                   <Icon className="size-3.5 shrink-0 text-[#07C160]" />
                   <span className="font-medium">{item.label}</span>
