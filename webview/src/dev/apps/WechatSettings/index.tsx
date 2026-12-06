@@ -17,6 +17,7 @@ import { Input } from '@shadcn/components/ui/input.tsx'
 import { Label } from '@shadcn/components/ui/label.tsx'
 import { fetchHttpTextDesktop } from '@dev/desktop'
 import { wechatApiAccountsAtom, type I_WechatApiAccount } from './store/configStore'
+import googleColors from '@assets/colors/googleColors.ts'
 
 /** 微信开发者平台：AppSecret 查看与重置、IP 白名单都在这里管理 */
 const DEVELOPER_PLATFORM_URL = 'https://developers.weixin.qq.com/platform/'
@@ -30,7 +31,7 @@ const VERIFY_ERROR_HINTS: Record<string, string> = {
   '40125': 'AppSecret 不正确（重置过就用新密钥）',
   '41002': '缺少 AppID',
   '41004': '缺少 AppSecret',
-  '40164': '本机 IP 不在白名单，复制下方地址去开发者平台添加',
+  '40164': '本机 IP 不在白名单，请去微信开发者平台添加',
 }
 
 /** 结构化的验证失败：人话提示 + 本机地址（可点击复制）+ 原始详情（排查用） */
@@ -125,8 +126,8 @@ function VerifyErrorCard({ failure }: { failure: I_VerifyFailure }) {
     <div className="space-y-3 rounded-lg border border-destructive/30 bg-destructive/8 p-3">
       {/* 人话一句话 */}
       <div className="flex items-start gap-2">
-        <AlertCircle className="mt-0.5 size-4 shrink-0 text-destructive" />
-        <p className="text-sm leading-relaxed text-destructive">{failure.hint}</p>
+        <AlertCircle className="mt-0.5 size-4 shrink-0 text-destructive mix-blend-multiply" />
+        <p className="text-sm leading-relaxed mix-blend-multiply" style={{ color: googleColors.gray800 }}>{failure.hint}</p>
       </div>
       {/* 出口 IP：版本标签 + 地址一行一条，行尾复制钮 */}
       {failure.ips.length > 0 && (
