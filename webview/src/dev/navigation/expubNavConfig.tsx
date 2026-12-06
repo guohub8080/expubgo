@@ -29,6 +29,7 @@ import { userDocumentConfig } from '@books/UserDocument/data/info.tsx'
 import { svgToolFunctionsConfig } from '@book-svg-tool/data/info.tsx'
 import { svgComponentsDocConfig } from '@books/SvgComponentsDoc/data/info.tsx'
 import { WechatCoverIcon } from '@apps/WechatCoverMaker/icon'
+import { WechatSettingsIcon } from '@apps/WechatSettings/icon'
 import { publisherNavItems } from '@dev/tools/publisherToolsLoader.tsx'
 import routerPaths from '@dev/router/paths.ts'
 
@@ -116,6 +117,14 @@ const toolsGroup: ExPubNavGroup = {
       href: `/${routerPaths.wechatCoverMaker}`,
       icon: <WechatCoverIcon className="w-full h-full" />,
       color: '#639B77',
+    },
+    {
+      id: 'wechat-settings',
+      title: '微信配置',
+      description: '公众号接口密钥配置',
+      href: `/${routerPaths.wechatSettings}`,
+      icon: <WechatSettingsIcon className="w-full h-full" />,
+      color: '#07C160',
     },
     {
       id: 'color',

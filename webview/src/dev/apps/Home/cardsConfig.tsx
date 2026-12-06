@@ -8,6 +8,7 @@ import { svgToolFunctionsConfig } from "@book-svg-tool/data/info.tsx"
 import { userDocumentConfig } from "@books/UserDocument/data/info.tsx"
 import { svgComponentsDocConfig } from "@books/SvgComponentsDoc/data/info.tsx"
 import { WechatCoverIcon } from "@apps/WechatCoverMaker/icon"
+import { WechatSettingsIcon } from "@apps/WechatSettings/icon"
 import { publisherToolCards } from "@dev/tools/publisherToolsLoader.tsx"
 import routerPaths from "@dev/router/paths.ts"
 import googleColors from "@assets/colors/googleColors.ts";
@@ -108,6 +109,15 @@ export const initialCards: CardData[] = [
     icon: <WechatCoverIcon className="w-9 h-9" />,
     href: routerPaths.wechatCoverMaker,
     color: '#639B77'
+  },
+  {
+    id: 'wechat-settings',
+    column: 'tools',
+    title: '微信配置',
+    description: '公众号接口密钥配置',
+    icon: <WechatSettingsIcon className="w-9 h-9" />,
+    href: routerPaths.wechatSettings,
+    color: '#07C160'
   },
   {
     id: 'color',

@@ -20,6 +20,7 @@ const routerPaths = {
   shadowTool: "shadow-tool",
   rotate3d: "rotate3d",
   wechatCoverMaker: "wechat-cover-maker",
+  wechatSettings: "wechat-settings",
 
   // 前端相关
   // 微信文章预览

@@ -16,6 +16,7 @@ const Color = resilientLazy(() => import('../apps/Color'))
 const ShadowTool = resilientLazy(() => import('../apps/ShadowTool'))
 const Rotate3D = resilientLazy(() => import('../apps/Rotate3D'))
 const WechatCoverMaker = resilientLazy(() => import('../apps/WechatCoverMaker'))
+const WechatSettings = resilientLazy(() => import('../apps/WechatSettings'))
 const SvgReactConverter = resilientLazy(() => import('../apps/SvgReactConverter'))
 const ClassToInline = resilientLazy(() => import('../apps/ClassToInline'))
 
@@ -60,6 +61,10 @@ export const mainRoutes: RouteObject[] = [
             {
                 path: "wechat-cover-maker",
                 element: <Lazy><WechatCoverMaker /></Lazy>
+            },
+            {
+                path: "wechat-settings",
+                element: <Lazy><WechatSettings /></Lazy>
             },
             {
                 path: "svg-react",
