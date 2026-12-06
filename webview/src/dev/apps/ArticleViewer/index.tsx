@@ -160,7 +160,13 @@ const VIEWER_UNI_MARGIN = 15;
         const touch = new Touch({ identifier: 1, target: target as EventTarget, clientX: x, clientY: y });
         ev = new TouchEvent(type, { bubbles: true, cancelable: true, composed: true, touches: [touch], targetTouches: [touch], changedTouches: [touch] });
       } catch {
-        ev = new TouchEvent(type, { bubbles: true, cancelable: true, composed: true }); // 无 Touch 构造器的浏览器
+        try {
+          ev = new TouchEvent(type, { bubbles: true, cancelable: true, composed: true }); // 无 Touch 构造器的浏览器
+        } catch {
+          // 触摸事件构造器整体不可用时（桌面壳的系统网页视图）：SMIL 的事件基按事件名监听、不认事件类，
+          // 派发同名的普通事件同样起跑。少了这层兜底，监听器会在这里抛异常中断——一次触摸都派发不出去
+          ev = new Event(type, { bubbles: true, cancelable: true, composed: true });
+        }
       }
       target.dispatchEvent(ev);
     };
