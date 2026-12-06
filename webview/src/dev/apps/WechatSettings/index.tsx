@@ -1,7 +1,8 @@
 /**
  * 微信配置 —— 公众号官方接口凭据，支持多个账号。
- * 上：已添加的账号；下：添加新账号。添加时先用凭据调官方「获取凭据」接口验证
- * （稳定版 stable_token，不会顶掉已在服务器上使用的普通 access_token），通过才入库。
+ * 页面只放「已添加的账号」；添加走按钮弹出的对话框，点「添加并验证」先调官方
+ * 「获取凭据」接口（稳定版 stable_token，不会顶掉已在服务器上使用的普通
+ * access_token），AppID、Secret、本机 IP 白名单三者都对才入库。
  * 凭据仅落盘本机；验证请求走桌面接缝（微信接口不允许网页跨域直连）。
  */
 import { useState } from 'react'
@@ -11,6 +12,7 @@ import toast from 'react-hot-toast'
 import { isNil, isNotNil } from 'es-toolkit/predicate'
 import { defaultTo } from 'es-toolkit/compat'
 import { Button } from '@shadcn/components/ui/button.tsx'
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@shadcn/components/ui/dialog.tsx'
 import { Input } from '@shadcn/components/ui/input.tsx'
 import { Label } from '@shadcn/components/ui/label.tsx'
 import { fetchHttpTextDesktop } from '@dev/desktop'
@@ -28,21 +30,40 @@ const VERIFY_ERROR_HINTS: Record<string, string> = {
   '40125': 'AppSecret 不正确（若在开发者平台重置过密钥，要用重置后的新密钥）',
   '41002': '缺少 AppID 参数',
   '41004': '缺少 AppSecret 参数',
-  '40164': '本机 IP 还没加进公众号后台的 IP 白名单，复制下方出口 IP 去微信开发者平台加上，再回来重试',
+  '40164': '本机 IP 还没加进公众号后台的 IP 白名单，点击下方出口 IP 复制，去微信开发者平台加上后重试',
 }
 
-/** 结构化的验证失败：人话提示 + 可复制的本机出口 IP + 原始详情（排查用） */
+/** 结构化的验证失败：人话提示 + 本机地址（可点击复制）+ 原始详情（排查用） */
 interface I_VerifyFailure {
   hint: string
-  ip: string | null
+  ips: string[]
   raw: string
 }
 
-/** 官方报错 → 结构化失败；IP 从原始报错里抽 IPv4（官方会把本机出口 IP 带回来） */
+/** 从官方报错里抽本机地址；40164 会把出口 IP 带回来，IPv4 与 IPv6 映射形都有 */
+function extractIps(message: string): string[] {
+  const ips: string[] = []
+  const push = (ip: string) => {
+    if (ip !== '' && !ips.includes(ip)) ips.push(ip)
+  }
+  // 官方 40164 形如：invalid ip <IPv4> ipv6 <IPv6>, not in whitelist —— 按 ipv6 标记切开
+  const marked = /invalid ip\s+(\S+)\s+ipv6\s+(\S+)/.exec(message)
+  if (isNotNil(marked)) {
+    push(marked[1])
+    push(marked[2].replace(/,+$/, ''))
+    return ips
+  }
+  // 兜底：先收 IPv6 映射形（::ffff: 前缀），普通 IPv4 已含其中的不再重复收
+  for (const match of message.matchAll(/::ffff:\d{1,3}(?:\.\d{1,3}){3}/g)) push(match[0])
+  for (const match of message.matchAll(/\d{1,3}(?:\.\d{1,3}){3}/g)) {
+    if (!ips.some((ip) => ip.includes(match[0]))) push(match[0])
+  }
+  return ips
+}
+
 function parseVerifyError({ code, message }: { code: number; message: string }): I_VerifyFailure {
   const hint = defaultTo(VERIFY_ERROR_HINTS[String(code)], `微信接口返回错误码 ${code}`)
-  const match = /(\d{1,3}(?:\.\d{1,3}){3})/.exec(message)
-  return { hint, ip: match ? match[1] : null, raw: message }
+  return { hint, ips: extractIps(message), raw: message }
 }
 
 /** 已添加账号的一行（iOS 列表行）：彩色 squircle 首字 + 名称/已验证徽章 + AppID + 密钥打码 + 移除 */
@@ -88,15 +109,14 @@ function AccountRow({ account, onRemove }: { account: I_WechatApiAccount; onRemo
   )
 }
 
-/** 验证失败的警示卡：人话提示 + 出口 IP 复制块 + 原始详情小字 */
+/** 验证失败的警示卡：人话提示 + 出口 IP 点击复制（IPv4 / IPv6 各一块）+ 原始详情小字 */
 function VerifyErrorCard({ failure }: { failure: I_VerifyFailure }) {
-  const [isCopiedIp, setIsCopiedIp] = useState(false)
-  const copyIp = async () => {
-    if (isNil(failure.ip)) return
+  const [copiedIp, setCopiedIp] = useState<string | null>(null)
+  const copyIp = async (ip: string) => {
     try {
-      await navigator.clipboard.writeText(failure.ip)
-      setIsCopiedIp(true)
-      setTimeout(() => setIsCopiedIp(false), 1500)
+      await navigator.clipboard.writeText(ip)
+      setCopiedIp(ip)
+      setTimeout(() => setCopiedIp(null), 1500)
     } catch {
       toast.error('复制失败')
     }
@@ -107,14 +127,25 @@ function VerifyErrorCard({ failure }: { failure: I_VerifyFailure }) {
         <AlertCircle className="mt-0.5 size-4 shrink-0 text-red-500" />
         <p className="text-sm leading-relaxed text-red-600 dark:text-red-400">{failure.hint}</p>
       </div>
-      {isNotNil(failure.ip) && (
-        <div className="mt-2 flex items-center gap-2 pl-6">
+      {failure.ips.length > 0 && (
+        <div className="mt-2 flex flex-wrap items-center gap-2 pl-6">
           <span className="text-xs text-muted-foreground select-none">本机出口 IP</span>
-          <code className="rounded bg-muted px-2 py-0.5 font-mono text-xs">{failure.ip}</code>
-          <Button size="sm" variant="outline" className="h-6 gap-1 px-2 text-xs" onClick={() => void copyIp()}>
-            {isCopiedIp ? <CheckCircle2 className="size-3 text-emerald-600" /> : <Copy className="size-3" />}
-            {isCopiedIp ? '已复制' : '复制'}
-          </Button>
+          {failure.ips.map((ip) => (
+            <button
+              key={ip}
+              type="button"
+              onClick={() => void copyIp(ip)}
+              title="点击复制"
+              className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 font-mono text-xs transition-colors ${
+                copiedIp === ip
+                  ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-600'
+                  : 'border-red-500/30 bg-red-500/10 text-red-600 dark:text-red-400 hover:bg-red-500/15'
+              }`}
+            >
+              {copiedIp === ip ? <CheckCircle2 className="size-3" /> : <Copy className="size-3" />}
+              {ip}
+            </button>
+          ))}
         </div>
       )}
       {failure.raw !== '' && (
@@ -127,6 +158,7 @@ function VerifyErrorCard({ failure }: { failure: I_VerifyFailure }) {
 const WechatSettings = () => {
   const accounts = useAtomValue(wechatApiAccountsAtom)
   const setAccounts = useSetAtom(wechatApiAccountsAtom)
+  const [isAddOpen, setIsAddOpen] = useState(false)
   const [name, setName] = useState('')
   const [appId, setAppId] = useState('')
   const [appSecret, setAppSecret] = useState('')
@@ -135,6 +167,16 @@ const WechatSettings = () => {
   const [verifyError, setVerifyError] = useState<I_VerifyFailure | null>(null)
 
   const isFormReady = name.trim() !== '' && appId.trim() !== '' && appSecret.trim() !== ''
+
+  /** 打开添加对话框：干净表单（无上次残留的输入与报错） */
+  const openAdd = () => {
+    setName('')
+    setAppId('')
+    setAppSecret('')
+    setIsShowSecret(false)
+    setVerifyError(null)
+    setIsAddOpen(true)
+  }
 
   /** 添加 = 先验证后入库：调一次官方接口，凭据有效（且本机 IP 在白名单）才写入 */
   const add = async () => {
@@ -148,7 +190,7 @@ const WechatSettings = () => {
       })
       // 非桌面运行时（纯 Web 页、或桌面版页面开在普通浏览器里）：没有跨域通道，不添加
       if (isNil(text)) {
-        setVerifyError({ hint: '浏览器里连不上微信接口（跨域限制），验证要在桌面版里进行——请从应用窗口打开本页再添加', ip: null, raw: '' })
+        setVerifyError({ hint: '浏览器里连不上微信接口（跨域限制），验证要在桌面版里进行——请从应用窗口打开本页再添加', ips: [], raw: '' })
         return
       }
       const result = JSON.parse(text) as { errcode?: number; errmsg?: string; access_token?: string }
@@ -157,7 +199,7 @@ const WechatSettings = () => {
         return
       }
       if (isNil(result.access_token) || result.access_token === '') {
-        setVerifyError({ hint: '微信接口没有返回凭据，请检查网络后重试', ip: null, raw: text.slice(0, 200) })
+        setVerifyError({ hint: '微信接口没有返回凭据，请检查网络后重试', ips: [], raw: text.slice(0, 200) })
         return
       }
       const account: I_WechatApiAccount = {
@@ -167,13 +209,10 @@ const WechatSettings = () => {
         appSecret: appSecret.trim(),
       }
       setAccounts([...accounts, account])
-      setName('')
-      setAppId('')
-      setAppSecret('')
-      setIsShowSecret(false)
+      setIsAddOpen(false)
       toast.success(`已验证并添加「${account.name}」（仅本机）`)
     } catch {
-      setVerifyError({ hint: '连接微信接口失败，请检查网络后重试', ip: null, raw: '' })
+      setVerifyError({ hint: '连接微信接口失败，请检查网络后重试', ips: [], raw: '' })
     } finally {
       setIsVerifying(false)
     }
@@ -186,7 +225,7 @@ const WechatSettings = () => {
 
   return (
     <section className="w-full px-4 pb-4">
-      <div className="w-full max-w-[900px] mx-auto flex flex-col gap-5">
+      <div className="mx-auto flex w-full max-w-[640px] flex-col gap-5">
 
         {/* 顶部去向卡：开发者平台入口 + 本机存储说明 */}
         <div className="flex items-center gap-3 rounded-xl border bg-card px-4 py-3">
@@ -210,18 +249,32 @@ const WechatSettings = () => {
           </a>
         </div>
 
-        {/* 已添加的账号（inset grouped 列表，条目间细分割线） */}
+        {/* 已添加的账号（inset grouped 列表）；添加入口 = 右上角按钮弹窗 */}
         <div className="space-y-2">
           <div className="flex items-center justify-between px-1">
             <h3 className="text-sm font-medium">已添加的账号</h3>
-            {accounts.length > 0 && <span className="text-xs text-muted-foreground">{accounts.length} 个 · 添加时均已验证</span>}
+            {accounts.length > 0 && (
+              <div className="flex items-center gap-3">
+                <span className="text-xs text-muted-foreground">{accounts.length} 个 · 添加时均已验证</span>
+                <Button size="sm" variant="outline" className="h-7 gap-1 px-2.5 text-xs" onClick={openAdd}>
+                  <Plus className="size-3.5" />
+                  添加账号
+                </Button>
+              </div>
+            )}
           </div>
           <div className="overflow-hidden rounded-xl border bg-card [&>*+*]:border-t [&>*+*]:border-border/70">
             {accounts.length === 0 ? (
               <div className="px-4 py-10 text-center">
                 <KeyRound className="mx-auto size-8 text-muted-foreground/40" />
                 <p className="mt-2 text-sm text-muted-foreground">还没有添加账号</p>
-                <p className="mt-1 text-xs text-muted-foreground/70">在下方填入名称、AppID 与 AppSecret，保存前会先调官方接口验证</p>
+                <p className="mt-1 text-xs leading-relaxed text-muted-foreground/70">
+                  添加时会先用凭据调一次官方接口验证；凭据仅保存在本机浏览器
+                </p>
+                <Button size="sm" variant="outline" className="mt-3 gap-1" onClick={openAdd}>
+                  <Plus className="size-3.5" />
+                  添加账号
+                </Button>
               </div>
             ) : (
               accounts.map((account) => <AccountRow key={account.id} account={account} onRemove={() => remove(account)} />)
@@ -229,11 +282,16 @@ const WechatSettings = () => {
           </div>
         </div>
 
-        {/* 添加账号 */}
-        <div className="space-y-2">
-          <h3 className="px-1 text-sm font-medium">添加账号</h3>
-          <div className="space-y-4 rounded-xl border bg-card p-4">
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+        {/* 添加账号：点按钮弹出的对话框（错误就地展示，成功自动关闭） */}
+        <Dialog open={isAddOpen} onOpenChange={setIsAddOpen}>
+          <DialogContent aria-describedby={undefined} className="max-w-md">
+            <DialogHeader>
+              <DialogTitle>添加账号</DialogTitle>
+              <DialogDescription>
+                点「添加并验证」会先用凭据调一次官方接口：AppID、Secret、本机 IP 白名单三者都对才通过，不会影响已在服务器上使用的普通凭据
+              </DialogDescription>
+            </DialogHeader>
+            <div className="space-y-4">
               <div className="space-y-1.5">
                 <Label htmlFor="wechat-account-name">账号名称</Label>
                 <Input
@@ -255,42 +313,42 @@ const WechatSettings = () => {
                   className="font-mono text-sm"
                 />
               </div>
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="wechat-secret">AppSecret（应用密钥）</Label>
-              <div className="relative">
-                <Input
-                  id="wechat-secret"
-                  type={isShowSecret ? 'text' : 'password'}
-                  value={appSecret}
-                  onChange={(event) => setAppSecret(event.target.value)}
-                  placeholder="32 位密钥，仅在微信开发者平台可见"
-                  spellCheck={false}
-                  autoComplete="off"
-                  className="pr-10 font-mono text-sm"
-                />
-                <button
-                  type="button"
-                  onClick={() => setIsShowSecret(!isShowSecret)}
-                  aria-label={isShowSecret ? '隐藏密钥' : '显示密钥'}
-                  className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground transition-colors hover:text-foreground"
-                >
-                  {isShowSecret ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
-                </button>
+              <div className="space-y-1.5">
+                <Label htmlFor="wechat-secret">AppSecret（应用密钥）</Label>
+                <div className="relative">
+                  <Input
+                    id="wechat-secret"
+                    type={isShowSecret ? 'text' : 'password'}
+                    value={appSecret}
+                    onChange={(event) => setAppSecret(event.target.value)}
+                    placeholder="32 位密钥，仅在微信开发者平台可见"
+                    spellCheck={false}
+                    autoComplete="off"
+                    className="pr-10 font-mono text-sm"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setIsShowSecret(!isShowSecret)}
+                    aria-label={isShowSecret ? '隐藏密钥' : '显示密钥'}
+                    className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground transition-colors hover:text-foreground"
+                  >
+                    {isShowSecret ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+                  </button>
+                </div>
               </div>
+              {isNotNil(verifyError) && <VerifyErrorCard failure={verifyError} />}
             </div>
-            {isNotNil(verifyError) && <VerifyErrorCard failure={verifyError} />}
-            <div className="flex items-center gap-3">
-              <Button size="sm" onClick={() => void add()} disabled={!isFormReady || isVerifying}>
+            <DialogFooter>
+              <Button variant="outline" onClick={() => setIsAddOpen(false)}>
+                取消
+              </Button>
+              <Button onClick={() => void add()} disabled={!isFormReady || isVerifying}>
                 {isVerifying ? <Loader2 className="size-3.5 animate-spin" /> : <Plus className="size-3.5" />}
                 {isVerifying ? '验证中…' : '添加并验证'}
               </Button>
-              <p className="text-xs text-muted-foreground">
-                调用接口的机器 IP 需先加入公众号后台的 IP 白名单
-              </p>
-            </div>
-          </div>
-        </div>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
       </div>
     </section>
   )
