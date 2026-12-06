@@ -20,8 +20,6 @@ import { pathToFileURL } from 'node:url'
 const ROOT = process.cwd()
 // 产物目录与 vite 的 BUILD_OUT_DIR 同源（平台专属目录），缺省 dist
 const DOCS = path.join(ROOT, process.env.BUILD_OUT_DIR ?? 'dist')
-// 部署子路径（GH Pages = /expubgo，根域镜像 = 空）：遗留 hash 链接重定向要拼回
-const BASE = process.env.GITHUB_PAGES === 'true' ? '/expubgo' : ''
 const ROOT_OPEN = '<div id="root">'
 const DOCS_INDEX = path.join(DOCS, 'index.html')
 
@@ -29,14 +27,6 @@ const DOCS_INDEX = path.join(DOCS, 'index.html')
 const EXCLUDE = new Set()
 
 const log = (...args) => console.log('[prerender]', ...args)
-
-// 遗留 hash 重定向：hash 路由时代的外部分享链接（#/view/x?source=y）折算成
-// 真路径；顺带清洗地址栏残留 hash（/home/#/home → /home/）。replaceState 语义无重载
-const legacyHashRedirect = `<script>(function(){var h=location.hash;if(h.length<2||h.charAt(1)!=='/')return;location.replace('${BASE}'+h.slice(1));})()</script>`
-
-function injectLegacy(html) {
-  return html.replace('<body>', '<body>\n' + legacyHashRedirect)
-}
 
 function assemblePrerendered(template, contentHtml) {
   const openAt = template.indexOf(ROOT_OPEN)
@@ -83,7 +73,7 @@ async function main() {
       }
       const outFile = path.join(DOCS, p, 'index.html')
       fs.mkdirSync(path.dirname(outFile), { recursive: true })
-      fs.writeFileSync(outFile, injectLegacy(assemblePrerendered(rawTemplate, html)))
+      fs.writeFileSync(outFile, assemblePrerendered(rawTemplate, html))
       ok += 1
     } catch (err) {
       failures.push([p, err])
@@ -96,13 +86,13 @@ async function main() {
   // （命中布局 splat），错地址瞬间出图（零加载屏），水合只负责接按钮/填真实路径。
   // 预渲染标记 → hydrateRoot 路径；客户端路由在真实 URL 水合（与渲染路径不同但
   // 同树：布局 splat 的产出与具体路径无关，shownPath 占位首帧两侧一致）
-  fs.writeFileSync(DOCS_INDEX, injectLegacy(rawTemplate))
+  fs.writeFileSync(DOCS_INDEX, rawTemplate)
   const notFoundHtml = await entry.renderPath('/__404__')
   if (notFoundHtml !== null) {
-    fs.writeFileSync(path.join(DOCS, '404.html'), injectLegacy(assemblePrerendered(rawTemplate, notFoundHtml)))
+    fs.writeFileSync(path.join(DOCS, '404.html'), assemblePrerendered(rawTemplate, notFoundHtml))
     log('404.html 已预渲染（合成路径 /__404__）')
   } else {
-    fs.writeFileSync(path.join(DOCS, '404.html'), injectLegacy(rawTemplate))
+    fs.writeFileSync(path.join(DOCS, '404.html'), rawTemplate)
     log('404.html 预渲染失败（renderPath 返回 null），回落壳')
   }
   // GH Pages 保险：禁 Jekyll 处理（upload-pages-artifact 自带，直推 docs/ 场景兜底）
