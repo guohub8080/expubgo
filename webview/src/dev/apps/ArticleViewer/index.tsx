@@ -1,6 +1,7 @@
 import { useExPubSuiteKitConfig } from '@guohub8080/expub-suitekit'
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { getDefaultStore } from 'jotai';
+import { isNotNil } from 'es-toolkit/predicate';
 import SideList from './components/SideList';
 import PreviewArea from './components/PreviewArea';
 import ActionPanel from './components/ActionPanel';
@@ -134,6 +135,52 @@ const VIEWER_UNI_MARGIN = 15;
   const isShowLeftColumn = isShowSideList && !isShouldUseLeftDrawer;
   const isShowRightColumn = isShowActionPanel && !isShouldUseRightDrawer;
   const visibleColumns = [isShowLeftColumn, true, isShowRightColumn].filter(Boolean).length;
+
+  // SVG 交互：鼠标事件桥（桌面 mousedown/up → touchstart/end）。挂在页面级而不是 ActionPanel——
+  // 面板开关会卸载右栏，桥挂在那里会跟着消失（右栏关着时触摸模拟静默失效，2026-12-06 实测踩坑）。
+  // 配对语义（同真实触摸）：touchstart 记录目标，touchend 派发给同一目标；
+  // 按下不在预览区内则整轮忽略——杜绝「按在面板、抬在文章」凭空产生的孤儿 touchend。
+  // 派发到命中节点本身（= 热区 rect/音频卡等 pointer-events:painted 元素），
+  // 事件沿祖先冒泡触发各动画事件基——派发到背景节点会导致背景组动前景组不动（AGENTS 教训）。
+  // 点击零点（「冻结时间」的基准）由时钟引擎在 document 级 touchend 自动记录——
+  // 桥接合成的 touchend 同样冒泡，天然被引擎捕获。
+  const bridgePressRef = useRef<{ target: Element; x: number; y: number } | null>(null);
+  const { isSvgMouseBridge, previewContentRef } = useArticleViewerStore();
+  useEffect(() => {
+    if (!isSvgMouseBridge) return;
+    const makeTouch = (type: 'touchstart' | 'touchend', target: Element, x: number, y: number) => {
+      let ev: Event;
+      try {
+        const touch = new Touch({ identifier: 1, target: target as EventTarget, clientX: x, clientY: y });
+        ev = new TouchEvent(type, { bubbles: true, cancelable: true, composed: true, touches: [touch], targetTouches: [touch], changedTouches: [touch] });
+      } catch {
+        ev = new TouchEvent(type, { bubbles: true, cancelable: true, composed: true }); // 无 Touch 构造器的浏览器
+      }
+      target.dispatchEvent(ev);
+    };
+    const onDown = (e: MouseEvent) => {
+      if (e.button !== 0) return;
+      bridgePressRef.current = null;
+      if ((e as MouseEvent & { sourceCapabilities?: { firesTouchEvents?: boolean } }).sourceCapabilities?.firesTouchEvents) return; // 触摸屏合成的 mouse 事件不再回桥
+      const target = e.target as Element | null;
+      if (!target || !previewContentRef.current?.contains(target)) return;
+      bridgePressRef.current = { target, x: e.clientX, y: e.clientY };
+      makeTouch('touchstart', target, e.clientX, e.clientY);
+    };
+    const onUp = (e: MouseEvent) => {
+      if (e.button !== 0) return;
+      const press = bridgePressRef.current;
+      bridgePressRef.current = null;
+      if (!press) return; // 无配对 touchstart 的抬起（按在面板外等）不派发
+      makeTouch('touchend', press.target, press.x, press.y);
+    };
+    document.addEventListener('mousedown', onDown);
+    document.addEventListener('mouseup', onUp);
+    return () => {
+      document.removeEventListener('mousedown', onDown);
+      document.removeEventListener('mouseup', onUp);
+    };
+  }, [isSvgMouseBridge, previewContentRef]);
 
 
   return (
