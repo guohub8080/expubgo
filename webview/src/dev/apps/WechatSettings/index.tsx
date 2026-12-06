@@ -8,7 +8,7 @@
  */
 import { useState } from 'react'
 import { useAtomValue, useSetAtom } from 'jotai'
-import { AlertCircle, ArrowUpRight, CheckCircle2, Copy, Eye, EyeOff, Fingerprint, KeyRound, Loader2, Network, Pencil, Plus, Settings, Trash2 } from 'lucide-react'
+import { AlertCircle, ArrowUpRight, CheckCircle2, Copy, Eye, EyeOff, Fingerprint, KeyRound, Loader2, Network, Pencil, Plus, Trash2 } from 'lucide-react'
 import toast from 'react-hot-toast'
 import { isNil, isNotNil } from 'es-toolkit/predicate'
 import { defaultTo } from 'es-toolkit/compat'
@@ -19,6 +19,7 @@ import { Label } from '@shadcn/components/ui/label.tsx'
 import { fetchHttpTextDesktop } from '@dev/desktop'
 import googleColors from '@assets/colors/googleColors.ts'
 import { wechatApiAccountsAtom, type I_WechatApiAccount } from './store/configStore'
+import { WechatDevPlatformIcon } from './icon'
 
 /** 微信开发者平台：AppSecret 查看与重置、IP 白名单都在这里管理 */
 const DEVELOPER_PLATFORM_URL = 'https://developers.weixin.qq.com/platform/'
@@ -290,9 +291,7 @@ const WechatSettings = () => {
           className="group block rounded-xl border bg-card p-3 transition-colors hover:border-[#07C160]/45 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring min-[480px]:p-4"
         >
           <div className="flex items-center gap-3">
-            <div className="hidden size-9 shrink-0 items-center justify-center rounded-[22%] bg-[#07C160]/10 text-[#07C160] min-[400px]:flex">
-              <Settings className="size-4.5" />
-            </div>
+            <WechatDevPlatformIcon className="hidden size-9 shrink-0 min-[400px]:block" />
             <p className="min-w-0 flex-1 truncate text-sm font-semibold">
               <span className="min-[400px]:hidden">开发者平台</span>
               <span className="hidden min-[400px]:inline">微信开发者平台</span>
