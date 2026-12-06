@@ -12,11 +12,8 @@ const isExternalHttpUrl = (url: string): boolean => /^https?:\/\//i.test(url)
 /** 界面套件渲染的站点导航栏 */
 const NAVBAR_SELECTOR = '[data-expub-site-navbar]'
 
-/** 导航栏里的窗口控制条（最小化 / 全屏·最大化 / 关闭） */
+/** 导航栏里的窗口控制条（最小化 / 最大化 / 关闭） */
 const WINDOW_CONTROLS_SELECTOR = '[data-expubgo-window-controls]'
-
-/** 系统是不是 macOS（只用于区分中间键的行为：macOS 全屏、其他平台最大化） */
-const isMacOS = (): boolean => /Mac/i.test(navigator.userAgent)
 
 /** 当前窗口句柄；权限在 capabilities/default.json 逐项放行 */
 const currentWindow = getCurrentWindow()
@@ -26,12 +23,8 @@ const minimizeWindow = (): void => {
   void currentWindow.minimize()
 }
 
-/** macOS 切全屏（对应原生红绿灯的绿键语义）；Windows/Linux 切最大化 */
-const toggleMaximizeOrFullscreen = (): void => {
-  if (isMacOS()) {
-    void currentWindow.isFullscreen().then((isFullscreen) => currentWindow.setFullscreen(!isFullscreen))
-    return
-  }
+/** 最大化 / 还原：三端同一行为（占满工作区，不进全屏） */
+const toggleMaximizeWindow = (): void => {
   void currentWindow.toggleMaximize()
 }
 
@@ -83,8 +76,8 @@ function installWindowControls(navbar: Element): void {
   strip.style.cssText = 'display:flex;align-items:center;gap:5px;margin-left:10px;flex-shrink:0;'
   strip.append(
     createControlButton({ label: '最小化', paths: '<path d="M5 12h14"/>', isClose: false, onClick: minimizeWindow }),
-    // 最大化方块缩到 12/24，与减号、叉号视觉等重
-    createControlButton({ label: '全屏', paths: '<rect width="12" height="12" x="6" y="6" rx="1.5"/>', isClose: false, onClick: toggleMaximizeOrFullscreen }),
+    // 最大化方块缩到 12/24，与减号、叉号视觉等重；行为三端统一为最大化/还原
+    createControlButton({ label: '最大化', paths: '<rect width="12" height="12" x="6" y="6" rx="1.5"/>', isClose: false, onClick: toggleMaximizeWindow }),
     createControlButton({ label: '关闭', paths: '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>', isClose: true, onClick: closeWindow }),
   )
   row.append(strip)
