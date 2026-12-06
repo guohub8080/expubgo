@@ -303,6 +303,7 @@ PUBLISHERS_MODE=include|exclude
 ### 其他
 
 - **语言**：UI 文案、内容和大部分注释都是**中文**。
+- **布尔量以 `is` 开头**（2026-12-06 站长定）：布尔变量、布尔状态字段、返回布尔的函数一律 `isXxx`（如 `isVisible`、`isSvgMouseBridge`），对应的 setter 写 `setIsXxx`。存量布尔名大多没跟上，动到哪个改哪个，不要为此单独全量扫仓。
 - **Web 部分是纯浏览器应用**，按 Web 标准开发，注意移动端浏览器兼容；桌面专属能力只经 `@dev/desktop` 接缝进入（见「桌面版（Tauri）与双构建隔离」），纯 Web 构建里不得出现任何桌面代码。
 
 ## 微信公众号兼容（expubgo 核心领域）
