@@ -437,7 +437,8 @@ const WechatSettings = () => {
             <div className="space-y-1.5">
               <Label htmlFor="wechat-account-avatar">头像（网页链接，可选）</Label>
               <AvatarView url={avatarUrl.trim()} className="size-20 rounded-lg" />
-              {/* 链接往往很长：多行文本域自动折行、随内容长高；网址里不该有空白，粘贴夹带的换行与空格直接去掉 */}
+              {/* 链接往往很长：多行文本域自动折行、随内容长高（默认一行高，与普通输入框等高）；
+                  网址里不该有空白，粘贴夹带的换行与空格直接去掉 */}
               <Textarea
                 id="wechat-account-avatar"
                 value={avatarUrl}
@@ -445,8 +446,8 @@ const WechatSettings = () => {
                 placeholder="https://… 图片地址"
                 spellCheck={false}
                 autoComplete="off"
-                rows={3}
-                className="min-h-20 font-mono text-sm"
+                rows={1}
+                className="min-h-9 py-[7px] font-mono text-sm"
               />
               {isAvatarInvalid && <p className="text-xs text-destructive">仅支持 http/https 网页链接</p>}
             </div>
