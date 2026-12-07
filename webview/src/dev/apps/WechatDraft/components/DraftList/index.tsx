@@ -1,8 +1,8 @@
 /** @jsxImportSource react */
 /**
- * 左栏：推送列表。顶部是当前公众号——头像只是头像，标题直接用公众号名（导航栏已写「草稿箱」），下面一行小字
- * 是 AppID，名称旁是独立的「切换公众号」下拉（不同的草稿箱）；再加刷新。下面是标题搜索，再下面是草稿条目（最新在前），
- * 底部按页加载。没有账号 / 不在桌面运行时 / 接口报错各有自己的占位。
+ * 左栏：推送列表。顶部两行——第一行只有身份区（头像、公众号名、AppID、「切换公众号」下拉），
+ * 第二行是搜索 + 新建 + 刷新；再下面是草稿条目（最新在前），底部按页加载。
+ * 没有账号 / 不在桌面运行时 / 接口报错各有自己的占位。
  *
  * 一条草稿就是一次推送，照发送的样子画：多图文画成卡片——头条是通栏封面 + 标题，其余每篇一行小图 + 标题，
  * 点哪篇预览哪篇；单篇草稿保持紧凑的一行。有未保存的修改或编排的草稿右上角带一个点。
@@ -267,118 +267,116 @@ export default function DraftList({ box, mediaId, articleIndex, isInDrawer = fal
     <>
       <Card className={cn('h-full overflow-hidden p-0', isInDrawer && 'rounded-none')}>
         <div className="flex h-full flex-col">
-          {/* 顶部：当前公众号——头像只是头像，标题直接用公众号名（下面一行小字 AppID），
-              名称旁是独立的「切换公众号」下拉；一个账号都没有时只剩「添加公众号」 */}
+          {/* 顶部第一行：只有身份区——头像、公众号名（下面一行小字 AppID）与「切换公众号」下拉；
+              一个账号都没有时只剩「添加公众号」。搜索、新建、刷新这些操作在第二行 */}
           <div className="flex-shrink-0 bg-muted/60 px-3 py-2">
-            <div className="flex items-center justify-between gap-2">
-              {isNotNil(activeAccount) ? (
-                <div className="flex min-w-0 items-center gap-2.5">
-                  <AvatarView url={defaultTo(activeAccount.avatarUrl, '')} className="size-9 rounded-lg ring-1 ring-foreground/10">
-                    <span className="flex h-full w-full items-center justify-center bg-primary/10 text-sm font-semibold text-primary">{activeAccount.name.slice(0, 1)}</span>
-                  </AvatarView>
-                  <div className="min-w-0 leading-tight">
-                    <div className="flex items-center gap-1.5">
-                      <h2 className="min-w-0 truncate text-sm font-semibold">{activeAccount.name}</h2>
-                      {draftList.totalCount > 0 && (
-                        <span className="inline-flex h-[18px] shrink-0 min-w-[18px] items-center justify-center rounded-full bg-primary/10 px-1.5 py-0 text-[10px] font-medium text-primary">
-                          {draftList.totalCount}
-                        </span>
-                      )}
-                    </div>
-                    <p className="truncate font-mono text-[11px] text-muted-foreground">{activeAccount.appId}</p>
+            {isNotNil(activeAccount) ? (
+              <div className="flex min-w-0 items-center gap-2.5">
+                <AvatarView url={defaultTo(activeAccount.avatarUrl, '')} className="size-9 rounded-lg ring-1 ring-foreground/10">
+                  <span className="flex h-full w-full items-center justify-center bg-primary/10 text-sm font-semibold text-primary">{activeAccount.name.slice(0, 1)}</span>
+                </AvatarView>
+                <div className="min-w-0 leading-tight">
+                  <div className="flex items-center gap-1.5">
+                    <h2 className="min-w-0 truncate text-sm font-semibold">{activeAccount.name}</h2>
+                    {draftList.totalCount > 0 && (
+                      <span className="inline-flex h-[18px] shrink-0 min-w-[18px] items-center justify-center rounded-full bg-primary/10 px-1.5 py-0 text-[10px] font-medium text-primary">
+                        {draftList.totalCount}
+                      </span>
+                    )}
                   </div>
-                  <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                      <button
-                        type="button"
-                        aria-label="切换公众号"
-                        title="切换公众号"
-                        className="inline-flex h-7 shrink-0 items-center rounded-md px-1.5 text-muted-foreground transition-colors duration-200 hover:bg-foreground/5 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none data-[state=open]:bg-foreground/5 data-[state=open]:text-foreground"
-                      >
-                        <ChevronDown className="size-3.5" />
-                      </button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="start" className="w-64 p-1.5">
-                      {accounts.map((account) => {
-                        const isCurrent = account.id === activeAccount.id
-                        return (
-                          <DropdownMenuItem key={account.id} onSelect={() => box.selectAccount(account.id)} className="gap-3 px-2 py-2">
-                            <AvatarView url={defaultTo(account.avatarUrl, '')} className="size-9 rounded-lg">
-                              <span className="flex h-full w-full items-center justify-center bg-primary/10 text-sm font-semibold text-primary">{account.name.slice(0, 1)}</span>
-                            </AvatarView>
-                            <span className="min-w-0 flex-1">
-                              <span className="block truncate text-sm font-medium">{account.name}</span>
-                              <span className="block truncate font-mono text-[11px] text-muted-foreground">{account.appId}</span>
-                            </span>
-                            {isCurrent && <Check className="shrink-0 text-primary" aria-hidden />}
-                            {isCurrent && <span className="sr-only">当前</span>}
-                          </DropdownMenuItem>
-                        )
-                      })}
-                      <DropdownMenuSeparator />
-                      <DropdownMenuItem onSelect={goAddAccount} className="gap-3 px-2 py-2 text-muted-foreground">
-                        <span className="flex size-9 shrink-0 items-center justify-center rounded-lg border border-dashed"><Plus className="size-4" /></span>
-                        添加公众号
-                      </DropdownMenuItem>
-                    </DropdownMenuContent>
-                  </DropdownMenu>
+                  <p className="truncate font-mono text-[11px] text-muted-foreground">{activeAccount.appId}</p>
                 </div>
-              ) : (
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <button
+                      type="button"
+                      aria-label="切换公众号"
+                      title="切换公众号"
+                      className="inline-flex h-7 shrink-0 items-center rounded-md px-1.5 text-muted-foreground transition-colors duration-200 hover:bg-foreground/5 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none data-[state=open]:bg-foreground/5 data-[state=open]:text-foreground"
+                    >
+                      <ChevronDown className="size-3.5" />
+                    </button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="start" className="w-64 p-1.5">
+                    {accounts.map((account) => {
+                      const isCurrent = account.id === activeAccount.id
+                      return (
+                        <DropdownMenuItem key={account.id} onSelect={() => box.selectAccount(account.id)} className="gap-3 px-2 py-2">
+                          <AvatarView url={defaultTo(account.avatarUrl, '')} className="size-9 rounded-lg">
+                            <span className="flex h-full w-full items-center justify-center bg-primary/10 text-sm font-semibold text-primary">{account.name.slice(0, 1)}</span>
+                          </AvatarView>
+                          <span className="min-w-0 flex-1">
+                            <span className="block truncate text-sm font-medium">{account.name}</span>
+                            <span className="block truncate font-mono text-[11px] text-muted-foreground">{account.appId}</span>
+                          </span>
+                          {isCurrent && <Check className="shrink-0 text-primary" aria-hidden />}
+                          {isCurrent && <span className="sr-only">当前</span>}
+                        </DropdownMenuItem>
+                      )
+                    })}
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem onSelect={goAddAccount} className="gap-3 px-2 py-2 text-muted-foreground">
+                      <span className="flex size-9 shrink-0 items-center justify-center rounded-lg border border-dashed"><Plus className="size-4" /></span>
+                      添加公众号
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={goAddAccount}
+                className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-dashed px-3 text-sm text-muted-foreground transition-colors duration-200 hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+              >
+                <Plus className="size-4" />
+                添加公众号
+              </button>
+            )}
+          </div>
+          {/* 第二行：标题搜索 + 新建 / 刷新（抽屉形态再多个关闭） */}
+          <div className="flex-shrink-0 border-b border-border px-3 py-2">
+            <div className="flex items-center gap-1">
+              <div className="relative min-w-0 flex-1">
+                <Search className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground/70" />
+                <Input
+                  value={query}
+                  onChange={(event) => setQuery(event.target.value)}
+                  placeholder="搜索标题"
+                  aria-label="搜索草稿标题"
+                  className="h-8 pr-2 pl-8 text-sm"
+                  disabled={draftList.items.length === 0}
+                />
+              </div>
+              <button
+                type="button"
+                onClick={() => { box.openNewPush(); setMobileDraftList(false) }}
+                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md transition-all duration-200 hover:bg-foreground/10 disabled:opacity-40"
+                aria-label="新建推送"
+                title="新建推送"
+                disabled={accounts.length === 0}
+              >
+                <Plus className="h-4 w-4 text-foreground/70 hover:text-foreground" />
+              </button>
+              <button
+                type="button"
+                onClick={() => void box.refresh()}
+                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md transition-all duration-200 hover:bg-foreground/10 disabled:opacity-40"
+                aria-label="刷新草稿列表"
+                title="刷新"
+                disabled={draftList.isRefreshing || accounts.length === 0}
+              >
+                <RefreshCw className={cn('h-4 w-4 text-foreground/70 hover:text-foreground', draftList.isRefreshing && 'animate-spin')} />
+              </button>
+              {isInDrawer && (
                 <button
                   type="button"
-                  onClick={goAddAccount}
-                  className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-dashed px-3 text-sm text-muted-foreground transition-colors duration-200 hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                  onClick={() => setMobileDraftList(false)}
+                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md transition-all duration-200 hover:bg-foreground/10"
+                  aria-label="关闭"
                 >
-                  <Plus className="size-4" />
-                  添加公众号
+                  <X className="h-4 w-4 text-foreground/70 hover:text-foreground" />
                 </button>
               )}
-              <div className="flex items-center gap-1">
-                <button
-                  type="button"
-                  onClick={() => { box.openNewPush(); setMobileDraftList(false) }}
-                  className="flex h-8 w-8 items-center justify-center rounded-md transition-all duration-200 hover:bg-foreground/10 disabled:opacity-40"
-                  aria-label="新建推送"
-                  title="新建推送"
-                  disabled={accounts.length === 0}
-                >
-                  <Plus className="h-4 w-4 text-foreground/70 hover:text-foreground" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => void box.refresh()}
-                  className="flex h-8 w-8 items-center justify-center rounded-md transition-all duration-200 hover:bg-foreground/10 disabled:opacity-40"
-                  aria-label="刷新草稿列表"
-                  title="刷新"
-                  disabled={draftList.isRefreshing || accounts.length === 0}
-                >
-                  <RefreshCw className={cn('h-4 w-4 text-foreground/70 hover:text-foreground', draftList.isRefreshing && 'animate-spin')} />
-                </button>
-                {isInDrawer && (
-                  <button
-                    type="button"
-                    onClick={() => setMobileDraftList(false)}
-                    className="flex h-8 w-8 items-center justify-center rounded-md transition-all duration-200 hover:bg-foreground/10"
-                    aria-label="关闭"
-                  >
-                    <X className="h-4 w-4 text-foreground/70 hover:text-foreground" />
-                  </button>
-                )}
-              </div>
-            </div>
-          </div>
-          {/* 标题搜索 */}
-          <div className="flex-shrink-0 border-b border-border px-3 py-2">
-            <div className="relative">
-              <Search className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground/70" />
-              <Input
-                value={query}
-                onChange={(event) => setQuery(event.target.value)}
-                placeholder="搜索标题"
-                aria-label="搜索草稿标题"
-                className="h-8 pl-8 text-sm"
-                disabled={draftList.items.length === 0}
-              />
             </div>
           </div>
           <div className="min-h-0 flex-1 overflow-y-auto">{renderBody()}</div>
