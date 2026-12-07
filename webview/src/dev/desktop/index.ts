@@ -63,3 +63,21 @@ export async function fetchHttpFormDesktop(url: string, init: { method?: string;
   const { desktopHttpForm } = await import('./http')
   return desktopHttpForm(url, { method: defaultTo(init.method, 'POST'), file: init.file })
 }
+
+/** 桌面侧保存一个文件：弹系统的「存储为」对话框，再把字节写到选中的位置。
+ *  返回保存到的路径；用户在对话框里取消返回空串；非桌面运行时返回 null（调用方退回浏览器下载） */
+export async function saveFileDesktop(props: { fileName: string; data: Uint8Array }): Promise<string | null> {
+  if (!__DESKTOP__) return null
+  if (!isDesktopRuntime()) return null
+  const { desktopSaveFile } = await import('./files')
+  return desktopSaveFile({ fileName: props.fileName, data: props.data })
+}
+
+/** 桌面侧把一张 PNG 写进系统剪贴板。非桌面运行时返回 null（调用方退回浏览器自己的剪贴板接口） */
+export async function copyImageDesktop(props: { data: Uint8Array }): Promise<boolean | null> {
+  if (!__DESKTOP__) return null
+  if (!isDesktopRuntime()) return null
+  const { desktopCopyImage } = await import('./clipboard')
+  await desktopCopyImage({ data: props.data })
+  return true
+}

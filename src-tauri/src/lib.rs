@@ -10,6 +10,13 @@ pub fn run() {
     .plugin(tauri_plugin_opener::init())
     // 跨域请求走 Rust 侧发出（微信配置页验证凭据用）；放行范围在 capabilities http:default
     .plugin(tauri_plugin_http::init())
+    // 保存文件走系统的「存储为」对话框；选中的路径由对话框插件自己加进文件插件的作用域，
+    // 所以文件权限只要放行写命令、不必预先写死目录
+    .plugin(tauri_plugin_dialog::init())
+    // 往对话框选中的位置写文件（封面制作保存本地）
+    .plugin(tauri_plugin_fs::init())
+    // 图片写进系统剪贴板（封面制作复制到剪贴板）
+    .plugin(tauri_plugin_clipboard_manager::init())
     .on_window_event(|window, event| {
       // 关窗只隐藏：关掉后应用留在程序坞，点图标时原样恢复（页面状态不丢）；退出走 Cmd+Q
       if let tauri::WindowEvent::CloseRequested { api, .. } = event {

@@ -1,7 +1,7 @@
 /**
  * 桌面侧跨域请求：走官方 http 插件（Rust 侧发出，绕开网页视图的 CORS 限制）。
  * 允许的目标范围在 capabilities http:default 里声明（微信接口域名 api.weixin.qq.com；图床 mmbiz.qpic.cn
- * 当初为取封面原图放行，现在没有调用方了，放行条目留着，收掉要重编桌面壳）。
+ * 给封面制作取微信图的字节用——图床不给跨域许可，网页视图里读不到它的像素）。
  * 只能经接缝（@dev/desktop）的守卫动态引入，不得被应用代码直接 import。
  */
 import { defaultTo } from 'es-toolkit/compat'
