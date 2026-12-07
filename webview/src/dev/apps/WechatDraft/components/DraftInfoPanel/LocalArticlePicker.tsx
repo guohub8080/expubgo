@@ -1,7 +1,7 @@
 /** @jsxImportSource react */
 /**
  * 本地文章选择器：列出壳子文章登记表里的全部文章（最新在前），可按标题搜索。
- * 文章自带的封面不会写进微信（写入只认素材库的素材 id），所以有没有封面都能选——封面是选完之后另贴的。
+ * 文章自带的封面不会写进微信（写入只认素材库的素材 id），所以有没有封面都能选——封面是选完之后另从素材库选的。
  */
 import { useMemo, useState } from 'react'
 import { FileStack, Search } from 'lucide-react'

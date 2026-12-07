@@ -4,7 +4,7 @@
  * 微信没有单篇增删、调序的接口，这些调整先记在编排稿里（不动微信）；
  * 保存 = 新建一条草稿、再删掉被取代的旧草稿，草稿 id 会变，所以保存前要确认。
  * 新推送（草稿还没建）也从这里起步：篇目从零加起，保存只是新建。
- * 本地文章带不走封面素材：加进来后要从素材库贴一个素材 id 当封面，没贴齐不让保存（微信要求图文必须带封面）。
+ * 本地文章带不走封面素材：加进来后要从素材库选一张当封面（没选齐不让保存，微信要求图文必须带封面）。
  */
 import { useState } from 'react'
 import { ArrowDown, ArrowUp, FileStack, ImagePlus, Plus, X } from 'lucide-react'
@@ -18,16 +18,14 @@ import { defaultTo, omit } from 'es-toolkit/compat'
 import { isNil, isNotNil } from 'es-toolkit/predicate'
 import { getDayjs } from '@dev/utils/utDateTime/exDayjs'
 import type { I_DraftArticle } from '@dev/wechatApi'
-import type { I_WechatApiAccount } from '@apps/WechatSettings/store/configStore'
 import type { T_DraftBox } from '../../hooks/useDraftBox'
 import { listLocalArticles } from '../../hooks/localArticles'
-import { useMaterialImage } from '../../hooks/materialImage'
 import {
   NEW_PUSH_KEY, draftSlotKey, identityPushSlots, isPushDraftClean, useWechatDraftStore, type I_SlotCover, type T_DraftSlot,
 } from '../../store/useWechatDraftStore'
 import { DraftThumb } from '../DraftList'
 import LocalArticlePicker from './LocalArticlePicker'
-import PasteCoverDialog from './PasteCoverDialog'
+import CoverPickerDialog from './CoverPickerDialog'
 import { DirtyBar, IconButton, PanelSection } from './shared'
 import { moveItem } from './panelUtils'
 
@@ -41,18 +39,12 @@ interface I_PushStructureProps {
   articleCount: number
 }
 
-/** 本地文章位置贴的封面缩略图：只贴了素材 id 的，按 id 把原图取回来显示 */
-function SlotCoverThumb({ account, cover }: { account: I_WechatApiAccount | undefined; cover: I_SlotCover }) {
-  const original = useMaterialImage({ account, mediaId: cover.previewUrl === '' ? cover.thumbMediaId : '' })
-  return <DraftThumb url={cover.previewUrl !== '' ? cover.previewUrl : original.status === 'ready' ? original.url : ''} isSelected={false} size={32} />
-}
-
 export default function PushStructure({ box, baseMediaId, articleIndex, articleCount }: I_PushStructureProps) {
   const [isShowMergeDialog, setIsShowMergeDialog] = useState(false)
   const [isShowLocalPicker, setIsShowLocalPicker] = useState(false)
   const [isShowSaveConfirm, setIsShowSaveConfirm] = useState(false)
-  /** 正在给它贴封面的本地文章位置（第几篇）；没有在贴就是 null */
-  const [pasteTarget, setPasteTarget] = useState<number | null>(null)
+  /** 正在给它选封面的本地文章位置（第几篇）；没有在选就是 null */
+  const [coverTarget, setCoverTarget] = useState<number | null>(null)
   const { setPushDraftMap } = useWechatDraftStore()
 
   const isNewPush = isNil(baseMediaId)
@@ -62,8 +54,11 @@ export default function PushStructure({ box, baseMediaId, articleIndex, articleC
   const isDirty = isNewPush ? slots.length > 0 : !isPushDraftClean(box.pushDraftMap[mediaId], mediaId, articleCount)
   /** 最少留一篇；新推送可以清空 */
   const minSlots = isNewPush ? 0 : 1
-  /** 有本地文章还没贴封面：微信要求图文必须带封面，没贴齐不让保存 */
+  /** 有本地文章还没选封面：微信要求图文必须带封面，没选齐不让保存 */
   const isMissingSlotCover = slots.some((slot) => slot.source === 'local' && isNil(slot.cover))
+  /** 正在选封面的那个位置现在的封面 */
+  const targetSlot = isNil(coverTarget) ? undefined : slots[coverTarget]
+  const targetCover = targetSlot?.source === 'local' ? targetSlot.cover : undefined
 
   const setSlots = (next: T_DraftSlot[]) => setPushDraftMap((prev) => ({ ...prev, [mediaId]: { slots: next } }))
 
@@ -98,22 +93,20 @@ export default function PushStructure({ box, baseMediaId, articleIndex, articleC
     const title = slot.source === 'local'
       ? defaultTo(local?.title, '本地文章')
       : isNil(article) || article.title === '' ? '未命名' : article.title
-    // 本地文章只显示贴进去的那张封面：文章自带的封面不会写进微信，摆出来会让人以为已经有了
+    // 本地文章只显示从素材库选进去的那张封面：文章自带的封面不会写进微信，摆出来会让人以为已经有了
     const thumbUrl = slot.source === 'local' ? defaultTo(slotCover?.previewUrl, '') : defaultTo(article?.thumbUrl, '')
     return (
       <div key={draftSlotKey(slot)} className={cn('flex items-center gap-1.5 rounded-md py-1 pl-2 pr-1', isViewing ? 'bg-primary/10' : 'hover:bg-accent/60')}>
         <span className="w-3.5 shrink-0 text-right font-mono text-[11px] text-muted-foreground tabular-nums">{position + 1}</span>
-        {slot.source === 'local' && isNotNil(slotCover) ? (
-          <SlotCoverThumb account={box.activeAccount} cover={slotCover} />
-        ) : thumbUrl !== '' ? (
+        {thumbUrl !== '' ? (
           <DraftThumb url={thumbUrl} isSelected={false} size={32} />
         ) : slot.source === 'local' ? (
           <button
             type="button"
-            onClick={() => setPasteTarget(position)}
+            onClick={() => setCoverTarget(position)}
             disabled={box.isWriting}
-            aria-label="贴封面 ID"
-            title="贴封面 ID"
+            aria-label="选封面"
+            title="选封面"
             className="flex size-8 shrink-0 items-center justify-center rounded-md border border-dashed border-amber-500/70 text-amber-700 transition-colors hover:bg-amber-500/10 disabled:pointer-events-none disabled:opacity-40"
           >
             <ImagePlus className="size-4" />
@@ -129,11 +122,11 @@ export default function PushStructure({ box, baseMediaId, articleIndex, articleC
             </p>
             <button
               type="button"
-              onClick={() => setPasteTarget(position)}
+              onClick={() => setCoverTarget(position)}
               disabled={box.isWriting}
               className={cn('text-[11px] leading-4 underline-offset-2 hover:underline disabled:pointer-events-none disabled:opacity-40', isNil(slotCover) ? 'text-amber-700' : 'text-muted-foreground')}
             >
-              {isNil(slotCover) ? '贴封面 ID' : '封面已贴 · 更换'}
+              {isNil(slotCover) ? '选封面' : '封面已选 · 更换'}
             </button>
           </div>
         ) : (
@@ -176,7 +169,7 @@ export default function PushStructure({ box, baseMediaId, articleIndex, articleC
       {isDirty && (
         <>
           {isBlockedByFieldEdits && <p className="text-xs leading-relaxed text-amber-700">有篇的信息修改还没保存，先保存或放弃它们，再重建草稿。</p>}
-          {isMissingSlotCover && <p className="text-xs leading-relaxed text-amber-700">有本地文章还没贴封面。</p>}
+          {isMissingSlotCover && <p className="text-xs leading-relaxed text-amber-700">有本地文章还没选封面。</p>}
           <DirtyBar
             message={isNewPush ? '篇目还没写进微信。保存会在草稿箱里新建一条草稿。' : '篇目的调整还没写入微信。保存会重建这条草稿（草稿 id 会变）。'}
             saveLabel={isNewPush ? '创建草稿' : '保存（重建）'}
@@ -218,7 +211,7 @@ export default function PushStructure({ box, baseMediaId, articleIndex, articleC
         </DialogContent>
       </Dialog>
 
-      {/* 本地文章：加进来的篇要贴一个素材库的封面 id，保存时才写进微信 */}
+      {/* 本地文章：加进来的篇要从素材库选一张封面，保存时才写进微信 */}
       <LocalArticlePicker
         isOpen={isShowLocalPicker}
         onOpenChange={setIsShowLocalPicker}
@@ -226,14 +219,17 @@ export default function PushStructure({ box, baseMediaId, articleIndex, articleC
         onPick={(viewKey) => setSlots([...slots, { source: 'local', viewKey }])}
       />
 
-      {/* 给某一篇本地文章配封面：贴素材库的素材 id */}
-      <PasteCoverDialog
-        isOpen={isNotNil(pasteTarget)}
-        onOpenChange={(isOpen) => { if (!isOpen) setPasteTarget(null) }}
-        onApply={(cover) => {
-          const position = pasteTarget
+      {/* 给某一篇本地文章选封面：与右栏「配置封面图」是同一个弹窗（从素材库挑 + 两档裁切） */}
+      <CoverPickerDialog
+        isOpen={isNotNil(coverTarget)}
+        onOpenChange={(isOpen) => { if (!isOpen) setCoverTarget(null) }}
+        account={box.activeAccount}
+        cover={targetCover}
+        onConfirm={({ cover }) => {
+          const position = coverTarget
           if (isNil(position)) return
-          setSlots(setSlotCover(slots, position, { thumbMediaId: cover.mediaId, previewUrl: cover.url }))
+          setSlots(setSlotCover(slots, position, cover))
+          setCoverTarget(null)
         }}
       />
 

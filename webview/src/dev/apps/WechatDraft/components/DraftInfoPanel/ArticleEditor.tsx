@@ -2,7 +2,7 @@
 /**
  * 「当前篇」：标题 / 作者 / 摘要 / 原文链接 / 封面 / 留言开关，就地改；保存 = 整篇更新。
  * 改动先记在内存里（按「草稿:篇」记），切走再回来还在；点了保存才写进微信，以微信那边为准重取。
- * 封面只认素材库的素材 id：弹窗里从素材库选图、或贴素材 id（上传归素材库，这里不传图），弹窗与两档裁剪和文章预览页是同一份；
+ * 封面只能从素材库里挑（微信的封面字段只认永久素材 id）：弹窗里从素材库选图、再定两档裁剪，弹窗的壳与裁切和文章预览页是同一份；
  * 原稿自己的封面按素材 id 另取原图（草稿带回来的封面地址是微信裁过的那张，不能当原图裁）。
  * 只改裁剪不换图也算未保存修改，保存时按原封面素材写坐标。
  * 每次写入前会留一份写前快照，写坏了可以一键放回去。
@@ -16,14 +16,14 @@ import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from '@shadcn/components/ui/alert-dialog.tsx'
 import { defaultTo, omit } from 'es-toolkit/compat'
-import { isNotNil } from 'es-toolkit/predicate'
+import { isNil, isNotNil } from 'es-toolkit/predicate'
 import { getDayjs } from '@dev/utils/utDateTime/exDayjs'
-import type { I_DraftArticle, I_DraftArticleFields, I_DraftCrop } from '@dev/wechatApi'
+import type { I_DraftArticle, I_DraftArticleFields } from '@dev/wechatApi'
 import type { T_DraftBox } from '../../hooks/useDraftBox'
-import { articleEditKey, useWechatDraftStore, type I_ArticleEdit, type I_DraftSnapshot } from '../../store/useWechatDraftStore'
+import { articleEditKey, useWechatDraftStore, type I_ArticleEdit, type I_DraftSnapshot, type I_PendingCover } from '../../store/useWechatDraftStore'
 import { useMaterialImage } from '../../hooks/materialImage'
 import CoverField from './CoverField'
-import type { I_PastedCover } from './coverPaste'
+import type { I_CoverPickResult } from './CoverPickerDialog'
 import { isSameCrops } from './coverCrops'
 import { DirtyBar, Field, PanelSection } from './shared'
 import { inputClass, textareaClass } from './panelUtils'
@@ -83,19 +83,15 @@ export default function ArticleEditor({ box, mediaId, article, index, articleCou
   }
 
   /**
-   * 换封面：素材 id 是素材库里的（地址只用来预览，可以不给）。
-   * 裁剪先留空 = 官方居中裁，进弹窗还能改；换了图，之前记的裁剪就作废。
+   * 弹窗里确认了封面。换了图：新封面的素材是素材库里的，裁剪先留空 = 官方居中裁，进弹窗还能改；旧的裁剪作废。
+   * 没换图、只动了框：记成「只改裁剪」，保存时按原封面素材写坐标（值回到原样就不算改过）。
    */
-  const changeCover = (next: I_PastedCover) => {
-    patchEdit((current) => ({ ...omit(current, ['coverCrops']), cover: { thumbMediaId: next.mediaId, previewUrl: next.url, crops: [] } }))
-  }
-
-  /** 改裁剪：换过封面就改待写入的封面；没换封面就记成「只改裁剪」，保存时按原封面素材写坐标 */
-  const changeCrops = (next: I_DraftCrop[]) => {
+  const applyCover = ({ cover, isSourceChanged }: I_CoverPickResult) => {
     patchEdit((current) => {
-      if (isNotNil(current.cover)) return { ...current, cover: { ...current.cover, crops: next } }
-      if (isSameCrops(next, article.crops)) return omit(current, ['coverCrops'])
-      return { ...current, coverCrops: next }
+      if (isSourceChanged) return { ...omit(current, ['coverCrops']), cover }
+      if (isNotNil(current.cover)) return { ...current, cover: { ...current.cover, crops: cover.crops } }
+      if (isSameCrops(cover.crops, article.crops)) return omit(current, ['coverCrops'])
+      return { ...current, coverCrops: cover.crops }
     })
   }
 
@@ -113,15 +109,15 @@ export default function ArticleEditor({ box, mediaId, article, index, articleCou
   const original = useMaterialImage({ account: box.activeAccount, mediaId: isNotNil(pendingCover) || isPicMessage || article.thumbMediaId === '' ? '' : article.thumbMediaId })
 
   /** 封面显示：待写入的新封面优先（它带的本来就是原图地址），其次原封面 */
-  const coverSource = isNotNil(pendingCover)
-    ? { thumbMediaId: pendingCover.thumbMediaId, thumbUrl: pendingCover.previewUrl, crops: pendingCover.crops, isThumbDerived: false }
+  const coverSource: I_PendingCover = isNotNil(pendingCover)
+    ? pendingCover
     : {
       thumbMediaId: article.thumbMediaId,
-      thumbUrl: original.status === 'ready' ? original.url : article.thumbUrl,
+      previewUrl: original.status === 'ready' ? original.url : article.thumbUrl,
       crops: defaultTo(pendingCrops, article.crops),
-      // 原图还没取到（或这篇没有素材 id 可取）：手上这个地址是裁过的图
-      isThumbDerived: original.status !== 'ready',
     }
+  // 原图还没取到（或这篇没有素材 id 可取）：手上这个地址是裁过的图
+  const isThumbDerived = isNil(pendingCover) && original.status !== 'ready'
   /** 封面落定了没有：选了素材库的图，或者原稿自己带封面素材（没落定微信不让保存） */
   const isCoverSet = coverSource.thumbMediaId !== ''
   const isTitleEmpty = defaultTo(fields.title, article.title).trim() === ''
@@ -139,16 +135,13 @@ export default function ArticleEditor({ box, mediaId, article, index, articleCou
           <span className="block text-xs text-muted-foreground select-none">封面</span>
           <CoverField
             account={box.activeAccount}
-            thumbMediaId={coverSource.thumbMediaId}
-            thumbUrl={coverSource.thumbUrl}
-            isThumbDerived={coverSource.isThumbDerived}
+            cover={coverSource}
+            isThumbDerived={isThumbDerived}
             isCoverSet={isCoverSet}
-            crops={coverSource.crops}
             isWriting={box.isWriting}
             isDirty={isCoverDirty}
-            onChangeCover={changeCover}
+            onConfirm={applyCover}
             onReset={resetCover}
-            onChangeCrops={changeCrops}
           />
         </div>
       )}

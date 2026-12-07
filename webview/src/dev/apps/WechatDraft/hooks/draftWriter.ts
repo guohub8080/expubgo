@@ -7,7 +7,7 @@
  * - 删除：整条草稿，不可撤销。
  *
  * 封面只认素材库的素材 id：草稿里已有的篇沿用读出来的 id；换封面、给本地文章配封面，
- * 用的都是素材库里的素材 id（弹窗里从素材库选的，或从素材库复制出来贴进来的）。这里不传图，所以也没有补传与回收。
+ * 用的都是「配置封面图」弹窗里从素材库选出来的那条素材。这里不传图，所以也没有补传与回收。
  * 真碰上没有封面素材的图文（微信要求图文必须带封面），在动微信之前就拦下。
  */
 import { isNil, isNotNil, isString } from 'es-toolkit/predicate'
@@ -31,7 +31,7 @@ export interface I_WriteContext {
   account: I_WechatApiAccount
   /** 取某条草稿带正文的篇（缓存里有就用，没有拉一次） */
   loadArticles: (mediaId: string) => Promise<T_ApiCall<I_DraftArticle[]>>
-  /** 本地文章 → 写入用的篇对象；封面是贴进来的素材库素材 */
+  /** 本地文章 → 写入用的篇对象；封面是从素材库选的那条素材（带两档裁剪） */
   buildLocalArticle: (props: { viewKey: string; cover?: I_SlotCover }) => Promise<T_ApiCall<T_DraftArticlePayload>>
   /** 写之前留快照：这些草稿的篇会被覆盖或整条删除 */
   snapshot: (mediaIds: string[]) => void

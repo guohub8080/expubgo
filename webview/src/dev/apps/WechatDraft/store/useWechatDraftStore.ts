@@ -77,13 +77,15 @@ export const draftDetailMapAtom = atom<Record<string, T_DraftDetailEntry>>({})
 /** 封面的素材：素材库里的那条素材（写入只认素材 id，地址只是带来看预览的） */
 export interface I_SlotCover {
   thumbMediaId: string
-  /** 预览用的地址；没给就是空串 */
+  /** 预览用的地址 */
   previewUrl: string
+  /** 两档裁剪；没有 = 微信按居中裁（早先存的编排稿没存这一项） */
+  crops?: I_DraftCrop[]
 }
 
 /**
  * 编排稿里的一个位置：指向一篇已经在草稿箱里的稿，或一篇本地文章。
- * 草稿里的篇封面是它自己的；本地文章带不走封面素材，要从素材库贴一个进来才写得进微信。
+ * 草稿里的篇封面是它自己的；本地文章带不走封面素材，要从素材库选一张进来才写得进微信。
  */
 export type T_DraftSlot =
   | { source: 'wechat'; mediaId: string; index: number }
@@ -115,7 +117,7 @@ export function isPushDraftClean(draft: I_PushDraft | undefined, mediaId: string
 /** 编排稿：按被编辑的草稿 id 记 */
 export const pushDraftMapAtom = atom<Record<string, I_PushDraft>>({})
 
-/** 待写入的新封面：素材是素材库里的（「复制 ID」贴进来的），另记两档裁剪 */
+/** 待写入的新封面：素材是素材库里的（「配置封面图」弹窗里选的），另记两档裁剪 */
 export interface I_PendingCover extends I_SlotCover {
   crops: I_DraftCrop[]
 }

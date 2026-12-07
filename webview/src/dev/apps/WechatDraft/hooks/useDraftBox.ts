@@ -305,7 +305,7 @@ export function useDraftBox({ mediaId }: { mediaId: string | undefined }) {
       return
     }
     setArticleEditMap((prev) => omit(prev, [articleEditKey(targetMediaId, index)]))
-    // 左栏跟着改：标题，以及换封面时的预览图（刷新后以接口为准；只贴了 id 没地址的，缩略位先空着）
+    // 左栏跟着改：标题，以及换封面时的预览图（刷新后以接口为准）
     const nextTitle = defaultTo(edit.fields?.title, article.title)
     const nextCover = isNotNil(edit.cover) ? { thumbUrl: edit.cover.previewUrl, crops: edit.cover.crops } : {}
     setDraftList((prev) => ({
