@@ -1,21 +1,26 @@
 /**
- * 微信草稿箱 —— 公众号草稿箱的查看页（只读）。
+ * 微信草稿箱 —— 公众号草稿箱的编排与编辑页。
  *
  * 数据全部来自官方接口：草稿列表（draft/batchget，不带正文）、点开后的草稿详情（draft/get）、
  * 图片消息的图片（material/get_material）。调用凭据来自「微信配置」里已验证的公众号账号；
  * 请求经桌面接缝发出，浏览器里打不开微信接口，页面会直接说明。
  *
+ * 一条草稿就是一次推送：左栏按「头条 + 次条」把每条草稿画出来，点哪篇预览哪篇；
+ * 右栏编排这次推送（调序 / 并入 / 移除，保存 = 重建草稿）并编辑当前篇（整篇更新）。
+ *
  * 布局与微信文章预览页同构：左列表 + 中预览 + 右信息栏。宽屏三栏整体居中；
- * 中屏列表走抽屉；窄屏列表与信息栏都走抽屉。选中的草稿记在地址里（/wechat-draft/<mediaId>），
- * 数据编排只有页面级的一份（useDraftBox）——栏位只是它的显示层，开关栏位不影响取数。
+ * 中屏列表走抽屉；窄屏列表与信息栏都走抽屉。选中的草稿与篇记在地址里
+ * （/wechat-draft/<mediaId>/<篇序号>），数据编排只有页面级的一份（useDraftBox）——
+ * 栏位只是它的显示层，开关栏位不影响取数。
  */
 import { useEffect, useRef } from 'react'
 import { useParams } from 'react-router'
 import { useWindowSize } from 'react-use'
+import { defaultTo } from 'es-toolkit/compat'
 import { useExPubSuiteKitConfig } from '@guohub8080/expub-suitekit'
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@shadcn/components/ui/sheet.tsx'
 import { WECHAT_DRAFT_LAYOUT, useWechatDraftStore } from './store/useWechatDraftStore'
-import { useDraftBox } from './hooks/useDraftBox'
+import { parseArticleIndex, useDraftBox } from './hooks/useDraftBox'
 import DraftList from './components/DraftList'
 import DraftPreview from './components/DraftPreview'
 import DraftInfoPanel from './components/DraftInfoPanel'
@@ -41,13 +46,24 @@ function createDrawerCloseHandler(setIsOpen: (isOpen: boolean) => void) {
 
 export default function WechatDraft() {
   const navigationHeight = useExPubSuiteKitConfig().values.navbar.height
-  const { mediaId } = useParams()
+  const { mediaId, articleIndex: articleIndexParam } = useParams()
+  const articleIndex = parseArticleIndex(articleIndexParam)
   const { width } = useWindowSize()
   const {
     isShowDraftList, isShowInfoPanel, isMobileShowDraftList, isMobileShowInfoPanel,
     setIsShowDraftList, setIsShowInfoPanel, setMobileDraftList, setMobileInfoPanel,
   } = useWechatDraftStore()
   const box = useDraftBox({ mediaId })
+
+  // 换了草稿或篇：页面滚回顶（首次挂载除外——保留浏览器自己的滚动恢复）
+  const lastViewKeyRef = useRef<string | null>(null)
+  useEffect(() => {
+    const viewKey = `${defaultTo(mediaId, '')}:${articleIndex}`
+    if (lastViewKeyRef.current === viewKey) return
+    const isFirstMount = lastViewKeyRef.current === null
+    lastViewKeyRef.current = viewKey
+    if (!isFirstMount) window.scrollTo({ top: 0 })
+  }, [mediaId, articleIndex])
 
   // 断点变化时自动调整栏位：只在跨断点那一拍动手，不覆盖用户平时的手动开关
   const lastBreakpointRef = useRef<T_Breakpoint | null>(null)
@@ -75,16 +91,16 @@ export default function WechatDraft() {
         <SheetContent side="left" className="p-0" hideClose={true} style={{ width: `${WECHAT_DRAFT_LAYOUT.LIST_WIDTH}px` }}>
           <SheetTitle className="sr-only">草稿列表</SheetTitle>
           <SheetDescription className="sr-only">公众号草稿箱</SheetDescription>
-          <DraftList box={box} mediaId={mediaId} isInDrawer />
+          <DraftList box={box} mediaId={mediaId} articleIndex={articleIndex} isInDrawer />
         </SheetContent>
       </Sheet>
 
       {/* 右侧抽屉：信息栏收起或窗口不够宽时用 */}
       <Sheet open={isMobileShowInfoPanel} onOpenChange={handleInfoPanelDrawer}>
         <SheetContent side="right" className="p-0" hideClose={true} style={{ width: `${WECHAT_DRAFT_LAYOUT.INFO_PANEL_WIDTH}px` }}>
-          <SheetTitle className="sr-only">草稿信息</SheetTitle>
-          <SheetDescription className="sr-only">选中草稿的信息</SheetDescription>
-          <DraftInfoPanel box={box} mediaId={mediaId} isInDrawer />
+          <SheetTitle className="sr-only">推送与文章</SheetTitle>
+          <SheetDescription className="sr-only">选中草稿的编排与当前篇的编辑</SheetDescription>
+          <DraftInfoPanel box={box} mediaId={mediaId} articleIndex={articleIndex} isInDrawer />
         </SheetContent>
       </Sheet>
 
@@ -103,12 +119,12 @@ export default function WechatDraft() {
               paddingBottom: UNI_MARGIN,
             }}
           >
-            <DraftList box={box} mediaId={mediaId} />
+            <DraftList box={box} mediaId={mediaId} articleIndex={articleIndex} />
           </aside>
         )}
 
         <main className="flex-1" style={{ minWidth: 0 }}>
-          <DraftPreview box={box} mediaId={mediaId} navigationHeight={navigationHeight} />
+          <DraftPreview box={box} mediaId={mediaId} articleIndex={articleIndex} navigationHeight={navigationHeight} />
         </main>
 
         {isShowRightColumn && (
@@ -124,7 +140,7 @@ export default function WechatDraft() {
               paddingRight: UNI_MARGIN,
             }}
           >
-            <DraftInfoPanel box={box} mediaId={mediaId} />
+            <DraftInfoPanel box={box} mediaId={mediaId} articleIndex={articleIndex} />
           </aside>
         )}
       </div>

@@ -4,12 +4,14 @@
  * 一并抽出来供页面展示与复制。
  */
 import { defaultTo } from 'es-toolkit/compat'
+import { isNotNil } from 'es-toolkit/predicate'
 
-/** 结构化的接口失败：人话提示 + 本机出口 IP（仅白名单类报错有）+ 原始报错 */
+/** 结构化的接口失败：人话提示 + 本机出口 IP（仅白名单类报错有）+ 原始报错 + 官方错误码（本地判定的失败没有） */
 export interface I_WechatApiFailure {
   hint: string
   ips: string[]
   raw: string
+  code?: number
 }
 
 /** 官方错误码 → 一句人话（没列到的码回退成「错误码 N」） */
@@ -23,7 +25,19 @@ const WECHAT_API_ERROR_HINTS: Record<string, string> = {
   '42001': '凭据已过期',
   '45009': '调用频率超限，稍后再试',
   '48001': '这个账号没有该接口的权限',
+  '40005': '图片格式不支持',
+  '40007': '草稿或素材不存在（可能已被删除）',
+  '40114': '篇的序号无效',
+  '41039': '原文链接无效',
+  '45166': '正文被微信拒绝（可能超过长度限制）',
+  '53404': '账号已被限制带货能力，请删除商品后重试',
+  '53405': '插入的商品信息有误',
+  '53406': '请先开通带货能力',
+  '88000': '这个账号没有留言权限',
 }
+
+/** 「素材 id 无效」类错误码：缓存的封面素材可能已在后台被删，作废缓存重传一次即可恢复 */
+export const WECHAT_INVALID_MEDIA_CODES: number[] = [40007]
 
 /** 凭据失效/过期的错误码：作废缓存换新凭据重试一次即可恢复 */
 export const WECHAT_TOKEN_EXPIRED_CODES: number[] = [40001, 40014, 42001]
@@ -55,5 +69,11 @@ export function parseWechatApiError({ code, message }: { code: number; message: 
     hint: defaultTo(WECHAT_API_ERROR_HINTS[String(code)], `微信接口返回错误码 ${code}`),
     ips: extractIpsFromWechatError(message),
     raw: message,
+    code,
   }
+}
+
+/** 失败是否属于某类官方错误码（本地判定的失败没有码，一律不算） */
+export function isWechatFailureCode(failure: I_WechatApiFailure, codes: number[]): boolean {
+  return isNotNil(failure.code) && codes.includes(failure.code)
 }

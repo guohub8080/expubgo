@@ -3,11 +3,14 @@
  * 允许的目标范围在 capabilities http:default 里声明（当前仅微信接口域名 api.weixin.qq.com）。
  * 只能经接缝（@dev/desktop）的守卫动态引入，不得被应用代码直接 import。
  */
+import { defaultTo } from 'es-toolkit/compat'
+import type { I_DesktopUploadFile } from './index'
+
 /** 一次跨域请求的公共部分：默认 GET，带请求体即按 JSON 发 */
 async function send(url: string, init?: { method?: string; body?: string }) {
   const { fetch: pluginFetch } = await import('@tauri-apps/plugin-http')
   return pluginFetch(url, {
-    method: init?.method ?? 'GET',
+    method: defaultTo(init?.method, 'GET'),
     body: init?.body,
     headers: init?.body ? { 'content-type': 'application/json' } : undefined,
   })
@@ -24,4 +27,13 @@ export async function desktopHttpBytes(url: string, init?: { method?: string; bo
   if (!response.ok) return null
   const contentType = response.headers.get('content-type')
   return { data: new Uint8Array(await response.arrayBuffer()), contentType: contentType === null ? '' : contentType }
+}
+
+/** 表单上传一个文件（官方素材接口），返回响应文本 */
+export async function desktopHttpForm(url: string, init: { method: string; file: I_DesktopUploadFile }): Promise<string> {
+  const { fetch: pluginFetch } = await import('@tauri-apps/plugin-http')
+  const form = new FormData()
+  form.append(init.file.fieldName, new Blob([init.file.data.buffer.slice(init.file.data.byteOffset, init.file.data.byteOffset + init.file.data.byteLength) as ArrayBuffer], { type: init.file.contentType }), init.file.fileName)
+  const response = await pluginFetch(url, { method: init.method, body: form })
+  return response.text()
 }

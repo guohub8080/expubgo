@@ -3,8 +3,9 @@
  * 中栏：草稿正文预览，版式照公众号文章页（标题 → 公众号与更新时间 → 正文 → 阅读原文）。
  * 正文是公众号编辑器产出的富文本，原样写入；显示时只做两件事——把懒加载图片的 data-src 挪到 src、
  * 摘掉脚本类标签（远程内容进页面的底线）。这里只看不写草稿，不走「复制纯度」那条通道。
- * 多图文草稿：正在看的一篇在上，其余篇目列在文末，点了切换。
+ * 多图文草稿：正在看的一篇在上，其余篇目列在文末，点了切换（切换记进地址）。
  * 图片消息：正文是纯文本，图片按素材 id 经官方素材接口取回显示。
+ * 「新推送」：草稿还没建出来，这里只给一句指引，编排全在右栏。
  */
 import { useEffect, useRef } from 'react'
 import { ChevronRight, Link2 } from 'lucide-react'
@@ -21,6 +22,8 @@ import PicMessageImages from './PicMessageImages'
 interface I_DraftPreviewProps {
   box: T_DraftBox
   mediaId: string | undefined
+  /** 正在看第几篇（头条为 0） */
+  articleIndex: number
   navigationHeight: number
 }
 
@@ -44,24 +47,14 @@ function ArticleSkeleton() {
   )
 }
 
-export default function DraftPreview({ box, mediaId, navigationHeight }: I_DraftPreviewProps) {
-  const { previewWidth, viewedArticleIndex, setViewedArticleIndex } = useWechatDraftStore()
-  const entry = isNil(mediaId) ? undefined : box.draftDetailMap[mediaId]
+export default function DraftPreview({ box, mediaId, articleIndex, navigationHeight }: I_DraftPreviewProps) {
+  const { previewWidth } = useWechatDraftStore()
+  const entry = isNil(mediaId) || box.isNewPush ? undefined : box.draftDetailMap[mediaId]
   const summary = isNil(mediaId) ? undefined : box.draftList.items.find((item) => item.mediaId === mediaId)
   const articles = entry !== undefined && entry.status === 'ready' ? entry.detail.articles : []
-  const article = defaultTo(articles[viewedArticleIndex], articles[0])
+  const article = defaultTo(articles[articleIndex], articles[0])
   const content = defaultTo(article?.content, '')
   const contentRef = useRef<HTMLDivElement>(null)
-
-  // 换了一篇草稿：回到首篇，页面滚回顶（首次挂载除外——保留浏览器自己的滚动恢复）
-  const lastMediaIdRef = useRef<string | undefined>(undefined)
-  useEffect(() => {
-    if (lastMediaIdRef.current === mediaId) return
-    const isFirstMount = lastMediaIdRef.current === undefined
-    lastMediaIdRef.current = mediaId
-    setViewedArticleIndex(0)
-    if (!isFirstMount) window.scrollTo({ top: 0 })
-  }, [mediaId, setViewedArticleIndex])
 
   // 正文写入后：摘掉脚本类标签，懒加载图片转正
   useEffect(() => {
@@ -74,8 +67,16 @@ export default function DraftPreview({ box, mediaId, navigationHeight }: I_Draft
     })
   }, [content])
 
-  /** 中栏主体：未选中 / 加载中 / 失败 / 正文 */
+  /** 中栏主体：未选中 / 新推送 / 加载中 / 失败 / 正文 */
   const renderBody = () => {
+    if (box.isNewPush) {
+      return (
+        <div className="flex flex-col items-center justify-center px-6 py-24 text-center">
+          <p className="text-sm text-muted-foreground">新推送还没创建</p>
+          <p className="mt-1 text-xs text-muted-foreground">在右侧添加篇目，点了「创建草稿」才会写进草稿箱</p>
+        </div>
+      )
+    }
     if (isNil(mediaId)) {
       return (
         <div className="flex flex-col items-center justify-center px-6 py-24 text-center">
@@ -132,12 +133,12 @@ export default function DraftPreview({ box, mediaId, navigationHeight }: I_Draft
         {articles.length > 1 && (
           <div className="border-t" style={{ borderColor: '#ebebeb' }}>
             {articles.map((other: I_DraftArticle, index: number) => {
-              if (index === viewedArticleIndex) return null
+              if (index === articleIndex) return null
               return (
                 <button
-                  key={`${index}-${other.thumbMediaId}`}
+                  key={`${index}-${other.thumbUrl}`}
                   type="button"
-                  onClick={() => { setViewedArticleIndex(index); window.scrollTo({ top: 0 }) }}
+                  onClick={() => { box.openArticle(mediaId, index) }}
                   className="flex w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-black/5"
                 >
                   <DraftThumb url={other.thumbUrl} isSelected={false} size={40} />

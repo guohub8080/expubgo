@@ -7,9 +7,9 @@
  * 调用中途凭据失效（后台重置密钥等）时作废缓存、换新凭据重试一次。
  */
 import { isNil, isNotNil, isNumber, isPlainObject, isString } from 'es-toolkit/predicate'
-import { fetchHttpTextDesktop } from '@dev/desktop'
+import { fetchHttpFormDesktop, fetchHttpTextDesktop, type I_DesktopUploadFile } from '@dev/desktop'
 import type { I_WechatApiAccount } from '@apps/WechatSettings/store/configStore'
-import { parseWechatApiError, WECHAT_TOKEN_EXPIRED_CODES, type I_WechatApiFailure } from './errors'
+import { parseWechatApiError, WECHAT_INVALID_MEDIA_CODES, WECHAT_TOKEN_EXPIRED_CODES, type I_WechatApiFailure } from './errors'
 
 /** 官方接口根地址（放行范围在桌面权限的 http:default 里声明）；同目录的素材接口也用它 */
 export const WECHAT_API_BASE = 'https://api.weixin.qq.com'
@@ -28,16 +28,8 @@ interface I_TokenCacheEntry {
 const tokenCache = new Map<string, I_TokenCacheEntry>()
 const tokenRequests = new Map<string, Promise<T_ApiCall<string>>>()
 
-/** 官方失败返回里的错误码（没有或为 0 都算成功） */
-export function readErrcode(value: unknown): number | null {
-  if (!isPlainObject(value)) return null
-  const code = value.errcode
-  return isNumber(code) && code !== 0 ? code : null
-}
-
-export function readErrmsg(value: unknown): string {
-  return isPlainObject(value) && isString(value.errmsg) ? value.errmsg : ''
-}
+/** 一次请求的发法：拿到带凭据的地址后把请求发出去，响应体解析成 JSON */
+type T_Send = (url: string) => Promise<T_ApiCall<unknown>>
 
 /** 发一个 JSON 请求并解析响应体：网络异常、非 JSON 响应都收成结构化失败 */
 async function postJson({ url, body }: { url: string; body: Record<string, unknown> }): Promise<T_ApiCall<unknown>> {
@@ -47,13 +39,39 @@ async function postJson({ url, body }: { url: string; body: Record<string, unkno
   } catch (error) {
     return { error: { hint: '连接微信接口失败，请检查网络', ips: [], raw: error instanceof Error ? error.message : String(error) } }
   }
-  // 非桌面运行时：没有跨域通道
+  return parseJsonResponse(text)
+}
+
+/** 把接口返回的文本解析成 JSON；非桌面运行时（没有跨域通道）与非 JSON 响应都收成结构化失败 */
+function parseJsonResponse(text: string | null): T_ApiCall<unknown> {
   if (isNil(text)) return { error: { hint: '浏览器里无法直连微信接口，请在桌面版应用里打开', ips: [], raw: '' } }
   try {
     return { value: JSON.parse(text) as unknown }
   } catch {
     return { error: { hint: '微信接口返回了无法解析的内容', ips: [], raw: text.slice(0, 200) } }
   }
+}
+
+/** 发一个表单请求（文件上传）并解析响应体 */
+async function postForm({ url, file }: { url: string; file: I_DesktopUploadFile }): Promise<T_ApiCall<unknown>> {
+  let text: string | null
+  try {
+    text = await fetchHttpFormDesktop(url, { method: 'POST', file })
+  } catch (error) {
+    return { error: { hint: '连接微信接口失败，请检查网络', ips: [], raw: error instanceof Error ? error.message : String(error) } }
+  }
+  return parseJsonResponse(text)
+}
+
+/** 官方失败返回里的错误码（没有或为 0 都算成功） */
+export function readErrcode(value: unknown): number | null {
+  if (!isPlainObject(value)) return null
+  const code = value.errcode
+  return isNumber(code) && code !== 0 ? code : null
+}
+
+export function readErrmsg(value: unknown): string {
+  return isPlainObject(value) && isString(value.errmsg) ? value.errmsg : ''
 }
 
 /** 取稳定版凭据（重复获取不互相顶号）。同账号并发请求共用一次获取 */
@@ -88,21 +106,52 @@ export function getAccessToken(account: I_WechatApiAccount): Promise<T_ApiCall<s
 /**
  * 调一个官方接口：path 以 / 开头（相对接口根地址），body 是请求体对象，
  * normalize 把成功响应体整理成调用方要的形状。凭据失效自动换新重试一次。
+ * isTreatMissingAsDone：「草稿或素材不存在」按成功处理（删除类接口重试时目标已经不在了）。
  */
-export async function callWechatApi<T>(props: {
+export function callWechatApi<T>(props: {
   account: I_WechatApiAccount
   path: string
   body: Record<string, unknown>
   normalize: (raw: unknown) => T
+  isTreatMissingAsDone?: boolean
+}): Promise<T_ApiCall<T>> {
+  return callWithToken({
+    account: props.account,
+    path: props.path,
+    normalize: props.normalize,
+    isTreatMissingAsDone: props.isTreatMissingAsDone === true,
+    send: (url) => postJson({ url, body: props.body }),
+  })
+}
+
+/** 同上，请求体是一个文件（表单上传） */
+export function callWechatApiForm<T>(props: {
+  account: I_WechatApiAccount
+  path: string
+  file: I_DesktopUploadFile
+  normalize: (raw: unknown) => T
+}): Promise<T_ApiCall<T>> {
+  return callWithToken({ account: props.account, path: props.path, normalize: props.normalize, send: (url) => postForm({ url, file: props.file }) })
+}
+
+/** 取凭据 → 发请求 → 认错误码；凭据失效换新重试一次 */
+async function callWithToken<T>(props: {
+  account: I_WechatApiAccount
+  path: string
+  normalize: (raw: unknown) => T
+  send: T_Send
+  isTreatMissingAsDone?: boolean
 }): Promise<T_ApiCall<T>> {
   for (let attempt = 0; attempt < 2; attempt += 1) {
     const token = await getAccessToken(props.account)
     if ('error' in token) return token
-    const result = await postJson({ url: `${WECHAT_API_BASE}${props.path}?access_token=${encodeURIComponent(token.value)}`, body: props.body })
+    // path 自带查询段时（如 ?type=image）凭据用 & 接
+    const result = await props.send(`${WECHAT_API_BASE}${props.path}${props.path.includes('?') ? '&' : '?'}access_token=${encodeURIComponent(token.value)}`)
     if ('error' in result) return result
     const errcode = readErrcode(result.value)
     if (isNil(errcode)) return { value: props.normalize(result.value) }
     if (WECHAT_TOKEN_EXPIRED_CODES.includes(errcode) && attempt === 0) continue
+    if (props.isTreatMissingAsDone && WECHAT_INVALID_MEDIA_CODES.includes(errcode)) return { value: props.normalize({}) }
     return { error: parseWechatApiError({ code: errcode, message: readErrmsg(result.value) }) }
   }
   return { error: { hint: '微信接口调用失败', ips: [], raw: '' } }

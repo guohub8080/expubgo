@@ -1,51 +1,101 @@
 /**
- * 草稿箱的数据编排（页面级唯一一份）：账号 → 列表分页 → 选中草稿的详情。
- * 选中的草稿记在地址里（/wechat-draft/<mediaId>）：可直达、可前进后退；换账号即清空重来。
+ * 草稿箱的数据编排（页面级唯一一份）：账号 → 列表分页 → 选中草稿的详情 → 写入。
+ * 选中的草稿与篇记在地址里（/wechat-draft/<mediaId>/<篇序号>）：可直达、可前进后退；
+ * 换账号即清空重来，未保存的修改与编排稿也一并作废。
  * 换账号按「代号」丢弃旧账号的在途响应，旧数据不会串进新账号。
  */
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router'
 import { useAtomValue } from 'jotai'
 import toast from 'react-hot-toast'
-import { defaultTo, has } from 'es-toolkit/compat'
+import { defaultTo, has, omit } from 'es-toolkit/compat'
 import { isNil, isNotNil } from 'es-toolkit/predicate'
-import { fetchDraftDetail, fetchDraftList } from '@dev/wechatApi'
+import {
+  buildLocalArticlePayload,
+  fetchDraftDetail,
+  fetchDraftList,
+  type I_DraftArticle,
+  type I_DraftArticleFields,
+  type I_WechatApiFailure,
+  type T_ApiCall,
+} from '@dev/wechatApi'
 import routerPaths from '@dev/router/paths.ts'
 import { wechatApiAccountsAtom, type I_WechatApiAccount } from '@apps/WechatSettings/store/configStore'
+import { rebuildPush, removeDraft, writeArticle, type I_RebuildResult, type I_WriteContext } from './draftWriter'
+import { loadLocalArticleSource } from './localArticles'
 import {
+  NEW_PUSH_KEY,
   WECHAT_DRAFT_LIST_INITIAL,
+  articleEditKey,
+  persistSnapshots,
+  trimSnapshots,
   useWechatDraftStore,
+  type I_ArticleEdit,
+  type I_DraftSnapshot,
   type T_DraftDetailEntry,
 } from '../store/useWechatDraftStore'
+
+/** 地址里的篇序号段 → 序号（头条为 0；缺省或不是数字都当头条） */
+export function parseArticleIndex(value: string | undefined): number {
+  const parsed = Number(value)
+  return Number.isInteger(parsed) && parsed > 0 ? parsed : 0
+}
+
+const NO_ACCOUNT: I_WechatApiFailure = { hint: '还没有选公众号账号', ips: [], raw: '' }
+/** 换账号后旧请求的返回一律作废 */
+const STALE: I_WechatApiFailure = { hint: '账号已切换', ips: [], raw: '' }
 
 export function useDraftBox({ mediaId }: { mediaId: string | undefined }) {
   const navigate = useNavigate()
   const accounts = useAtomValue(wechatApiAccountsAtom)
-  const { activeAccountId, draftList, draftDetailMap, setActiveAccountId, setDraftList, setDraftDetailMap } = useWechatDraftStore()
+  const {
+    activeAccountId, draftList, draftDetailMap, pushDraftMap, articleEditMap, draftSnapshots,
+    setActiveAccountId, setDraftList, setDraftDetailMap, setPushDraftMap, setArticleEditMap, setDraftSnapshots,
+  } = useWechatDraftStore()
+  /** 正在写微信（保存 / 重建 / 删除期间按钮转圈） */
+  const [isWriting, setIsWriting] = useState(false)
 
   /** 当前账号：上次选的那个；已被移除（或没选过）取第一个 */
   const activeAccount: I_WechatApiAccount | undefined = defaultTo(accounts.find((account) => account.id === activeAccountId), accounts[0])
   const accountId = activeAccount?.id
+  /** 地址里是「新推送」：草稿还没建出来 */
+  const isNewPush = mediaId === NEW_PUSH_KEY
+  const draftMediaId = isNewPush ? undefined : mediaId
 
   // effect 里要用的最新值走 ref：依赖只认账号与选中项，避免无关渲染反复拉取
   const activeAccountRef = useRef(activeAccount)
   activeAccountRef.current = activeAccount
-  const mediaIdRef = useRef(mediaId)
-  mediaIdRef.current = mediaId
+  const mediaIdRef = useRef(draftMediaId)
+  mediaIdRef.current = draftMediaId
   const navigateRef = useRef(navigate)
   navigateRef.current = navigate
+  const draftListRef = useRef(draftList)
+  draftListRef.current = draftList
+  const draftDetailMapRef = useRef(draftDetailMap)
+  draftDetailMapRef.current = draftDetailMap
+  const pushDraftMapRef = useRef(pushDraftMap)
+  pushDraftMapRef.current = pushDraftMap
+  const articleEditMapRef = useRef(articleEditMap)
+  articleEditMapRef.current = articleEditMap
+  const snapshotsRef = useRef(draftSnapshots)
+  snapshotsRef.current = draftSnapshots
   /** 换账号即换代：旧代号的响应一律丢弃 */
   const epochRef = useRef(0)
   /** 列表请求串行：刷新与取下一页不并发 */
   const isBusyRef = useRef(false)
+  /** 列表请求进行中时又来了刷新：等它完了补拉一次 */
+  const isRefreshPendingRef = useRef(false)
 
-  // 进入页面 / 换账号：清空旧数据与选中项，拉第一页
+  // 进入页面 / 换账号：清空旧数据、选中项与未保存的东西，拉第一页
   useEffect(() => {
     epochRef.current += 1
     const epoch = epochRef.current
     isBusyRef.current = false
+    isRefreshPendingRef.current = false
     setDraftList(WECHAT_DRAFT_LIST_INITIAL)
     setDraftDetailMap({})
+    setPushDraftMap({})
+    setArticleEditMap({})
     if (isNotNil(mediaIdRef.current)) navigateRef.current(`/${routerPaths.wechatDraft}`, { replace: true })
     const account = activeAccountRef.current
     if (isNil(account)) return
@@ -59,9 +109,9 @@ export function useDraftBox({ mediaId }: { mediaId: string | undefined }) {
           : { ...WECHAT_DRAFT_LIST_INITIAL, status: 'ready', items: result.value.items, totalCount: result.value.totalCount },
       )
     })()
-  }, [accountId, setDraftList, setDraftDetailMap])
+  }, [accountId, setDraftList, setDraftDetailMap, setPushDraftMap, setArticleEditMap])
 
-  // 列表就绪而地址里没有选中项：默认选中最新一篇
+  // 列表就绪而地址里没有选中项：默认选中最新一条
   useEffect(() => {
     if (isNotNil(mediaId) || draftList.status !== 'ready' || draftList.items.length === 0) return
     navigateRef.current(`/${routerPaths.wechatDraft}/${encodeURIComponent(draftList.items[0].mediaId)}`, { replace: true })
@@ -70,21 +120,27 @@ export function useDraftBox({ mediaId }: { mediaId: string | undefined }) {
   // 选中的草稿：没有缓存就取详情（失败也记下，重试 = 删掉这一条）
   useEffect(() => {
     const account = activeAccountRef.current
-    if (isNil(account) || isNil(mediaId) || has(draftDetailMap, mediaId)) return
+    const targetMediaId = mediaIdRef.current
+    if (isNil(account) || isNil(targetMediaId) || has(draftDetailMap, targetMediaId)) return
     const epoch = epochRef.current
-    setDraftDetailMap((prev) => ({ ...prev, [mediaId]: { status: 'loading' } }))
+    setDraftDetailMap((prev) => ({ ...prev, [targetMediaId]: { status: 'loading' } }))
     void (async () => {
-      const result = await fetchDraftDetail({ account, mediaId })
+      const result = await fetchDraftDetail({ account, mediaId: targetMediaId })
       if (epochRef.current !== epoch) return
       const entry: T_DraftDetailEntry = 'error' in result ? { status: 'error', failure: result.error } : { status: 'ready', detail: result.value }
-      setDraftDetailMap((prev) => ({ ...prev, [mediaId]: entry }))
+      setDraftDetailMap((prev) => ({ ...prev, [targetMediaId]: entry }))
     })()
-  }, [mediaId, draftDetailMap, setDraftDetailMap])
+  }, [draftMediaId, draftDetailMap, setDraftDetailMap])
 
-  /** 重拉第一页：失败时已有内容照旧留着（只提示），空列表才进错误态 */
+  /** 重拉第一页：失败时已有内容照旧留着（只提示），空列表才进错误态。
+   *  撞上进行中的列表请求时不丢弃：记一笔，等它完了再拉一次（重建、删除之后的那次刷新不能丢） */
   const refresh = async () => {
+    if (isBusyRef.current) {
+      isRefreshPendingRef.current = true
+      return
+    }
     const account = activeAccountRef.current
-    if (isNil(account) || isBusyRef.current) return
+    if (isNil(account)) return
     isBusyRef.current = true
     const epoch = epochRef.current
     setDraftList((prev) => ({ ...prev, isRefreshing: true }))
@@ -102,6 +158,10 @@ export function useDraftBox({ mediaId }: { mediaId: string | undefined }) {
     } finally {
       isBusyRef.current = false
       if (epochRef.current === epoch) setDraftList((prev) => ({ ...prev, isRefreshing: false }))
+      if (isRefreshPendingRef.current) {
+        isRefreshPendingRef.current = false
+        void refresh()
+      }
     }
   }
 
@@ -146,7 +206,197 @@ export function useDraftBox({ mediaId }: { mediaId: string | undefined }) {
     if (nextAccountId !== accountId) setActiveAccountId(nextAccountId)
   }
 
-  return { accounts, activeAccount, draftList, draftDetailMap, refresh, loadMore, retryDetail, selectAccount }
+  /** 选中一条草稿的某一篇：篇序号记进地址（头条不带序号段） */
+  const openArticle = (targetMediaId: string, index: number) => {
+    navigateRef.current(`/${routerPaths.wechatDraft}/${encodeURIComponent(targetMediaId)}${index > 0 ? `/${index}` : ''}`)
+  }
+
+  // ────── 写入 ──────
+
+  /** 取某条草稿带正文的篇：详情缓存里有就用，没有拉一次并记下 */
+  const loadArticles = async (targetMediaId: string): Promise<T_ApiCall<I_DraftArticle[]>> => {
+    const account = activeAccountRef.current
+    if (isNil(account)) return { error: NO_ACCOUNT }
+    const cached = draftDetailMapRef.current[targetMediaId]
+    if (isNotNil(cached) && cached.status === 'ready') return { value: cached.detail.articles }
+    const epoch = epochRef.current
+    const result = await fetchDraftDetail({ account, mediaId: targetMediaId })
+    if (epochRef.current !== epoch) return { error: STALE }
+    const entry: T_DraftDetailEntry = 'error' in result ? { status: 'error', failure: result.error } : { status: 'ready', detail: result.value }
+    setDraftDetailMap((prev) => ({ ...prev, [targetMediaId]: entry }))
+    return 'error' in result ? result : { value: result.value.articles }
+  }
+
+  /** 写入上下文：快照只留被写的那几条草稿的篇；本地文章作为新篇写入时原文链接留空、留言默认关 */
+  const makeCtx = (account: I_WechatApiAccount): I_WriteContext => ({
+    account,
+    loadArticles,
+    buildLocalArticle: async ({ viewKey, uploaded }) => {
+      const source = await loadLocalArticleSource({ viewKey })
+      if ('error' in source) return source
+      return buildLocalArticlePayload({
+        account,
+        source: source.value,
+        keep: { contentSourceUrl: '', needOpenComment: false, onlyFansCanComment: false },
+        uploaded,
+      })
+    },
+    snapshot: (mediaIds) => {
+      const at = Date.now()
+      const added: I_DraftSnapshot[] = []
+      for (const snapshotMediaId of mediaIds) {
+        const entry = draftDetailMapRef.current[snapshotMediaId]
+        if (isNil(entry) || entry.status !== 'ready') continue
+        entry.detail.articles.forEach((article, index) => added.push({ at, mediaId: snapshotMediaId, index, article }))
+      }
+      const next = trimSnapshots([...snapshotsRef.current, ...added])
+      snapshotsRef.current = next
+      setDraftSnapshots(next)
+      persistSnapshots(next)
+    },
+  })
+
+  /** 写完某一条草稿后：丢掉它的详情缓存，让选中状态把它重取回来（以微信那边为准） */
+  const invalidateDetail = (targetMediaId: string) => {
+    setDraftDetailMap((prev) => omit(prev, [targetMediaId]))
+  }
+
+  /** 保存当前篇的修改（整篇覆盖）。成功后清掉这篇的未保存修改并重取草稿 */
+  const saveArticle = async ({ targetMediaId, index }: { targetMediaId: string; index: number }) => {
+    const account = activeAccountRef.current
+    const entry = draftDetailMapRef.current[targetMediaId]
+    const edit = articleEditMapRef.current[articleEditKey(targetMediaId, index)]
+    if (isNil(account) || isNil(entry) || entry.status !== 'ready' || isNil(edit)) return
+    const article = entry.detail.articles[index]
+    if (isNil(article)) return
+    setIsWriting(true)
+    const epoch = epochRef.current
+    const result = await writeArticle({ ctx: makeCtx(account), mediaId: targetMediaId, index, article, edit })
+    setIsWriting(false)
+    if (epochRef.current !== epoch) return
+    if ('error' in result) {
+      toast.error(result.error.hint)
+      return
+    }
+    setArticleEditMap((prev) => omit(prev, [articleEditKey(targetMediaId, index)]))
+    // 左栏标题跟着改（刷新后以接口为准）
+    const nextTitle = defaultTo(edit.fields?.title, article.title)
+    setDraftList((prev) => ({
+      ...prev,
+      items: prev.items.map((item) => item.mediaId !== targetMediaId ? item : { ...item, articles: item.articles.map((itemArticle, itemIndex) => itemIndex !== index ? itemArticle : { ...itemArticle, title: nextTitle }) }),
+    }))
+    invalidateDetail(targetMediaId)
+    toast.success('已保存')
+  }
+
+  /** 保存编排稿：新建一条草稿再删掉被取代的旧草稿。baseMediaId 为空 = 新推送 */
+  const savePush = async ({ baseMediaId }: { baseMediaId: string | null }) => {
+    const account = activeAccountRef.current
+    const key = defaultTo(baseMediaId, NEW_PUSH_KEY)
+    const draft = pushDraftMapRef.current[key]
+    if (isNil(account) || isNil(draft) || draft.slots.length === 0) return
+    setIsWriting(true)
+    const epoch = epochRef.current
+    // 被取代的旧草稿：这条推送原来那条，加上篇目全被拿走的其他草稿
+    const consumed = new Set<string>()
+    if (isNotNil(baseMediaId)) consumed.add(baseMediaId)
+    const referenced = new Map<string, Set<number>>()
+    for (const slot of draft.slots) {
+      if (slot.source !== 'wechat' || slot.mediaId === baseMediaId) continue
+      const indexes = defaultTo(referenced.get(slot.mediaId), new Set<number>())
+      indexes.add(slot.index)
+      referenced.set(slot.mediaId, indexes)
+    }
+    for (const [sourceMediaId, indexes] of referenced) {
+      const sourceCount = draftListRef.current.items.find((item) => item.mediaId === sourceMediaId)?.articles.length
+      if (isNotNil(sourceCount) && indexes.size >= sourceCount) consumed.add(sourceMediaId)
+    }
+    const result = await rebuildPush({ ctx: makeCtx(account), slots: draft.slots, consumedMediaIds: [...consumed] })
+    setIsWriting(false)
+    if (epochRef.current !== epoch) return
+    if ('error' in result) {
+      toast.error(result.error.hint)
+      return
+    }
+    finishRebuild({ result: result.value, baseKey: key, consumedMediaIds: [...consumed] })
+  }
+
+  const finishRebuild = ({ result, baseKey, consumedMediaIds }: { result: I_RebuildResult; baseKey: string; consumedMediaIds: string[] }) => {
+    setPushDraftMap((prev) => omit(prev, [baseKey]))
+    setDraftDetailMap((prev) => omit(prev, consumedMediaIds))
+    setArticleEditMap((prev) => Object.fromEntries(Object.entries(prev).filter(([key]) => !consumedMediaIds.some((id) => key.startsWith(`${id}:`)))))
+    setDraftList((prev) => ({
+      ...prev,
+      items: prev.items.filter((item) => !consumedMediaIds.includes(item.mediaId)),
+      totalCount: Math.max(0, prev.totalCount - consumedMediaIds.length + 1),
+    }))
+    void refresh()
+    navigateRef.current(`/${routerPaths.wechatDraft}/${encodeURIComponent(result.mediaId)}`)
+    if (result.undeleted.length === 0) toast.success('已重建，草稿 id 已变')
+    else toast(`${result.undeleted.length} 条旧草稿没删掉：${result.undeleted[0].hint}`, { icon: '⚠️' })
+  }
+
+  /** 删除整条草稿（不可撤销；确认框由界面负责） */
+  const deleteDraftWithCleanup = async ({ targetMediaId }: { targetMediaId: string }) => {
+    const account = activeAccountRef.current
+    if (isNil(account)) return
+    setIsWriting(true)
+    const epoch = epochRef.current
+    const result = await removeDraft({ ctx: makeCtx(account), mediaId: targetMediaId })
+    setIsWriting(false)
+    if (epochRef.current !== epoch) return
+    if ('error' in result) {
+      toast.error(result.error.hint)
+      return
+    }
+    setDraftDetailMap((prev) => omit(prev, [targetMediaId]))
+    setPushDraftMap((prev) => omit(prev, [targetMediaId]))
+    setArticleEditMap((prev) => Object.fromEntries(Object.entries(prev).filter(([key]) => !key.startsWith(`${targetMediaId}:`))))
+    setDraftList((prev) => ({ ...prev, items: prev.items.filter((item) => item.mediaId !== targetMediaId), totalCount: Math.max(0, prev.totalCount - 1) }))
+    if (mediaIdRef.current === targetMediaId) navigateRef.current(`/${routerPaths.wechatDraft}`)
+    toast.success('已删除')
+  }
+
+  /** 把某一篇放回写前快照的样子（标题等信息、正文整篇写回；原稿没有封面素材 id 时不换封面） */
+  const restoreSnapshot = async (snapshot: I_DraftSnapshot) => {
+    const account = activeAccountRef.current
+    const entry = draftDetailMapRef.current[snapshot.mediaId]
+    if (isNil(account) || isNil(entry) || entry.status !== 'ready') return
+    const current = entry.detail.articles[snapshot.index]
+    if (isNil(current)) return
+    const { article } = snapshot
+    const fields: I_DraftArticleFields = {
+      title: article.title,
+      author: article.author,
+      digest: article.digest,
+      contentSourceUrl: article.contentSourceUrl,
+      needOpenComment: article.needOpenComment,
+      onlyFansCanComment: article.onlyFansCanComment,
+    }
+    const edit: I_ArticleEdit = {
+      fields,
+      content: { html: article.content, fromLabel: '写前快照' },
+      cover: article.thumbMediaId === '' ? undefined : { thumbMediaId: article.thumbMediaId, previewUrl: article.thumbUrl, crops: article.crops },
+    }
+    setIsWriting(true)
+    const epoch = epochRef.current
+    const result = await writeArticle({ ctx: makeCtx(account), mediaId: snapshot.mediaId, index: snapshot.index, article: current, edit })
+    setIsWriting(false)
+    if (epochRef.current !== epoch) return
+    if ('error' in result) {
+      toast.error(result.error.hint)
+      return
+    }
+    invalidateDetail(snapshot.mediaId)
+    toast.success('已恢复到写入前的样子')
+  }
+
+  return {
+    accounts, activeAccount, draftList, draftDetailMap, pushDraftMap, articleEditMap, draftSnapshots,
+    isNewPush, isWriting,
+    refresh, loadMore, retryDetail, selectAccount, openArticle,
+    saveArticle, savePush, deleteDraft: deleteDraftWithCleanup, restoreSnapshot,
+  }
 }
 
 export type T_DraftBox = ReturnType<typeof useDraftBox>

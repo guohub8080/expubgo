@@ -1,6 +1,7 @@
 /**
  * 草稿箱域路由（自包含：页面 + navbar 按钮声明）。
- * 选中的草稿是地址里的可选段：/wechat-draft 进来默认选最新一篇，/wechat-draft/<mediaId> 直达某一篇。
+ * 选中的草稿与篇是地址里的可选段：/wechat-draft 进来默认选最新一条，/wechat-draft/<mediaId> 直达某一条，
+ * 末尾再带 /<篇序号>（头条为 0，省略即头条）直达多图文里的某一篇。
  * 中心路由表只引用这里。
  */
 import type { RouteObject } from 'react-router'
@@ -11,7 +12,7 @@ import { DraftNavbarActions } from './NavbarActions'
 const WechatDraft = resilientLazy(() => import('./index'))
 
 export const wechatDraftRoutes: RouteObject = {
-  path: 'wechat-draft/:mediaId?',
+  path: 'wechat-draft/:mediaId?/:articleIndex?',
   // 壳协议：本页 navbar 右区注入列表/信息栏两按钮（匹配即挂载）
   handle: { [EXPUB_ROUTE_HANDLE_KEY]: { navbarSlots: { actions: <DraftNavbarActions /> } } },
   element: <Lazy><WechatDraft /></Lazy>,

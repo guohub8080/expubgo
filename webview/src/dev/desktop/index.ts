@@ -14,6 +14,7 @@
  * - 纯 Web 构建由 vite.config.ts 的 webPurityGate 检查产物模块图：出现本目录其他文件或桌面包即构建失败。
  *   本文件是唯一允许进入纯 Web 包的例外（它只有常量与守卫后的动态引入）。
  */
+import { defaultTo } from 'es-toolkit/compat'
 
 /** 构建目标是否为桌面版（构建期常量） */
 export const IS_DESKTOP: boolean = __DESKTOP__
@@ -44,4 +45,20 @@ export async function fetchHttpBytesDesktop(url: string, init?: { method?: strin
   if (!isDesktopRuntime()) return null
   const { desktopHttpBytes } = await import('./http')
   return desktopHttpBytes(url, init)
+}
+
+/** 待上传的文件（表单上传用）：字段名 + 文件名 + 内容类型 + 字节 */
+export interface I_DesktopUploadFile {
+  fieldName: string
+  fileName: string
+  contentType: string
+  data: Uint8Array
+}
+
+/** 桌面侧表单上传一个文件（官方素材接口，走 http 插件），返回响应文本。非桌面运行时恒为 null */
+export async function fetchHttpFormDesktop(url: string, init: { method?: string; file: I_DesktopUploadFile }): Promise<string | null> {
+  if (!__DESKTOP__) return null
+  if (!isDesktopRuntime()) return null
+  const { desktopHttpForm } = await import('./http')
+  return desktopHttpForm(url, { method: defaultTo(init.method, 'POST'), file: init.file })
 }

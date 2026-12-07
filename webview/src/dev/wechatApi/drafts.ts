@@ -2,8 +2,12 @@
  * 草稿箱接口（官方 draft 族，出处见工具库 devDocs/WECHAT_API.md 第 3 节）。
  * 列表每页最多 20 条且默认带全文正文（单篇正文可达 200KB），所以列表按「不带正文」拉，
  * 点开某篇再用详情接口取正文。官方字段是下划线命名，这里整理成页面用的驼峰形状。
+ *
+ * 一条草稿就是一次推送的单位：里面的篇按顺序发出去，第 1 篇是头条、其余是次条。
+ * 写入只有三种粒度——整条新建（draft/add）、按篇整篇覆盖（draft/update）、整条删除（draft/delete）；
+ * 加一篇、删一篇、换顺序都没有直接接口，只能新建一条再把旧的删掉（草稿 id 会变）。
  */
-import { isArray } from 'es-toolkit/compat'
+import { has, isArray, pick } from 'es-toolkit/compat'
 import { isNotNil, isNumber, isPlainObject, isString } from 'es-toolkit/predicate'
 import type { I_WechatApiAccount } from '@apps/WechatSettings/store/configStore'
 import { callWechatApi, type T_ApiCall } from './client'
@@ -31,6 +35,7 @@ export interface I_DraftArticle {
   content: string
   /** 点「阅读原文」去的地址 */
   contentSourceUrl: string
+  /** 封面的永久素材 id。公众平台编辑器里建的草稿，接口返回的是空串 */
   thumbMediaId: string
   /** 封面图地址（官方文档未列，接口实际返回） */
   thumbUrl: string
@@ -42,7 +47,28 @@ export interface I_DraftArticle {
   /** 图片消息的图片素材 id 列表（首张即封面） */
   imageMediaIds: string[]
   crops: I_DraftCrop[]
+  /** 接口返回的这一篇的原始对象：写入时以它为底，界面不认识的字段原样带回去不丢 */
+  raw: Record<string, unknown>
 }
+
+/** 界面上可改的篇信息（正文与封面另算） */
+export interface I_DraftArticleFields {
+  title: string
+  author: string
+  digest: string
+  contentSourceUrl: string
+  needOpenComment: boolean
+  onlyFansCanComment: boolean
+}
+
+/** 待写入的封面：永久素材 id + 两档裁剪 */
+export interface I_DraftCover {
+  thumbMediaId: string
+  crops: I_DraftCrop[]
+}
+
+/** 待写入的一篇（写入接口的请求体形状） */
+export type T_DraftArticlePayload = Record<string, unknown>
 
 /** 列表里的一条草稿（一个草稿可含多篇图文） */
 export interface I_DraftSummary {
@@ -90,6 +116,7 @@ function parseArticles(value: unknown): I_DraftArticle[] {
         crops: isArray(cropSource)
           ? cropSource.filter(isPlainObject).map((crop) => ({ ratio: asString(crop.ratio), x1: asString(crop.x1), y1: asString(crop.y1), x2: asString(crop.x2), y2: asString(crop.y2) }))
           : [],
+        raw,
       }
     })
 }
@@ -129,4 +156,102 @@ export function fetchDraftList(props: { account: I_WechatApiAccount; offset: num
 /** 草稿详情：带正文 */
 export function fetchDraftDetail(props: { account: I_WechatApiAccount; mediaId: string }): Promise<T_ApiCall<I_DraftDetail>> {
   return callWechatApi({ account: props.account, path: '/cgi-bin/draft/get', body: { media_id: props.mediaId }, normalize: normalizeDetail })
+}
+
+// ────── 写入 ──────
+
+/** 写入接口认的篇字段。读取结果里的 url / show_cover_pic / thumb_url 是只读的，不回传 */
+const WRITABLE_ARTICLE_KEYS = [
+  'article_type',
+  'title',
+  'author',
+  'digest',
+  'content',
+  'content_source_url',
+  'thumb_media_id',
+  'need_open_comment',
+  'only_fans_can_comment',
+  'image_info',
+  'cover_info',
+  'product_info',
+] as const
+
+/** 篇信息字段 → 官方字段名；留言两个开关在接口里是 0 / 1 */
+const FIELD_WRITERS: Record<keyof I_DraftArticleFields, (value: string | boolean) => [string, string | number]> = {
+  title: (value) => ['title', String(value)],
+  author: (value) => ['author', String(value)],
+  digest: (value) => ['digest', String(value)],
+  contentSourceUrl: (value) => ['content_source_url', String(value)],
+  needOpenComment: (value) => ['need_open_comment', value ? 1 : 0],
+  onlyFansCanComment: (value) => ['only_fans_can_comment', value ? 1 : 0],
+}
+
+/** 封面 → 官方封面信息（图文消息只认 2.35:1 与 1:1 两档） */
+function toCoverInfo(cover: I_DraftCover): Record<string, unknown> {
+  return {
+    crop_percent_list: cover.crops.map((crop) => ({ ratio: crop.ratio, x1: crop.x1, y1: crop.y1, x2: crop.x2, y2: crop.y2 })),
+  }
+}
+
+/**
+ * 造写入用的篇对象：以接口返回的原始对象为底（没被界面认识的字段原样保留），
+ * 盖上改过的篇信息、正文、封面。封面的素材 id 为空时这个字段整个不带（更新接口里它可缺省）。
+ */
+export function toDraftArticlePayload(props: {
+  article: I_DraftArticle
+  fields?: Partial<I_DraftArticleFields>
+  content?: string
+  cover?: I_DraftCover
+}): T_DraftArticlePayload {
+  const payload: Record<string, unknown> = pick(props.article.raw, WRITABLE_ARTICLE_KEYS)
+  if (payload.thumb_media_id === '') delete payload.thumb_media_id
+  if (isNotNil(props.fields)) {
+    for (const key of Object.keys(FIELD_WRITERS) as Array<keyof I_DraftArticleFields>) {
+      if (!has(props.fields, key)) continue
+      const [name, value] = FIELD_WRITERS[key](props.fields[key])
+      payload[name] = value
+    }
+  }
+  if (isNotNil(props.content)) payload.content = props.content
+  if (isNotNil(props.cover)) {
+    payload.thumb_media_id = props.cover.thumbMediaId
+    payload.cover_info = toCoverInfo(props.cover)
+  }
+  return payload
+}
+
+/** 整篇更新：mediaId + 第几篇（头条为 0），整篇覆盖（标题与正文必填） */
+export function updateDraftArticle(props: {
+  account: I_WechatApiAccount
+  mediaId: string
+  index: number
+  article: T_DraftArticlePayload
+}): Promise<T_ApiCall<true>> {
+  return callWechatApi({
+    account: props.account,
+    path: '/cgi-bin/draft/update',
+    body: { media_id: props.mediaId, index: props.index, articles: props.article },
+    normalize: () => true as const,
+  })
+}
+
+/** 新建草稿：篇按发送顺序给，第 1 篇是头条。成功返回新草稿的 id */
+export function createDraft(props: { account: I_WechatApiAccount; articles: T_DraftArticlePayload[] }): Promise<T_ApiCall<string>> {
+  return callWechatApi({
+    account: props.account,
+    path: '/cgi-bin/draft/add',
+    body: { articles: props.articles },
+    normalize: (raw) => (isPlainObject(raw) ? asString(raw.media_id) : ''),
+  }).then((result): T_ApiCall<string> => ('error' in result ? result : result.value === '' ? { error: { hint: '新建草稿没有返回草稿 id', ips: [], raw: '' } } : result))
+}
+
+/** 删除草稿（不可撤销）。草稿已经不在了（40007）也当成功：调用方要的结果就是它不存在 */
+export function deleteDraft(props: { account: I_WechatApiAccount; mediaId: string }): Promise<T_ApiCall<true>> {
+  return callWechatApi({
+    account: props.account,
+    path: '/cgi-bin/draft/delete',
+    body: { media_id: props.mediaId },
+    normalize: () => true as const,
+    isTreatMissingAsDone: true,
+  })
 }

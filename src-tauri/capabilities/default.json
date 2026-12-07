@@ -14,7 +14,10 @@
     "core:window:allow-toggle-maximize",
     {
       "identifier": "http:default",
-      "allow": [{ "url": "https://api.weixin.qq.com/*" }]
+      "allow": [
+        { "url": "https://api.weixin.qq.com/*" },
+        { "url": "https://mmbiz.qpic.cn/*" }
+      ]
     }
   ]
 }
