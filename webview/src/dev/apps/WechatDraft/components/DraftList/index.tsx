@@ -1,6 +1,7 @@
 /** @jsxImportSource react */
 /**
- * 左栏：推送列表。顶部是当前公众号（点头像切换账号）+ 刷新，下面是标题搜索，再下面是草稿条目（最新在前），
+ * 左栏：推送列表。顶部是当前公众号——头像只是头像，标题直接用公众号名（导航栏已写「草稿箱」），下面一行小字
+ * 是 AppID，名称旁是独立的「切换公众号」下拉（不同的草稿箱）；再加刷新。下面是标题搜索，再下面是草稿条目（最新在前），
  * 底部按页加载。没有账号 / 不在桌面运行时 / 接口报错各有自己的占位。
  *
  * 一条草稿就是一次推送，照发送的样子画：多图文画成卡片——头条是通栏封面 + 标题，其余每篇一行小图 + 标题，
@@ -8,9 +9,11 @@
  */
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router'
-import { FileStack, Image, Loader2, Plus, RefreshCw, Search, Settings2, Sparkles, X } from 'lucide-react'
+import { Check, ChevronDown, FileStack, Image, Loader2, Plus, RefreshCw, Search, Settings2, Sparkles, X } from 'lucide-react'
 import { Card } from '@shadcn/components/ui/card.tsx'
-import { Dialog, DialogContent, DialogTitle } from '@shadcn/components/ui/dialog.tsx'
+import {
+  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger,
+} from '@shadcn/components/ui/dropdown-menu.tsx'
 import { Input } from '@shadcn/components/ui/input.tsx'
 import { Button } from '@shadcn/components/ui/button.tsx'
 import { cn } from '@shadcn/lib/utils.ts'
@@ -181,10 +184,11 @@ function SkeletonRow() {
 
 export default function DraftList({ box, mediaId, articleIndex, isInDrawer = false }: I_DraftListProps) {
   const navigate = useNavigate()
-  const [isShowAccountDialog, setIsShowAccountDialog] = useState(false)
   const [query, setQuery] = useState('')
   const { setMobileDraftList } = useWechatDraftStore()
   const { draftList, accounts, activeAccount, pushDraftMap, articleEditMap } = box
+  /** 去微信配置页添加公众号 */
+  const goAddAccount = () => navigate(`/${routerPaths.wechatSettings}`)
 
   /** 标题搜索：任意一篇的标题包含关键字就留下这条草稿 */
   const keyword = query.trim().toLowerCase()
@@ -263,27 +267,72 @@ export default function DraftList({ box, mediaId, articleIndex, isInDrawer = fal
     <>
       <Card className={cn('h-full overflow-hidden p-0', isInDrawer && 'rounded-none')}>
         <div className="flex h-full flex-col">
-          {/* 顶部：当前公众号（加了多个账号时点头像切换）+ 刷新 */}
+          {/* 顶部：当前公众号——头像只是头像，标题直接用公众号名（下面一行小字 AppID），
+              名称旁是独立的「切换公众号」下拉；一个账号都没有时只剩「添加公众号」 */}
           <div className="flex-shrink-0 bg-muted/60 px-3 py-2">
-            <div className="flex items-center justify-between">
-              <button
-                type="button"
-                onClick={() => { if (accounts.length > 1) setIsShowAccountDialog(true) }}
-                className={cn('flex items-center gap-2 rounded-xl px-3 py-1.5 -ml-1.5 transition-colors duration-200', accounts.length > 1 && 'cursor-pointer hover:bg-foreground/5')}
-              >
-                <AvatarView url={defaultTo(activeAccount?.avatarUrl, '')} className="size-8 rounded-lg" />
-                <div className="flex flex-col text-left leading-tight">
-                  <div className="flex items-center gap-2">
-                    <h2 className="text-base font-semibold">草稿箱</h2>
-                    {draftList.totalCount > 0 && (
-                      <span className="inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-primary/10 px-1.5 py-0 text-[10px] font-medium text-primary">
-                        {draftList.totalCount}
-                      </span>
-                    )}
+            <div className="flex items-center justify-between gap-2">
+              {isNotNil(activeAccount) ? (
+                <div className="flex min-w-0 items-center gap-2.5">
+                  <AvatarView url={defaultTo(activeAccount.avatarUrl, '')} className="size-9 rounded-lg ring-1 ring-foreground/10">
+                    <span className="flex h-full w-full items-center justify-center bg-primary/10 text-sm font-semibold text-primary">{activeAccount.name.slice(0, 1)}</span>
+                  </AvatarView>
+                  <div className="min-w-0 leading-tight">
+                    <div className="flex items-center gap-1.5">
+                      <h2 className="min-w-0 truncate text-sm font-semibold">{activeAccount.name}</h2>
+                      {draftList.totalCount > 0 && (
+                        <span className="inline-flex h-[18px] shrink-0 min-w-[18px] items-center justify-center rounded-full bg-primary/10 px-1.5 py-0 text-[10px] font-medium text-primary">
+                          {draftList.totalCount}
+                        </span>
+                      )}
+                    </div>
+                    <p className="truncate font-mono text-[11px] text-muted-foreground">{activeAccount.appId}</p>
                   </div>
-                  {activeAccount !== undefined && <span className="text-[11px] font-medium text-muted-foreground">{activeAccount.name}</span>}
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <button
+                        type="button"
+                        aria-label="切换公众号"
+                        title="切换公众号"
+                        className="inline-flex h-7 shrink-0 items-center rounded-md px-1.5 text-muted-foreground transition-colors duration-200 hover:bg-foreground/5 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none data-[state=open]:bg-foreground/5 data-[state=open]:text-foreground"
+                      >
+                        <ChevronDown className="size-3.5" />
+                      </button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="start" className="w-64 p-1.5">
+                      {accounts.map((account) => {
+                        const isCurrent = account.id === activeAccount.id
+                        return (
+                          <DropdownMenuItem key={account.id} onSelect={() => box.selectAccount(account.id)} className="gap-3 px-2 py-2">
+                            <AvatarView url={defaultTo(account.avatarUrl, '')} className="size-9 rounded-lg">
+                              <span className="flex h-full w-full items-center justify-center bg-primary/10 text-sm font-semibold text-primary">{account.name.slice(0, 1)}</span>
+                            </AvatarView>
+                            <span className="min-w-0 flex-1">
+                              <span className="block truncate text-sm font-medium">{account.name}</span>
+                              <span className="block truncate font-mono text-[11px] text-muted-foreground">{account.appId}</span>
+                            </span>
+                            {isCurrent && <Check className="shrink-0 text-primary" aria-hidden />}
+                            {isCurrent && <span className="sr-only">当前</span>}
+                          </DropdownMenuItem>
+                        )
+                      })}
+                      <DropdownMenuSeparator />
+                      <DropdownMenuItem onSelect={goAddAccount} className="gap-3 px-2 py-2 text-muted-foreground">
+                        <span className="flex size-9 shrink-0 items-center justify-center rounded-lg border border-dashed"><Plus className="size-4" /></span>
+                        添加公众号
+                      </DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
                 </div>
-              </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={goAddAccount}
+                  className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-dashed px-3 text-sm text-muted-foreground transition-colors duration-200 hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                >
+                  <Plus className="size-4" />
+                  添加公众号
+                </button>
+              )}
               <div className="flex items-center gap-1">
                 <button
                   type="button"
@@ -347,32 +396,6 @@ export default function DraftList({ box, mediaId, articleIndex, isInDrawer = fal
           )}
         </div>
       </Card>
-
-      {/* 切换公众号：只有添加了多个账号才点得开 */}
-      <Dialog open={isShowAccountDialog} onOpenChange={setIsShowAccountDialog}>
-        <DialogContent aria-describedby={undefined} className="max-w-sm rounded-lg">
-          <DialogTitle>切换公众号</DialogTitle>
-          <div className="flex flex-col gap-1">
-            {accounts.map((account) => {
-              const isCurrent = account.id === activeAccount?.id
-              return (
-                <button
-                  key={account.id}
-                  type="button"
-                  onClick={() => { box.selectAccount(account.id); setIsShowAccountDialog(false) }}
-                  className={cn('flex items-center gap-3 rounded-lg px-3 py-2 text-left transition-colors', isCurrent ? 'bg-primary text-white hover:bg-primary/90' : 'hover:bg-accent')}
-                >
-                  <AvatarView url={defaultTo(account.avatarUrl, '')} className="size-9 rounded-lg" />
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate text-sm font-medium">{account.name}</span>
-                    <span className={cn('block truncate font-mono text-[11px]', isCurrent ? 'text-white/80' : 'text-muted-foreground')}>{account.appId}</span>
-                  </span>
-                </button>
-              )
-            })}
-          </div>
-        </DialogContent>
-      </Dialog>
     </>
   )
 }
