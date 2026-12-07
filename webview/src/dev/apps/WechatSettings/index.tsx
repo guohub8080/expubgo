@@ -6,7 +6,7 @@
  * （微信接口不允许网页跨域直连）。
  * 布局：单列居中（最宽 672），任何窗口宽度下比例一致；开发者平台入口在最上面。
  */
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { useAtomValue, useSetAtom } from 'jotai'
 import { AlertCircle, ArrowUpRight, CheckCircle2, Copy, Eye, EyeOff, Fingerprint, KeyRound, Loader2, Network, Pencil, Plus, Trash2 } from 'lucide-react'
 import toast from 'react-hot-toast'
@@ -126,16 +126,19 @@ function CredentialTile({ label, value, isMaskable }: { label: string; value: st
 /** 判断一个字符串是不是可用的网页图片链接（仅 http/https；官方接口给不了公众号头像，由用户自填） */
 const isWebImageUrl = (value: string): boolean => /^https?:\/\//i.test(value)
 
-/** 账号头像：网页链接图片拉伸成圆角矩形；空链接或加载失败回退为圆角矩形占位块。
- *  微信草稿箱页也用它画账号头像，所以对外导出 */
-export function AvatarView({ url, className }: { url: string; className: string }) {
+/**
+ * 账号头像：网页链接图片拉伸成圆角矩形；空链接或加载失败回退为圆角矩形占位块。
+ * children 是占位块里的内容（如名称首字），有图可显示时不渲染。
+ * 微信草稿箱页、素材库页也用它画账号头像，所以对外导出
+ */
+export function AvatarView({ url, className, children }: { url: string; className: string; children?: ReactNode }) {
   const [isBroken, setIsBroken] = useState(false)
   useEffect(() => {
     setIsBroken(false)
   }, [url])
   const isUsable = url !== '' && isWebImageUrl(url) && !isBroken
   const boxClass = `${className} shrink-0 overflow-hidden bg-black/5 select-none`
-  if (!isUsable) return <div className={boxClass} aria-hidden />
+  if (!isUsable) return <div className={boxClass} aria-hidden>{children}</div>
   return (
     <img
       src={url}

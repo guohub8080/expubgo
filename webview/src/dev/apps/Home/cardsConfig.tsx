@@ -127,7 +127,7 @@ export const initialCards: CardData[] = [
     description: '公众号永久素材管理',
     icon: <WechatMaterialIcon className="w-9 h-9" />,
     href: routerPaths.wechatMaterial,
-    color: '#07C160'
+    color: '#239AFF'
   },
   {
     id: 'color',

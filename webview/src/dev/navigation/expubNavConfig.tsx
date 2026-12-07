@@ -93,7 +93,7 @@ const contentGroup: ExPubNavGroup = {
       description: '公众号永久素材管理',
       href: `/${routerPaths.wechatMaterial}`,
       icon: <WechatMaterialIcon className="w-full h-full" />,
-      color: '#07C160',
+      color: '#239AFF',
     },
     {
       id: 'user-doc',
