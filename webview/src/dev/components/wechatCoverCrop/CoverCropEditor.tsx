@@ -67,7 +67,7 @@ export function CoverCropEditor({ label, description, aspect, url, crop, onChang
   const [cellFocus, setCellFocus] = useState<number | null>(null);
   const [cellDraft, setCellDraft] = useState<string | null>(null);
   const gesture = useRef<{
-    mode: T_CoverHandle; cx: number; cy: number; orig: CoverCropTuple;
+    mode: T_CoverHandle; cx: number; cy: number; orig: CoverCropTuple; isMoved: boolean;
   } | null>(null);
   /** 原生 wheel 监听（React 的 onWheel 是 passive，preventDefault 不生效、会连页面一起滚）读到的最新值 */
   const latest = useRef<{ crop: CoverCropTuple; imgAR: number }>({ crop: [0, 0, 0, 0], imgAR: 0 });
@@ -109,13 +109,23 @@ export function CoverCropEditor({ label, description, aspect, url, crop, onChang
     const handle = (e.target as HTMLElement).closest('[data-handle]');
     const mode = defaultTo(handle?.getAttribute('data-handle'), '');
     if (!isCoverHandle(mode)) return;
-    gesture.current = { mode, cx: e.clientX, cy: e.clientY, orig: effective };
+    // 拦下浏览器自己的「按下拖动 = 选字」：不拦的话，拖着点划过下面的坐标框时，框里的数会整排选中高亮。
+    // 拦下之后，按下时浏览器默认会做的两件事得自己补上：把焦点从坐标框里挪走（框里打了一半的数随之提交）、清掉已有的选区
+    e.preventDefault();
+    if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+    window.getSelection()?.removeAllRanges();
+    gesture.current = { mode, cx: e.clientX, cy: e.clientY, orig: effective, isMoved: false };
     e.currentTarget.setPointerCapture(e.pointerId);
   };
 
   const moveGesture = (e: PointerEvent<HTMLDivElement>) => {
     const g = gesture.current;
     if (isNil(g) || isNil(wrapRef.current) || imgAR === 0) return;
+    // 按下那一刻可能刚把坐标框里的数提交上去：第一次动之前以最新的坐标为准，别拿按下之前的那份算
+    if (!g.isMoved) {
+      g.isMoved = true;
+      g.orig = latest.current.crop;
+    }
     const rect = wrapRef.current.getBoundingClientRect();
     // 图片框是 2.35:1：先换算出图在屏幕上的宽高，指针位移才能折成「占原图的比例」
     const imageWidth = rect.width * Math.min(1, imgAR / COVER_FRAME_ASPECT);
@@ -239,8 +249,8 @@ export function CoverCropEditor({ label, description, aspect, url, crop, onChang
           </div>
         </div>
       )}
-      {/* 归一化坐标（微信 picCrop 原样值，可直接手改）：左上 (X1, Y1) / 右下 (X2, Y2) 两组，中间断开 */}
-      <div className="mt-3 flex gap-3">
+      {/* 归一化坐标（微信 picCrop 原样值，可直接手改）：左上 (X1, Y1) / 右下 (X2, Y2) 两组，中间断开。框外的部分不可选中，选字只能从框里起头 */}
+      <div className="mt-3 flex select-none gap-3">
         {[0, 1].map(gi => (
           <div key={gi} className="min-w-0 flex-1">
             <div className="flex h-8 items-stretch overflow-hidden rounded-md border border-input bg-background shadow-xs focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/50 dark:bg-input/30">
