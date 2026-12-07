@@ -4,6 +4,7 @@
  * 两页只换内容——图从哪来各管各的（预览页是图片地址与本文图片，草稿箱是素材库），
  * 行的样子、弹窗的大小、底部的「移除封面 / 取消 / 确认」是同一份，所以两页的弹窗一样宽、裁切窗格一样大。
  * 弹窗最宽 6xl、最高 92vh，放不下在里面滚；里面的改动点「确认」才生效。
+ * 界面文字一律不可选中（按钮、标题、底部按钮条）；中间的内容区不加——里面可能有输入框，不可选中的祖先会让输入框里的字选不中。
  */
 import type { ReactNode } from 'react'
 import { Check, Loader2, X } from 'lucide-react'
@@ -23,7 +24,7 @@ export function CoverConfigDialog({ isOpen, onOpenChange, children }: I_CoverCon
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
       <DialogContent aria-describedby={undefined} className="max-h-[92vh] w-[96vw] max-w-6xl overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>配置封面图</DialogTitle>
+          <DialogTitle className="select-none">配置封面图</DialogTitle>
         </DialogHeader>
         <div className="space-y-5">{children}</div>
       </DialogContent>
@@ -43,7 +44,7 @@ interface I_CoverConfigDialogFooterProps {
 /** 底部：左「移除封面」，右「取消」「确认」（等宽 min-w-24） */
 export function CoverConfigDialogFooter({ onRemove, isRemoveDisabled, onCancel, onConfirm, isConfirmDisabled }: I_CoverConfigDialogFooterProps) {
   return (
-    <div className="flex items-center justify-between gap-2 pt-1">
+    <div className="flex select-none items-center justify-between gap-2 pt-1">
       {isNotNil(onRemove)
         ? <Button variant="outline" className="min-w-24" onClick={onRemove} disabled={isRemoveDisabled}>移除封面</Button>
         : <span />}

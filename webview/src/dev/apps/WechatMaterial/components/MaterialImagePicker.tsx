@@ -423,7 +423,7 @@ export default function MaterialImagePicker({ account, selectedMediaId, onPick }
             </button>
           )}
         </div>
-        <span className="shrink-0 text-xs leading-5 text-muted-foreground tabular-nums">{statusText()}</span>
+        <span className="shrink-0 text-xs leading-5 text-muted-foreground tabular-nums select-none">{statusText()}</span>
         {!isSearchMode && state.status === 'error' && (
           <button
             type="button"
@@ -436,8 +436,8 @@ export default function MaterialImagePicker({ account, selectedMediaId, onPick }
         )}
       </div>
 
-      {/* 缩略图区：窄窗口里一页摆不下时自己滚，不把分页器顶出视野 */}
-      <div className="max-h-[38vh] overflow-y-auto">{renderBody()}</div>
+      {/* 缩略图区：窄窗口里一页摆不下时自己滚，不把分页器顶出视野。整块不可选中（里面没有输入框），连点、拖过缩略图不会高亮一片 */}
+      <div className="max-h-[38vh] select-none overflow-y-auto">{renderBody()}</div>
 
       {/* 分页：页码 + 上一页 / 下一页 + 跳页（取数途中不禁用：连点几下以最后一次为准） */}
       {isPagerVisible && (

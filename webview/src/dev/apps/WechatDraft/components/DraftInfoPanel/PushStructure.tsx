@@ -96,7 +96,7 @@ export default function PushStructure({ box, baseMediaId, articleIndex, articleC
     // 本地文章只显示从素材库选进去的那张封面：文章自带的封面不会写进微信，摆出来会让人以为已经有了
     const thumbUrl = slot.source === 'local' ? defaultTo(slotCover?.previewUrl, '') : defaultTo(article?.thumbUrl, '')
     return (
-      <div key={draftSlotKey(slot)} className={cn('flex items-center gap-1.5 rounded-md py-1 pl-2 pr-1', isViewing ? 'bg-primary/10' : 'hover:bg-accent/60')}>
+      <div key={draftSlotKey(slot)} className={cn('flex select-none items-center gap-1.5 rounded-md py-1 pl-2 pr-1', isViewing ? 'bg-primary/10' : 'hover:bg-accent/60')}>
         <span className="w-3.5 shrink-0 text-right font-mono text-[11px] text-muted-foreground tabular-nums">{position + 1}</span>
         {thumbUrl !== '' ? (
           <DraftThumb url={thumbUrl} isSelected={false} size={32} />
@@ -152,7 +152,7 @@ export default function PushStructure({ box, baseMediaId, articleIndex, articleC
       status={isDirty ? '未保存' : `${slots.length} 篇`}
       isAttention={isDirty}
     >
-      {slots.length === 0 && <p className="text-xs leading-relaxed text-muted-foreground">还没有篇目。从草稿箱并入，或加一篇本地文章。</p>}
+      {slots.length === 0 && <p className="text-xs leading-relaxed text-muted-foreground select-none">还没有篇目。从草稿箱并入，或加一篇本地文章。</p>}
       <div className="space-y-0.5">{slots.map(renderSlot)}</div>
 
       <div className="flex gap-2">
@@ -168,8 +168,8 @@ export default function PushStructure({ box, baseMediaId, articleIndex, articleC
 
       {isDirty && (
         <>
-          {isBlockedByFieldEdits && <p className="text-xs leading-relaxed text-amber-700">有篇的信息修改还没保存，先保存或放弃它们，再重建草稿。</p>}
-          {isMissingSlotCover && <p className="text-xs leading-relaxed text-amber-700">有本地文章还没选封面。</p>}
+          {isBlockedByFieldEdits && <p className="text-xs leading-relaxed text-amber-700 select-none">有篇的信息修改还没保存，先保存或放弃它们，再重建草稿。</p>}
+          {isMissingSlotCover && <p className="text-xs leading-relaxed text-amber-700 select-none">有本地文章还没选封面。</p>}
           <DirtyBar
             message={isNewPush ? '篇目还没写进微信。保存会在草稿箱里新建一条草稿。' : '篇目的调整还没写入微信。保存会重建这条草稿（草稿 id 会变）。'}
             saveLabel={isNewPush ? '创建草稿' : '保存（重建）'}

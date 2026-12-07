@@ -30,7 +30,7 @@ export function PanelSection({ title, icon, status, isAttention = false, childre
           <span className="truncate">{title}</span>
         </h3>
         {status !== undefined && (
-          <span className={cn('shrink-0 rounded-full px-1.5 py-px text-[11px] font-medium tabular-nums', isAttention ? 'bg-amber-500 text-white' : 'bg-muted text-muted-foreground')}>
+          <span className={cn('shrink-0 rounded-full px-1.5 py-px text-[11px] font-medium tabular-nums select-none', isAttention ? 'bg-amber-500 text-white' : 'bg-muted text-muted-foreground')}>
             {status}
           </span>
         )}
@@ -64,7 +64,7 @@ export function DirtyBar(props: {
 }) {
   return (
     <div className="space-y-2 rounded-lg border border-amber-500/40 bg-amber-500/8 px-3 py-2.5">
-      <p className="text-xs leading-relaxed">{props.message}</p>
+      <p className="text-xs leading-relaxed select-none">{props.message}</p>
       <div className="flex items-center justify-end gap-2">
         <Button size="xs" variant="ghost" className="text-muted-foreground" onClick={props.onDiscard} disabled={props.isSaving}>放弃</Button>
         <Button size="sm" className="h-7 gap-1.5 px-3 text-xs" onClick={props.onSave} disabled={props.isSaveDisabled || props.isSaving}>

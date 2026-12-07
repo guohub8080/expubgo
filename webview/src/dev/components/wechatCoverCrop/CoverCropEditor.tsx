@@ -160,7 +160,7 @@ export function CoverCropEditor({ label, description, aspect, url, crop, onChang
 
   return (
     <div className="space-y-2">
-      <div className="flex items-center justify-between gap-2">
+      <div className="flex select-none items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <span className="flex size-7 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary">
             <Crop className="size-4" />
@@ -176,7 +176,7 @@ export function CoverCropEditor({ label, description, aspect, url, crop, onChang
       </div>
       {url === '' ? (
         <div
-          className="flex w-full flex-col items-center justify-center gap-1.5 rounded-md border border-dashed bg-muted/40 text-muted-foreground"
+          className="flex w-full select-none flex-col items-center justify-center gap-1.5 rounded-md border border-dashed bg-muted/40 text-muted-foreground"
           style={{ aspectRatio: `${COVER_FRAME_ASPECT} / 1` }}
         >
           <ImageIcon className="size-5 opacity-60" />
@@ -267,7 +267,7 @@ export function CoverCropEditor({ label, description, aspect, url, crop, onChang
                 );
               })}
             </div>
-            <div className="mt-1 flex items-center justify-center gap-1 text-[11px] text-foreground/70">
+            <div className="mt-1 flex select-none items-center justify-center gap-1 text-[11px] text-foreground/70">
               {gi === 0 ? <ArrowUpLeft className="size-3" /> : <ArrowDownRight className="size-3" />}
               <span style={{ fontFamily: 'var(--expub-code-font-family)' }}>{gi === 0 ? '左上 (X1, Y1)' : '右下 (X2, Y2)'}</span>
             </div>

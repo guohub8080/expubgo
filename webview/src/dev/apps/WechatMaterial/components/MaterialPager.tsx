@@ -47,7 +47,7 @@ export default function MaterialPager({ page, totalPages, onPage, isShowNumbers 
 
   return (
     <nav aria-label="素材分页" className="flex flex-wrap items-center gap-2">
-      <div className="flex items-center gap-1">
+      <div className="flex select-none items-center gap-1">
         <button type="button" aria-label="上一页" title="上一页" disabled={page <= 1} onClick={() => goTo(page - 1)} className={PAGER_BUTTON}>
           <ChevronLeft className="size-3.5" />
         </button>

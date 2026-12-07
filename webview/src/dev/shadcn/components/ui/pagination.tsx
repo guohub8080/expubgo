@@ -4,7 +4,7 @@ import { ChevronLeftIcon, ChevronRightIcon, MoreHorizontalIcon } from "lucide-re
 import { cn } from "../../lib/utils.ts"
 import { Button, buttonVariants } from "./button.tsx"
 
-/** shadcn Pagination（官方 new-york-v4）：上一页 / 下一页、页码、省略号。只把「上一页 / 下一页」几处文案改成中文，其余照官方。 */
+/** shadcn Pagination（官方 new-york-v4）：上一页 / 下一页、页码、省略号。只把「上一页 / 下一页」几处文案改成中文、给页码与省略号加了不可选中，其余照官方。 */
 
 function Pagination({ className, ...props }: React.ComponentProps<"nav">) {
   return (
@@ -25,7 +25,7 @@ function PaginationContent({
   return (
     <ul
       data-slot="pagination-content"
-      className={cn("flex flex-row items-center gap-1", className)}
+      className={cn("flex flex-row items-center gap-1 select-none", className)}
       {...props}
     />
   )
@@ -56,6 +56,7 @@ function PaginationLink({
           variant: isActive ? "outline" : "ghost",
           size,
         }),
+        "select-none",
         className
       )}
       {...props}
@@ -105,7 +106,7 @@ function PaginationEllipsis({
     <span
       aria-hidden
       data-slot="pagination-ellipsis"
-      className={cn("flex size-9 items-center justify-center", className)}
+      className={cn("flex size-9 items-center justify-center select-none", className)}
       {...props}
     >
       <MoreHorizontalIcon className="size-4" />

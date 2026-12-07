@@ -68,7 +68,7 @@ export default function CoverField({ account, cover, isThumbDerived, isCoverSet,
       </div>
 
       {/* 两档各挂一行小字（比例 + 用途）：光看两个框不知道方的那张是用在哪的 */}
-      <div className="flex items-center gap-2 text-[11px] leading-4 text-muted-foreground">
+      <div className="flex select-none items-center gap-2 text-[11px] leading-4 text-muted-foreground">
         <span className="flex-[2.35_1_0%] truncate">2.35:1 · 文章封面</span>
         <span className="flex-1 truncate">1:1 · 分享卡片</span>
       </div>
@@ -83,8 +83,8 @@ export default function CoverField({ account, cover, isThumbDerived, isCoverSet,
         )}
       </div>
 
-      {!isCoverSet && <p className="text-xs leading-relaxed text-amber-700">这篇没有封面，保存前先配一个。</p>}
-      {isCoverSet && !isHasPreviewUrl && <p className="text-xs leading-relaxed text-muted-foreground">封面换了，但图没取到，看不到预览。</p>}
+      {!isCoverSet && <p className="text-xs leading-relaxed text-amber-700 select-none">这篇没有封面，保存前先配一个。</p>}
+      {isCoverSet && !isHasPreviewUrl && <p className="text-xs leading-relaxed text-muted-foreground select-none">封面换了，但图没取到，看不到预览。</p>}
 
       <CoverPickerDialog
         isOpen={isShowConfig}

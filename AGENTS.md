@@ -281,6 +281,7 @@ PUBLISHERS_MODE=include|exclude
 - **Lucide React** 图标；`cn()` 在 `@shadcn/lib/utils`（clsx + tailwind-merge）
 - shadcn 组件：`src/dev/shadcn/components/ui/`；MDX 样式化组件：`src/dev/components/mdx/`
 - shadcn 配置在 `components.json`（别名指向 `@/dev/shadcn/...`）
+- **界面组件尽量 `select-none`（2026-12-08 站长定：「你尽量让组件都是select none」）**：点了就动作的界面文字不该被顺手选中（连点、拖动时高亮一片）。两层：①全局——`src/dev/styles/global.css` 的 base 层给 `button`、`[role="button"]`、`[role="tab"]`、`[role="menuitem"]`、`[role="option"]`、`[role="switch"]`、`[role="checkbox"]`、`[role="radio"]`、`summary` 等控件角色统一加了不可选中，全应用生效；②组件——不是控件角色的说明文字、徽章、状态句、缩略图区、分页器，由组件自己加 `select-none`（封面弹窗一片与草稿箱右栏的共用小零件已加：`CoverConfigDialog` 的标题与底部按钮条、`CoverSourceRow`、`CoverCropEditor` 的抬头与坐标说明、`CoverPickerDialog` 的来源行、`MaterialImagePicker` 的状态句与缩略图区、shadcn `Pagination` 的页码与省略号、`PanelSection` 的状态徽章、`Field` 的标签行、`DirtyBar` 的说明、编排稿的篇目行、`MaterialPager` 的按钮组）。**例外**：输入框、要复制的正文（文章内容、代码、报错原文、可复制块）保持可选；**别把 `select-none` 加在包着输入框的祖先上**（Safari 内核里会让输入框里的字选不中——桌面壳就是 Safari 内核），所以工具行、搜索行这类带输入框的容器不加，只给它里面的文字元素加
 
 ### 样式架构（五层规范，新组件强制遵循）
 

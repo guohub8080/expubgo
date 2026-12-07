@@ -180,11 +180,11 @@ export default function ArticleEditor({ box, mediaId, article, index, articleCou
 
       <div className="space-y-1.5 rounded-lg border px-3 py-2">
         <label className="flex items-center justify-between gap-3 text-xs">
-          <span>开启留言</span>
+          <span className="select-none">开启留言</span>
           <Switch checked={defaultTo(fields.needOpenComment, article.needOpenComment)} onCheckedChange={(checked) => setField('needOpenComment', checked)} aria-label="开启留言" />
         </label>
         <label className="flex items-center justify-between gap-3 text-xs">
-          <span>仅粉丝可留言</span>
+          <span className="select-none">仅粉丝可留言</span>
           <Switch checked={defaultTo(fields.onlyFansCanComment, article.onlyFansCanComment)} onCheckedChange={(checked) => setField('onlyFansCanComment', checked)} aria-label="仅粉丝可留言" />
         </label>
       </div>

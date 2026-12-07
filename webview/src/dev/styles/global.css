@@ -93,6 +93,22 @@
     @apply cursor-pointer;
   }
 
+  /* 界面元件点了就动作，文字不该被顺手选中（连点、拖动时高亮一片）：按钮与各类控件角色一律不可选。
+     输入框、要复制的正文不在此列；也别把 select-none 加在包着输入框的祖先上（Safari 内核里输入框里的字会选不中） */
+  button,
+  [role="button"],
+  [role="tab"],
+  [role="menuitem"],
+  [role="menuitemcheckbox"],
+  [role="menuitemradio"],
+  [role="option"],
+  [role="switch"],
+  [role="checkbox"],
+  [role="radio"],
+  summary {
+    @apply select-none;
+  }
+
   /* 确保列表标记颜色与文本颜色一致 */
   ul, ol {
     &::marker {
