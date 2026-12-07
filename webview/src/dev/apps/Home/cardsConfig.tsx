@@ -4,6 +4,7 @@
  */
 import React from "react"
 import { IoLogoGithub } from "react-icons/io5"
+import { WechatDraftIcon } from "@apps/WechatDraft/icon"
 import { svgToolFunctionsConfig } from "@book-svg-tool/data/info.tsx"
 import { userDocumentConfig } from "@books/UserDocument/data/info.tsx"
 import { svgComponentsDocConfig } from "@books/SvgComponentsDoc/data/info.tsx"
@@ -119,6 +120,15 @@ export const initialCards: CardData[] = [
     icon: <WechatSettingsIcon className="w-9 h-9" />,
     href: routerPaths.wechatSettings,
     color: '#07C160'
+  },
+  {
+    id: 'wechat-draft',
+    column: 'tools',
+    title: '微信草稿箱',
+    description: '公众号草稿列表与预览',
+    icon: <WechatDraftIcon className="w-9 h-9" />,
+    href: routerPaths.wechatDraft,
+    color: '#3785FF'
   },
   {
     id: 'wechat-material',

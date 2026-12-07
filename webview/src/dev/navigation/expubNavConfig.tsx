@@ -12,7 +12,6 @@ import {
   Code2,
   CodeXml,
   FileText,
-  FileStack,
   Home as HomeIcon,
   Palette,
   Package,
@@ -32,6 +31,7 @@ import { svgComponentsDocConfig } from '@books/SvgComponentsDoc/data/info.tsx'
 import { WechatCoverIcon } from '@apps/WechatCoverMaker/icon'
 import { WechatSettingsIcon } from '@apps/WechatSettings/icon'
 import { WechatMaterialIcon } from '@apps/WechatMaterial/icon'
+import { WechatDraftIcon } from '@apps/WechatDraft/icon'
 import { publisherNavItems } from '@dev/tools/publisherToolsLoader.tsx'
 import routerPaths from '@dev/router/paths.ts'
 
@@ -84,8 +84,8 @@ const contentGroup: ExPubNavGroup = {
       title: '微信草稿箱',
       description: '公众号草稿列表与预览',
       href: `/${routerPaths.wechatDraft}`,
-      icon: <FileStack className="w-full h-full" />,
-      color: '#07C160',
+      icon: <WechatDraftIcon className="w-full h-full" />,
+      color: '#3785FF',
     },
     {
       id: 'wechat-material',
