@@ -15,6 +15,7 @@ import { defaultTo } from 'es-toolkit/compat'
 import { Button } from '@shadcn/components/ui/button.tsx'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@shadcn/components/ui/dialog.tsx'
 import { Input } from '@shadcn/components/ui/input.tsx'
+import { Textarea } from '@shadcn/components/ui/textarea.tsx'
 import { Label } from '@shadcn/components/ui/label.tsx'
 import { fetchHttpTextDesktop } from '@dev/desktop'
 import googleColors from '@assets/colors/googleColors.ts'
@@ -436,14 +437,16 @@ const WechatSettings = () => {
             <div className="space-y-1.5">
               <Label htmlFor="wechat-account-avatar">头像（网页链接，可选）</Label>
               <AvatarView url={avatarUrl.trim()} className="size-20 rounded-lg" />
-              <Input
+              {/* 链接往往很长：多行文本域自动折行、随内容长高；网址里不该有空白，粘贴夹带的换行与空格直接去掉 */}
+              <Textarea
                 id="wechat-account-avatar"
                 value={avatarUrl}
-                onChange={(event) => setAvatarUrl(event.target.value)}
+                onChange={(event) => setAvatarUrl(event.target.value.replace(/\s+/g, ''))}
                 placeholder="https://… 图片地址"
                 spellCheck={false}
                 autoComplete="off"
-                className="font-mono text-sm"
+                rows={3}
+                className="min-h-20 font-mono text-sm"
               />
               {isAvatarInvalid && <p className="text-xs text-destructive">仅支持 http/https 网页链接</p>}
             </div>
