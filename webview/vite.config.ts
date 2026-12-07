@@ -492,6 +492,12 @@ const mainConfig = defineConfig({
     host: true, // 允许局域网访问（手机同 WiFi 测试 + cloudflared tunnel）
     // 允许通过 cloudflared tunnel 绑定的域名访问（Vite 默认只允许 localhost，会 403）
     allowedHosts: ['dev.guohub.top'],
+    // 文件监听不走 fsevents 原生绑定：在这台 macOS 27 上它把改动事件压后 15–30 秒才送（有时更久），
+    // 表现为「改完要等半分钟才热更新、像是监听失效」；逐文件的 fs.watch 是即时的（2026-12-07 实测：
+    // fsevents 绑定 14–15 秒、逐文件 0.3 秒）。只影响 macOS，别的平台本来就不走它
+    watch: {
+      useFsEvents: false,
+    },
     // ══════ 【临时注释 2026-10-06】微信图代理——纯插件模式测试②（全链路关闭），看完还原 ══════
     // 还原：删除本标记块，恢复下方 proxy 块的注释即可
     // proxy: {
