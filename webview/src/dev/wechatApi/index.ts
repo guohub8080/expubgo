@@ -40,4 +40,4 @@ export {
   type I_UploadedCover,
   type I_UploadedImage,
 } from './images'
-export { buildLocalArticlePayload, type I_LocalArticleKeep, type I_LocalArticleSource } from './localArticle'
+export { buildLocalArticlePayload, uploadLocalArticleCover, type I_LocalArticleKeep, type I_LocalArticleSource, type I_UploadedLocalCover } from './localArticle'

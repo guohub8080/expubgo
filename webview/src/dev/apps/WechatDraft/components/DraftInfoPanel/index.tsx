@@ -1,9 +1,9 @@
 /** @jsxImportSource react */
 /**
  * 右栏：选中草稿的编排与当前篇的编辑。自上而下——
- * 本次推送（篇目按发送顺序排，调序 / 并入 / 移除，保存 = 重建草稿）、
+ * 本次推送（篇目按发送顺序排，调序 / 并入草稿 / 加本地文章，保存 = 重建草稿；新推送也从这里起步）、
  * 当前篇（标题、作者、摘要、原文链接、封面、留言开关，保存 = 整篇更新）、
- * 正文（字数、体积、复制 HTML）、预览宽度、删除草稿（二次确认）。
+ * 正文（用本地文章替换正文与封面、复制 HTML）、预览宽度、删除草稿（二次确认）。
  * 写入全部要用户明确点，接口拒绝时把原话显示出来。
  */
 import { useState } from 'react'
@@ -22,6 +22,7 @@ import { WECHAT_DRAFT_LAYOUT, useWechatDraftStore } from '../../store/useWechatD
 import { WechatApiErrorCard } from '../WechatApiErrorCard'
 import ArticleEditor from './ArticleEditor'
 import PushStructure from './PushStructure'
+import ReplaceContent from './ReplaceContent'
 import { Section } from './shared'
 import { copyText, formatBytes } from './panelUtils'
 
@@ -55,7 +56,7 @@ export default function DraftInfoPanel({ box, mediaId, articleIndex, isInDrawer 
       return <p className="py-6 text-center text-sm text-muted-foreground">未选中草稿</p>
     }
     if (box.isNewPush) {
-      return <p className="py-6 text-center text-sm text-muted-foreground">新推送</p>
+      return <PushStructure box={box} baseMediaId={null} articleIndex={0} articleCount={0} />
     }
     if (isNil(entry) || entry.status === 'loading') {
       return <p className="flex items-center justify-center gap-1.5 py-6 text-xs text-muted-foreground"><Loader2 className="size-3.5 animate-spin" /> 正在取草稿</p>
@@ -68,17 +69,22 @@ export default function DraftInfoPanel({ box, mediaId, articleIndex, isInDrawer 
     }
     return (
       <>
-        <PushStructure box={box} mediaId={mediaId} articleIndex={index} articleCount={articleCount} />
+        <PushStructure box={box} baseMediaId={mediaId} articleIndex={index} articleCount={articleCount} />
         <ArticleEditor box={box} mediaId={mediaId} article={article} index={index} articleCount={articleCount} />
 
         <Section title="正文" extra={<span className="text-[11px] text-muted-foreground">{content.length > 0 ? `${content.length.toLocaleString()} 字符 · ${formatBytes(contentBytes)}` : ''}</span>}>
-          {article.articleType === 'news' && content !== '' ? (
-            <Button size="sm" variant="outline" className="h-7 w-full gap-1.5 text-xs" onClick={() => void copyText({ value: content, label: '正文 HTML' })}>
-              <Copy className="size-3.5" />
-              复制正文 HTML
-            </Button>
+          {article.articleType === 'news' ? (
+            <>
+              <ReplaceContent box={box} mediaId={mediaId} article={article} index={index} />
+              {content !== '' && (
+                <Button size="sm" variant="outline" className="h-7 w-full gap-1.5 text-xs" onClick={() => void copyText({ value: content, label: '正文 HTML' })}>
+                  <Copy className="size-3.5" />
+                  复制正文 HTML
+                </Button>
+              )}
+            </>
           ) : (
-            <p className="text-xs leading-relaxed text-muted-foreground">{article.articleType === 'newspic' ? '图片消息的正文是纯文本，图片按素材存放。' : '这篇草稿没有正文。'}</p>
+            <p className="text-xs leading-relaxed text-muted-foreground">图片消息的正文是纯文本，图片按素材存放；本地文章替换只适用于图文。</p>
           )}
         </Section>
       </>

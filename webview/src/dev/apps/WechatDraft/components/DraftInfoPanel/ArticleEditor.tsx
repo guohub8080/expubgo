@@ -187,7 +187,7 @@ export default function ArticleEditor({ box, mediaId, article, index, articleCou
               onChange={(event) => void pickCover(event.target.files?.[0])}
             />
           </div>
-          {isCoverDirty && <p className="text-[11px] text-muted-foreground">新封面的两档裁剪按居中算；保存后才写进微信。</p>}
+          {isCoverDirty && <p className="text-[11px] text-muted-foreground">待写入的新封面（自己挑的图两档按居中裁）；保存后才写进微信。</p>}
         </div>
       )}
 

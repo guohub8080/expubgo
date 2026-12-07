@@ -8,7 +8,7 @@
  */
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router'
-import { FileStack, Image, Loader2, RefreshCw, Search, Settings2, X } from 'lucide-react'
+import { FileStack, Image, Loader2, Plus, RefreshCw, Search, Settings2, Sparkles, X } from 'lucide-react'
 import { Card } from '@shadcn/components/ui/card.tsx'
 import { Dialog, DialogContent, DialogTitle } from '@shadcn/components/ui/dialog.tsx'
 import { Input } from '@shadcn/components/ui/input.tsx'
@@ -24,7 +24,7 @@ import { AvatarView } from '@apps/WechatSettings'
 import type { T_DraftBox } from '../../hooks/useDraftBox'
 import { draftTitleOf } from '../../draftTitle'
 import { coverSourceOf, draftCoverStyle } from '../../draftCover'
-import { isPushDraftClean, useWechatDraftStore } from '../../store/useWechatDraftStore'
+import { NEW_PUSH_KEY, isPushDraftClean, useWechatDraftStore } from '../../store/useWechatDraftStore'
 import { WechatApiErrorCard } from '../WechatApiErrorCard'
 
 interface I_DraftListProps {
@@ -143,6 +143,29 @@ function MultiDraftCard({ item, isSelected, articleIndex, isHasUnsaved, onOpen }
   )
 }
 
+/** 还没创建的新推送：列表顶上钉一行，编到一半切走了也找得回来 */
+function NewPushRow({ slotCount, isSelected, onOpen }: { slotCount: number; isSelected: boolean; onOpen: () => void }) {
+  return (
+    <button
+      type="button"
+      data-draft-id={NEW_PUSH_KEY}
+      onClick={onOpen}
+      className={cn(
+        'relative flex w-full items-start gap-3 border-b border-dashed border-border px-3 py-3 text-left transition-colors duration-200 hover:bg-accent',
+        isSelected && 'bg-primary hover:bg-primary/90',
+      )}
+    >
+      <div className={cn('flex size-12 shrink-0 items-center justify-center rounded-md', isSelected ? 'bg-white/20 text-white/80' : 'bg-black/5 text-muted-foreground/50')}>
+        <Sparkles className="size-5" />
+      </div>
+      <div className="min-w-0 flex-1">
+        <h3 className={cn('text-sm font-medium leading-snug', isSelected ? 'text-white' : '')}>新推送</h3>
+        <p className={cn('mt-1 text-xs', isSelected ? 'text-white/80' : 'text-muted-foreground')}>{slotCount > 0 ? `${slotCount} 篇 · 还没创建` : '从零编排一次推送'}</p>
+      </div>
+    </button>
+  )
+}
+
 /** 首屏加载的占位条（封面块 + 两行文字条） */
 function SkeletonRow() {
   return (
@@ -203,26 +226,37 @@ export default function DraftList({ box, mediaId, articleIndex, isInDrawer = fal
     if (draftList.status === 'loading' && draftList.items.length === 0) {
       return <>{[0, 1, 2].map((index) => <SkeletonRow key={index} />)}</>
     }
-    if (draftList.status === 'ready' && draftList.items.length === 0) {
+    // 编到一半的新推送钉在列表顶上（搜「新推送」也能搜到它）；有它在就不算空、不算搜不到
+    const newPushSlots = defaultTo(pushDraftMap[NEW_PUSH_KEY], { slots: [] }).slots.length
+    const isShowNewPushRow = newPushSlots > 0 && (keyword === '' || '新推送'.includes(keyword))
+    if (draftList.status === 'ready' && draftList.items.length === 0 && !isShowNewPushRow) {
       return (
         <div className="flex flex-col items-center justify-center px-4 py-12 text-center">
           <FileStack className="size-8 text-muted-foreground/60" />
           <p className="mt-3 text-sm text-muted-foreground">草稿箱是空的</p>
+          <p className="mt-1 text-xs text-muted-foreground">点右上角 + 新建一次推送</p>
         </div>
       )
     }
-    if (visibleItems.length === 0) {
+    if (visibleItems.length === 0 && !isShowNewPushRow && keyword !== '') {
       return <p className="px-6 py-10 text-center text-sm text-muted-foreground">没有标题包含「{query.trim()}」的草稿</p>
     }
-    return visibleItems.map((item) => {
-      const isSelected = item.mediaId === mediaId
-      const isHasUnsaved = isDraftDirty(item)
-      return item.articles.length > 1 ? (
-        <MultiDraftCard key={item.mediaId} item={item} isSelected={isSelected} articleIndex={articleIndex} isHasUnsaved={isHasUnsaved} onOpen={(index) => openDraft(item, index)} />
-      ) : (
-        <SingleDraftRow key={item.mediaId} item={item} isSelected={isSelected} isHasUnsaved={isHasUnsaved} onOpen={(index) => openDraft(item, index)} />
-      )
-    })
+    return (
+      <>
+        {isShowNewPushRow && (
+          <NewPushRow slotCount={newPushSlots} isSelected={mediaId === NEW_PUSH_KEY} onOpen={() => { box.openNewPush(); setMobileDraftList(false) }} />
+        )}
+        {visibleItems.map((item) => {
+          const isSelected = item.mediaId === mediaId
+          const isHasUnsaved = isDraftDirty(item)
+          return item.articles.length > 1 ? (
+            <MultiDraftCard key={item.mediaId} item={item} isSelected={isSelected} articleIndex={articleIndex} isHasUnsaved={isHasUnsaved} onOpen={(index) => openDraft(item, index)} />
+          ) : (
+            <SingleDraftRow key={item.mediaId} item={item} isSelected={isSelected} isHasUnsaved={isHasUnsaved} onOpen={(index) => openDraft(item, index)} />
+          )
+        })}
+      </>
+    )
   }
 
   return (
@@ -251,6 +285,16 @@ export default function DraftList({ box, mediaId, articleIndex, isInDrawer = fal
                 </div>
               </button>
               <div className="flex items-center gap-1">
+                <button
+                  type="button"
+                  onClick={() => { box.openNewPush(); setMobileDraftList(false) }}
+                  className="flex h-8 w-8 items-center justify-center rounded-md transition-all duration-200 hover:bg-foreground/10 disabled:opacity-40"
+                  aria-label="新建推送"
+                  title="新建推送"
+                  disabled={accounts.length === 0}
+                >
+                  <Plus className="h-4 w-4 text-foreground/70 hover:text-foreground" />
+                </button>
                 <button
                   type="button"
                   onClick={() => void box.refresh()}

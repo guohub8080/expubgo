@@ -167,6 +167,17 @@ function findNetworkArticle(publisherId: string, articleId: string): ArticleData
 }
 
 /**
+ * 按列表的视图键取文章登记项（viewKey = publisher/id，本地与网络文章通用）。
+ * 只认登记表里已有的内容：网络文章登记时没有正文，要正文走 getArticleByView + 清单解析。
+ */
+export function getArticleByViewKey(viewKey: string): ArticleData | undefined {
+  for (const data of articleMap.values()) {
+    if (`${data.publisherId || 'expubgo'}/${data.id}` === viewKey) return data
+  }
+  return undefined
+}
+
+/**
  * 按路由 /wechat/:publisher/:id 取文章登记项：本地裸 id 在前（静态路由优先），
  * 未命中再查网络命名空间。
  */

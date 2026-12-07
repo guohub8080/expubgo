@@ -5,7 +5,7 @@
 import { defaultTo } from 'es-toolkit/compat'
 import { isNil } from 'es-toolkit/predicate'
 import { fetchWechatArticle, serializeWechatArticleJsx, type I_WechatArticle } from '@guohub8080/expub-tool/protocol'
-import { getArticleById, getArticleListItems, type ArticleListItem } from '@dev/articles/articlesLoader'
+import { getArticleByViewKey, getArticleListItems, type ArticleListItem } from '@dev/articles/articlesLoader'
 import { ensureNetworkManifests, resolveNetworkArticle } from '@dev/articles/networkSources'
 import type { I_LocalArticleSource, T_ApiCall } from '@dev/wechatApi'
 
@@ -25,8 +25,8 @@ export async function loadLocalArticleSource(props: { viewKey: string }): Promis
   const item = getArticleListItems().find((candidate) => candidate.viewKey === props.viewKey)
   if (isNil(item)) return { error: { hint: '这篇本地文章找不到了', ips: [], raw: props.viewKey } }
 
-  // 本地文章随文件自带正文；网络源文章在登记表里只有描述信息，按清单指向的文件拉
-  const registered = getArticleById(item.id)
+  // 登记表里有正文（本地文章随文件自带）就直接用；网络源文章登记时只有描述信息，按清单指向的文件拉
+  const registered = getArticleByViewKey(props.viewKey)
   let article: I_WechatArticle
   if (!isNil(registered) && isNil(registered._network) && !isNil(registered.jsx)) {
     article = { ...registered, jsx: registered.jsx }

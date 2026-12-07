@@ -211,6 +211,12 @@ export function useDraftBox({ mediaId }: { mediaId: string | undefined }) {
     navigateRef.current(`/${routerPaths.wechatDraft}/${encodeURIComponent(targetMediaId)}${index > 0 ? `/${index}` : ''}`)
   }
 
+  /** 新建推送：开一份空的编排稿（已有的接着编）并切过去；草稿要等保存才真的建出来 */
+  const openNewPush = () => {
+    setPushDraftMap((prev) => ({ ...prev, [NEW_PUSH_KEY]: defaultTo(prev[NEW_PUSH_KEY], { slots: [] }) }))
+    navigateRef.current(`/${routerPaths.wechatDraft}/${NEW_PUSH_KEY}`)
+  }
+
   // ────── 写入 ──────
 
   /** 取某条草稿带正文的篇：详情缓存里有就用，没有拉一次并记下 */
@@ -394,7 +400,7 @@ export function useDraftBox({ mediaId }: { mediaId: string | undefined }) {
   return {
     accounts, activeAccount, draftList, draftDetailMap, pushDraftMap, articleEditMap, draftSnapshots,
     isNewPush, isWriting,
-    refresh, loadMore, retryDetail, selectAccount, openArticle,
+    refresh, loadMore, retryDetail, selectAccount, openArticle, openNewPush,
     saveArticle, savePush, deleteDraft: deleteDraftWithCleanup, restoreSnapshot,
   }
 }
