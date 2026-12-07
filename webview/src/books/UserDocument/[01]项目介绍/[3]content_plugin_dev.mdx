@@ -60,14 +60,14 @@ pnpm gen:articles          # 全部转换：每个 index.tsx 旁边生成 index.
 pnpm gen:articles 升旗     # 只转换路径含「升旗」的文章
 ```
 
-转换在真实的无头浏览器里完成：真的渲染 JSX、等效果提交、等图片加载，再由 `toWechatArticle` 把正文拍平进 `jsx` 字段。改了 `index.tsx` 就重跑一次，`index.json` 随源码一起提交。
+转换在真实的无头浏览器里完成：真的渲染 JSX、等效果提交、等图片加载，再由 `toStaticArticle` 把正文拍平进 `jsx` 字段。改了 `index.tsx` 就重跑一次，`index.json` 随源码一起提交。
 
-源码的默认导出是 `defineWechatArticle({...})` 的返回值：
+源码的默认导出是 `defineStaticArticle({...})` 的返回值：
 
 ```tsx
-import { defineWechatArticle } from "@guohub8080/expub-tool/html"
+import { defineStaticArticle } from "@guohub8080/expub-tool/html"
 
-export default defineWechatArticle({
+export default defineStaticArticle({
   // ---- 元数据 ----
   id: "0CCCFE2BE7094F378E46F018DC8964BB",
   title: "文章标题",

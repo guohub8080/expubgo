@@ -7,14 +7,15 @@
  *
  * 发现规则与 articlesLoader 一致（清单归一见 articleSourceMap）：
  * 内置示例在 ./examples/ 下，各 publisher 配置的 articleDir 下以 index.tsx 结尾的文件。
- * 源文件的默认导出应是 defineWechatArticle({...}) 的返回值。
+ * 源文件的默认导出应是 defineStaticArticle({...}) 的返回值。
+ * 转换本身不拦内容（DOM 里是什么，树里就是什么）；能不能进壳子由加载器的校验说了算。
  *
  * 本模块纪律：不读 DOM 以外的环境，结果只含可序列化数据（要跨进程传回 node）。
  */
 
 import { defaultTo } from 'es-toolkit/compat'
 import { isNil } from 'es-toolkit/predicate'
-import { toWechatArticle } from '@guohub8080/expub-tool/html'
+import { toStaticArticle } from '@guohub8080/expub-tool/html'
 import type { I_WechatArticle } from '@guohub8080/expub-tool/protocol'
 import * as sourceMaps from './articleSources.generated'
 import { articleSourceRepoPathOf, collectArticleSourceLoaders, readArticleSource } from './articleSourceMap'
@@ -36,9 +37,9 @@ async function convertOne(path: string, load: () => Promise<unknown>): Promise<I
   try {
     const source = readArticleSource(await load())
     if (isNil(source)) {
-      return { path, ok: false, error: '默认导出不是文章声明（应是 defineWechatArticle({...})）' }
+      return { path, ok: false, error: '默认导出不是文章声明（应是 defineStaticArticle({...})）' }
     }
-    return { path, ok: true, article: await toWechatArticle(source) }
+    return { path, ok: true, article: await toStaticArticle({ source }) }
   } catch (error) {
     return { path, ok: false, error: error instanceof Error ? error.message : String(error) }
   }

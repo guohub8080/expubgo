@@ -9,12 +9,12 @@
  */
 
 import { isNil, isNotNil } from 'es-toolkit/predicate'
-import type { I_WechatArticleSource } from '@guohub8080/expub-tool/html'
+import type { I_StaticArticleSource } from '@guohub8080/expub-tool/html'
 import { articleSourcePathOf, collectArticleSourceLoaders, readArticleSource, type T_ArticleSourceLoader } from './articleSourceMap'
 
 export interface I_ArticleSourceLoadResult {
-  /** JSX 源（defineWechatArticle 的返回值）；取不到 = null */
-  source: I_WechatArticleSource | null
+  /** JSX 源（defineStaticArticle 的返回值）；取不到 = null */
+  source: I_StaticArticleSource | null
   /** 取不到的原因：空串 = 这篇文章没有源码；非空 = 有源码但加载或读出失败 */
   error: string
 }

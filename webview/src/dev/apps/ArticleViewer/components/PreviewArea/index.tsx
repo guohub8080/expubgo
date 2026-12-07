@@ -8,7 +8,7 @@ import { useArticleViewerStore, ARTICLE_VIEWER_LAYOUT } from '@apps/ArticleViewe
 import { articleSourcePathOf } from '@dev/articles/articleSourceMap';
 import { loadArticleSource } from '@dev/articles/liveArticleSource';
 import type { ArticleRouteHandle } from '@dev/articles/articlesLoader';
-import type { I_WechatArticleSource } from '@guohub8080/expub-tool/html';
+import type { I_StaticArticleSource } from '@guohub8080/expub-tool/html';
 import type { NetworkArticleLoaderData } from '@apps/ArticleViewer/routes';
 import XRayLayoutLayer from '../XRayLayoutLayer';
 
@@ -38,7 +38,7 @@ export default function PreviewArea() {
   // 开启透视后中栏临时改挂同目录的 JSX 源（React 活值，useXRay 播种、面板编辑回流才跑得起来），
   // 关闭即回到静态成品。只有开发环境取得到源码（liveArticleSource 里短路）；网络文章天然没有源码。
   // 来源状态写进 store 供面板显示。结果记着来源路径：换文章而新源码未到时照旧画静态，不串文章
-  const [liveSource, setLiveSource] = useState<{ path: string; source: I_WechatArticleSource } | null>(null);
+  const [liveSource, setLiveSource] = useState<{ path: string; source: I_StaticArticleSource } | null>(null);
   const livePath = isNotNil(handleArticle) ? articleSourcePathOf(handleArticle._filePath) : null;
   const isHasRouteArticle = isNotNil(routeArticle);
   useEffect(() => {

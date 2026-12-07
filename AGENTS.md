@@ -113,11 +113,11 @@ src/books/{Name}/
 
 ### 文章系统（expubgo 特有）
 
-文章的唯一内容形状是**微信文章对象**（描述信息 + 封面 + 正文 `jsx`，定义是 tool 的 `I_WechatArticle`，`expub-protocol/wechatArticle.ts`）。命名一律 `WechatArticle`，正文字段叫 `jsx`、不叫 tree（站长两次定名：这个就是微信专属的，小红书 / 微博日后再说）。三条内容通道（内置示例 / publisher / 网络源）同形，壳子只读它、不再执行文章代码。
+文章的唯一内容形状是**微信文章对象**（描述信息 + 封面 + 正文 `jsx`，定义是 tool 的 `I_WechatArticle`，`expub-protocol/wechatArticle.ts`）。命名一律 `WechatArticle`，正文字段叫 `jsx`、不叫 tree（站长两次定名：这个就是微信专属的，小红书 / 微博日后再说）。正文这棵树归 tool 的 staticHtml 协议管（子路径 `/static-html`，规则见 tool 的 `devDocs/STATIC_HTML_SPEC.md`）：协议只管树的形状、生成、解析，不查内容；微信自己的规则（禁用标签、`on*`、脚本地址、嵌套 512、正文不能为空）叠在上面那一层。三条内容通道（内置示例 / publisher / 网络源）同形，壳子只读它、不再执行文章代码。
 
-- **文章单位** = 含 `index.json` 的文件夹，`index.json` 即文章对象（由 `pnpm gen:articles` 从同目录的 `index.tsx` 生成）。`src/dev/articles/articlesLoader.tsx` 用 `validateWechatArticle` 把关，不合法直接抛错（文章文件是转换产物，坏了是构建问题，不带病进壳子）。TSX / MDX 源文件不再被加载器扫描——那是书写期的源码；旧写法的 TSX 文章冻结为 `*.tsx.disabled`，不做旧格式加载器（国庆已迁到 `defineWechatArticle` 新写法并解冻）
-- **书写期（作者侧）**：`defineWechatArticle({ …描述信息, cover, jsx })` 声明 + `toWechatArticle(声明)` 在真实浏览器里渲染、等到位（字体 / 图片 / DOM 稳定）后拍平进同一个 `jsx` 字段，两个函数在 `@guohub8080/expub-tool/html`。行为留不下来：事件、定时器、组件状态不进正文（拍平那一刻是什么样就是什么样），交互靠 SMIL 事件基；`useEffect` 里 `setProperty(…, 'important')` 写进 DOM 的样式会在正文里（React 的 style 对象写 `!important` 会被静默丢弃）
-- **转换命令 `pnpm gen:articles [路径片段…]`**（`scripts/build-articles.mjs` + 浏览器侧 `src/dev/articles/convertArticleSources.ts`）：把转换入口连同全部文章源打成一个小产物（复用 `vite.config.ts` 的别名、构建期常量、React 插件；按生产形态编译，文章里的 `import.meta.env.DEV` 为 false；库模式打包不替换 `process.env.NODE_ENV`，脚本里自己写死 production），无头浏览器打开后逐篇 `toWechatArticle`，结果写回各文章目录的 `index.json`（内容没变不落盘）。源码 `index.tsx` 与产物 `index.json` 并存，**改了源码就重跑，`index.json` 随源码一起提交**——构建只读 JSON，不在 CI 里转换。文章源清单在 `articleSources.generated.ts`（`pnpm gen:pub` 的第二份产物，gitignore；清单的归一与「取默认导出」在 `articleSourceMap.ts`，转换脚本与透视模式共用），发现规则与加载器同源（各 publisher 的 `articleDir` 下 `index.tsx`，`PUBLISHERS` 过滤与构建一致）。调试留产物：`GEN_ARTICLES_KEEP=1`。实测国庆 0.5s 转完，与整篇人工核对过的那份逐字节相同
+- **文章单位** = 含 `index.json` 的文件夹，`index.json` 即文章对象（由 `pnpm gen:articles` 从同目录的 `index.tsx` 生成）。`src/dev/articles/articlesLoader.tsx` 用 `validateWechatArticle` 把关，不合法直接抛错（文章文件是转换产物，坏了是构建问题，不带病进壳子）。TSX / MDX 源文件不再被加载器扫描——那是书写期的源码；旧写法的 TSX 文章冻结为 `*.tsx.disabled`，不做旧格式加载器（国庆已迁到 `defineStaticArticle` 新写法并解冻）
+- **书写期（作者侧）**：`defineStaticArticle({ …描述信息, cover, jsx })` 声明 + `toStaticArticle({ source })` 在真实浏览器里渲染、等到位（字体 / 图片 / DOM 稳定）后拍平进同一个 `jsx` 字段，两个函数在 `@guohub8080/expub-tool/html`（2026-12-08 从 `defineWechatArticle` / `toWechatArticle` 换名，旧名已删、全仓无残留）。拍的是结果不是过程：中间的计算不进树，读图算出来的宽高在树里只有数。**转换末尾不校验、不拦任何内容**（生成端什么都不拦），拦在加载器那一侧。行为留不下来：事件、定时器、组件状态不进正文（拍平那一刻是什么样就是什么样），交互靠 SMIL 事件基；`useEffect` 里 `setProperty(…, 'important')` 写进 DOM 的样式会在正文里（React 的 style 对象写 `!important` 会被静默丢弃）。**已知缺口**：等到位只等树里的 `<img>`，`getImgSizeByDefault` 那类页面外读尺寸的图片（`new Image()`）不在等待范围，加载慢于约 0.4 秒会拍到加载前的值——待站长定怎么补
+- **转换命令 `pnpm gen:articles [路径片段…]`**（`scripts/build-articles.mjs` + 浏览器侧 `src/dev/articles/convertArticleSources.ts`）：把转换入口连同全部文章源打成一个小产物（复用 `vite.config.ts` 的别名、构建期常量、React 插件；按生产形态编译，文章里的 `import.meta.env.DEV` 为 false；库模式打包不替换 `process.env.NODE_ENV`，脚本里自己写死 production），无头浏览器打开后逐篇 `toStaticArticle`，结果写回各文章目录的 `index.json`（内容没变不落盘）。**转换不拦内容**：不合微信规则的文章 `gen:articles` 照样产出，要到加载器的 `validateWechatArticle` 才报。源码 `index.tsx` 与产物 `index.json` 并存，**改了源码就重跑，`index.json` 随源码一起提交**——构建只读 JSON，不在 CI 里转换。文章源清单在 `articleSources.generated.ts`（`pnpm gen:pub` 的第二份产物，gitignore；清单的归一与「取默认导出」在 `articleSourceMap.ts`，转换脚本与透视模式共用），发现规则与加载器同源（各 publisher 的 `articleDir` 下 `index.tsx`，`PUBLISHERS` 过滤与构建一致）。调试留产物：`GEN_ARTICLES_KEEP=1`。实测国庆 0.5s 转完，与整篇人工核对过的那份逐字节相同
 - **封面**：`cover = { url, crops? }`，`crops = { picCrop_235_1, picCrop_1_1 }`（2.35:1 与 1:1 两档，[x1,y1,x2,y2] 0–1 相对原图；微信后台叫「图文封面（2.35:1）」900×383 与「图文封面（1:1）」383×383。**两档不另起叫法**——2026-12-07 站长定：比例和尺寸本身就说明了是哪一档，界面上不写「主图 / 次图」，也不写「大图 / 小图」，标签只写用途（文章封面 / 分享卡片与列表）并带上比例与尺寸；注释里提到两档直接写比例。「次条」是一条推送里第 2 篇及以后的位置说法，与封面无关）两张要么都给要么都不给，都不给 = 微信官方居中裁剪；只给一张过不了校验
 - **渲染**：`generateArticleRoutes()` 为每篇本地文章生成静态路由 `/view/<publisherId>/<id>`，文章对象挂在路由 `handle.article`（`ArticleRouteHandle`）；中栏 `PreviewArea` 用 `useMatches()` 取到它，`serializeWechatArticleJsx(article.jsx)` 后经 `dangerouslySetInnerHTML` 整段写进 `<article>`——没有包裹层，容器 `innerHTML` 即文章原样（复制 / 发送 / 取图都读这个容器）。预渲染只产出外框 + 加载占位（`ArticleViewer` 是懒加载，服务端不等 chunk），正文在浏览器里挂载后才有——与改造前一致
 - **命名空间在序列化结果里不可见**：渲染正文时 `svg` 自身进 SVG 命名空间、`foreignObject` 自身留在 SVG 只把子节点切回 HTML、其余随父。建错了序列化出来字节完全相同（`<foreignObject>`），症状是整块 0×0——验证只能看渲染结果（几何 / 像素），逐字节比对发现不了
@@ -242,7 +242,7 @@ PUBLISHERS_MODE=include|exclude
 
 **文章对象与清单契约（实现无关）**——壳子只认形状，不关心上游是 JSX / MDX / 手写常量：
 
-- **文章对象** = 描述信息（`id` / `title` / `stamp` 必填字符串；`subtitle?` / `author?` / `tag?` / `category?` / `cover?`）+ `jsx` 正文（元素节点 `{ tag, attrs?, children? }`，文本是裸字符串，属性与 style 按落盘写法原样）。单一事实源 = tool 的 `I_WechatArticle`；校验 `validateWechatArticle` 同时是安全边界——禁 script / style / iframe 等元素、`on*` 属性、脚本地址
+- **文章对象** = 描述信息（`id` / `title` / `stamp` 必填字符串；`subtitle?` / `author?` / `tag?` / `category?` / `cover?`）+ `jsx` 正文（元素节点 `{ tag, attrs?, children? }`，文本是裸字符串，属性与 style 按落盘写法原样）。单一事实源 = tool 的 `I_WechatArticle`；校验 `validateWechatArticle` 同时是安全边界——禁 script / style / iframe 等元素、`on*` 属性、脚本地址（形状归协议 `parseStaticHtml`，内容规则在微信那一层）
 - **cover**：`{ url }` 或 `{ url, crops }`——crops 键对齐微信 `picCrop_235_1`/`picCrop_1_1`（[x1,y1,x2,y2] 0–1 相对原图），两张要么都给要么都不给，缺 = 官方居中
 - **manifest**：源根 `manifest.json`，schema 的单一事实源 = tool 的 `manifest.ts`（`I_NetworkManifest`，本仓不存副本）；文章条目用 `file` 指向文章对象 JSON（相对源根），stamp 精确到秒。清单只带列表级描述，正文打开时才拉
 - **发送至插件的封面契约**：`pendingInject.cover = { oriImgUrl, picCrop_235_1?, picCrop_1_1? }`——oriImgUrl 必须 mmbiz 域（发送侧校验），crops 条件携带（缺则不发）。单一事实源 = tool 的 `I_InjectCover`（插件仓 `lib/messages.ts` 只 re-export，不手抄），四种组合（双缺/只大图/只小图/双全）插件各有消化路径
@@ -266,7 +266,7 @@ PUBLISHERS_MODE=include|exclude
 - **工具（tools）继续走插件制度**，网络制度只覆盖文章
 - **浏览器约束**：本机源用 `localhost`/`127.0.0.1`；本地源 server 带 `Access-Control-Allow-Origin: *` + `Access-Control-Allow-Private-Network: true`
 - **源配置存储**：localStorage（atomWithStorage），互不可见
-- **源侧模板仓库**：原 `pub:serve` 产出的是完整 HTML + postMessage 上报，需改为产出文章对象 JSON（浏览器内跑 `toWechatArticle` 再静态托管）；现状待改
+- **源侧模板仓库**：原 `pub:serve` 产出的是完整 HTML + postMessage 上报，需改为产出文章对象 JSON（浏览器内跑 `toStaticArticle` 再静态托管）；现状待改
 
 ### 状态管理：统一 Jotai（禁止 Zustand）
 

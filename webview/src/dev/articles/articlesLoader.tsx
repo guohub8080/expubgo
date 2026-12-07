@@ -2,7 +2,7 @@ import { Dayjs } from 'dayjs'
 import type { RouteObject } from 'react-router'
 import { isString, isNotNil } from 'es-toolkit/predicate'
 import { defaultTo } from 'es-toolkit/compat'
-import { validateWechatArticle, type I_WechatArticleMeta, type T_JsxChild } from '@guohub8080/expub-tool/protocol'
+import { validateWechatArticle, type I_WechatArticleMeta, type T_StaticHtmlChild } from '@guohub8080/expub-tool/protocol'
 import { getDayjs } from '@utils/utDateTime/exDayjs'
 import { publisherConfigModules, publisherArticleJsonModules } from './publisherBranches.generated'
 
@@ -11,7 +11,7 @@ import { publisherConfigModules, publisherArticleJsonModules } from './publisher
 /** 文章登记项：文章对象的描述信息 + 来源；正文随文件自带，网络文章打开时才拉取 */
 export interface ArticleData extends I_WechatArticleMeta {
   /** 正文（拍平后的 JSX）；网络文章在列表阶段只有描述信息，打开时才取 */
-  jsx?: T_JsxChild[]
+  jsx?: T_StaticHtmlChild[]
   publisherId?: string
   publisherName?: string | string[]
   _filePath: string
@@ -95,7 +95,7 @@ function registerArticle(data: ArticleData) {
 }
 
 /** 正文纯文本：拼接全部文本节点 */
-function collectText(nodes: T_JsxChild[], into: string[]): void {
+function collectText(nodes: T_StaticHtmlChild[], into: string[]): void {
   for (const node of nodes) {
     if (isString(node)) into.push(node)
     else collectText(defaultTo(node.children, []), into)

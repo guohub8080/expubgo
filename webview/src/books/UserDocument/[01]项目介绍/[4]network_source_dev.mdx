@@ -28,17 +28,17 @@ interface WechatArticle {
       picCrop_1_1: [number, number, number, number]     // 次图 1:1
     }
   }
-  jsx: Array<JsxNode | string>   // 正文：拍平后的 JSX，节点或文本
+  jsx: Array<StaticHtmlNode | string>   // 正文：拍平后的 JSX，节点或文本
 }
 
-interface JsxNode {
+interface StaticHtmlNode {
   tag: string                      // 标签名，如 section / svg / animateTransform
   attrs?: Record<string, string>   // 属性原样（style 按落盘写法）
   children?: Array<JsxNode | string>
 }
 ```
 
-作者一侧不必手写节点：写 JSX，用 `defineWechatArticle({ …描述信息, cover, jsx })` 声明，再用 `toWechatArticle` 在真实浏览器里渲染、等到位（字体、图片、DOM 稳定）后把正文拍平进 `jsx` 字段。
+作者一侧不必手写节点：写 JSX，用 `defineStaticArticle({ …描述信息, cover, jsx })` 声明，再用 `toStaticArticle` 在真实浏览器里渲染、等到位（字体、图片、DOM 稳定）后把正文拍平进 `jsx` 字段。
 
 壳子对拉到的文章对象先校验，不合法按文章加载失败显示原因：禁用 `script` / `style` / `iframe` 等元素与 `on*` 属性；`href` / `src` 等地址不得指向脚本；标签名与嵌套深度有上限。行为（事件、定时器、状态）不进正文——交互靠 SMIL 事件基与样式自身。
 

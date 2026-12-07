@@ -11,7 +11,7 @@
 
 import { isNil, isPlainObject } from 'es-toolkit/predicate'
 import { has } from 'es-toolkit/compat'
-import type { I_WechatArticleSource } from '@guohub8080/expub-tool/html'
+import type { I_StaticArticleSource } from '@guohub8080/expub-tool/html'
 
 export type T_ArticleSourceLoader = () => Promise<unknown>
 
@@ -50,9 +50,10 @@ export function articleSourceRepoPathOf(sourcePath: string): string {
   return sourcePath.startsWith('./') ? `/src/dev/articles/${sourcePath.slice(2)}` : sourcePath
 }
 
-/** 文章源模块的默认导出 → 文章声明；不是 defineWechatArticle({...}) 的返回值（对象且带 jsx）→ null */
-export function readArticleSource(mod: unknown): I_WechatArticleSource | null {
+/** 文章源模块的默认导出 → 文章声明；不是 defineStaticArticle({...}) 的返回值（对象且带 jsx）→ null */
+export function readArticleSource(mod: unknown): I_StaticArticleSource | null {
   const source: unknown = (mod as { default?: unknown }).default
   if (!isPlainObject(source) || !has(source, 'jsx')) return null
-  return source as I_WechatArticleSource
+  // 只做了浅检查（对象且带 jsx），不保证是完整的文章声明；补全的把关在转换与加载两侧
+  return source as unknown as I_StaticArticleSource
 }
