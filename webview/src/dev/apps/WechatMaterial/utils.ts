@@ -45,6 +45,11 @@ export async function copyToClipboard(props: { value: string; label: string }): 
   }
 }
 
+/** 一条素材的地址与素材 id 各占一行（草稿的封面要同时用到这两个） */
+export function materialIdCardOf(item: { mediaId: string; url: string }): string {
+  return item.url === '' ? `ID: ${item.mediaId}` : [`ID: ${item.mediaId}`, `URL: ${item.url}`].join('\n')
+}
+
 // ────── 页码 ──────
 
 /** 页码序列里的一格：数字是页码，gap 是省略号 */

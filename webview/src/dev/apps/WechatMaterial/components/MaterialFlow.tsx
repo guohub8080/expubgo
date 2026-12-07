@@ -17,6 +17,7 @@ interface I_MaterialFlowProps {
   isDisabled: boolean
   onOpen: (item: I_MaterialItem) => void
   onCopyUrl: (item: I_MaterialItem) => void
+  onCopyId: (item: I_MaterialItem) => void
   onDelete: (item: I_MaterialItem) => void
 }
 
@@ -39,7 +40,7 @@ export function FlowSkeleton() {
   )
 }
 
-export default function MaterialFlow({ items, type, isDisabled, onOpen, onCopyUrl, onDelete }: I_MaterialFlowProps) {
+export default function MaterialFlow({ items, type, isDisabled, onOpen, onCopyUrl, onCopyId, onDelete }: I_MaterialFlowProps) {
   /** 缩略图地址：图片素材是它自己，图文素材是首篇封面 */
   const thumbUrls = items.map((item) => (type === 'news' ? item.thumbUrl : item.url))
   const { ratioOf, isBroken, isReady } = useImageRatios(thumbUrls)
@@ -61,7 +62,7 @@ export default function MaterialFlow({ items, type, isDisabled, onOpen, onCopyUr
             >
               <button type="button" onClick={() => onOpen(item)} className="block w-full text-left" title={name}>
                 {/* 图框按原图比例定高：格子被「最宽一行」压窄时，高度跟着变矮 */}
-                <div className="relative w-full overflow-hidden rounded-lg border bg-black/5" style={{ aspectRatio: String(ratio) }}>
+                <div className="relative w-full overflow-hidden rounded-lg border bg-white dark:bg-neutral-950" style={{ aspectRatio: String(ratio) }}>
                   {isBroken(thumbUrl) ? (
                     <div className="flex h-full items-center justify-center text-muted-foreground/40"><ImageOff className="size-8" /></div>
                   ) : (
@@ -81,8 +82,18 @@ export default function MaterialFlow({ items, type, isDisabled, onOpen, onCopyUr
                   <p className="truncate text-[11px] leading-4 text-muted-foreground">{item.updateTime > 0 ? getDayjs(item.updateTime * 1000).format('YYYY-MM-DD') : ''}</p>
                 </div>
               </button>
-              {/* 悬停出操作钮；太窄的格子放不下（去详情里删） */}
+              {/* 悬停出操作钮；太窄的格子放不下（去详情里复制、删） */}
               <div className="absolute top-1.5 right-1.5 hidden gap-1 @min-[88px]:flex">
+                {/* 复制 ID：草稿封面要用素材 id 时从这里拿 */}
+                <button
+                  type="button"
+                  onClick={() => onCopyId(item)}
+                  aria-label="复制 ID"
+                  title="复制 ID"
+                  className="flex size-7 items-center justify-center rounded-md bg-white/90 font-mono text-[10px] font-semibold text-neutral-700 opacity-0 shadow-sm transition-opacity duration-150 hover:bg-white group-hover:opacity-100 focus-visible:opacity-100"
+                >
+                  ID
+                </button>
                 {item.url !== '' && (
                   <button
                     type="button"

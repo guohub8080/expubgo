@@ -83,6 +83,7 @@ export default function WechatMaterial() {
       isDisabled={library.isRemoving}
       onOpen={setSelectedMaterial}
       onCopyUrl={(target) => void copyToClipboard({ value: target.url, label: '地址' })}
+      onCopyId={(target) => void copyToClipboard({ value: target.mediaId, label: ' ID' })}
       onDelete={setPendingDelete}
     />
   ) : (
@@ -95,6 +96,7 @@ export default function WechatMaterial() {
           isDisabled={library.isRemoving}
           onOpen={setSelectedMaterial}
           onCopyUrl={(target) => void copyToClipboard({ value: target.url, label: '地址' })}
+          onCopyId={(target) => void copyToClipboard({ value: target.mediaId, label: ' ID' })}
           onDelete={setPendingDelete}
         />
       ))}

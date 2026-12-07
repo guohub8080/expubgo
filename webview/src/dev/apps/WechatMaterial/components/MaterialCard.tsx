@@ -1,7 +1,7 @@
 /** @jsxImportSource react */
 /**
  * 语音 / 视频素材的卡片：这类素材没有缩略图，用类型图标占位，名称与日期在下方。
- * 整张卡点了看详情；操作钮悬停在右上角出（有地址的给「复制地址」），「删除」在其旁。
+ * 整张卡点了看详情；操作钮悬停在右上角出（「复制 ID」；有地址的再给「复制地址」），「删除」在其旁。
  */
 import { Copy, FileAudio, FileVideo, Trash2 } from 'lucide-react'
 import { getDayjs } from '@dev/utils/utDateTime/exDayjs'
@@ -13,18 +13,19 @@ interface I_MaterialCardProps {
   type: T_MaterialType
   onOpen: (item: I_MaterialItem) => void
   onCopyUrl: (item: I_MaterialItem) => void
+  onCopyId: (item: I_MaterialItem) => void
   onDelete: (item: I_MaterialItem) => void
   isDisabled: boolean
 }
 
-export default function MaterialCard({ item, type, onOpen, onCopyUrl, onDelete, isDisabled }: I_MaterialCardProps) {
+export default function MaterialCard({ item, type, onOpen, onCopyUrl, onCopyId, onDelete, isDisabled }: I_MaterialCardProps) {
   const name = materialNameOf(item)
   const TypeIcon = type === 'voice' ? FileAudio : FileVideo
 
   return (
     <div className="group relative overflow-hidden rounded-lg border bg-card transition-shadow duration-200 hover:shadow-md" data-material-id={item.mediaId}>
       <button type="button" onClick={() => onOpen(item)} className="block w-full text-left" title={name}>
-        <div className="flex aspect-square w-full items-center justify-center bg-black/5 text-muted-foreground/40">
+        <div className="flex aspect-square w-full items-center justify-center bg-muted text-muted-foreground/40">
           <TypeIcon className="size-9" />
         </div>
         <div className="px-2.5 pt-1.5 pb-2">
@@ -33,6 +34,15 @@ export default function MaterialCard({ item, type, onOpen, onCopyUrl, onDelete, 
         </div>
       </button>
       <div className="absolute top-1.5 right-1.5 flex gap-1">
+        <button
+          type="button"
+          onClick={() => onCopyId(item)}
+          aria-label="复制 ID"
+          title="复制 ID"
+          className="flex size-7 items-center justify-center rounded-md bg-white/90 font-mono text-[10px] font-semibold text-neutral-700 opacity-0 shadow-sm transition-opacity duration-150 hover:bg-white group-hover:opacity-100 focus-visible:opacity-100"
+        >
+          ID
+        </button>
         {item.url !== '' && (
           <button
             type="button"
