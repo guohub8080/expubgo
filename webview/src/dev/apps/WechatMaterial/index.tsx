@@ -12,11 +12,13 @@
  */
 import { useRef, useState } from 'react'
 import { useNavigate } from 'react-router'
-import { FileStack, ImageOff, Loader2, RefreshCw, Search, Settings2, X, ChevronDown, Plus } from 'lucide-react'
-import { Dialog, DialogContent, DialogTitle } from '@shadcn/components/ui/dialog.tsx'
+import { FileStack, ImageOff, Loader2, RefreshCw, Search, Settings2, X, Check, ChevronDown, Plus } from 'lucide-react'
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from '@shadcn/components/ui/alert-dialog.tsx'
+import {
+  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger,
+} from '@shadcn/components/ui/dropdown-menu.tsx'
 import { Input } from '@shadcn/components/ui/input.tsx'
 import { Button } from '@shadcn/components/ui/button.tsx'
 import { cn } from '@shadcn/lib/utils.ts'
@@ -43,7 +45,6 @@ export default function WechatMaterial() {
   const navigate = useNavigate()
   const library = useMaterialLibrary()
   const { setSelectedMaterial } = useWechatMaterialStore()
-  const [isShowAccountDialog, setIsShowAccountDialog] = useState(false)
   /** 卡片上点了删除、等确认的那一条 */
   const [pendingDelete, setPendingDelete] = useState<I_MaterialItem | null>(null)
   /** 列表区的把手：从底部翻页后回到这里 */
@@ -59,11 +60,8 @@ export default function WechatMaterial() {
   const typeLabel = (type: T_MaterialType) => MATERIAL_TYPE_LABELS[type]
   const avatarUrl = defaultTo(activeAccount?.avatarUrl, '')
   const accountName = defaultTo(activeAccount?.name, '')
-  /** 页头的头像：有账号就弹选择；一个都没有就直接去添加 */
-  const openAccountPicker = () => {
-    if (accounts.length === 0) navigate(`/${routerPaths.wechatSettings}`)
-    else setIsShowAccountDialog(true)
-  }
+  /** 去微信配置页添加公众号 */
+  const goAddAccount = () => navigate(`/${routerPaths.wechatSettings}`)
 
   /** 从底部翻页：人还停在页底，新的一页看不到顶——列表顶已经滚出视口就回到列表顶 */
   const goToPage = (nextPage: number, isBackToListTop: boolean) => {
@@ -176,34 +174,69 @@ export default function WechatMaterial() {
   return (
     <section className="w-full px-4 pt-3 pb-8">
       <div className="mx-auto w-full max-w-6xl">
-        {/* 头部：左上是当前公众号的头像（点了选账号；一个都没有就去添加）+ 标题，右上是上传与刷新 */}
+        {/* 头部：左上是当前公众号——头像只当头像，名称就是这一页的标题（导航栏已经写了素材库），
+            名称旁是切换公众号的按钮；一个账号都没有时只剩「添加公众号」。右上是上传与刷新 */}
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex min-w-0 items-center gap-3">
-            <button
-              type="button"
-              onClick={openAccountPicker}
-              aria-label={accounts.length === 0 ? '添加公众号' : '切换公众号'}
-              title={accounts.length === 0 ? '还没有添加公众号，点这里去添加' : '切换公众号'}
-              className="group relative shrink-0 rounded-xl transition-transform duration-200 hover:scale-105 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-            >
-              <AvatarView url={avatarUrl} className="size-11 rounded-xl ring-1 ring-foreground/10 transition-shadow duration-200 group-hover:ring-2 group-hover:ring-primary/40">
-                {/* 没有头像图时的占位：有账号显示名称首字，没有账号显示加号 */}
-                {accounts.length === 0 ? (
-                  <span className="flex h-full w-full items-center justify-center text-muted-foreground/50"><Plus className="size-5" /></span>
-                ) : (
+            {isNotNil(activeAccount) ? (
+              <>
+                <AvatarView url={avatarUrl} className="size-11 rounded-xl ring-1 ring-foreground/10">
+                  {/* 没有头像图时显示名称首字 */}
                   <span className="flex h-full w-full items-center justify-center bg-primary/10 text-base font-semibold text-primary">{accountName.slice(0, 1)}</span>
-                )}
-              </AvatarView>
-              {accounts.length > 0 && (
-                <span className="absolute right-0 bottom-0 flex size-4 items-center justify-center rounded-full bg-background text-foreground/60 ring-1 ring-foreground/10">
-                  <ChevronDown className="size-3" />
-                </span>
-              )}
-            </button>
-            <div className="min-w-0 leading-tight">
-              <h1 className="text-lg font-semibold">素材库</h1>
-              <p className="truncate text-xs text-muted-foreground">{accountName === '' ? '公众号的永久素材' : `${accountName} · 公众号的永久素材`}</p>
-            </div>
+                </AvatarView>
+                <div className="min-w-0 leading-tight">
+                  <h1 className="truncate text-lg font-semibold">{accountName}</h1>
+                  <p className="truncate font-mono text-[11px] text-muted-foreground">{activeAccount.appId}</p>
+                </div>
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <button
+                      type="button"
+                      className="inline-flex h-7 shrink-0 items-center gap-1 rounded-md px-2 text-xs text-muted-foreground transition-colors duration-200 hover:bg-foreground/5 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none data-[state=open]:bg-foreground/5 data-[state=open]:text-foreground"
+                    >
+                      <ChevronDown className="size-3.5" />
+                      切换公众号
+                    </button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="start" className="w-64 p-1.5">
+                    {accounts.map((account) => {
+                      const isCurrent = account.id === activeAccount.id
+                      return (
+                        <DropdownMenuItem
+                          key={account.id}
+                          onSelect={() => library.selectAccount(account.id)}
+                          className="gap-3 px-2 py-2"
+                        >
+                          <AvatarView url={defaultTo(account.avatarUrl, '')} className="size-9 rounded-lg">
+                            <span className="flex h-full w-full items-center justify-center bg-primary/10 text-sm font-semibold text-primary">{account.name.slice(0, 1)}</span>
+                          </AvatarView>
+                          <span className="min-w-0 flex-1">
+                            <span className="block truncate text-sm font-medium">{account.name}</span>
+                            <span className="block truncate font-mono text-[11px] text-muted-foreground">{account.appId}</span>
+                          </span>
+                          {isCurrent && <Check className="shrink-0 text-primary" aria-hidden />}
+                          {isCurrent && <span className="sr-only">当前</span>}
+                        </DropdownMenuItem>
+                      )
+                    })}
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem onSelect={goAddAccount} className="gap-3 px-2 py-2 text-muted-foreground">
+                      <span className="flex size-9 shrink-0 items-center justify-center rounded-lg border border-dashed"><Plus className="size-4" /></span>
+                      添加公众号
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              </>
+            ) : (
+              <button
+                type="button"
+                onClick={goAddAccount}
+                className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-dashed px-3 text-sm text-muted-foreground transition-colors duration-200 hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+              >
+                <Plus className="size-4" />
+                添加公众号
+              </button>
+            )}
           </div>
           <div className="flex items-center gap-2">
             <UploadButton library={library} isDisabled={!isCanOperate} />
@@ -321,44 +354,6 @@ export default function WechatMaterial() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-
-      {/* 选公众号：点页头的头像打开。最后一行去微信配置页添加 */}
-      <Dialog open={isShowAccountDialog} onOpenChange={setIsShowAccountDialog}>
-        <DialogContent aria-describedby={undefined} className="max-w-sm rounded-lg">
-          <DialogTitle>切换公众号</DialogTitle>
-          <div className="flex flex-col gap-1">
-            {accounts.map((account) => {
-              const isCurrent = account.id === activeAccount?.id
-              return (
-                <button
-                  key={account.id}
-                  type="button"
-                  onClick={() => { library.selectAccount(account.id); setIsShowAccountDialog(false) }}
-                  className={cn('flex items-center gap-3 rounded-lg px-3 py-2 text-left transition-colors', isCurrent ? 'bg-primary text-white hover:bg-primary/90' : 'hover:bg-accent')}
-                >
-                  <AvatarView url={defaultTo(account.avatarUrl, '')} className="size-9 rounded-lg">
-                    <span className={cn('flex h-full w-full items-center justify-center text-sm font-semibold', isCurrent ? 'bg-white/20 text-white' : 'bg-primary/10 text-primary')}>
-                      {account.name.slice(0, 1)}
-                    </span>
-                  </AvatarView>
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate text-sm font-medium">{account.name}</span>
-                    <span className={cn('block truncate font-mono text-[11px]', isCurrent ? 'text-white/80' : 'text-muted-foreground')}>{account.appId}</span>
-                  </span>
-                </button>
-              )
-            })}
-            <button
-              type="button"
-              onClick={() => { setIsShowAccountDialog(false); navigate(`/${routerPaths.wechatSettings}`) }}
-              className="mt-1 flex w-full items-center gap-3 rounded-lg border border-dashed px-3 py-2 text-left text-sm text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
-            >
-              <span className="flex size-9 items-center justify-center rounded-lg"><Plus className="size-4" /></span>
-              添加公众号
-            </button>
-          </div>
-        </DialogContent>
-      </Dialog>
     </section>
   )
 }
