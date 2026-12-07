@@ -1,7 +1,7 @@
 /** @jsxImportSource react */
 import React, { useState, useEffect } from 'react';
 import { useLocation } from 'react-router';
-import { Copy, FileCode, Check, X, RefreshCw, RotateCcw, Pause, Play, Type, Text, Scan, Shapes, ChevronDown, ChevronRight, HelpCircle, Loader2, Send, PlugZap, Crop, Image as ImageIcon, Images } from 'lucide-react';
+import { Copy, FileCode, Check, RefreshCw, RotateCcw, Pause, Play, Type, Text, Scan, Shapes, ChevronDown, ChevronRight, HelpCircle, Loader2, Send, PlugZap, Crop, Image as ImageIcon, Images } from 'lucide-react';
 import { IoLogoGithub } from 'react-icons/io5';
 import { Button } from '@shadcn/components/ui/button.tsx';
 import { ButtonGroup, ButtonGroupItem, ButtonTable, ButtonTableRow } from '@shadcn/components/ui/button-group.tsx';
@@ -26,6 +26,7 @@ import { setXrayPanelHost } from '../XRayLayoutLayer';
 import PanelTabBar from './PanelTabBar';
 import PanelCard from './PanelCard';
 import { CoverCropEditor } from '@dev/components/wechatCoverCrop/CoverCropEditor';
+import { CoverConfigDialog, CoverConfigDialogFooter, CoverSourceRow } from '@dev/components/wechatCoverCrop/CoverConfigDialog';
 import { coverPreviewStyle, type CoverCropTuple, type CoverRatioKey } from '@dev/components/wechatCoverCrop/cropModel';
 import { NumberField, NumberFieldGroup, NumberFieldDecrement, NumberFieldIncrement, NumberFieldInput } from '@shadcn/components/ui/number-field.tsx';
 
@@ -1508,18 +1509,10 @@ export default function ActionPanel() {
               </DialogContent>
             </Dialog>
 
-            {/* 封面图设置弹窗——图片地址 + 双比例归一化裁剪（picCrop 官方模型） */}
-            <Dialog open={isShowCoverSettings} onOpenChange={setIsShowCoverSettings}>
-              <DialogContent aria-describedby={undefined} className="max-h-[92vh] w-[96vw] max-w-6xl overflow-y-auto">
-                <DialogHeader>
-                  <DialogTitle>配置封面图</DialogTitle>
-                </DialogHeader>
-                <div className="space-y-5">
+            {/* 封面图设置弹窗——图片地址 + 双比例归一化裁剪（picCrop 官方模型）；弹窗的壳子与草稿箱共用一份 */}
+              <CoverConfigDialog isOpen={isShowCoverSettings} onOpenChange={setIsShowCoverSettings}>
                   {/* 地址行（addonBefore 形态，同 XRay 检查器）：左 muted 标签块 + 无边框输入 + 右侧验证状态 */}
-                  <div className={`flex h-8 items-stretch overflow-hidden rounded-md border bg-background shadow-xs transition-[color,box-shadow] focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/50 dark:bg-input/30 ${isDraftUrlInvalid ? 'border-destructive' : 'border-input'}`}>
-                    <span className="flex w-20 shrink-0 items-center justify-center border-r border-input bg-muted text-xs text-muted-foreground select-none">
-                      图片地址
-                    </span>
+                  <CoverSourceRow label="图片地址" status={coverImgStatus} isInvalid={isDraftUrlInvalid} invalidText="仅支持 mmbiz.qpic.cn">
                     <input
                       id="cover-image-url"
                       value={draftUrl}
@@ -1532,21 +1525,7 @@ export default function ActionPanel() {
                       aria-invalid={isDraftUrlInvalid}
                       className="h-full min-w-0 flex-1 border-0 bg-transparent pl-2.5 pr-2 font-mono text-xs outline-none"
                     />
-                    {/* 验证状态（addonAfter，与左标签块镜像对称）：空闲态以 — × — 幽微占位，输入区两端皆有锚定 */}
-                    <div className="flex shrink-0 select-none items-center gap-1 border-l border-input bg-muted px-2.5 text-xs">
-                      {isDraftUrlInvalid ? (
-                        <><X className="size-3.5 text-destructive" /><span className="text-destructive">仅支持 mmbiz.qpic.cn</span></>
-                      ) : coverImgStatus.state === 'loading' ? (
-                        <><Loader2 className="size-3.5 animate-spin" /><span className="text-muted-foreground">验证中</span></>
-                      ) : coverImgStatus.state === 'ok' ? (
-                        <><Check className="size-3.5 text-primary" /><span className="font-mono text-[11px] text-primary" style={{ fontFamily: 'var(--expub-code-font-family)' }}>{coverImgStatus.w} × {coverImgStatus.h}</span></>
-                      ) : coverImgStatus.state === 'error' ? (
-                        <><X className="size-3.5 text-destructive" /><span className="text-destructive">加载失败</span></>
-                      ) : (
-                        <span className="font-mono text-[11px] text-muted-foreground/50" style={{ fontFamily: 'var(--expub-code-font-family)' }}>— × —</span>
-                      )}
-                    </div>
-                  </div>
+                  </CoverSourceRow>
                   {/* 从本文图片选择：正文里的微信图床图一键填入；非微信图床图置灰展示并说明 */}
                   <div className="space-y-2">
                     <button
@@ -1600,10 +1579,11 @@ export default function ActionPanel() {
                       </div>
                     ))}
                   </div>
-                  {/* 裁剪（通用规范）：窗格就是裁切比例（2.35:1 与 1:1 两档），
-                      原图按裁剪坐标铺满窗格、窗格里就是裁出来的画面；拖动平移 / 滚轮缩放 / 四角手柄缩放，
-                      四格坐标可手改，确认后联动预览。两列按 2.35 : 1 分配宽度，所以两档等高 */}
-                  <div className="grid grid-cols-1 items-start gap-4 md:[grid-template-columns:2.35fr_1fr]">
+                  {/* 裁剪（通用规范）：两个窗格都是 2.35:1 的图片框，图整个摆在框里不动；
+                      左窗格叠 2.35:1 的选择框、右窗格叠 1:1 的选择框，框上八个点——拖框平移、拖点改大小，
+                      动的是框不是图；框外压暗。四格坐标可手改，确认后联动预览。
+                      两格等宽（都是 2.35:1 的框，等宽才等大、图在两格里的比例才一样） */}
+                  <div className="grid grid-cols-1 items-start gap-4 md:grid-cols-2">
                     <div className="min-w-0">
                       <CoverCropEditor
                         label="文章封面"
@@ -1627,45 +1607,24 @@ export default function ActionPanel() {
                       />
                     </div>
                   </div>
-                  {/* 会话式确认/取消：草稿仅在确认时提交到正式值（等宽 min-w-24）；左下「移除封面」清空草稿与正式值 */}
-                  <div className="flex items-center justify-between gap-2 pt-1">
-                    <Button
-                      variant="outline"
-                      className="min-w-24"
-                      onClick={() => {
-                        setCoverUrl('');
-                        setCoverCrops({});
-                        setDraftUrl('');
-                        setDraftCrops({});
-                        setIsShowCoverSettings(false); // 移除即关闭弹窗（预览区随之回落未设置态）
-                      }}
-                    >
-                      移除封面
-                    </Button>
-                    <div className="flex gap-2">
-                      <Button
-                        variant="outline"
-                        className="min-w-24"
-                        onClick={() => setIsShowCoverSettings(false)}
-                      >
-                        取消
-                      </Button>
-                      <Button
-                        className="min-w-24"
-                        onClick={() => {
-                          // 提交时归一为带协议的绝对地址（无协议输入自动补 https:）
-                          setCoverUrl(isDraftUrlValid ? normalizeWechatImgUrl(draftUrl) : draftUrl);
-                          setCoverCrops(draftCrops);
-                          setIsShowCoverSettings(false);
-                        }}
-                      >
-                        确认
-                      </Button>
-                    </div>
-                  </div>
-                </div>
-              </DialogContent>
-            </Dialog>
+                  {/* 会话式确认/取消：草稿仅在确认时提交到正式值；左下「移除封面」清空草稿与正式值 */}
+                  <CoverConfigDialogFooter
+                    onRemove={() => {
+                      setCoverUrl('');
+                      setCoverCrops({});
+                      setDraftUrl('');
+                      setDraftCrops({});
+                      setIsShowCoverSettings(false); // 移除即关闭弹窗（预览区随之回落未设置态）
+                    }}
+                    onCancel={() => setIsShowCoverSettings(false)}
+                    onConfirm={() => {
+                      // 提交时归一为带协议的绝对地址（无协议输入自动补 https:）
+                      setCoverUrl(isDraftUrlValid ? normalizeWechatImgUrl(draftUrl) : draftUrl);
+                      setCoverCrops(draftCrops);
+                      setIsShowCoverSettings(false);
+                    }}
+                  />
+              </CoverConfigDialog>
           </div>
           </div>
         </PanelCard>

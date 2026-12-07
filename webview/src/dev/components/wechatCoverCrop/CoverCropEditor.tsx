@@ -1,29 +1,56 @@
 /** @jsxImportSource react */
 /**
- * 封面裁切编辑器（通用裁图规范，文章预览页与草稿箱共用）。
+ * 封面裁切编辑器（文章预览页与草稿箱共用）：图不动、框动。
  *
- * 2026-12-07 站长定：**只按裁切比例成形**——窗格就是裁切比例（2.35:1 一档、1:1 一档），
- * 窗格里看到的是「裁出来的画面」本身，不再把整张原图 contain 进去、也不在窗格里叠取景框
- * （此前两版：①整图 contain + 取景框 ②窗格固定 2.35 + contain，站长都不要）。
- * 交互：窗格内拖动 = 平移取景；滚轮 = 以指针为不动点缩放；四角手柄 = 以对角为锚点缩放。
- * 两个窗格由外层给成同高（宽度按 2.35 : 1 分配），所以两档预览永远等高对齐。
+ * 2026-12-07 站长定：**两个窗格都是 2.35:1 的图片框，图整个摆在框里不动**；左窗格叠一个 2.35:1 的选择框、
+ * 右窗格叠一个 1:1 的选择框，框上八个点（四角 + 四边中点）——拖框身是平移、拖点是改大小，动的始终是框。
+ * （此前一版「窗格就是裁切比例、拖的是图」被否：两格各四个点、看着别扭，也看不出自己裁的是原图的哪一块。）
+ * 两档用同一种图片框，图在两格里的比例才一样；框外的画面压暗，一眼看得出裁的是哪一块。
  * 两档不另起叫法（比例徽章已经说明了是哪一档）：label 写用途，description 写尺寸。
  *
- * 归一化体系：crop = [x1, y1, x2, y2]（0–1，相对原图，微信 picCrop 原样值）。
- * 因窗格比例 = 裁切比例，恒有 (x2-x1)/(y2-y1) = aspect / imgAR；crop 为 null（未改过）= 官方默认居中。
+ * 归一化体系：crop = [x1, y1, x2, y2]（0–1，相对原图，微信 picCrop 原样值）；crop 为 null（未改过）= 官方默认居中。
+ * 图在框里的位置、平移 / 拖边 / 拖角 / 缩放的换算都在 cropModel.ts。
  */
 import { useEffect, useRef, useState, type PointerEvent, type SyntheticEvent } from 'react'
 import { ArrowDownRight, ArrowUpLeft, Crop, Image as ImageIcon } from 'lucide-react'
 import { isNil, isNotNil } from 'es-toolkit/predicate'
 import { defaultTo } from 'es-toolkit/compat'
-import { COVER_COMBINED_AR, coverDefaultCrop, type CoverCropTuple } from './cropModel'
+import { cn } from '@shadcn/lib/utils.ts'
+import {
+  COVER_COMBINED_AR,
+  COVER_FRAME_ASPECT,
+  COVER_HANDLES,
+  COVER_WHEEL_STEP,
+  coverClamp01,
+  coverDefaultCrop,
+  coverDragCorner,
+  coverDragEdge,
+  coverFrameBoxRect,
+  coverMoveBox,
+  coverZoomBox,
+  isCoverHandle,
+  type CoverCropTuple,
+  type T_CoverHandle,
+} from './cropModel'
 
-/** 裁切框最小边长（占原图比例），再小就没有可操作余地了 */
-const MIN_CROP = 0.05
-/** 滚轮每一格的缩放倍率 */
-const WHEEL_STEP = 1.12
+/** 八个点各自贴在选择框的哪条边 / 哪个角上 */
+const HANDLE_CLASS: Record<Exclude<T_CoverHandle, 'move'>, string> = {
+  nw: '-top-1.5 -left-1.5 cursor-nwse-resize',
+  n: '-top-1.5 left-1/2 -translate-x-1/2 cursor-ns-resize',
+  ne: '-top-1.5 -right-1.5 cursor-nesw-resize',
+  e: '-right-1.5 top-1/2 -translate-y-1/2 cursor-ew-resize',
+  se: '-bottom-1.5 -right-1.5 cursor-nwse-resize',
+  s: '-bottom-1.5 left-1/2 -translate-x-1/2 cursor-ns-resize',
+  sw: '-bottom-1.5 -left-1.5 cursor-nesw-resize',
+  w: '-left-1.5 top-1/2 -translate-y-1/2 cursor-ew-resize',
+}
 
-export function CoverCropEditor({ label, description, aspect, url, crop, onChange, onImgStatus }: {
+const DOT_HANDLES = COVER_HANDLES.filter((handle): handle is Exclude<T_CoverHandle, 'move'> => handle !== 'move')
+
+/** 选择框的描边（内圈压一道暗线，浅色图上也看得见）+ 框外压暗（铺满整个图片框，被框裁掉） */
+const BOX_SHADOW = 'inset 0 0 0 1px rgba(0, 0, 0, 0.25), 0 0 0 9999px rgba(0, 0, 0, 0.5)'
+
+export function CoverCropEditor({ label, description, aspect, url, crop, onChange, onImgStatus, emptyHint }: {
   label: string;
   description?: string;
   aspect: number;
@@ -31,6 +58,8 @@ export function CoverCropEditor({ label, description, aspect, url, crop, onChang
   crop: CoverCropTuple | null;
   onChange: (c: CoverCropTuple) => void;
   onImgStatus?: (isOk: boolean, w?: number, h?: number) => void;
+  /** 没有地址可画时框里的话；不给写「待输入图片地址」 */
+  emptyHint?: string;
 }) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const [imgAR, setImgAR] = useState(0); // 原图宽高比（w/h）
@@ -38,50 +67,20 @@ export function CoverCropEditor({ label, description, aspect, url, crop, onChang
   const [cellFocus, setCellFocus] = useState<number | null>(null);
   const [cellDraft, setCellDraft] = useState<string | null>(null);
   const gesture = useRef<{
-    mode: string; cx: number; cy: number; orig: CoverCropTuple;
+    mode: T_CoverHandle; cx: number; cy: number; orig: CoverCropTuple;
   } | null>(null);
   /** 原生 wheel 监听（React 的 onWheel 是 passive，preventDefault 不生效、会连页面一起滚）读到的最新值 */
   const latest = useRef<{ crop: CoverCropTuple; imgAR: number }>({ crop: [0, 0, 0, 0], imgAR: 0 });
 
   // 换地址即重试：错误态只对当前 url 生效
   useEffect(() => { setIsImgError(false); }, [url]);
-  // 显示/手势基准：用户改过用显式坐标，否则现算默认裁法（普通图官方居中；组合图左/右段）
+  // 显示/手势基准：改过用显式坐标，否则现算默认裁法（普通图官方居中；组合图左/右段）
   const effective: CoverCropTuple = isNotNil(crop)
     ? crop
     : (imgAR > 0 ? coverDefaultCrop(aspect, imgAR) : [0, 0, 0, 0]);
+  // 选择框在图片框里的位置（框的百分比）
+  const box = imgAR > 0 ? coverFrameBoxRect({ crop: effective, imgAR }) : null;
 
-  const cropW = effective[2] - effective[0];
-  const cropH = effective[3] - effective[1];
-  // 原图铺在窗格里的尺寸/位移（窗格百分比）：窗格 = 裁切框，所以图比窗格大 (1/cropW) 倍
-  const imgW = cropW > 0 ? 100 / cropW : 100;
-  const imgH = cropH > 0 ? 100 / cropH : 100;
-  const imgX = -effective[0] * imgW;
-  const imgY = -effective[1] * imgH;
-
-  /** 收敛到合法：保持目标比例、最小 5%、不越界；坐标舍入 6 位小数（微信样例精度）。
-   *  drive：'w' 宽驱动（高随动，改宽格），'h' 高驱动（宽随动，改高格） */
-  const normalize = (c: CoverCropTuple, drive: 'w' | 'h' = 'w'): CoverCropTuple => {
-    const maxW = Math.min(1, aspect / imgAR);
-    const maxH = Math.min(1, imgAR / aspect);
-    let w = Math.min(Math.max(MIN_CROP, c[2] - c[0]), maxW);
-    let h = (w * imgAR) / aspect;
-    if (drive === 'h') {
-      h = Math.min(Math.max(MIN_CROP, c[3] - c[1]), maxH);
-      w = (h * aspect) / imgAR;
-    }
-    const x = Math.min(Math.max(0, c[0]), 1 - w);
-    const y = Math.min(Math.max(0, c[1]), 1 - h);
-    const r6 = (v: number) => Math.round(v * 1e6) / 1e6;
-    return [r6(x), r6(y), r6(x + w), r6(y + h)];
-  };
-
-  /** 以图内某一点（u, v）为不动点缩放到宽度 newW——滚轮缩放与手柄缩放共用 */
-  const zoomTo = (newW: number, u: number, v: number, fx: number, fy: number): CoverCropTuple => {
-    const maxW = Math.min(1, aspect / imgAR);
-    const w = Math.min(Math.max(MIN_CROP, newW), maxW);
-    const h = (w * imgAR) / aspect;
-    return normalize([u - fx * w, v - fy * h, u - fx * w + w, v - fy * h + h]);
-  };
   latest.current = { crop: effective, imgAR };
 
   const onImageLoad = (e: SyntheticEvent<HTMLImageElement>) => {
@@ -98,23 +97,19 @@ export function CoverCropEditor({ label, description, aspect, url, crop, onChang
     onImgStatus?.(true, img.naturalWidth, img.naturalHeight);
   }
 
-  /** 手动改一格坐标：宽格宽驱动、高格高驱动；非法输入静默忽略 */
+  /** 手动改一格坐标：等同于拖那一条边（左上格是左边 / 上边，右下格是右边 / 下边），非法输入静默忽略 */
   const commitCell = (i: number, raw: string) => {
     if (imgAR === 0) return;
-    const v = Number(raw);
-    if (Number.isNaN(v)) return;
-    const c = [...effective] as [number, number, number, number];
-    c[i] = Math.min(Math.max(0, v), 1);
-    onChange(normalize(c, i === 1 || i === 3 ? 'h' : 'w'));
+    const value = Number(raw);
+    if (Number.isNaN(value)) return;
+    onChange(coverDragEdge({ aspect, imgAR, crop: effective, edge: i as 0 | 1 | 2 | 3, along: coverClamp01(value) }));
   }
 
   const beginGesture = (e: PointerEvent<HTMLDivElement>) => {
     const handle = (e.target as HTMLElement).closest('[data-handle]');
-    if (isNil(handle)) return;
-    gesture.current = {
-      mode: defaultTo(handle.getAttribute('data-handle'), 'move'),
-      cx: e.clientX, cy: e.clientY, orig: effective,
-    };
+    const mode = defaultTo(handle?.getAttribute('data-handle'), '');
+    if (!isCoverHandle(mode)) return;
+    gesture.current = { mode, cx: e.clientX, cy: e.clientY, orig: effective };
     e.currentTarget.setPointerCapture(e.pointerId);
   };
 
@@ -122,29 +117,33 @@ export function CoverCropEditor({ label, description, aspect, url, crop, onChang
     const g = gesture.current;
     if (isNil(g) || isNil(wrapRef.current) || imgAR === 0) return;
     const rect = wrapRef.current.getBoundingClientRect();
-    const dx = (e.clientX - g.cx) / rect.width; // 窗格百分比位移
-    const dy = (e.clientY - g.cy) / rect.height;
-    const [ox1, oy1, ox2, oy2] = g.orig;
-    const ow = ox2 - ox1;
-    const oh = oy2 - oy1;
-    if (g.mode === 'move') {
-      // 平移：图跟着手走，取景在原图上反向移动
-      onChange(normalize([ox1 - dx * ow, oy1 - dy * oh, ox2 - dx * ow, oy2 - dy * oh]));
-      return;
-    }
-    // 手柄缩放：锚在对面角，横向位移主导缩放；往外拖放大、往里拖收紧
-    const isHasW = g.mode.includes('w');
-    const isHasN = g.mode.includes('n');
-    const fx = isHasW ? 1 : 0;
-    const fy = isHasN ? 1 : 0;
-    const anchorU = isHasW ? ox2 : ox1;
-    const anchorV = isHasN ? oy2 : oy1;
-    const k = 1 + (isHasW ? -dx : dx) / Math.max(ow, 0.001) + (isHasN ? -dy : dy) / Math.max(oh, 0.001);
-    if (k > 0.05) onChange(zoomTo(ow / k, anchorU, anchorV, fx, fy));
+    // 图片框是 2.35:1：先换算出图在屏幕上的宽高，指针位移才能折成「占原图的比例」
+    const imageWidth = rect.width * Math.min(1, imgAR / COVER_FRAME_ASPECT);
+    const imageHeight = rect.height * Math.min(1, COVER_FRAME_ASPECT / imgAR);
+    const dx = (e.clientX - g.cx) / imageWidth;
+    const dy = (e.clientY - g.cy) / imageHeight;
+    const [x1, y1, x2, y2] = g.orig;
+    const edgeProps = { aspect, imgAR, crop: g.orig };
+    const next = g.mode === 'move'
+      ? coverMoveBox({ crop: g.orig, dx, dy })
+      : g.mode === 'n'
+        ? coverDragEdge({ ...edgeProps, edge: 1, along: y1 + dy })
+        : g.mode === 's'
+          ? coverDragEdge({ ...edgeProps, edge: 3, along: y2 + dy })
+          : g.mode === 'w'
+            ? coverDragEdge({ ...edgeProps, edge: 0, along: x1 + dx })
+            : g.mode === 'e'
+              ? coverDragEdge({ ...edgeProps, edge: 2, along: x2 + dx })
+              : coverDragCorner({
+                aspect, imgAR, crop: g.orig, corner: g.mode,
+                px: coverClamp01((g.mode.includes('w') ? x1 : x2) + dx),
+                py: coverClamp01((g.mode.includes('n') ? y1 : y2) + dy),
+              });
+    onChange(next);
   };
   const endGesture = () => { gesture.current = null; };
 
-  // 滚轮缩放：指针下的画面点不动。必须原生监听 + passive:false——React 的 onWheel 挂在
+  // 滚轮缩放选择框（以框的中心为准）。必须原生监听 + passive:false——React 的 onWheel 挂在
   // 根节点上且是 passive，preventDefault 会被忽略，滚轮会连带把外层弹窗/页面一起滚走。
   useEffect(() => {
     const pane = wrapRef.current;
@@ -153,21 +152,7 @@ export function CoverCropEditor({ label, description, aspect, url, crop, onChang
       const { crop: current, imgAR: ar } = latest.current;
       if (ar === 0) return;
       e.preventDefault();
-      const rect = pane.getBoundingClientRect();
-      const fx = Math.min(Math.max(0, (e.clientX - rect.left) / rect.width), 1);
-      const fy = Math.min(Math.max(0, (e.clientY - rect.top) / rect.height), 1);
-      const w = current[2] - current[0];
-      const h = current[3] - current[1];
-      const u = current[0] + fx * w;
-      const v = current[1] + fy * h;
-      const nextW = w * (e.deltaY > 0 ? WHEEL_STEP : 1 / WHEEL_STEP);
-      const maxW = Math.min(1, aspect / ar);
-      const ww = Math.min(Math.max(MIN_CROP, nextW), maxW);
-      const hh = (ww * ar) / aspect;
-      const x = Math.min(Math.max(0, u - fx * ww), 1 - ww);
-      const y = Math.min(Math.max(0, v - fy * hh), 1 - hh);
-      const r6 = (val: number) => Math.round(val * 1e6) / 1e6;
-      onChange([r6(x), r6(y), r6(x + ww), r6(y + hh)]);
+      onChange(coverZoomBox({ aspect, imgAR: ar, crop: current, scale: e.deltaY > 0 ? 1 / COVER_WHEEL_STEP : COVER_WHEEL_STEP }));
     };
     pane.addEventListener('wheel', handler, { passive: false });
     return () => pane.removeEventListener('wheel', handler);
@@ -192,17 +177,18 @@ export function CoverCropEditor({ label, description, aspect, url, crop, onChang
       {url === '' ? (
         <div
           className="flex w-full flex-col items-center justify-center gap-1.5 rounded-md border border-dashed bg-muted/40 text-muted-foreground"
-          style={{ aspectRatio: `${aspect} / 1` }}
+          style={{ aspectRatio: `${COVER_FRAME_ASPECT} / 1` }}
         >
           <ImageIcon className="size-5 opacity-60" />
-          <span className="text-xs">待输入图片地址</span>
+          <span className="text-xs">{defaultTo(emptyHint, '待输入图片地址')}</span>
         </div>
       ) : (
         <div className="relative w-full touch-none select-none">
+          {/* 图片框：固定 2.35:1；图整个摆在框里（等比缩到放得下、居中），不动 */}
           <div
             ref={wrapRef}
             className="relative w-full touch-none overflow-hidden rounded-md border bg-muted/40"
-            style={{ aspectRatio: `${aspect} / 1` }}
+            style={{ aspectRatio: `${COVER_FRAME_ASPECT} / 1` }}
             onPointerDown={beginGesture}
             onPointerMove={moveGesture}
             onPointerUp={endGesture}
@@ -220,34 +206,34 @@ export function CoverCropEditor({ label, description, aspect, url, crop, onChang
                   src={url}
                   alt="封面裁剪"
                   draggable={false}
-                  className="pointer-events-none absolute max-w-none"
-                  style={{ left: `${imgX}%`, top: `${imgY}%`, width: `${imgW}%`, height: `${imgH}%` }}
+                  className="pointer-events-none absolute inset-0 h-full w-full object-contain"
                   onLoad={onImageLoad}
                   onError={() => { setIsImgError(true); onImgStatus?.(false); }}
                 />
                 {imgAR === 0 && (
-                  <div className="absolute inset-0 flex items-center justify-center text-xs text-muted-foreground">
+                  <div className="absolute inset-0 flex items-center justify-center bg-muted/60 text-xs text-muted-foreground">
                     图片加载中…
                   </div>
                 )}
-              </>
-            )}
-            {/* 四角手柄：锚在窗格四角（窗格即裁切框），拖动即以对角为锚缩放 */}
-            {imgAR > 0 && (
-              <>
-                <div data-handle="move" className="absolute inset-0 cursor-move" />
-                {(['nw', 'ne', 'se', 'sw'] as const).map(mode => (
-                  <span
-                    key={mode}
-                    data-handle={mode}
-                    className={[
-                      'absolute z-10 size-3 rounded-full border-2 border-primary bg-white shadow-sm',
-                      mode.includes('n') ? '-top-1.5' : '-bottom-1.5',
-                      mode.includes('w') ? '-left-1.5' : '-right-1.5',
-                      mode === 'nw' || mode === 'se' ? 'cursor-nwse-resize' : 'cursor-nesw-resize',
-                    ].join(' ')}
-                  />
-                ))}
+                {/* 选择框：比例 = 裁切比例，框外压暗；框身拖动平移，八个点拖动改大小 */}
+                {isNotNil(box) && (
+                  <div
+                    data-handle="move"
+                    className="absolute cursor-move border-2 border-white"
+                    style={{ left: `${box.left}%`, top: `${box.top}%`, width: `${box.width}%`, height: `${box.height}%`, boxShadow: BOX_SHADOW }}
+                  >
+                    {DOT_HANDLES.map((handle) => (
+                      <span
+                        key={handle}
+                        data-handle={handle}
+                        className={cn(
+                          'absolute z-10 size-3 rounded-full border-2 border-primary bg-white shadow-sm after:absolute after:-inset-1.5 after:content-[""]',
+                          HANDLE_CLASS[handle],
+                        )}
+                      />
+                    ))}
+                  </div>
+                )}
               </>
             )}
           </div>
