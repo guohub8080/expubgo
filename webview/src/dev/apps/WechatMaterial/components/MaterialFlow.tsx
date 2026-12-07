@@ -84,7 +84,7 @@ export default function MaterialFlow({ items, type, isDisabled, onOpen, onCopyUr
               </button>
               {/* 悬停出操作钮；太窄的格子放不下（去详情里复制、删） */}
               <div className="absolute top-1.5 right-1.5 hidden gap-1 @min-[88px]:flex">
-                {/* 复制 ID：草稿封面要用素材 id 时从这里拿 */}
+                {/* 复制 ID */}
                 <button
                   type="button"
                   onClick={() => onCopyId(item)}

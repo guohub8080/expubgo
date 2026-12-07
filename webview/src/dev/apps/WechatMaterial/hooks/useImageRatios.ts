@@ -78,3 +78,8 @@ export function useImageRatios(urls: string[]): { ratioOf: (url: string) => numb
     isReady: urls.length === 0 || isMeasured || isTimedOut,
   }
 }
+
+/** 提前量一批图的宽高比（翻页前把下一页量好，翻过去直接摆） */
+export function prefetchImageRatios(urls: string[]): void {
+  for (const url of urls) measure(url)
+}

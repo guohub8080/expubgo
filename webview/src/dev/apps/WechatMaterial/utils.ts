@@ -45,9 +45,12 @@ export async function copyToClipboard(props: { value: string; label: string }): 
   }
 }
 
-/** 一条素材的地址与素材 id 各占一行（草稿的封面要同时用到这两个） */
-export function materialIdCardOf(item: { mediaId: string; url: string }): string {
-  return item.url === '' ? `ID: ${item.mediaId}` : [`ID: ${item.mediaId}`, `URL: ${item.url}`].join('\n')
+/**
+ * 缩略图地址：图床按路径里那个数字给不同宽度的变体（实测 /0 是原图、/300 是 150px 宽的小图、/640 是中等图，别的数字 400）。
+ * 成片加载缩略图时用 /640 那档；地址形状不认识就原样返回，取不到时由调用方退回原图。
+ */
+export function materialThumbUrlOf(url: string): string {
+  return url.replace(/\/\d+(\?|$)/, '/640$1')
 }
 
 // ────── 页码 ──────

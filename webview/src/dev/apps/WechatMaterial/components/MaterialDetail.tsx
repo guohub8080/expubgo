@@ -1,6 +1,6 @@
 /** @jsxImportSource react */
 /**
- * 素材详情弹窗：大图 / 可播放的语音视频、名称、素材 id、地址、更新时间、尺寸；复制 ID、复制地址、复制地址 + ID、删除。
+ * 素材详情弹窗：大图 / 可播放的语音视频、名称、素材 id、地址、更新时间、尺寸；复制 ID、复制地址、删除。
  * 删除有二次确认——删掉的素材如果正被草稿用作封面，那些草稿的封面会失效。
  */
 import { useEffect, useState } from 'react'
@@ -15,7 +15,7 @@ import { isNil, isNotNil } from 'es-toolkit/predicate'
 import { getDayjs } from '@dev/utils/utDateTime/exDayjs'
 import type { T_MaterialType } from '@dev/wechatApi'
 import { useWechatMaterialStore } from '../store/useWechatMaterialStore'
-import { MATERIAL_TYPE_LABELS, copyToClipboard, materialIdCardOf, materialNameOf } from '../utils'
+import { MATERIAL_TYPE_LABELS, copyToClipboard, materialNameOf } from '../utils'
 import type { T_MaterialLibrary } from '../hooks/useMaterialLibrary'
 
 interface I_MaterialDetailProps {
@@ -112,23 +112,17 @@ export default function MaterialDetail({ library, type }: I_MaterialDetailProps)
             </div>
             {item.url !== '' && <p className="text-[11px] leading-relaxed text-muted-foreground">图片地址只在微信自家域名内可用，别处引用会被换成占位图。</p>}
 
-            {/* 复制：草稿的封面要用素材 id 设，地址给「换封面」预览用——两个一起复制最省事 */}
+            {/* 复制素材 id 与地址 */}
             <div className="flex flex-wrap items-center gap-1.5">
               <Button size="sm" variant="outline" className="h-7 gap-1 px-2 text-xs" onClick={() => void copyToClipboard({ value: item.mediaId, label: ' ID' })}>
                 <Copy className="size-3" />
                 复制 ID
               </Button>
               {item.url !== '' && (
-                <>
-                  <Button size="sm" variant="outline" className="h-7 gap-1 px-2 text-xs" onClick={() => void copyToClipboard({ value: item.url, label: '地址' })}>
-                    <Copy className="size-3" />
-                    复制地址
-                  </Button>
-                  <Button size="sm" variant="outline" className="h-7 gap-1 px-2 text-xs" onClick={() => void copyToClipboard({ value: materialIdCardOf(item), label: '地址和 ID' })}>
-                    <Copy className="size-3" />
-                    复制地址 + ID
-                  </Button>
-                </>
+                <Button size="sm" variant="outline" className="h-7 gap-1 px-2 text-xs" onClick={() => void copyToClipboard({ value: item.url, label: '地址' })}>
+                  <Copy className="size-3" />
+                  复制地址
+                </Button>
               )}
             </div>
 
