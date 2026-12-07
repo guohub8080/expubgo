@@ -4,7 +4,7 @@
  * 尺寸由消费方通过 className 控制，如 <WechatMaterialIcon className="w-9 h-9" />
  */
 export const WechatMaterialIcon = ({ className = 'w-9 h-9' }: { className?: string }) => (
-  <svg className={className} viewBox="0 0 1024 1024" version="1.1" xmlns="http://www.w3.org/2000/svg">
+  <svg className={className} viewBox="-64 -64 1152 1152" version="1.1" xmlns="http://www.w3.org/2000/svg">
     <path d="M0 0h348.16l163.84 122.88h512v819.2H0z" fill="#2360FF" />
     <path d="M0 266.24h1024v757.76H0z" fill="#239AFF" />
     <path

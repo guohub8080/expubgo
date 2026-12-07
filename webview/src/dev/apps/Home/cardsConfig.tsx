@@ -128,7 +128,7 @@ export const initialCards: CardData[] = [
     description: '公众号草稿列表与预览',
     icon: <WechatDraftIcon className="w-9 h-9" />,
     href: routerPaths.wechatDraft,
-    color: '#3785FF'
+    color: '#FFCA28'
   },
   {
     id: 'wechat-material',

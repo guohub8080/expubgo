@@ -85,7 +85,7 @@ const contentGroup: ExPubNavGroup = {
       description: '公众号草稿列表与预览',
       href: `/${routerPaths.wechatDraft}`,
       icon: <WechatDraftIcon className="w-full h-full" />,
-      color: '#3785FF',
+      color: '#FFCA28',
     },
     {
       id: 'wechat-material',
