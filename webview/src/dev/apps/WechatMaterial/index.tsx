@@ -9,25 +9,22 @@
  * 这里只能管永久素材：正文图（media/uploadimg）不进素材库、临时素材三天有效，都不在这一页。
  * 有缩略图的类型（图片、图文）所有图等高、宽度按原图比例排；语音 / 视频没有缩略图，排等宽卡片。
  * 数据编排只有页面级的一份（useMaterialLibrary），其余都是它的显示层。
+ * 页头是与封面制作页共用的公众号页头（WechatAccountHeader）。
  */
 import { useRef, useState } from 'react'
 import { useNavigate } from 'react-router'
-import { FileStack, ImageOff, Loader2, RefreshCw, Search, Settings2, X, Check, ChevronDown, Plus } from 'lucide-react'
+import { FileStack, ImageOff, Loader2, RefreshCw, Search, Settings2, X } from 'lucide-react'
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from '@shadcn/components/ui/alert-dialog.tsx'
-import {
-  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger,
-} from '@shadcn/components/ui/dropdown-menu.tsx'
 import { Input } from '@shadcn/components/ui/input.tsx'
 import { Button } from '@shadcn/components/ui/button.tsx'
 import { cn } from '@shadcn/lib/utils.ts'
-import { defaultTo } from 'es-toolkit/compat'
 import { isNil, isNotNil } from 'es-toolkit/predicate'
 import { isDesktopRuntime } from '@dev/desktop'
 import { WECHAT_MATERIAL_TYPES, type I_MaterialItem, type T_MaterialType } from '@dev/wechatApi'
 import routerPaths from '@dev/router/paths.ts'
-import { AvatarView } from '@apps/WechatSettings'
+import WechatAccountHeader from '@dev/components/wechatAccount/WechatAccountHeader'
 import { WechatApiErrorCard } from '@apps/WechatDraft/components/WechatApiErrorCard'
 import { useWechatMaterialStore } from './store/useWechatMaterialStore'
 import { useMaterialLibrary } from './hooks/useMaterialLibrary'
@@ -50,7 +47,7 @@ export default function WechatMaterial() {
   /** 列表区的把手：从底部翻页后回到这里 */
   const listRef = useRef<HTMLDivElement>(null)
   const {
-    accounts, activeAccount, materialType, materialList, materialCount,
+    accounts, materialType, materialList, materialCount,
     query, isSearchMode, isSearching, searchProgress, totalCount, totalPages, page, visibleItems,
   } = library
   const listType = materialList.type
@@ -58,10 +55,6 @@ export default function WechatMaterial() {
   const isThumbType = listType === 'image' || listType === 'news'
   const isCanOperate = accounts.length > 0 && isDesktopRuntime()
   const typeLabel = (type: T_MaterialType) => MATERIAL_TYPE_LABELS[type]
-  const avatarUrl = defaultTo(activeAccount?.avatarUrl, '')
-  const accountName = defaultTo(activeAccount?.name, '')
-  /** 去微信配置页添加公众号 */
-  const goAddAccount = () => navigate(`/${routerPaths.wechatSettings}`)
 
   /** 从底部翻页：人还停在页底，新的一页看不到顶——列表顶已经滚出视口就回到列表顶 */
   const goToPage = (nextPage: number, isBackToListTop: boolean) => {
@@ -176,70 +169,8 @@ export default function WechatMaterial() {
   return (
     <section className="w-full px-4 pt-3 pb-8">
       <div className="mx-auto w-full max-w-6xl">
-        {/* 头部：左上是当前公众号——头像只当头像，名称就是这一页的标题（导航栏已经写了素材库），
-            名称旁是切换公众号的按钮；一个账号都没有时只剩「添加公众号」。右上是上传与刷新 */}
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex min-w-0 items-center gap-3">
-            {isNotNil(activeAccount) ? (
-              <>
-                <AvatarView url={avatarUrl} className="size-11 rounded-xl ring-1 ring-foreground/10">
-                  {/* 没有头像图时显示名称首字 */}
-                  <span className="flex h-full w-full items-center justify-center bg-primary/10 text-base font-semibold text-primary">{accountName.slice(0, 1)}</span>
-                </AvatarView>
-                <div className="min-w-0 leading-tight">
-                  <h1 className="truncate text-lg font-semibold">{accountName}</h1>
-                  <p className="truncate font-mono text-[11px] text-muted-foreground">{activeAccount.appId}</p>
-                </div>
-                <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
-                    <button
-                      type="button"
-                      className="inline-flex h-7 shrink-0 items-center gap-1 rounded-md px-2 text-xs text-muted-foreground transition-colors duration-200 hover:bg-foreground/5 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none data-[state=open]:bg-foreground/5 data-[state=open]:text-foreground"
-                    >
-                      <ChevronDown className="size-3.5" />
-                      切换公众号
-                    </button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align="start" className="w-64 p-1.5">
-                    {accounts.map((account) => {
-                      const isCurrent = account.id === activeAccount.id
-                      return (
-                        <DropdownMenuItem
-                          key={account.id}
-                          onSelect={() => library.selectAccount(account.id)}
-                          className="gap-3 px-2 py-2"
-                        >
-                          <AvatarView url={defaultTo(account.avatarUrl, '')} className="size-9 rounded-lg">
-                            <span className="flex h-full w-full items-center justify-center bg-primary/10 text-sm font-semibold text-primary">{account.name.slice(0, 1)}</span>
-                          </AvatarView>
-                          <span className="min-w-0 flex-1">
-                            <span className="block truncate text-sm font-medium">{account.name}</span>
-                            <span className="block truncate font-mono text-[11px] text-muted-foreground">{account.appId}</span>
-                          </span>
-                          {isCurrent && <Check className="shrink-0 text-primary" aria-hidden />}
-                          {isCurrent && <span className="sr-only">当前</span>}
-                        </DropdownMenuItem>
-                      )
-                    })}
-                    <DropdownMenuSeparator />
-                    <DropdownMenuItem onSelect={goAddAccount} className="gap-3 px-2 py-2 text-muted-foreground">
-                      <span className="flex size-9 shrink-0 items-center justify-center rounded-lg border border-dashed"><Plus className="size-4" /></span>
-                      添加公众号
-                    </DropdownMenuItem>
-                  </DropdownMenuContent>
-                </DropdownMenu>
-              </>
-            ) : (
-              <button
-                type="button"
-                onClick={goAddAccount}
-                className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-dashed px-3 text-sm text-muted-foreground transition-colors duration-200 hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-              >
-                <Plus className="size-4" />
-                添加公众号
-              </button>
-            )}
-          </div>
+        {/* 头部（与封面制作页共用同一个公众号页头）：左上是当前公众号与切换；一个账号都没有时只剩「添加公众号」。右上是上传与刷新 */}
+        <WechatAccountHeader>
           <div className="flex items-center gap-2">
             <UploadButton library={library} isDisabled={!isCanOperate} />
             <button
@@ -253,7 +184,7 @@ export default function WechatMaterial() {
               <RefreshCw className={cn('h-4 w-4 text-foreground/70 hover:text-foreground', materialList.isRefreshing && 'animate-spin')} />
             </button>
           </div>
-        </div>
+        </WechatAccountHeader>
 
         {/* 类型 + 搜索 + 翻页 */}
         <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
