@@ -1,9 +1,9 @@
 import { atom } from "jotai"
 
 /**
- * 封面图状态 —— 主图/次图各自独立（站长定规，互不共享）
+ * 封面图状态 —— 两档（2.35:1、1:1）各自独立（站长定规，互不共享）
  *
- * 主图来源两种（次图来源待定，形状先对齐）：
+ * 2.35:1 一档来源两种（1:1 一档来源待定，形状先对齐）：
  * 1. 本地：文件选择或拖拽（File + objectURL 预览）
  * 2. 线上：微信图链（仅 mmbiz.qpic.cn，其余域拒绝）
  */
@@ -27,10 +27,10 @@ export type CoverSource = LocalCoverSource | WechatCoverSource
 // 的「读取函数」重载接走，atom 被推成只读、拿不到 setter
 const NO_SOURCE: CoverSource | null = null
 
-/** 主图（2.35:1）状态 */
+/** 2.35:1 一档的状态 */
 export const mainCoverAtom = atom<CoverSource | null>(NO_SOURCE)
 
-/** 次图（1:1）状态 */
+/** 1:1 一档的状态 */
 export const secondaryCoverAtom = atom<CoverSource | null>(NO_SOURCE)
 
 /** 微信图链校验：仅 mmbiz.qpic.cn（含子域） */

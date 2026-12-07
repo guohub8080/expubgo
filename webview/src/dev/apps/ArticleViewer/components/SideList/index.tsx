@@ -512,9 +512,9 @@ function ArticleItem({
       onClick={onClick}
     >
       <div className="flex-1 min-w-0 space-y-2">
-        {/* 封面缩略图（显示开关 + 文章携带 cover）：主图 2.35:1 + 次图 1:1 等高一行——
+        {/* 封面缩略图（显示开关 + 文章携带 cover）：2.35:1 与 1:1 两档等高一行——
             行容器 3.35:1（微信组合封面比），flex 权重 2.35:1 分宽天然等高，两图恒在；
-            只声明了其中一个裁剪（picCrop_*）时，另一格显示「无主图/无次图」占位；
+            只声明了其中一个裁剪（picCrop_*）时，另一格显示「未设置」占位；
             都没声明 = 官方居中裁剪两格全出。中缝 gap-3 对齐卡片横向留白；
             裁切走微信归一化公式（coverCrop 共享模块）。两图各自 rounded-md 全圆角 */}
         {isSideListShowCover && article.cover?.url && (() => {
@@ -529,10 +529,10 @@ function ArticleItem({
           return (
             <div className="flex gap-3" style={{ aspectRatio: '3.35 / 1' }}>
               <div className="min-w-0 flex-[2.35] overflow-hidden rounded-md bg-muted" style={isDeclared && !isHas235 ? undefined : coverListItemStyle(article.cover, 'picCrop_235_1')}>
-                {isDeclared && !isHas235 && placeholder('无主图')}
+                {isDeclared && !isHas235 && placeholder('未设置')}
               </div>
               <div className="min-w-0 flex-1 overflow-hidden rounded-md bg-muted" style={isDeclared && !isHas11 ? undefined : coverListItemStyle(article.cover, 'picCrop_1_1')}>
-                {isDeclared && !isHas11 && placeholder('无次图')}
+                {isDeclared && !isHas11 && placeholder('未设置')}
               </div>
             </div>
           );

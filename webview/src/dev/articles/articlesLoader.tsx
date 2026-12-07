@@ -35,7 +35,7 @@ export interface ArticleListItem {
   publisherId?: string
   path: string
   filePath: string
-  /** 文章封面（微信归一化裁剪模型）：SideList 缩略图消费（主图 2.35:1 + 次图 1:1 等高一行） */
+  /** 文章封面（微信归一化裁剪模型）：SideList 缩略图消费（2.35:1 与 1:1 两档等高一行） */
   cover?: I_WechatArticleMeta['cover']
 }
 

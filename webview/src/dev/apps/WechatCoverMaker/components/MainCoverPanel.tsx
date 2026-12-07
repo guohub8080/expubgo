@@ -1,6 +1,6 @@
 /** @jsxImportSource react */
 /**
- * 主图面板 —— 图源入口
+ * 2.35:1 面板 —— 图源入口
  * 两种来源（站长定规）：① 本地选择/拖拽（纯浏览器 File API，无服务器）② 微信图链（仅 mmbiz.qpic.cn）
  * mmbiz 图的加载由浏览器插件完成，壳子零代理（见 AGENTS.md 预览页纯度·适用范围）。
  */
@@ -79,13 +79,13 @@ const MainCoverPanel = () => {
 					<div className="flex flex-col items-center gap-2 text-center px-6">
 						<ImagePlus className="w-8 h-8 text-muted-foreground" />
 						<p className="text-sm text-muted-foreground">拖拽图片到这里，或点击选择本地文件</p>
-						<p className="text-xs text-muted-foreground/70">主图画布 · 2.35:1（900 × 383）</p>
+						<p className="text-xs text-muted-foreground/70">2.35:1 · 900 × 383</p>
 					</div>
 				) : (
 					<>
 						<img
 							src={source.kind === 'local' ? source.previewUrl : source.url}
-							alt="主图预览"
+							alt="2.35:1 封面预览"
 							className="h-full w-full object-cover"
 							draggable={false}
 						/>
