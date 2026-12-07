@@ -1,14 +1,15 @@
 /**
- * 微信官方接口（桌面专用通道）的统一出口：调用通道、报错转写、草稿箱、封面图。
+ * 微信官方接口（桌面专用通道）的统一出口：调用通道、报错转写、草稿箱、素材库、本地文章转篇对象。
  * 账号凭据的存储在微信配置页（WechatSettings/store），这里只消费。
  */
 export { callWechatApi, type T_ApiCall } from './client'
-export { parseWechatApiError, extractIpsFromWechatError, isWechatFailureCode, WECHAT_INVALID_MEDIA_CODES, type I_WechatApiFailure } from './errors'
+export { NO_COVER, parseWechatApiError, extractIpsFromWechatError, WECHAT_INVALID_MEDIA_CODES, type I_WechatApiFailure } from './errors'
 export {
   WECHAT_DRAFT_PAGE_SIZE,
   fetchDraftList,
   fetchDraftDetail,
   toDraftArticlePayload,
+  toDraftCoverInfo,
   updateDraftArticle,
   createDraft,
   deleteDraft,
@@ -39,22 +40,4 @@ export {
   type T_UploadableMaterialType,
 } from './materials'
 export { fetchWechatMaterialBytes, type I_WechatMaterialBytes } from './material'
-export {
-  NO_COVER,
-  centerCropOf,
-  centerCropsOfImage,
-  cropsFromLocalCover,
-  ensureThumbMediaId,
-  fetchImageBytes,
-  forgetCoverUpload,
-  imageExtensionOf,
-  normalizeImageUrl,
-  readImageSize,
-  uploadNewCover,
-  uploadPermanentImage,
-  deletePermanentImage,
-  type I_CropBox,
-  type I_UploadedCover,
-  type I_UploadedImage,
-} from './images'
-export { buildLocalArticlePayload, uploadLocalArticleCover, type I_LocalArticleKeep, type I_LocalArticleSource, type I_UploadedLocalCover } from './localArticle'
+export { buildLocalArticlePayload, type I_LocalArticleSource, type I_LocalArticleCover } from './localArticle'

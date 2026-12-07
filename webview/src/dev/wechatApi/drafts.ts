@@ -35,7 +35,7 @@ export interface I_DraftArticle {
   content: string
   /** 点「阅读原文」去的地址 */
   contentSourceUrl: string
-  /** 封面的永久素材 id。公众平台编辑器里建的草稿，接口返回的是空串 */
+  /** 封面的永久素材 id——就是素材库「图片」里那条素材的 id（真账号实测：编辑器里建的草稿也带）；图文必须有 */
   thumbMediaId: string
   /** 封面图地址（官方文档未列，接口实际返回） */
   thumbUrl: string
@@ -186,16 +186,17 @@ const FIELD_WRITERS: Record<keyof I_DraftArticleFields, (value: string | boolean
   onlyFansCanComment: (value) => ['only_fans_can_comment', value ? 1 : 0],
 }
 
-/** 封面 → 官方封面信息（图文消息只认 2.35:1 与 1:1 两档） */
-function toCoverInfo(cover: I_DraftCover): Record<string, unknown> {
+/** 两档裁剪 → 官方封面信息（图文消息只认 2.35:1 与 1:1 两档）；换封面与「只改裁剪」都走这一份 */
+export function toDraftCoverInfo(crops: I_DraftCrop[]): Record<string, unknown> {
   return {
-    crop_percent_list: cover.crops.map((crop) => ({ ratio: crop.ratio, x1: crop.x1, y1: crop.y1, x2: crop.x2, y2: crop.y2 })),
+    crop_percent_list: crops.map((crop) => ({ ratio: crop.ratio, x1: crop.x1, y1: crop.y1, x2: crop.x2, y2: crop.y2 })),
   }
 }
 
 /**
  * 造写入用的篇对象：以接口返回的原始对象为底（没被界面认识的字段原样保留），
  * 盖上改过的篇信息、正文、封面。封面的素材 id 为空时这个字段整个不带（更新接口里它可缺省）。
+ * 换了封面就按新封面算：裁过就写新坐标，没裁过就不带裁剪信息——原稿里旧封面的坐标不能留到新封面上。
  */
 export function toDraftArticlePayload(props: {
   article: I_DraftArticle
@@ -215,7 +216,8 @@ export function toDraftArticlePayload(props: {
   if (isNotNil(props.content)) payload.content = props.content
   if (isNotNil(props.cover)) {
     payload.thumb_media_id = props.cover.thumbMediaId
-    payload.cover_info = toCoverInfo(props.cover)
+    if (props.cover.crops.length === 0) delete payload.cover_info
+    else payload.cover_info = toDraftCoverInfo(props.cover.crops)
   }
   return payload
 }

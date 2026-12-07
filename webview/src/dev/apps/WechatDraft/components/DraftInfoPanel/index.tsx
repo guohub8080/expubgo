@@ -3,12 +3,13 @@
  * 右栏：选中草稿的编排与当前篇的编辑。自上而下——
  * 本次推送（篇目按发送顺序排，调序 / 并入草稿 / 加本地文章，保存 = 重建草稿；新推送也从这里起步）、
  * 当前篇（标题、作者、摘要、原文链接、封面、留言开关，保存 = 整篇更新）、
- * 正文（用本地文章替换正文与封面、复制 HTML）、预览宽度、删除草稿（二次确认）。
+ * 正文（用本地文章替换正文、复制 HTML）、预览宽度、删除草稿（二次确认）。
  * 写入全部要用户明确点，接口拒绝时把原话显示出来。
  */
 import { useState } from 'react'
-import { Copy, Loader2, Trash2 } from 'lucide-react'
+import { Copy, FileText, Loader2, Monitor, Trash2, X } from 'lucide-react'
 import { Card } from '@shadcn/components/ui/card.tsx'
+import { Label } from '@shadcn/components/ui/label.tsx'
 import { Slider } from '@shadcn/components/ui/slider.tsx'
 import { Button } from '@shadcn/components/ui/button.tsx'
 import {
@@ -23,13 +24,13 @@ import { WechatApiErrorCard } from '../WechatApiErrorCard'
 import ArticleEditor from './ArticleEditor'
 import PushStructure from './PushStructure'
 import ReplaceContent from './ReplaceContent'
-import { Section } from './shared'
+import { PanelSection } from './shared'
 import { copyText, formatBytes } from './panelUtils'
 
 interface I_DraftInfoPanelProps {
   box: T_DraftBox
   mediaId: string | undefined
-  /** 正在看第几篇（头条为 0） */
+  /** 正在看第几篇（第一篇为 0） */
   articleIndex: number
   isInDrawer?: boolean
 }
@@ -72,12 +73,16 @@ export default function DraftInfoPanel({ box, mediaId, articleIndex, isInDrawer 
         <PushStructure box={box} baseMediaId={mediaId} articleIndex={index} articleCount={articleCount} />
         <ArticleEditor box={box} mediaId={mediaId} article={article} index={index} articleCount={articleCount} />
 
-        <Section title="正文" extra={<span className="text-[11px] text-muted-foreground">{content.length > 0 ? `${content.length.toLocaleString()} 字符 · ${formatBytes(contentBytes)}` : ''}</span>}>
+        <PanelSection
+          title="正文"
+          icon={<FileText className="size-3.5 text-muted-foreground" />}
+          status={content.length > 0 ? `${content.length.toLocaleString()} 字符 · ${formatBytes(contentBytes)}` : undefined}
+        >
           {article.articleType === 'news' ? (
             <>
-              <ReplaceContent box={box} mediaId={mediaId} article={article} index={index} />
+              <ReplaceContent box={box} mediaId={mediaId} index={index} />
               {content !== '' && (
-                <Button size="sm" variant="outline" className="h-7 w-full gap-1.5 text-xs" onClick={() => void copyText({ value: content, label: '正文 HTML' })}>
+                <Button size="sm" variant="outline" className="h-8 w-full gap-1.5 text-xs" onClick={() => void copyText({ value: content, label: '正文 HTML' })}>
                   <Copy className="size-3.5" />
                   复制正文 HTML
                 </Button>
@@ -86,7 +91,7 @@ export default function DraftInfoPanel({ box, mediaId, articleIndex, isInDrawer 
           ) : (
             <p className="text-xs leading-relaxed text-muted-foreground">图片消息的正文是纯文本，图片按素材存放；本地文章替换只适用于图文。</p>
           )}
-        </Section>
+        </PanelSection>
       </>
     )
   }
@@ -96,18 +101,26 @@ export default function DraftInfoPanel({ box, mediaId, articleIndex, isInDrawer 
   return (
     <Card className={cn('h-full overflow-hidden p-0', isInDrawer && 'rounded-none')}>
       <div className="flex h-full flex-col">
-        <div className="flex flex-shrink-0 items-center justify-between bg-muted/60 px-3 py-2">
-          <h2 className="text-base font-semibold">推送与文章</h2>
-          {isInDrawer && (
-            <Button size="sm" variant="ghost" className="h-7 px-2 text-xs" onClick={() => setMobileInfoPanel(false)}>关闭</Button>
-          )}
+        {/* 头部与文章预览页右栏同一套写法：14px 中等字重的标题 + 右侧状态，下面一条分线 */}
+        <div className="flex h-11 flex-shrink-0 items-center justify-between gap-2 border-b px-4">
+          <Label className="text-sm font-medium">推送与文章</Label>
+          <div className="flex items-center gap-1">
+            {isNotNil(mediaId) && !box.isNewPush && articleCount > 0 && (
+              <span className="rounded-full bg-muted px-1.5 py-px text-[11px] font-medium tabular-nums text-muted-foreground">{index + 1} / {articleCount}</span>
+            )}
+            {isInDrawer && (
+              <Button size="icon" variant="ghost" className="size-7 text-muted-foreground" aria-label="关闭" onClick={() => setMobileInfoPanel(false)}>
+                <X className="size-4" />
+              </Button>
+            )}
+          </div>
         </div>
-        <div className="min-h-0 flex-1 space-y-5 overflow-y-auto p-3">
+        <div className="min-h-0 flex-1 overflow-y-auto">
           {renderBody()}
 
-          <Section title="预览">
+          <PanelSection title="预览" icon={<Monitor className="size-3.5 text-muted-foreground" />} status={`${previewWidth} px`}>
             <div className="flex items-center gap-3">
-              <span className="w-9 shrink-0 text-xs leading-5 text-muted-foreground select-none">宽度</span>
+              <span className="w-8 shrink-0 text-xs leading-5 text-muted-foreground select-none">宽度</span>
               <Slider
                 value={[previewWidth]}
                 onValueChange={(value: number[]) => setPreviewWidth(value[0])}
@@ -117,16 +130,17 @@ export default function DraftInfoPanel({ box, mediaId, articleIndex, isInDrawer 
                 className="flex-1"
                 aria-label="预览宽度"
               />
-              <span className="w-10 shrink-0 text-right text-xs tabular-nums text-muted-foreground">{previewWidth}</span>
             </div>
-          </Section>
+          </PanelSection>
 
           {isCanDelete && (
             <>
-              <Button size="sm" variant="outline" className="h-7 w-full gap-1.5 text-xs text-destructive hover:bg-destructive/10 hover:text-destructive" onClick={() => setIsShowDeleteConfirm(true)} disabled={box.isWriting}>
-                <Trash2 className="size-3.5" />
-                删除这条草稿
-              </Button>
+              <div className="border-b px-4 py-3">
+                <Button size="sm" variant="outline" className="h-8 w-full gap-1.5 text-xs text-destructive hover:bg-destructive/10 hover:text-destructive" onClick={() => setIsShowDeleteConfirm(true)} disabled={box.isWriting}>
+                  <Trash2 className="size-3.5" />
+                  删除这条草稿
+                </Button>
+              </div>
               <AlertDialog open={isShowDeleteConfirm} onOpenChange={setIsShowDeleteConfirm}>
                 <AlertDialogContent>
                   <AlertDialogHeader>

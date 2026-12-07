@@ -4,7 +4,6 @@
  * 一并抽出来供页面展示与复制。
  */
 import { defaultTo } from 'es-toolkit/compat'
-import { isNotNil } from 'es-toolkit/predicate'
 
 /** 结构化的接口失败：人话提示 + 本机出口 IP（仅白名单类报错有）+ 原始报错 + 官方错误码（本地判定的失败没有） */
 export interface I_WechatApiFailure {
@@ -36,11 +35,14 @@ const WECHAT_API_ERROR_HINTS: Record<string, string> = {
   '88000': '这个账号没有留言权限',
 }
 
-/** 「素材 id 无效」类错误码：缓存的封面素材可能已在后台被删，作废缓存重传一次即可恢复 */
+/** 「草稿或素材不存在」类错误码：删除类接口重试时目标已经不在了，按成功处理 */
 export const WECHAT_INVALID_MEDIA_CODES: number[] = [40007]
 
 /** 凭据失效/过期的错误码：作废缓存换新凭据重试一次即可恢复 */
 export const WECHAT_TOKEN_EXPIRED_CODES: number[] = [40001, 40014, 42001]
+
+/** 图文没有封面素材可用：微信的封面只认素材库的素材 id，没带就不让写 */
+export const NO_COVER: I_WechatApiFailure = { hint: '这篇图文没有封面，微信要求图文必须带封面，先换一张封面再保存', ips: [], raw: '' }
 
 /** 从官方报错里抽本机地址；40164 的 IPv4 与 IPv6 映射形都有 */
 export function extractIpsFromWechatError(message: string): string[] {
@@ -71,9 +73,4 @@ export function parseWechatApiError({ code, message }: { code: number; message: 
     raw: message,
     code,
   }
-}
-
-/** 失败是否属于某类官方错误码（本地判定的失败没有码，一律不算） */
-export function isWechatFailureCode(failure: I_WechatApiFailure, codes: number[]): boolean {
-  return isNotNil(failure.code) && codes.includes(failure.code)
 }

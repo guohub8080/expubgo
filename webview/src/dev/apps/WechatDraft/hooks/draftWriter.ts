@@ -6,38 +6,33 @@
  *   顺序永远是「先新建、后删除」：新建失败时旧草稿一根毫毛没动。
  * - 删除：整条草稿，不可撤销。
  *
- * 封面素材：编辑器建的草稿读出来的封面素材 id 是空串，写入前按封面地址补传一份；
- * 补传的结果有落盘缓存，缓存里的素材如果已经在后台被删，接口会报「素材无效」——
- * 那就作废缓存重传一次再试。
+ * 封面只认素材库的素材 id：草稿里已有的篇沿用读出来的 id；换封面、给本地文章配封面，
+ * 用的都是从素材库复制出来贴进来的 id。这里不传图，所以也没有补传与回收。
+ * 真碰上没有封面素材的图文（微信要求图文必须带封面），在动微信之前就拦下。
  */
 import { isNil, isNotNil, isString } from 'es-toolkit/predicate'
 import type { I_WechatApiAccount } from '@apps/WechatSettings/store/configStore'
 import {
-  WECHAT_INVALID_MEDIA_CODES,
+  NO_COVER,
   createDraft,
   deleteDraft,
-  deletePermanentImage,
-  ensureThumbMediaId,
-  forgetCoverUpload,
-  isWechatFailureCode,
   toDraftArticlePayload,
+  toDraftCoverInfo,
   updateDraftArticle,
   type I_DraftArticle,
-  type I_DraftCover,
   type I_WechatApiFailure,
   type T_ApiCall,
   type T_DraftArticlePayload,
-  type I_UploadedCover,
 } from '@dev/wechatApi'
-import type { I_ArticleEdit, T_DraftSlot } from '../store/useWechatDraftStore'
+import type { I_ArticleEdit, I_SlotCover, T_DraftSlot } from '../store/useWechatDraftStore'
 
 /** 写入需要的上下文：由页面级 hook 提供（取数、留快照、本地文章转换都由它接） */
 export interface I_WriteContext {
   account: I_WechatApiAccount
   /** 取某条草稿带正文的篇（缓存里有就用，没有拉一次） */
   loadArticles: (mediaId: string) => Promise<T_ApiCall<I_DraftArticle[]>>
-  /** 本地文章 → 写入用的篇对象 */
-  buildLocalArticle: (props: { viewKey: string; uploaded: I_UploadedCover[] }) => Promise<T_ApiCall<T_DraftArticlePayload>>
+  /** 本地文章 → 写入用的篇对象；封面是贴进来的素材库素材 */
+  buildLocalArticle: (props: { viewKey: string; cover?: I_SlotCover }) => Promise<T_ApiCall<T_DraftArticlePayload>>
   /** 写之前留快照：这些草稿的篇会被覆盖或整条删除 */
   snapshot: (mediaIds: string[]) => void
 }
@@ -52,14 +47,6 @@ export interface I_RebuildResult {
 /** 篇在草稿里对不上了（列表与详情之间草稿被改过） */
 const ARTICLE_MISSING: I_WechatApiFailure = { hint: '草稿里的篇对不上了，刷新一下再试', ips: [], raw: '' }
 
-/** 这次写入里新传的封面素材没用上：删掉，缓存里也别留 */
-async function releaseUploaded(props: { account: I_WechatApiAccount; uploaded: I_UploadedCover[] }): Promise<void> {
-  for (const cover of props.uploaded) {
-    forgetCoverUpload({ account: props.account, url: cover.url })
-    await deletePermanentImage({ account: props.account, mediaId: cover.mediaId })
-  }
-}
-
 /** 整篇更新：标题与正文必填，整篇覆盖 */
 export async function writeArticle(props: {
   ctx: I_WriteContext
@@ -69,36 +56,21 @@ export async function writeArticle(props: {
   edit: I_ArticleEdit
 }): Promise<T_ApiCall<true>> {
   const { account } = props.ctx
-  props.ctx.snapshot([props.mediaId])
-  for (let attempt = 0; attempt < 2; attempt += 1) {
-    const uploaded: I_UploadedCover[] = []
-    const cover: I_DraftCover | undefined = isNil(props.edit.cover) ? undefined : { thumbMediaId: props.edit.cover.thumbMediaId, crops: props.edit.cover.crops }
-    const payload = toDraftArticlePayload({
-      article: props.article,
-      fields: props.edit.fields,
-      content: isNil(props.edit.content) ? undefined : props.edit.content.html,
-      cover,
-    })
-    // 图文必须带封面素材：原稿没给（编辑器里建的草稿）就按封面地址补传一份
-    if (props.article.articleType !== 'newspic' && !isString(payload.thumb_media_id)) {
-      const thumb = await ensureThumbMediaId({ account, article: props.article, uploaded })
-      if ('error' in thumb) {
-        await releaseUploaded({ account, uploaded })
-        return thumb
-      }
-      payload.thumb_media_id = thumb.value
-    }
-    const result = await updateDraftArticle({ account, mediaId: props.mediaId, index: props.index, article: payload })
-    if ('value' in result) return result
-    const isRetry = attempt === 0 && uploaded.length > 0 && isWechatFailureCode(result.error, WECHAT_INVALID_MEDIA_CODES)
-    if (isRetry) {
-      for (const cover2 of uploaded) forgetCoverUpload({ account, url: cover2.url })
-      continue
-    }
-    await releaseUploaded({ account, uploaded })
-    return result
+  const pending = props.edit.cover
+  const payload = toDraftArticlePayload({
+    article: props.article,
+    fields: props.edit.fields,
+    content: isNil(props.edit.content) ? undefined : props.edit.content.html,
+    cover: isNil(pending) ? undefined : { thumbMediaId: pending.thumbMediaId, crops: pending.crops },
+  })
+  // 只改了裁剪（没换封面）：封面素材沿用原稿，把新坐标盖上去
+  if (isNil(pending) && isNotNil(props.edit.coverCrops) && props.article.articleType !== 'newspic') {
+    payload.cover_info = toDraftCoverInfo(props.edit.coverCrops)
   }
-  return { error: { hint: '保存失败', ips: [], raw: '' } }
+  // 图文必须带封面素材：换了封面用贴进来的素材 id，没换就只能是原稿自己的
+  if (props.article.articleType !== 'newspic' && !isString(payload.thumb_media_id)) return { error: NO_COVER }
+  props.ctx.snapshot([props.mediaId])
+  return updateDraftArticle({ account, mediaId: props.mediaId, index: props.index, article: payload })
 }
 
 /** 重建的结果：成功 = 新草稿 id + 没删掉的旧草稿；失败 = 结构化原因 */
@@ -109,59 +81,36 @@ export async function rebuildPush(props: {
   consumedMediaIds: string[]
 }): Promise<T_ApiCall<I_RebuildResult>> {
   const { account } = props.ctx
-  props.ctx.snapshot(props.consumedMediaIds)
-  for (let attempt = 0; attempt < 2; attempt += 1) {
-    const uploaded: I_UploadedCover[] = []
-    // 1. 逐个位置解出写入用的篇对象
-    const articles: T_DraftArticlePayload[] = []
-    let failure: { error: I_WechatApiFailure } | null = null
-    for (const slot of props.slots) {
-      const one = await resolveSlot({ ctx: props.ctx, slot, uploaded })
-      if ('error' in one) {
-        failure = one
-        break
-      }
-      articles.push(one.value)
-    }
-    if (isNotNil(failure)) {
-      await releaseUploaded({ account, uploaded })
-      return failure
-    }
-    // 2. 新建
-    const created = await createDraft({ account, articles })
-    if ('error' in created) {
-      const isRetry = attempt === 0 && uploaded.length > 0 && isWechatFailureCode(created.error, WECHAT_INVALID_MEDIA_CODES)
-      if (isRetry) {
-        for (const cover of uploaded) forgetCoverUpload({ account, url: cover.url })
-        continue
-      }
-      await releaseUploaded({ account, uploaded })
-      return created
-    }
-    // 3. 删旧（新建已经成功，删失败只是留下重复草稿）
-    const undeleted: I_RebuildResult['undeleted'] = []
-    for (const mediaId of props.consumedMediaIds) {
-      const removed = await deleteDraft({ account, mediaId })
-      if ('error' in removed) undeleted.push({ mediaId, hint: removed.error.hint })
-    }
-    return { value: { mediaId: created.value, undeleted } }
+  // 1. 逐个位置解出写入用的篇对象（有一个解不出来就不动微信）
+  const articles: T_DraftArticlePayload[] = []
+  for (const slot of props.slots) {
+    const one = await resolveSlot({ ctx: props.ctx, slot })
+    if ('error' in one) return one
+    articles.push(one.value)
   }
-  return { error: { hint: '保存失败', ips: [], raw: '' } }
+  // 2. 留快照、新建
+  props.ctx.snapshot(props.consumedMediaIds)
+  const created = await createDraft({ account, articles })
+  if ('error' in created) return created
+  // 3. 删旧（新建已经成功，删失败只是留下重复草稿）
+  const undeleted: I_RebuildResult['undeleted'] = []
+  for (const mediaId of props.consumedMediaIds) {
+    const removed = await deleteDraft({ account, mediaId })
+    if ('error' in removed) undeleted.push({ mediaId, hint: removed.error.hint })
+  }
+  return { value: { mediaId: created.value, undeleted } }
 }
 
 /** 一个编排位置 → 写入用的篇对象 */
-async function resolveSlot(props: { ctx: I_WriteContext; slot: T_DraftSlot; uploaded: I_UploadedCover[] }): Promise<T_ApiCall<T_DraftArticlePayload>> {
-  if (props.slot.source === 'local') return props.ctx.buildLocalArticle({ viewKey: props.slot.viewKey, uploaded: props.uploaded })
+async function resolveSlot(props: { ctx: I_WriteContext; slot: T_DraftSlot }): Promise<T_ApiCall<T_DraftArticlePayload>> {
+  if (props.slot.source === 'local') return props.ctx.buildLocalArticle({ viewKey: props.slot.viewKey, cover: props.slot.cover })
   const loaded = await props.ctx.loadArticles(props.slot.mediaId)
   if ('error' in loaded) return loaded
   const article = loaded.value[props.slot.index]
   if (isNil(article)) return { error: ARTICLE_MISSING }
+  // 草稿里已有的篇原样带走，封面素材 id 也是它自己的
   const payload = toDraftArticlePayload({ article })
-  if (article.articleType !== 'newspic' && !isString(payload.thumb_media_id)) {
-    const thumb = await ensureThumbMediaId({ account: props.ctx.account, article, uploaded: props.uploaded })
-    if ('error' in thumb) return thumb
-    payload.thumb_media_id = thumb.value
-  }
+  if (article.articleType !== 'newspic' && !isString(payload.thumb_media_id)) return { error: NO_COVER }
   return { value: payload }
 }
 

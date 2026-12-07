@@ -23,6 +23,7 @@ import routerPaths from '@dev/router/paths.ts'
 import { wechatApiAccountsAtom, type I_WechatApiAccount } from '@apps/WechatSettings/store/configStore'
 import { rebuildPush, removeDraft, writeArticle, type I_RebuildResult, type I_WriteContext } from './draftWriter'
 import { loadLocalArticleSource } from './localArticles'
+import { readPushDraftRecord, writePushDraftRecord } from '../localDrafts/pushDraftStorage'
 import {
   NEW_PUSH_KEY,
   WECHAT_DRAFT_LIST_INITIAL,
@@ -35,7 +36,7 @@ import {
   type T_DraftDetailEntry,
 } from '../store/useWechatDraftStore'
 
-/** 地址里的篇序号段 → 序号（头条为 0；缺省或不是数字都当头条） */
+/** 地址里的篇序号段 → 序号（第一篇为 0；缺省或不是数字都当第一篇） */
 export function parseArticleIndex(value: string | undefined): number {
   const parsed = Number(value)
   return Number.isInteger(parsed) && parsed > 0 ? parsed : 0
@@ -85,6 +86,8 @@ export function useDraftBox({ mediaId }: { mediaId: string | undefined }) {
   const isBusyRef = useRef(false)
   /** 列表请求进行中时又来了刷新：等它完了补拉一次 */
   const isRefreshPendingRef = useRef(false)
+  /** 本地编排稿是否已经读回来：读完之前不写盘，免得拿空稿把已存的覆盖掉 */
+  const isPushDraftHydratedRef = useRef(false)
 
   // 进入页面 / 换账号：清空旧数据、选中项与未保存的东西，拉第一页
   useEffect(() => {
@@ -98,7 +101,18 @@ export function useDraftBox({ mediaId }: { mediaId: string | undefined }) {
     setArticleEditMap({})
     if (isNotNil(mediaIdRef.current)) navigateRef.current(`/${routerPaths.wechatDraft}`, { replace: true })
     const account = activeAccountRef.current
-    if (isNil(account)) return
+    isPushDraftHydratedRef.current = false
+    if (isNil(account)) {
+      isPushDraftHydratedRef.current = true
+      return
+    }
+    // 编排稿的正本在本地：换账号 / 重进页面都先把它读回来（读不到就是没有本地副本）
+    void readPushDraftRecord(account.id).then((record) => {
+      if (epochRef.current !== epoch) return
+      isPushDraftHydratedRef.current = true
+      if (isNil(record)) return
+      setPushDraftMap(record.pushDraftMap)
+    })
     setDraftList({ ...WECHAT_DRAFT_LIST_INITIAL, status: 'loading' })
     void (async () => {
       const result = await fetchDraftList({ account, offset: 0 })
@@ -110,6 +124,17 @@ export function useDraftBox({ mediaId }: { mediaId: string | undefined }) {
       )
     })()
   }, [accountId, setDraftList, setDraftDetailMap, setPushDraftMap, setArticleEditMap])
+
+  // 编排稿落本地：调到一半关掉页面也不丢。正本在本地，微信草稿箱是同步目标
+  useEffect(() => {
+    const account = activeAccountRef.current
+    if (isNil(account) || !isPushDraftHydratedRef.current) return
+    const targetAccountId = account.id
+    const timer = window.setTimeout(() => {
+      void writePushDraftRecord(targetAccountId, pushDraftMap)
+    }, 400)
+    return () => window.clearTimeout(timer)
+  }, [accountId, pushDraftMap])
 
   // 列表就绪而地址里没有选中项：默认选中最新一条
   useEffect(() => {
@@ -206,7 +231,7 @@ export function useDraftBox({ mediaId }: { mediaId: string | undefined }) {
     if (nextAccountId !== accountId) setActiveAccountId(nextAccountId)
   }
 
-  /** 选中一条草稿的某一篇：篇序号记进地址（头条不带序号段） */
+  /** 选中一条草稿的某一篇：篇序号记进地址（第一篇不带序号段） */
   const openArticle = (targetMediaId: string, index: number) => {
     navigateRef.current(`/${routerPaths.wechatDraft}/${encodeURIComponent(targetMediaId)}${index > 0 ? `/${index}` : ''}`)
   }
@@ -237,15 +262,10 @@ export function useDraftBox({ mediaId }: { mediaId: string | undefined }) {
   const makeCtx = (account: I_WechatApiAccount): I_WriteContext => ({
     account,
     loadArticles,
-    buildLocalArticle: async ({ viewKey, uploaded }) => {
+    buildLocalArticle: async ({ viewKey, cover }) => {
       const source = await loadLocalArticleSource({ viewKey })
       if ('error' in source) return source
-      return buildLocalArticlePayload({
-        account,
-        source: source.value,
-        keep: { contentSourceUrl: '', needOpenComment: false, onlyFansCanComment: false },
-        uploaded,
-      })
+      return buildLocalArticlePayload({ source: source.value, cover })
     },
     snapshot: (mediaIds) => {
       const at = Date.now()
@@ -285,11 +305,12 @@ export function useDraftBox({ mediaId }: { mediaId: string | undefined }) {
       return
     }
     setArticleEditMap((prev) => omit(prev, [articleEditKey(targetMediaId, index)]))
-    // 左栏标题跟着改（刷新后以接口为准）
+    // 左栏跟着改：标题，以及换封面时的预览图（刷新后以接口为准；只贴了 id 没地址的，缩略位先空着）
     const nextTitle = defaultTo(edit.fields?.title, article.title)
+    const nextCover = isNotNil(edit.cover) ? { thumbUrl: edit.cover.previewUrl, crops: edit.cover.crops } : {}
     setDraftList((prev) => ({
       ...prev,
-      items: prev.items.map((item) => item.mediaId !== targetMediaId ? item : { ...item, articles: item.articles.map((itemArticle, itemIndex) => itemIndex !== index ? itemArticle : { ...itemArticle, title: nextTitle }) }),
+      items: prev.items.map((item) => item.mediaId !== targetMediaId ? item : { ...item, articles: item.articles.map((itemArticle, itemIndex) => itemIndex !== index ? itemArticle : { ...itemArticle, title: nextTitle, ...nextCover }) }),
     }))
     invalidateDetail(targetMediaId)
     toast.success('已保存')
@@ -363,7 +384,7 @@ export function useDraftBox({ mediaId }: { mediaId: string | undefined }) {
     toast.success('已删除')
   }
 
-  /** 把某一篇放回写前快照的样子（标题等信息、正文整篇写回；原稿没有封面素材 id 时不换封面） */
+  /** 把某一篇放回写前快照的样子（标题等信息、正文、封面都写回；封面用的是快照里那一条草稿自己的素材） */
   const restoreSnapshot = async (snapshot: I_DraftSnapshot) => {
     const account = activeAccountRef.current
     const entry = draftDetailMapRef.current[snapshot.mediaId]

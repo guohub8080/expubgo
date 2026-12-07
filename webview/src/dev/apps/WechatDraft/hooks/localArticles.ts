@@ -20,7 +20,7 @@ function clip(text: string, max: number): string {
   return chars.length > max ? chars.slice(0, max).join('') : text
 }
 
-/** 取一篇本地文章的写入内容：标题、作者、摘要、正文 HTML、封面。取不到给一句原因 */
+/** 取一篇本地文章的写入内容：标题、作者、摘要、正文 HTML。取不到给一句原因（封面不在这里取：写入只认素材库的素材 id） */
 export async function loadLocalArticleSource(props: { viewKey: string }): Promise<T_ApiCall<I_LocalArticleSource>> {
   const item = getArticleListItems().find((candidate) => candidate.viewKey === props.viewKey)
   if (isNil(item)) return { error: { hint: '这篇本地文章找不到了', ips: [], raw: props.viewKey } }
@@ -52,7 +52,6 @@ export async function loadLocalArticleSource(props: { viewKey: string }): Promis
       author: clip(defaultTo(article.author, ''), 16),
       digest: clip(defaultTo(article.subtitle, ''), 120),
       html,
-      cover: article.cover,
     },
   }
 }

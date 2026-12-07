@@ -22,7 +22,7 @@ import PicMessageImages from './PicMessageImages'
 interface I_DraftPreviewProps {
   box: T_DraftBox
   mediaId: string | undefined
-  /** 正在看第几篇（头条为 0） */
+  /** 正在看第几篇（第一篇为 0） */
   articleIndex: number
   navigationHeight: number
 }

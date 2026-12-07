@@ -74,10 +74,20 @@ export const draftDetailMapAtom = atom<Record<string, T_DraftDetailEntry>>({})
 
 // ────── 编辑态（都是「还没写到微信」的东西，换账号即作废） ──────
 
-/** 编排稿里的一个位置：指向一篇已经在草稿箱里的稿，或一篇本地文章 */
+/** 封面的素材：素材库里的那条素材（写入只认素材 id，地址只是带来看预览的） */
+export interface I_SlotCover {
+  thumbMediaId: string
+  /** 预览用的地址；没给就是空串 */
+  previewUrl: string
+}
+
+/**
+ * 编排稿里的一个位置：指向一篇已经在草稿箱里的稿，或一篇本地文章。
+ * 草稿里的篇封面是它自己的；本地文章带不走封面素材，要从素材库贴一个进来才写得进微信。
+ */
 export type T_DraftSlot =
   | { source: 'wechat'; mediaId: string; index: number }
-  | { source: 'local'; viewKey: string }
+  | { source: 'local'; viewKey: string; cover?: I_SlotCover }
 
 /** 位置的签名：比较与列表 key 都用它 */
 export function draftSlotKey(slot: T_DraftSlot): string {
@@ -105,11 +115,8 @@ export function isPushDraftClean(draft: I_PushDraft | undefined, mediaId: string
 /** 编排稿：按被编辑的草稿 id 记 */
 export const pushDraftMapAtom = atom<Record<string, I_PushDraft>>({})
 
-/** 待写入的新封面（已经传成永久素材） */
-export interface I_PendingCover {
-  thumbMediaId: string
-  /** 预览用的本地地址 */
-  previewUrl: string
+/** 待写入的新封面：素材是素材库里的（「复制 ID」贴进来的），另记两档裁剪 */
+export interface I_PendingCover extends I_SlotCover {
   crops: I_DraftCrop[]
 }
 
@@ -124,6 +131,8 @@ export interface I_PendingContent {
 export interface I_ArticleEdit {
   fields?: Partial<I_DraftArticleFields>
   cover?: I_PendingCover
+  /** 只改裁剪、不换封面：给这篇现有的封面素材换两档坐标（保存时按原素材写） */
+  coverCrops?: I_DraftCrop[]
   content?: I_PendingContent
 }
 
