@@ -9,6 +9,7 @@ import { atom, useAtomValue, useSetAtom } from 'jotai'
 import { atomWithStorage } from 'jotai/utils'
 import { defaultTo, isArray } from 'es-toolkit/compat'
 import { isNil } from 'es-toolkit/predicate'
+import { activeWechatAccountIdAtom } from '@apps/WechatSettings/store/configStore'
 import type { I_DraftArticle, I_DraftArticleFields, I_DraftCrop, I_WechatApiFailure } from '@dev/wechatApi'
 import type { I_DraftDetail, I_DraftSummary } from '@dev/wechatApi'
 
@@ -35,8 +36,8 @@ const st = <T,>(key: string, def: T) => atomWithStorage<T>(`wechat-draft.${key}`
 export const isShowDraftListAtom = st<boolean>('showList', true)
 export const isShowInfoPanelAtom = st<boolean>('showPanel', true)
 export const previewWidthAtom = st<number>('previewWidth', WECHAT_DRAFT_LAYOUT.PREVIEW_DEFAULT_WIDTH)
-/** 上次选的公众号账号 id；或该账号已被移除时取第一个账号 */
-export const activeAccountIdAtom = st<string | null>('accountId', null)
+/** 上次选的公众号账号 id（与素材库共用，定义在账号配置那一侧） */
+export const activeAccountIdAtom = activeWechatAccountIdAtom
 
 // ────── 纯内存字段 ──────
 export const isMobileShowDraftListAtom = atom<boolean>(false)

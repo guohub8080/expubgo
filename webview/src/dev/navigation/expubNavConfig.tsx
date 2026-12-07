@@ -31,6 +31,7 @@ import { svgToolFunctionsConfig } from '@book-svg-tool/data/info.tsx'
 import { svgComponentsDocConfig } from '@books/SvgComponentsDoc/data/info.tsx'
 import { WechatCoverIcon } from '@apps/WechatCoverMaker/icon'
 import { WechatSettingsIcon } from '@apps/WechatSettings/icon'
+import { WechatMaterialIcon } from '@apps/WechatMaterial/icon'
 import { publisherNavItems } from '@dev/tools/publisherToolsLoader.tsx'
 import routerPaths from '@dev/router/paths.ts'
 
@@ -84,6 +85,14 @@ const contentGroup: ExPubNavGroup = {
       description: '公众号草稿列表与预览',
       href: `/${routerPaths.wechatDraft}`,
       icon: <FileStack className="w-full h-full" />,
+      color: '#07C160',
+    },
+    {
+      id: 'wechat-material',
+      title: '微信素材库',
+      description: '公众号永久素材管理',
+      href: `/${routerPaths.wechatMaterial}`,
+      icon: <WechatMaterialIcon className="w-full h-full" />,
       color: '#07C160',
     },
     {

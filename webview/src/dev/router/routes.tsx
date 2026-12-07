@@ -9,6 +9,7 @@ import { Lazy, resilientLazy } from './routeComponents'
 import NotFound from '../apps/NotFound'
 import { viewRoutes } from '../apps/ArticleViewer/routes'
 import { wechatDraftRoutes } from '../apps/WechatDraft/routes'
+import { wechatMaterialRoutes } from '../apps/WechatMaterial/routes'
 import { EXPUB_ROUTE_HANDLE_KEY } from '@guohub8080/expub-suitekit/layout'
 
 // 直接加载：Home、Settings、MainLayout（含 Navigation）首屏必须就位
@@ -77,6 +78,7 @@ export const mainRoutes: RouteObject[] = [
             },
             viewRoutes,
             wechatDraftRoutes,
+            wechatMaterialRoutes,
             {
                 // 兜底：未知路径渲染 404 页（MainLayout children 内声明全关——
                 // 错地址不打断视觉聚焦；宿主以 404.html 应答 → 路由水合命中此处）

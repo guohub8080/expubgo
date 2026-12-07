@@ -34,6 +34,7 @@ export async function desktopHttpBytes(url: string, init?: { method?: string; bo
 export async function desktopHttpForm(url: string, init: { method: string; file: I_DesktopUploadFile }): Promise<string> {
   const { fetch: pluginFetch } = await import('@tauri-apps/plugin-http')
   const form = new FormData()
+  for (const [name, value] of Object.entries(defaultTo(init.file.fields, {}))) form.append(name, value)
   form.append(init.file.fieldName, new Blob([init.file.data.buffer.slice(init.file.data.byteOffset, init.file.data.byteOffset + init.file.data.byteLength) as ArrayBuffer], { type: init.file.contentType }), init.file.fileName)
   const response = await pluginFetch(url, { method: init.method, body: form })
   return response.text()

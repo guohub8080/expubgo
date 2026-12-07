@@ -47,12 +47,13 @@ export async function fetchHttpBytesDesktop(url: string, init?: { method?: strin
   return desktopHttpBytes(url, init)
 }
 
-/** 待上传的文件（表单上传用）：字段名 + 文件名 + 内容类型 + 字节 */
+/** 待上传的文件（表单上传用）：字段名 + 文件名 + 内容类型 + 字节；fields 是随文件一起提交的普通表单字段 */
 export interface I_DesktopUploadFile {
   fieldName: string
   fileName: string
   contentType: string
   data: Uint8Array
+  fields?: Record<string, string>
 }
 
 /** 桌面侧表单上传一个文件（官方素材接口，走 http 插件），返回响应文本。非桌面运行时恒为 null */

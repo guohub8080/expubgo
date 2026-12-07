@@ -21,6 +21,23 @@ export {
   type I_DraftListPage,
   type I_DraftSummary,
 } from './drafts'
+export {
+  WECHAT_MATERIAL_PAGE_SIZE,
+  WECHAT_MATERIAL_TYPES,
+  MATERIAL_UPLOAD_RULES,
+  fetchMaterialList,
+  fetchMaterialCount,
+  uploadMaterial,
+  deleteMaterial,
+  resolveMaterialUpload,
+  type I_MaterialCount,
+  type I_MaterialItem,
+  type I_MaterialListPage,
+  type I_MaterialUploadPlan,
+  type I_MaterialUploadResult,
+  type T_MaterialType,
+  type T_UploadableMaterialType,
+} from './materials'
 export { fetchWechatMaterialBytes, type I_WechatMaterialBytes } from './material'
 export {
   NO_COVER,

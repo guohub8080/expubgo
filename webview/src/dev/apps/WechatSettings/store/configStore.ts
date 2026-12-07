@@ -18,3 +18,9 @@ export interface I_WechatApiAccount {
 
 /** 单 key 落盘；列表项删除 = 从数组移除 */
 export const wechatApiAccountsAtom = atomWithStorage<I_WechatApiAccount[]>('wechat-api-accounts', [])
+
+/**
+ * 上次选中的公众号账号 id（草稿箱、素材库这些按账号取数的页面共用，来回切不该各记各的）；
+ * 或该账号已被移除时取第一个账号。读盘同步在首次取值时完成：进页面第一帧就是上次选的账号。
+ */
+export const activeWechatAccountIdAtom = atomWithStorage<string | null>('wechat-draft.accountId', null, undefined, { getOnInit: true })

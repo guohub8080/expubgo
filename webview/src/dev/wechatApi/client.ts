@@ -31,15 +31,25 @@ const tokenRequests = new Map<string, Promise<T_ApiCall<string>>>()
 /** 一次请求的发法：拿到带凭据的地址后把请求发出去，响应体解析成 JSON */
 type T_Send = (url: string) => Promise<T_ApiCall<unknown>>
 
-/** 发一个 JSON 请求并解析响应体：网络异常、非 JSON 响应都收成结构化失败 */
-async function postJson({ url, body }: { url: string; body: Record<string, unknown> }): Promise<T_ApiCall<unknown>> {
+/** 把请求发出去并把响应文本解析成 JSON；网络异常、非 JSON 响应都收成结构化失败 */
+async function sendJson(url: string, init: { method: 'GET' | 'POST'; body?: string }): Promise<T_ApiCall<unknown>> {
   let text: string | null
   try {
-    text = await fetchHttpTextDesktop(url, { method: 'POST', body: JSON.stringify(body) })
+    text = await fetchHttpTextDesktop(url, init)
   } catch (error) {
     return { error: { hint: '连接微信接口失败，请检查网络', ips: [], raw: error instanceof Error ? error.message : String(error) } }
   }
   return parseJsonResponse(text)
+}
+
+/** 发一个带 JSON 请求体的 POST */
+function postJson(props: { url: string; body: Record<string, unknown> }): Promise<T_ApiCall<unknown>> {
+  return sendJson(props.url, { method: 'POST', body: JSON.stringify(props.body) })
+}
+
+/** 发一个不带请求体的 GET（官方标注 GET 的接口按 GET 发，不指望接口网关对请求方法的宽容） */
+function getJson(props: { url: string }): Promise<T_ApiCall<unknown>> {
+  return sendJson(props.url, { method: 'GET' })
 }
 
 /** 把接口返回的文本解析成 JSON；非桌面运行时（没有跨域通道）与非 JSON 响应都收成结构化失败 */
@@ -104,8 +114,9 @@ export function getAccessToken(account: I_WechatApiAccount): Promise<T_ApiCall<s
 }
 
 /**
- * 调一个官方接口：path 以 / 开头（相对接口根地址），body 是请求体对象，
- * normalize 把成功响应体整理成调用方要的形状。凭据失效自动换新重试一次。
+ * 调一个官方接口：path 以 / 开头（相对接口根地址），body 是请求体对象，默认 POST；
+ * 官方标注 GET 的接口传 method: 'GET'（不带请求体）。normalize 把成功响应体整理成调用方要的形状。
+ * 凭据失效自动换新重试一次。
  * isTreatMissingAsDone：「草稿或素材不存在」按成功处理（删除类接口重试时目标已经不在了）。
  */
 export function callWechatApi<T>(props: {
@@ -113,6 +124,7 @@ export function callWechatApi<T>(props: {
   path: string
   body: Record<string, unknown>
   normalize: (raw: unknown) => T
+  method?: 'GET'
   isTreatMissingAsDone?: boolean
 }): Promise<T_ApiCall<T>> {
   return callWithToken({
@@ -120,7 +132,7 @@ export function callWechatApi<T>(props: {
     path: props.path,
     normalize: props.normalize,
     isTreatMissingAsDone: props.isTreatMissingAsDone === true,
-    send: (url) => postJson({ url, body: props.body }),
+    send: (url) => (props.method === 'GET' ? getJson({ url }) : postJson({ url, body: props.body })),
   })
 }
 

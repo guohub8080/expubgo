@@ -14,7 +14,8 @@ import { isNil, isNotNil, isPlainObject, isString } from 'es-toolkit/predicate'
 import { fetchHttpBytesDesktop } from '@dev/desktop'
 import type { I_WechatCover } from '@guohub8080/expub-tool/protocol'
 import type { I_WechatApiAccount } from '@apps/WechatSettings/store/configStore'
-import { callWechatApi, callWechatApiForm, type T_ApiCall } from './client'
+import { type T_ApiCall } from './client'
+import { deleteMaterial, uploadMaterial } from './materials'
 import type { I_DraftArticle, I_DraftCrop } from './drafts'
 import type { I_WechatApiFailure } from './errors'
 
@@ -90,21 +91,22 @@ export async function readImageSize(props: { data: Uint8Array; contentType: stri
   }
 }
 
-/** 上传成永久素材，返回素材 id */
+/** 上传成永久素材，返回素材 id。文件名带上时间：草稿箱补传的封面会进素材库，名字要认得出来 */
 export function uploadPermanentImage(props: { account: I_WechatApiAccount; data: Uint8Array; contentType: string }): Promise<T_ApiCall<string>> {
   const extension = imageExtensionOf(props.contentType)
   if (extension === '') return Promise.resolve({ error: { hint: '图片格式不支持，请用 jpg / png / gif', ips: [], raw: props.contentType } })
-  return callWechatApiForm({
+  return uploadMaterial({
     account: props.account,
-    path: '/cgi-bin/material/add_material?type=image',
-    file: { fieldName: 'media', fileName: `cover.${extension}`, contentType: props.contentType, data: props.data },
-    normalize: (raw) => (isPlainObject(raw) && isString(raw.media_id) ? raw.media_id : ''),
-  }).then((result): T_ApiCall<string> => ('error' in result ? result : result.value === '' ? { error: { hint: '封面传上去但没有返回素材 id', ips: [], raw: '' } } : result))
+    type: 'image',
+    fileName: `draft-cover-${Date.now()}.${extension}`,
+    contentType: props.contentType,
+    data: props.data,
+  }).then((result): T_ApiCall<string> => ('error' in result ? result : { value: result.value.mediaId }))
 }
 
 /** 删除永久素材（刚传的封面没用上时回收） */
 export function deletePermanentImage(props: { account: I_WechatApiAccount; mediaId: string }): Promise<T_ApiCall<true>> {
-  return callWechatApi({ account: props.account, path: '/cgi-bin/material/del_material', body: { media_id: props.mediaId }, normalize: () => true as const, isTreatMissingAsDone: true })
+  return deleteMaterial({ account: props.account, mediaId: props.mediaId })
 }
 
 const uploadInflight = new Map<string, Promise<T_ApiCall<string>>>()
