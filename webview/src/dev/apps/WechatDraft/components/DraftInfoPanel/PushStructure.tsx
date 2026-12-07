@@ -18,8 +18,10 @@ import { defaultTo, omit } from 'es-toolkit/compat'
 import { isNil, isNotNil } from 'es-toolkit/predicate'
 import { getDayjs } from '@dev/utils/utDateTime/exDayjs'
 import type { I_DraftArticle } from '@dev/wechatApi'
+import type { I_WechatApiAccount } from '@apps/WechatSettings/store/configStore'
 import type { T_DraftBox } from '../../hooks/useDraftBox'
 import { listLocalArticles } from '../../hooks/localArticles'
+import { useMaterialImage } from '../../hooks/materialImage'
 import {
   NEW_PUSH_KEY, draftSlotKey, identityPushSlots, isPushDraftClean, useWechatDraftStore, type I_SlotCover, type T_DraftSlot,
 } from '../../store/useWechatDraftStore'
@@ -37,6 +39,12 @@ interface I_PushStructureProps {
   articleIndex: number
   /** 这条草稿现有的篇数；新推送为 0 */
   articleCount: number
+}
+
+/** 本地文章位置贴的封面缩略图：只贴了素材 id 的，按 id 把原图取回来显示 */
+function SlotCoverThumb({ account, cover }: { account: I_WechatApiAccount | undefined; cover: I_SlotCover }) {
+  const original = useMaterialImage({ account, mediaId: cover.previewUrl === '' ? cover.thumbMediaId : '' })
+  return <DraftThumb url={cover.previewUrl !== '' ? cover.previewUrl : original.status === 'ready' ? original.url : ''} isSelected={false} size={32} />
 }
 
 export default function PushStructure({ box, baseMediaId, articleIndex, articleCount }: I_PushStructureProps) {
@@ -95,7 +103,9 @@ export default function PushStructure({ box, baseMediaId, articleIndex, articleC
     return (
       <div key={draftSlotKey(slot)} className={cn('flex items-center gap-1.5 rounded-md py-1 pl-2 pr-1', isViewing ? 'bg-primary/10' : 'hover:bg-accent/60')}>
         <span className="w-3.5 shrink-0 text-right font-mono text-[11px] text-muted-foreground tabular-nums">{position + 1}</span>
-        {thumbUrl !== '' ? (
+        {slot.source === 'local' && isNotNil(slotCover) ? (
+          <SlotCoverThumb account={box.activeAccount} cover={slotCover} />
+        ) : thumbUrl !== '' ? (
           <DraftThumb url={thumbUrl} isSelected={false} size={32} />
         ) : slot.source === 'local' ? (
           <button

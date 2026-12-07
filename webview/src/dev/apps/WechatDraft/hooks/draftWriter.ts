@@ -7,7 +7,7 @@
  * - 删除：整条草稿，不可撤销。
  *
  * 封面只认素材库的素材 id：草稿里已有的篇沿用读出来的 id；换封面、给本地文章配封面，
- * 用的都是从素材库复制出来贴进来的 id。这里不传图，所以也没有补传与回收。
+ * 用的都是素材库里的素材 id（弹窗里从素材库选的，或从素材库复制出来贴进来的）。这里不传图，所以也没有补传与回收。
  * 真碰上没有封面素材的图文（微信要求图文必须带封面），在动微信之前就拦下。
  */
 import { isNil, isNotNil, isString } from 'es-toolkit/predicate'
@@ -47,6 +47,11 @@ export interface I_RebuildResult {
 /** 篇在草稿里对不上了（列表与详情之间草稿被改过） */
 const ARTICLE_MISSING: I_WechatApiFailure = { hint: '草稿里的篇对不上了，刷新一下再试', ips: [], raw: '' }
 
+/** 图文的封面落定了没有：素材 id 是非空的字符串才算（空串等于没有封面） */
+function isCoverSettled(payload: T_DraftArticlePayload): boolean {
+  return isString(payload.thumb_media_id) && payload.thumb_media_id !== ''
+}
+
 /** 整篇更新：标题与正文必填，整篇覆盖 */
 export async function writeArticle(props: {
   ctx: I_WriteContext
@@ -67,8 +72,8 @@ export async function writeArticle(props: {
   if (isNil(pending) && isNotNil(props.edit.coverCrops) && props.article.articleType !== 'newspic') {
     payload.cover_info = toDraftCoverInfo(props.edit.coverCrops)
   }
-  // 图文必须带封面素材：换了封面用贴进来的素材 id，没换就只能是原稿自己的
-  if (props.article.articleType !== 'newspic' && !isString(payload.thumb_media_id)) return { error: NO_COVER }
+  // 图文必须带封面素材：换了封面用新选的素材 id，没换就只能是原稿自己的
+  if (props.article.articleType !== 'newspic' && !isCoverSettled(payload)) return { error: NO_COVER }
   props.ctx.snapshot([props.mediaId])
   return updateDraftArticle({ account, mediaId: props.mediaId, index: props.index, article: payload })
 }
@@ -110,7 +115,7 @@ async function resolveSlot(props: { ctx: I_WriteContext; slot: T_DraftSlot }): P
   if (isNil(article)) return { error: ARTICLE_MISSING }
   // 草稿里已有的篇原样带走，封面素材 id 也是它自己的
   const payload = toDraftArticlePayload({ article })
-  if (article.articleType !== 'newspic' && !isString(payload.thumb_media_id)) return { error: NO_COVER }
+  if (article.articleType !== 'newspic' && !isCoverSettled(payload)) return { error: NO_COVER }
   return { value: payload }
 }
 

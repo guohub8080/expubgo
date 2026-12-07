@@ -16,6 +16,17 @@ export interface I_WechatMaterialBytes {
 
 const MATERIAL_UNAVAILABLE: I_WechatApiFailure = { hint: '素材取不回来', ips: [], raw: '' }
 
+/** 接口取回图片时不带内容类型（只给 attachment 的文件名）：按文件头认出是哪一种图 */
+function sniffImageType(data: Uint8Array): string {
+  const head = data.subarray(0, 12)
+  const isStartsWith = (signature: number[]): boolean => signature.every((byte, index) => head[index] === byte)
+  if (isStartsWith([0x89, 0x50, 0x4e, 0x47])) return 'image/png'
+  if (isStartsWith([0xff, 0xd8, 0xff])) return 'image/jpeg'
+  if (isStartsWith([0x47, 0x49, 0x46, 0x38])) return 'image/gif'
+  if (isStartsWith([0x42, 0x4d])) return 'image/bmp'
+  return ''
+}
+
 /** 取素材二进制（图片素材）。素材不存在等错误由接口以 JSON 返回，这里一并转成结构化失败 */
 export async function fetchWechatMaterialBytes(props: { account: I_WechatApiAccount; mediaId: string }): Promise<T_ApiCall<I_WechatMaterialBytes>> {
   const token = await getAccessToken(props.account)
@@ -39,5 +50,5 @@ export async function fetchWechatMaterialBytes(props: { account: I_WechatApiAcco
     }
     return { error: failure }
   }
-  return { value: response }
+  return { value: { data: response.data, contentType: response.contentType === '' || response.contentType.includes('octet-stream') ? sniffImageType(response.data) : response.contentType } }
 }
