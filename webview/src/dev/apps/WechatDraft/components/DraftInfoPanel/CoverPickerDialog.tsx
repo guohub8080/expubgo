@@ -177,7 +177,7 @@ function CoverPickerForm({ account, cover, isThumbDerived, onConfirm, onCancel }
   return (
     <div ref={rootRef} className="space-y-5">
       {/* 来源那一行与「从素材库选择」并成一行（按钮在行的右端，不另占一行）；素材库点开在它的正下方，收在一个带边框的面板里。
-          这一行整行不可选中；面板本身不加——里面有输入框（找、跳页） */}
+          这一行整行不可选中；面板里的不可选中由选择器自己加 */}
       <div className="space-y-2">
         <div className="flex select-none items-center gap-2">
           <div className="min-w-0 flex-1">
