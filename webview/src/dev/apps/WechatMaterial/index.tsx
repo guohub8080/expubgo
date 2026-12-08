@@ -9,8 +9,9 @@
  * 各类计数（get_materialcount）、上传（add_material）。调用凭据来自
  * 「微信配置」里已验证的公众号账号；请求经桌面接缝发出，浏览器里打不开微信接口，页面会直接说明。
  * 这里只能管永久素材：正文图（media/uploadimg）不进素材库、临时素材三天有效，都不在这一页。
- * 有缩略图的类型（图片、图文）排成瀑布流（排布是公共件 ImageFlow，各处「从素材库选」的选择器也用它）：
- * 每块一样宽、高度跟着图片自己的比例走（长的竖图限高），按顺序落进眼下最矮的一列；语音 / 视频没有缩略图，排等宽卡片。
+ * 有缩略图的类型（图片、图文）铺成格子（排布是公共件 ImageFlow，各处「从素材库选」的选择器也是它——2026-12-08 站长：「素材库和 modal 里的素材库都是一样的」）：
+ * 每张图按宽高比占几格（1:1 一格，横图占 2 / 3 / 4 格宽、竖图同理占高，分界按常用比例），图整张显示不裁，有空位由后面的图补上；
+ * 语音 / 视频没有缩略图，排等宽卡片。
  * 素材区整片摆在一张卡里（2026-12-08 站长：「而且要是在一个卡里，要不然无法应对不同的背景」）：
  * 图的底色参差（透明的、白底的），限高的竖图两边还要留白，都落在同一张卡上才有统一的背景；卡里每一块自己不带底、不带边。
  * 数据编排只有页面级的一份（useMaterialLibrary），其余都是它的显示层。
@@ -24,7 +25,7 @@ import { Button } from '@shadcn/components/ui/button.tsx'
 import { cn } from '@shadcn/lib/utils.ts'
 import { isNil, isNotNil } from 'es-toolkit/predicate'
 import { isDesktopRuntime } from '@dev/desktop'
-import { WECHAT_MATERIAL_TYPES, type T_MaterialType } from '@dev/wechatApi'
+import { WECHAT_MATERIAL_TYPES, type I_MaterialItem, type T_MaterialType } from '@dev/wechatApi'
 import routerPaths from '@dev/router/paths.ts'
 import WechatAccountHeader from '@dev/components/wechatAccount/WechatAccountHeader'
 import { WechatApiErrorCard } from '@apps/WechatDraft/components/WechatApiErrorCard'
@@ -34,7 +35,7 @@ import { MATERIAL_TYPE_LABELS, copyToClipboard, materialCountOf } from './utils'
 import DeleteNotice from './components/DeleteNotice'
 import MaterialCard from './components/MaterialCard'
 import MaterialDetail from './components/MaterialDetail'
-import MaterialFlow, { FlowSkeleton } from './components/MaterialFlow'
+import MaterialFlow from './components/MaterialFlow'
 import MaterialPager from './components/MaterialPager'
 import UploadButton from './components/UploadButton'
 
@@ -56,6 +57,8 @@ export default function WechatMaterial() {
   const listType = materialList.type
   /** 图片与图文有缩略图：排瀑布流；语音 / 视频没有：排等宽卡片 */
   const isThumbType = listType === 'image' || listType === 'news'
+  /** 普通列表的这一页取到了没有（搜索结果是从内存里切的，不看它） */
+  const isListReady = materialList.status === 'ready'
   const isCanOperate = accounts.length > 0 && isDesktopRuntime()
   const typeLabel = (type: T_MaterialType) => MATERIAL_TYPE_LABELS[type]
 
@@ -77,17 +80,28 @@ export default function WechatMaterial() {
    */
   const renderSurface = (children: ReactNode) => <div className="rounded-xl border bg-card p-3">{children}</div>
 
-  /** 素材区：按类型选排法 */
-  const renderItems = () => renderSurface(isThumbType ? (
+  const copyUrl = (target: I_MaterialItem) => void copyToClipboard({ value: target.url, label: '地址' })
+  const copyId = (target: I_MaterialItem) => void copyToClipboard({ value: target.mediaId, label: ' ID' })
+  const requestDelete = () => setIsShowDeleteNotice(true)
+
+  /**
+   * 缩略图那一类的图片墙。取数中和取完后必须是同一个组件（取数中它自己画骨架）：
+   * 换成另一个组件再换回来，新挂上的那个第一帧还没量到容器宽度、只画一块占位，页面会先矮一截再长回来，滚动位置就被收回了
+   */
+  const renderThumbWall = (props: { items: I_MaterialItem[]; isLoading: boolean }) => (
     <MaterialFlow
-      items={visibleItems}
+      items={props.items}
       type={listType}
+      isLoading={props.isLoading}
       onOpen={setSelectedMaterial}
-      onCopyUrl={(target) => void copyToClipboard({ value: target.url, label: '地址' })}
-      onCopyId={(target) => void copyToClipboard({ value: target.mediaId, label: ' ID' })}
-      onDelete={() => setIsShowDeleteNotice(true)}
+      onCopyUrl={copyUrl}
+      onCopyId={copyId}
+      onDelete={requestDelete}
     />
-  ) : (
+  )
+
+  /** 素材区：按类型选排法 */
+  const renderItems = () => renderSurface(isThumbType ? renderThumbWall({ items: visibleItems, isLoading: !isListReady }) : (
     <div className="grid gap-3 [grid-template-columns:repeat(auto-fill,minmax(132px,1fr))]">
       {visibleItems.map((item) => (
         <MaterialCard
@@ -95,15 +109,15 @@ export default function WechatMaterial() {
           item={item}
           type={listType}
           onOpen={setSelectedMaterial}
-          onCopyUrl={(target) => void copyToClipboard({ value: target.url, label: '地址' })}
-          onCopyId={(target) => void copyToClipboard({ value: target.mediaId, label: ' ID' })}
-          onDelete={() => setIsShowDeleteNotice(true)}
+          onCopyUrl={copyUrl}
+          onCopyId={copyId}
+          onDelete={requestDelete}
         />
       ))}
     </div>
   ))
 
-  const renderSkeleton = () => renderSurface(isThumbType ? <FlowSkeleton /> : (
+  const renderSkeleton = () => renderSurface(isThumbType ? renderThumbWall({ items: [], isLoading: true }) : (
     <div className="grid gap-3 [grid-template-columns:repeat(auto-fill,minmax(132px,1fr))]">
       {Array.from({ length: 8 }, (_value, index) => (
         <div key={index} className="overflow-hidden rounded-lg border">

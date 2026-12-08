@@ -19,7 +19,8 @@ interface I_LibraryPickDialogProps {
 export default function LibraryPickDialog({ isOpen, onOpenChange, account, onPick }: I_LibraryPickDialogProps) {
   return (
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
-      <DialogContent aria-describedby={undefined} className="max-h-[92vh] w-[96vw] max-w-4xl overflow-y-auto">
+      {/* 弹窗与草稿箱那个配置封面弹窗一样宽：素材库选择器在两处排出来才是同一个样子 */}
+      <DialogContent aria-describedby={undefined} className="max-h-[92vh] w-[96vw] max-w-6xl overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="select-none">从素材库选图片</DialogTitle>
         </DialogHeader>
