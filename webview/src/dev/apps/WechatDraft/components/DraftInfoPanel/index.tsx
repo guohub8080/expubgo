@@ -1,34 +1,31 @@
 /** @jsxImportSource react */
 /**
- * 右栏：选中草稿的编排与当前篇的编辑。自上而下——
- * 草稿（原叫「本次推送」：篇目按发送顺序排，调序 / 并入草稿 / 加本地文章 / 移出 / 删除，同步 = 重建草稿；篇的信息改了，同步按钮也出在这里——改过的那一篇那一行上，
- * 点一下把这条推送里改过的篇都写回微信；新推送也从这里起步）、
- * 当前篇（标题、作者、摘要、原文链接、封面、留言开关，就地改，只留「放弃这些修改」）、
- * 正文（用本地文章替换正文、复制 HTML）、预览宽度（与文章预览页是同一个设置）、删除草稿（二次确认）。
+ * 右栏：两个 Tab 骑在一张不封顶的卡片上，外形与文章预览页的右栏是同一套——Tab 条、卡片、可折叠的区块头都用那一页的零件。
+ * - 草稿：这条草稿的篇目（调序 / 并入 / 移出 / 删除 / 同步到微信后台，新推送也从这里起步）与预览的内容宽度；
+ *   底下一格「删除这条草稿」（二次确认）。
+ * - 文章：正在看的那一篇（封面图、信息、留言、正文），见 ArticleEditor。
+ * 停在哪个 Tab、哪些区块收着，都记在界面偏好里。
  * 写进微信这件事界面上一律叫「同步到微信后台」，不叫「保存」（2026-12-08 站长：「这个不应该用保存这个概念，而是用同步到微信后台」）。
  * 写入全部要用户明确点，接口拒绝时把原话显示出来。
  */
 import { useState } from 'react'
-import { Copy, FileText, Loader2, Monitor, Trash2, X } from 'lucide-react'
-import { Card } from '@shadcn/components/ui/card.tsx'
-import { Label } from '@shadcn/components/ui/label.tsx'
+import { Loader2, Trash2 } from 'lucide-react'
 import { Slider } from '@shadcn/components/ui/slider.tsx'
-import { Button } from '@shadcn/components/ui/button.tsx'
+import { ButtonGroupItem, ButtonTable, ButtonTableRow } from '@shadcn/components/ui/button-group.tsx'
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from '@shadcn/components/ui/alert-dialog.tsx'
 import { defaultTo } from 'es-toolkit/compat'
 import { isNil, isNotNil } from 'es-toolkit/predicate'
-import { cn } from '@shadcn/lib/utils.ts'
-import type { T_DraftBox } from '../../hooks/useDraftBox'
+import PanelTabBar, { DocPenIcon } from '@apps/ArticleViewer/components/ActionPanel/PanelTabBar'
+import PanelCard from '@apps/ArticleViewer/components/ActionPanel/PanelCard'
 import { useArticleViewerStore } from '@apps/ArticleViewer/store/useArticleViewerStore'
+import type { T_DraftBox } from '../../hooks/useDraftBox'
 import { WECHAT_DRAFT_LAYOUT, useWechatDraftStore } from '../../store/useWechatDraftStore'
 import { WechatApiErrorCard } from '../WechatApiErrorCard'
 import ArticleEditor from './ArticleEditor'
 import PushStructure from './PushStructure'
-import ReplaceContent from './ReplaceContent'
-import { PanelSection } from './shared'
-import { copyText, formatBytes } from './panelUtils'
+import { PanelBlock } from './shared'
 
 interface I_DraftInfoPanelProps {
   box: T_DraftBox
@@ -38,8 +35,30 @@ interface I_DraftInfoPanelProps {
   isInDrawer?: boolean
 }
 
+/** 「草稿」Tab 的图标：两张叠着的稿纸，配色与文章预览页 Tab 的图标同一套 */
+function DraftTabIcon() {
+  return (
+    <svg viewBox="0 0 1024 1024" className="h-full w-full" fill="none" aria-hidden="true">
+      <rect x="112" y="112" width="640" height="640" rx="96" fill="#19BAF9" />
+      <rect x="272" y="272" width="640" height="640" rx="96" fill="#0070FF" />
+      <rect x="368" y="432" width="448" height="72" rx="36" fill="#FFFFFF" />
+      <rect x="368" y="560" width="300" height="72" rx="36" fill="#FFFFFF" />
+    </svg>
+  )
+}
+
+const INFO_PANEL_TABS = [
+  ['draft', '草稿'],
+  ['article', '文章'],
+] as const
+
+const INFO_PANEL_TAB_ICONS: Readonly<Record<string, React.ReactNode>> = {
+  draft: <DraftTabIcon />,
+  article: <DocPenIcon />,
+}
+
 export default function DraftInfoPanel({ box, mediaId, articleIndex, isInDrawer = false }: I_DraftInfoPanelProps) {
-  const { setMobileInfoPanel } = useWechatDraftStore()
+  const { setMobileInfoPanel, infoPanelTab, setInfoPanelTab } = useWechatDraftStore()
   // 预览宽度与文章预览页是同一个设置：两页的分栏大小始终一致
   const { previewWidth, setPreviewWidth } = useArticleViewerStore()
   const [isShowDeleteConfirm, setIsShowDeleteConfirm] = useState(false)
@@ -52,124 +71,122 @@ export default function DraftInfoPanel({ box, mediaId, articleIndex, isInDrawer 
   const article = articles[index]
   const articleCount = articles.length > 0 ? articles.length : defaultTo(summary?.articles.length, 0)
 
-  /** 正文：字数（按字符）与体积 */
-  const content = defaultTo(article?.content, '')
-  const contentBytes = new Blob([content]).size
+  const isCanDelete = isNotNil(mediaId) && !box.isNewPush && isNotNil(summary)
 
-  /** 主体：未选中 / 新推送 / 取数中 / 失败 / 编辑区 */
-  const renderBody = () => {
+  /** 只有几句话的状态（未选中 / 取数中 / 没有篇）：占一个区块的位置，底下照常留分线，操作表才接得上 */
+  const renderState = ({ node }: { node: React.ReactNode }) => (
+    <div className="border-b px-5 py-8 text-center text-sm text-muted-foreground">{node}</div>
+  )
+
+  /** 当前 Tab 的内容。每个状态都以带分线的区块收尾 */
+  const renderBody = (): React.ReactNode => {
     if (isNil(mediaId)) {
-      return <p className="py-6 text-center text-sm text-muted-foreground">未选中草稿</p>
+      return renderState({ node: '未选中草稿' })
     }
     if (box.isNewPush) {
-      return <PushStructure box={box} baseMediaId={null} articleIndex={0} articleCount={0} />
+      if (infoPanelTab === 'draft') return <PushStructure box={box} baseMediaId={null} articleIndex={0} articleCount={0} />
+      return renderState({ node: '新推送还没有篇。先在「草稿」里并入别的草稿，或加一篇本地文章。' })
     }
     if (isNil(entry) || entry.status === 'loading') {
-      return <p className="flex items-center justify-center gap-1.5 py-6 text-xs text-muted-foreground"><Loader2 className="size-3.5 animate-spin" /> 正在取草稿</p>
+      return renderState({ node: <span className="inline-flex items-center gap-1.5"><Loader2 className="size-3.5 animate-spin" /> 正在取草稿</span> })
     }
     if (entry.status === 'error') {
-      return <WechatApiErrorCard failure={entry.failure} onRetry={() => box.retryDetail(mediaId)} />
+      return (
+        <div className="border-b px-5 py-4">
+          <WechatApiErrorCard failure={entry.failure} onRetry={() => box.retryDetail(mediaId)} />
+        </div>
+      )
     }
     if (isNil(article)) {
-      return <p className="py-6 text-center text-sm text-muted-foreground">这条草稿里没有篇</p>
+      return renderState({ node: '这条草稿里没有篇' })
+    }
+    if (infoPanelTab === 'article') {
+      return <ArticleEditor box={box} mediaId={mediaId} article={article} index={index} articleCount={articleCount} />
     }
     return (
       <>
         <PushStructure box={box} baseMediaId={mediaId} articleIndex={index} articleCount={articleCount} />
-        <ArticleEditor box={box} mediaId={mediaId} article={article} index={index} articleCount={articleCount} />
-
-        <PanelSection
-          title="正文"
-          icon={<FileText className="size-3.5 text-muted-foreground" />}
-          status={content.length > 0 ? `${content.length.toLocaleString()} 字符 · ${formatBytes(contentBytes)}` : undefined}
-        >
-          {article.articleType === 'news' ? (
-            <>
-              <ReplaceContent box={box} mediaId={mediaId} index={index} />
-              {content !== '' && (
-                <Button size="sm" variant="outline" className="h-8 w-full gap-1.5 text-xs" onClick={() => void copyText({ value: content, label: '正文 HTML' })}>
-                  <Copy className="size-3.5" />
-                  复制正文 HTML
-                </Button>
-              )}
-            </>
-          ) : (
-            <p className="text-xs leading-relaxed text-muted-foreground">图片消息的正文是纯文本，图片按素材存放；本地文章替换只适用于图文。</p>
-          )}
-        </PanelSection>
+        {/* 内容宽度：与文章预览页同一个滑杆，缺省收起只留区块头 */}
+        <PanelBlock blockKey="width" title="内容宽度" value={previewWidth} isDefaultCollapsed>
+          <Slider
+            value={[previewWidth]}
+            onValueChange={(value: number[]) => setPreviewWidth(value[0])}
+            min={WECHAT_DRAFT_LAYOUT.PREVIEW_MIN_WIDTH}
+            max={WECHAT_DRAFT_LAYOUT.PREVIEW_MAX_WIDTH}
+            step={10}
+            className="w-full"
+            aria-label="预览宽度"
+          />
+          <div className="flex items-center justify-between text-xs text-muted-foreground" style={{ fontFamily: 'var(--expub-code-font-family)' }}>
+            <span>{WECHAT_DRAFT_LAYOUT.PREVIEW_MIN_WIDTH}</span>
+            <span>{WECHAT_DRAFT_LAYOUT.PREVIEW_MAX_WIDTH}</span>
+          </div>
+        </PanelBlock>
       </>
     )
   }
 
-  const isCanDelete = isNotNil(mediaId) && !box.isNewPush && isNotNil(summary)
-
   return (
-    <Card className={cn('h-full overflow-hidden p-0', isInDrawer && 'rounded-none')}>
-      <div className="flex h-full flex-col">
-        {/* 头部与文章预览页右栏同一套写法：14px 中等字重的标题 + 右侧状态，下面一条分线 */}
-        <div className="flex h-11 flex-shrink-0 items-center justify-between gap-2 border-b px-4">
-          <Label className="text-sm font-medium">推送与文章</Label>
-          <div className="flex items-center gap-1">
-            {isNotNil(mediaId) && !box.isNewPush && articleCount > 0 && (
-              <span className="rounded-full bg-muted px-1.5 py-px text-[11px] font-medium tabular-nums text-muted-foreground">{index + 1} / {articleCount}</span>
-            )}
-            {isInDrawer && (
-              <Button size="icon" variant="ghost" className="size-7 text-muted-foreground" aria-label="关闭" onClick={() => setMobileInfoPanel(false)}>
-                <X className="size-4" />
-              </Button>
+    <div className="min-h-0 flex flex-col">
+      {/* Tab 栏骑在下方卡片之上——卡片不封顶，Tab 即它的头 */}
+      <PanelTabBar
+        activeTab={infoPanelTab}
+        onTabChange={setInfoPanelTab}
+        tabs={INFO_PANEL_TABS}
+        tabIcons={INFO_PANEL_TAB_ICONS}
+        isMobileDrawer={isInDrawer}
+        onClose={isInDrawer ? () => setMobileInfoPanel(false) : undefined}
+      />
+
+      {/* 抽屉里抽屉自己有底色，卡片退成不带边框的容器 */}
+      <PanelCard className={isInDrawer ? 'rounded-none border-0 bg-transparent' : undefined}>
+        <div className="flex-1 min-h-0 overflow-y-auto pt-4 pb-0">
+          <div className="space-y-3">
+            <section className="space-y-3">{renderBody()}</section>
+
+            {/* 删除整条草稿：操作表贴底（-mt-3 只抵消外层的 12px 间隔，表的上缘线与上一区块的分线重合） */}
+            {isCanDelete && infoPanelTab === 'draft' && (
+              <section className="p-0 -mt-3">
+                <ButtonTable className="rounded-none border-0 border-b lg:border-b-0">
+                  <ButtonTableRow>
+                    <ButtonGroupItem
+                      className="h-11 text-destructive hover:bg-destructive/10 hover:text-destructive"
+                      onClick={() => setIsShowDeleteConfirm(true)}
+                      disabled={box.isWriting}
+                    >
+                      <Trash2 className="h-4 w-4" />
+                      <span className="text-sm font-medium">删除这条草稿</span>
+                    </ButtonGroupItem>
+                  </ButtonTableRow>
+                </ButtonTable>
+              </section>
             )}
           </div>
         </div>
-        <div className="min-h-0 flex-1 overflow-y-auto">
-          {renderBody()}
+      </PanelCard>
 
-          <PanelSection title="预览" icon={<Monitor className="size-3.5 text-muted-foreground" />} status={`${previewWidth} px`}>
-            <div className="flex items-center gap-3">
-              <span className="w-8 shrink-0 text-xs leading-5 text-muted-foreground select-none">宽度</span>
-              <Slider
-                value={[previewWidth]}
-                onValueChange={(value: number[]) => setPreviewWidth(value[0])}
-                min={WECHAT_DRAFT_LAYOUT.PREVIEW_MIN_WIDTH}
-                max={WECHAT_DRAFT_LAYOUT.PREVIEW_MAX_WIDTH}
-                step={10}
-                className="flex-1"
-                aria-label="预览宽度"
-              />
-            </div>
-          </PanelSection>
-
-          {isCanDelete && (
-            <>
-              <div className="border-b px-4 py-3">
-                <Button size="sm" variant="outline" className="h-8 w-full gap-1.5 text-xs text-destructive hover:bg-destructive/10 hover:text-destructive" onClick={() => setIsShowDeleteConfirm(true)} disabled={box.isWriting}>
-                  <Trash2 className="size-3.5" />
-                  删除这条草稿
-                </Button>
-              </div>
-              <AlertDialog open={isShowDeleteConfirm} onOpenChange={setIsShowDeleteConfirm}>
-                <AlertDialogContent>
-                  <AlertDialogHeader>
-                    <AlertDialogTitle>删除这条草稿？</AlertDialogTitle>
-                    <AlertDialogDescription>
-                      共 {summary.articles.length} 篇，删除后无法恢复（每一篇会先留一份写前快照）。
-                      {Object.keys(box.articleEditMap).some((key) => key.startsWith(`${mediaId}:`)) && ' 没同步到微信后台的修改也会一起丢。'}
-                    </AlertDialogDescription>
-                  </AlertDialogHeader>
-                  <AlertDialogFooter>
-                    <AlertDialogCancel>取消</AlertDialogCancel>
-                    <AlertDialogAction
-                      className="bg-destructive text-white hover:bg-destructive/90"
-                      onClick={() => void box.deleteDraft({ targetMediaId: mediaId })}
-                    >
-                      删除
-                    </AlertDialogAction>
-                  </AlertDialogFooter>
-                </AlertDialogContent>
-              </AlertDialog>
-            </>
-          )}
-        </div>
-      </div>
-    </Card>
+      {isNotNil(mediaId) && isNotNil(summary) && (
+        <AlertDialog open={isShowDeleteConfirm} onOpenChange={setIsShowDeleteConfirm}>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>删除这条草稿？</AlertDialogTitle>
+              <AlertDialogDescription>
+                共 {summary.articles.length} 篇，删除后无法恢复（每一篇会先留一份写前快照）。
+                {Object.keys(box.articleEditMap).some((key) => key.startsWith(`${mediaId}:`)) && ' 没同步到微信后台的修改也会一起丢。'}
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel>取消</AlertDialogCancel>
+              <AlertDialogAction
+                className="bg-destructive text-white hover:bg-destructive/90"
+                onClick={() => void box.deleteDraft({ targetMediaId: mediaId })}
+              >
+                删除
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
+      )}
+    </div>
   )
 }

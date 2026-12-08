@@ -1,15 +1,15 @@
 /** @jsxImportSource react */
 /**
- * 「封面」：两档预览（2.35:1 与 1:1，两图等高，随栏宽自适应）+「配置封面图」弹窗。
- * 预览的排版照文章预览页右栏的做法（`flex-[2.35_1_0%]` 对 `flex-1`）。
+ * 「封面图」区块的内容：两档预览（2.35:1 与 1:1，两图等高，随栏宽自适应）+「配置封面图」「还原封面」。
+ * 写法与文章预览页右栏的封面图区块一致（`flex-[2.35_1_0%]` 对 `flex-1`，连体按钮一行）。
  * 弹窗（`CoverPickerDialog`）与文章预览页是同一个壳：封面只能从素材库里挑（微信的封面字段只认永久素材 id，
  * 手填对人不友好，不给填），选完在两档裁切里定框。上传图片是素材库页的活，这里不传图。
  * 没有「移除封面」：微信的图文必须带封面，公众平台自己也不给移除，要换只能换一张。
  * 弹窗里的改动点「确认」才记进这一篇的未同步修改，点「同步到微信后台」才整篇写进微信。
  */
 import { useState } from 'react'
-import { Crop, Image as ImageIcon } from 'lucide-react'
-import { Button } from '@shadcn/components/ui/button.tsx'
+import { Crop, Image as ImageIcon, Undo2 } from 'lucide-react'
+import { ButtonGroup, ButtonGroupItem } from '@shadcn/components/ui/button-group.tsx'
 import { cn } from '@shadcn/lib/utils.ts'
 import type { I_WechatApiAccount } from '@apps/WechatSettings/store/configStore'
 import { draftCoverStyle } from '../../draftCover'
@@ -39,11 +39,12 @@ export default function CoverField({ account, cover, isThumbDerived, isCoverSet,
 
   const isHasPreviewUrl = thumbUrl !== ''
   const isBusy = isWriting
-  const previewClass = 'relative overflow-hidden rounded-md bg-muted ring-1 ring-border/70 transition-shadow hover:ring-primary/60 disabled:pointer-events-none disabled:opacity-60'
+  const previewClass = 'relative cursor-pointer overflow-hidden rounded-md border bg-muted/40 disabled:pointer-events-none disabled:opacity-60'
 
   return (
-    <div className="space-y-2">
-      <div className="flex items-stretch gap-2">
+    <div className="space-y-3">
+      {/* 预览行：点任一预览即打开配置弹窗（与「配置封面图」按钮同路） */}
+      <div className="flex gap-3">
         <button
           type="button"
           onClick={() => setIsShowConfig(true)}
@@ -67,17 +68,21 @@ export default function CoverField({ account, cover, isThumbDerived, isCoverSet,
         </button>
       </div>
 
-      <div className="flex flex-wrap items-center gap-1.5">
-        <Button size="sm" variant="outline" className="h-7 gap-1 px-2 text-xs" onClick={() => setIsShowConfig(true)} disabled={isBusy}>
-          <Crop className="size-3" />
+      {/* 按钮行：连体横排；「还原封面」只在封面改过时才出 */}
+      <ButtonGroup>
+        <ButtonGroupItem className="h-9" onClick={() => setIsShowConfig(true)} disabled={isBusy}>
+          <Crop className="size-4" />
           配置封面图
-        </Button>
+        </ButtonGroupItem>
         {isDirty && (
-          <Button size="sm" variant="ghost" className="h-7 px-2 text-xs text-muted-foreground" onClick={onReset} disabled={isBusy}>还原封面</Button>
+          <ButtonGroupItem className="h-9" onClick={onReset} disabled={isBusy}>
+            <Undo2 className="size-4" />
+            还原封面
+          </ButtonGroupItem>
         )}
-      </div>
+      </ButtonGroup>
 
-      {!isCoverSet && <p className="text-xs leading-relaxed text-amber-700 select-none">这篇没有封面，同步到微信后台前先配一个。</p>}
+      {!isCoverSet && <p className="text-xs leading-relaxed text-orange-600 select-none">这篇没有封面，同步到微信后台前先配一个。</p>}
       {isCoverSet && !isHasPreviewUrl && <p className="text-xs leading-relaxed text-muted-foreground select-none">封面换了，但图没取到，看不到预览。</p>}
 
       <CoverPickerDialog

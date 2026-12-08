@@ -1,7 +1,7 @@
 /** @jsxImportSource react */
 import React, { useState, useEffect } from 'react';
 import { useLocation } from 'react-router';
-import { Copy, FileCode, Check, RefreshCw, RotateCcw, Pause, Play, Type, Text, Scan, Shapes, ChevronDown, ChevronRight, HelpCircle, Loader2, Send, PlugZap, Crop, Image as ImageIcon, Images } from 'lucide-react';
+import { Copy, FileCode, Check, RefreshCw, RotateCcw, Pause, Play, Type, Text, Scan, Shapes, ChevronRight, HelpCircle, Loader2, Send, PlugZap, Crop, Image as ImageIcon, Images } from 'lucide-react';
 import { IoLogoGithub } from 'react-icons/io5';
 import { Button } from '@shadcn/components/ui/button.tsx';
 import { ButtonGroup, ButtonGroupItem, ButtonTable, ButtonTableRow } from '@shadcn/components/ui/button-group.tsx';
@@ -9,7 +9,6 @@ import { Slider } from '@shadcn/components/ui/slider.tsx';
 import { Label } from '@shadcn/components/ui/label.tsx';
 import { Switch } from '@shadcn/components/ui/switch.tsx';
 import { Input } from '@shadcn/components/ui/input.tsx';
-import { Badge } from '@shadcn/components/ui/badge.tsx';
 import { Popover, PopoverContent, PopoverTrigger } from '@shadcn/components/ui/popover.tsx';
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@shadcn/components/ui/dialog.tsx';
 import { HexColorPicker } from 'react-colorful';
@@ -25,6 +24,7 @@ import { probeExPubExtension, sendExPubInject, PROTOCOL_VERSION } from '@guohub8
 import { setXrayPanelHost } from '../XRayLayoutLayer';
 import PanelTabBar from './PanelTabBar';
 import PanelCard from './PanelCard';
+import SectionHead from './SectionHead';
 import { CoverCropEditor } from '@dev/components/wechatCoverCrop/CoverCropEditor';
 import { CoverConfigDialog, CoverConfigDialogFooter, CoverSourceRow } from '@dev/components/wechatCoverCrop/CoverConfigDialog';
 import { coverPreviewStyle, type CoverCropTuple, type CoverRatioKey } from '@dev/components/wechatCoverCrop/cropModel';
@@ -97,29 +97,6 @@ const BORDER_PRESET_COLORS = [
   { value: '#ef4444', label: '红色', display: '#ef4444' },
   { value: '#3b82f6', label: '蓝色', display: '#3b82f6' },
 ] as const;
-
-/** 预览选项可折叠区块头：整行即折叠触发区（含标题/结果值/箭头），折叠后仅保留本行。
- *  valueClassName 可覆盖结果徽章配色（如封面区改动的橙色警示态） */
-function SectionHead({ title, value, isCollapsed, onToggle, valueClassName, icon }: { title: string; value: string | number; isCollapsed: boolean; onToggle: () => void; valueClassName?: string; icon?: React.ReactNode }) {
-  return (
-    <button
-      type="button"
-      onClick={onToggle}
-      aria-label={isCollapsed ? `展开${title}` : `折叠${title}`}
-      className="flex w-full cursor-pointer select-none items-center justify-between"
-    >
-      <Label className="text-sm font-medium flex items-center gap-1.5">{icon}{title}</Label>
-      <div className="flex items-center gap-1">
-        <Badge className={cn('text-xs bg-primary text-primary-foreground', valueClassName)} style={{ fontFamily: 'var(--expub-code-font-family)' }}>
-          {value}
-        </Badge>
-        {isCollapsed
-          ? <ChevronRight className="size-4 text-muted-foreground" />
-          : <ChevronDown className="size-4 text-muted-foreground" />}
-      </div>
-    </button>
-  );
-}
 
 
 /** 微信图床地址校验：只认 mmbiz.qpic.cn 域名，协议可省略（http/https/无协议皆可） */

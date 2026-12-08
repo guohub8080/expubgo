@@ -4,8 +4,8 @@
 import { cn } from '@shadcn/lib/utils.ts'
 import toast from 'react-hot-toast'
 
-/** 右栏输入框的统一尺寸（比默认矮一档，320px 宽的栏里能多放两个字段） */
-export const inputClass = cn('h-8 text-sm')
+/** 右栏输入框的统一尺寸：高度与文章预览页右栏的输入框同一档 */
+export const inputClass = cn('h-9 text-sm')
 export const textareaClass = cn('min-h-[68px] resize-y py-1.5 text-sm leading-relaxed')
 
 /** 复制文本到剪贴板，成不成都给一句提示 */

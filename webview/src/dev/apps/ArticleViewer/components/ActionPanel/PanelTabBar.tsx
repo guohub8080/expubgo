@@ -1,8 +1,10 @@
 import type { ReactNode } from 'react';
 import { X } from 'lucide-react';
+import { defaultTo } from 'es-toolkit/compat';
 
 /**
  * ActionPanel 的 Tab 栏（head）——独立成件，视觉设计只改本文件，不动面板主体。
+ * 微信草稿箱的右栏也用它：Tab 的组由调用方给（不给就是下面这一组），图标跟着组走。
  *
  * 两套形态：
  * - 移动端（<lg）：等宽下划线 Tab + 独立窄占位关闭钮（48px 参与 flex 布局，不悬浮压 Tab，避免点击冲突）
@@ -17,6 +19,9 @@ const ACTION_PANEL_TABS = [
 ] as const;
 
 export type ActionPanelTabKey = (typeof ACTION_PANEL_TABS)[number][0];
+
+/** 上面这一组 Tab 与图标的宽松写法：键当普通字符串用——别的面板不传自己的组时顶上 */
+const DEFAULT_TABS: readonly (readonly [string, string])[] = ACTION_PANEL_TABS;
 
 /** 激活态 Tab 左侧图标容器：固定 20px 方盒，flex 居中（内容始终中心缩放）；svg 百分比尺寸随容器缩放；
  *  未激活时方盒（连同右边距）过渡为 0，图标随容器等比收拢，文字两种态都保持居中 */
@@ -47,8 +52,8 @@ function EyeIcon() {
   );
 }
 
-/** 文章配置图标：文档 + 编辑笔 */
-function DocPenIcon() {
+/** 文章配置图标：文档 + 编辑笔（草稿箱右栏的「文章」Tab 也用它） */
+export function DocPenIcon() {
   return (
     <svg viewBox="0 0 1024 1024" className="h-full w-full" fill="none" aria-hidden="true">
       <path
@@ -72,6 +77,20 @@ const TAB_ICONS: Record<ActionPanelTabKey, ReactNode> = {
   preview: <EyeIcon />,
   article: <DocPenIcon />,
 };
+
+interface I_PanelTabBarProps<K extends string> {
+  activeTab: K;
+  /** 键的类型只从 activeTab / tabs 推，不从回调推（NoInfer）：不这样的话，把状态仓库的 setter 直接交进来，
+   *  键会被推宽成 string，反而对不上 */
+  onTabChange: (tab: NoInfer<K>) => void;
+  /** Tab 的组：[键, 名字]；不给就是文章预览页那一组 */
+  tabs?: readonly (readonly [K, string])[];
+  /** 各 Tab 激活态左侧的图标，按键取；没给的 Tab 不带图标 */
+  tabIcons?: Readonly<Record<string, ReactNode>>;
+  isMobileDrawer?: boolean;
+  /** 给了就在移动端形态的末尾放一个关闭钮（桌面端不显示） */
+  onClose?: () => void;
+}
 
 /** 宽屏 Tab（竖边 + 顶部圆角的文件夹样式）：
  *  - 宽度权重选中态更高（flex-[1.2] vs flex-1），flex 互补分宽总和恒定，右缘钉在卡片边框上；
@@ -103,12 +122,9 @@ function ShapedTab({ isActive, onClick, isJoined, icon, children }: {
 }
 
 /** Tab 栏容器：移动端下划线形态 + 关闭占位；宽屏异形形态。isMobileDrawer 控制移动抽屉圆角 */
-export default function PanelTabBar({ activeTab, onTabChange, isMobileDrawer, onClose }: {
-  activeTab: ActionPanelTabKey;
-  onTabChange: (tab: ActionPanelTabKey) => void;
-  isMobileDrawer?: boolean;
-  onClose?: () => void;
-}) {
+export default function PanelTabBar<K extends string>({ activeTab, onTabChange, tabs, tabIcons, isMobileDrawer, onClose }: I_PanelTabBarProps<K>) {
+  const list = defaultTo(tabs, DEFAULT_TABS as readonly (readonly [K, string])[]);
+  const icons = defaultTo(tabIcons, TAB_ICONS);
   return (
     <div
       className={`flex-shrink-0 border-b bg-slate-300 lg:border-b-0 lg:bg-transparent ${
@@ -117,7 +133,7 @@ export default function PanelTabBar({ activeTab, onTabChange, isMobileDrawer, on
     >
       {/* 移动端：等宽下划线 Tab + 关闭窄占位 */}
       <div className="flex items-stretch lg:hidden">
-        {ACTION_PANEL_TABS.map(([key, label]) => (
+        {list.map(([key, label]) => (
           <button
             key={key}
             type="button"
@@ -146,16 +162,16 @@ export default function PanelTabBar({ activeTab, onTabChange, isMobileDrawer, on
         )}
       </div>
 
-      {/* 宽屏 head：两个圆角竖边 Tab 分占整行（首 Tab 左缘、末 Tab 右缘与卡片左右边框重合）；
+      {/* 宽屏 head：圆角竖边 Tab 分占整行（首 Tab 左缘、末 Tab 右缘与卡片左右边框重合）；
           行高定死 h-11（选中态高度），切换时高低变化不影响行盒，head 不起伏 */}
       <div className="hidden h-11 items-end lg:flex">
-        {ACTION_PANEL_TABS.map(([key, label], i) => (
+        {list.map(([key, label], i) => (
           <ShapedTab
             key={key}
             isActive={activeTab === key}
             onClick={() => onTabChange(key)}
             isJoined={i > 0}
-            icon={TAB_ICONS[key]}
+            icon={icons[key]}
           >
             {label}
           </ShapedTab>

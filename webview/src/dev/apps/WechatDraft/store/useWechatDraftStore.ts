@@ -39,6 +39,12 @@ const st = <T,>(key: string, def: T) => atomWithStorage<T>(`wechat-draft.${key}`
 
 export const isShowDraftListAtom = st<boolean>('showList', true)
 export const isShowInfoPanelAtom = st<boolean>('showPanel', true)
+
+/** 右栏停在哪个 Tab：草稿（篇目与同步）/ 文章（正在看的那一篇）。与文章预览页的右栏一样，记在界面偏好里 */
+export type T_InfoPanelTab = 'draft' | 'article'
+export const infoPanelTabAtom = st<T_InfoPanelTab>('infoTab', 'draft')
+/** 右栏各区块收起没有（键 = 区块名）：记下的是点过的，没记的区块按各自的缺省来 */
+export const infoBlockCollapsedAtom = st<Record<string, boolean>>('infoBlockCollapsed', {})
 /** 上次选的公众号账号 id（与素材库共用，定义在账号配置那一侧） */
 export const activeAccountIdAtom = activeWechatAccountIdAtom
 
@@ -225,6 +231,8 @@ export function useWechatDraftStore() {
   const isShowInfoPanel = useAtomValue(isShowInfoPanelAtom)
   const isMobileShowDraftList = useAtomValue(isMobileShowDraftListAtom)
   const isMobileShowInfoPanel = useAtomValue(isMobileShowInfoPanelAtom)
+  const infoPanelTab = useAtomValue(infoPanelTabAtom)
+  const infoBlockCollapsed = useAtomValue(infoBlockCollapsedAtom)
   const activeAccountId = useAtomValue(activeAccountIdAtom)
   const draftList = useAtomValue(draftListAtom)
   const draftDetailMap = useAtomValue(draftDetailMapAtom)
@@ -238,6 +246,8 @@ export function useWechatDraftStore() {
   const setIsShowInfoPanel = useSetAtom(isShowInfoPanelAtom)
   const setMobileDraftList = useSetAtom(isMobileShowDraftListAtom)
   const setMobileInfoPanel = useSetAtom(isMobileShowInfoPanelAtom)
+  const setInfoPanelTab = useSetAtom(infoPanelTabAtom)
+  const setInfoBlockCollapsed = useSetAtom(infoBlockCollapsedAtom)
   const setActiveAccountId = useSetAtom(activeAccountIdAtom)
   const setDraftList = useSetAtom(draftListAtom)
   const setDraftDetailMap = useSetAtom(draftDetailMapAtom)
@@ -250,6 +260,8 @@ export function useWechatDraftStore() {
     isShowInfoPanel,
     isMobileShowDraftList,
     isMobileShowInfoPanel,
+    infoPanelTab,
+    infoBlockCollapsed,
     activeAccountId,
     draftList,
     draftDetailMap,
@@ -263,6 +275,10 @@ export function useWechatDraftStore() {
     setIsShowInfoPanel,
     setMobileDraftList,
     setMobileInfoPanel,
+    setInfoPanelTab,
+    /** 把右栏一个区块在收起 / 展开之间切一下；没点过的按 isDefaultCollapsed 起算 */
+    toggleInfoBlock: ({ blockKey, isDefaultCollapsed }: { blockKey: string; isDefaultCollapsed: boolean }) =>
+      setInfoBlockCollapsed((prev) => ({ ...prev, [blockKey]: !defaultTo(prev[blockKey], isDefaultCollapsed) })),
     setActiveAccountId,
     setDraftList,
     setDraftDetailMap,
