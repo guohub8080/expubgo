@@ -234,12 +234,13 @@ export default function WechatMaterial() {
           <div className="flex flex-wrap items-center gap-2">
             <div className="relative w-full max-w-[260px] min-[460px]:w-[260px]">
               <Search className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground/70" />
+              {/* 共用的输入框默认透明底；这里直接摆在页面底上，补一个与旁边翻页按钮相同的底 */}
               <Input
                 value={query}
                 onChange={(event) => library.search(event.target.value)}
                 placeholder="搜索全部素材名称"
                 aria-label="搜索素材名称"
-                className={cn('h-8 pr-2 pl-8 text-sm', query !== '' && 'pr-8')}
+                className={cn('h-8 border-border/70 bg-background pr-2 pl-8 text-sm', query !== '' && 'pr-8')}
                 disabled={materialCountOf(materialCount, materialType) === 0}
               />
               {query !== '' && (
