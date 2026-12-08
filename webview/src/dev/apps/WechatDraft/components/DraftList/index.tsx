@@ -4,15 +4,17 @@
  * 第二行是搜索 + 新建 + 刷新；再下面是草稿条目（最新在前），底部按页加载。
  * 没有账号 / 不在桌面运行时 / 接口报错各有自己的占位。
  *
- * **每一篇文章都是一张单独的卡，版式照公众号后台原生的样子**（2026-12-08 站长：「就做成微信的原生的那种吧」「以上还是只是改的是
- * 渲染展示，而不是原始数据」）：一条草稿就是一次推送（`DraftPushGroup`），组只是容器，**所有卡片的间距都一样**。
- * 头条（一次推送的第一篇）是通栏大图，只放 2.35:1 这一档，贴着卡片的上、左、右，下面是标题、副标题；
+ * **一次推送就是一张大卡，版式照公众号后台原生的样子**（2026-12-08 站长：「就做成微信的原生的那种吧」「多个文章的并一个卡片啊，
+ * 一次推送就是一个大卡」「以上还是只是改的是渲染展示，而不是原始数据」）：一条草稿就是一次推送（`DraftPushCard`），这一条推送的
+ * 每一篇都在同一张卡里（`DraftArticleRow`），篇与篇之间只隔一条浅分线；**卡片之间的间距都一样**。
+ * 头条（第一篇）是通栏大图，只放 2.35:1 这一档，贴着卡片的上、左、右，下面是标题、副标题；
  * 次条是横排：左边一个四周留边的 1:1 小方块，右边是标题与副标题。两档的图与裁剪数据照旧各是各的，这里只是各取一档来显示。
  * 列表区是浅灰底槽、卡是白的：靠底色区分卡片，卡上不再描边，免得左栏外框里再套一圈框。
- * 副标题是正文的摘要，有才写：头条里不截断，次条的小方块旁边最多两行。此外什么都不写：不写时间、不写「头条 / 次条」、也不写「N 篇」。
- * **选中**：那一篇的卡片里侧有一圈 4px 的蓝色描边（`SelectedRing`，内阴影画的、不占位置），卡片的形状与底色都不变。
- * 没有组头、没有父行、没有展开箭头，不会被读成「父子层级」。
- * 有未保存的修改或编排的草稿带一个琥珀点（同一条草稿的每一篇都带，落在卡片右上角）。
+ * 副标题是正文的摘要，有才写：头条里不截断，次条的小方块旁边最多两行。此外什么都不写：不写时间、不写「头条 / 次条」、
+ * 也不写「N 篇」，一次推送里有几篇，看卡里有几块。
+ * **选中**：那一篇里侧有一圈 4px 的蓝色描边（`SelectedRing`，内阴影画的、不占位置），卡片的形状与底色都不变。
+ * 卡只是容器，没有组头、没有父行、没有展开箭头，不会被读成「父子层级」。
+ * 有未保存的修改或编排的草稿带一个琥珀点（同一条草稿的每一篇都带，落在那一块的右上角）。
  */
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router'
@@ -80,16 +82,16 @@ function SelectedRing() {
 }
 
 /**
- * 一篇文章 = 一张卡，版式照公众号后台原生的样子（2026-12-08 站长：「就做成微信的原生的那种吧」「头条的图就是 2.35：1；
+ * 一次推送里的某一篇，版式照公众号后台原生的样子（2026-12-08 站长：「就做成微信的原生的那种吧」「头条的图就是 2.35：1；
  * 如果是次条，那么就是只在左边放一个有 margin 的方形 1:1 的图，然后右边是题目和 Description」）。
  * 头条是通栏大图（只放 2.35:1 这一档，贴着卡片的上、左、右），下面标题、副标题；次条是横排，左边一个四周留边的 1:1 小方块，右边标题、副标题。
- * 选中：卡片里侧一圈蓝色描边（`SelectedRing`），形状与底色不变。
+ * 选中：这一篇里侧一圈蓝色描边（`SelectedRing`），形状与底色不变。
  *
  * 封面按原图裁：草稿带回来的封面地址是微信按这一篇的展示比例裁过的那张，而两档坐标是相对原图的，
  * 所以按素材 id 另取原图来裁（取回的地址有缓存）；原图还没取到、或这篇没有素材 id 时，先用手上的地址顶着。
  * 两档的图与裁剪数据照旧各是各的，这里只是各取一档来显示（站长：「以上还是只是改的是渲染展示，而不是原始数据」）。
  */
-function DraftArticleCard({ account, item, article, total, isHead, isSelected, isHasUnsaved, onOpen }: {
+function DraftArticleRow({ account, item, article, total, isHead, isSelected, isHasUnsaved, onOpen }: {
   account: I_WechatApiAccount | undefined
   item: I_DraftSummary
   article: I_DraftArticle
@@ -104,49 +106,48 @@ function DraftArticleCard({ account, item, article, total, isHead, isSelected, i
   const cover = original.status === 'ready' ? { thumbUrl: original.url, crops: article.crops } : coverSourceOf(article)
   const digest = article.digest
   return (
-    <div className="relative">
-      {/* 选中描边浮在卡片上面：不占位置 */}
+    <button
+      type="button"
+      data-draft-id={item.mediaId}
+      aria-current={isSelected ? 'true' : undefined}
+      onClick={onOpen}
+      className={cn(
+        'relative flex w-full text-left transition-colors duration-200 hover:bg-accent/40',
+        isHead ? 'flex-col' : 'items-center',
+      )}
+    >
+      {/* 选中描边浮在这一篇上面：不占位置 */}
       {isSelected && <SelectedRing />}
-      <button
-        type="button"
-        data-draft-id={item.mediaId}
-        aria-current={isSelected ? 'true' : undefined}
-        onClick={onOpen}
-        className={cn(
-          'flex w-full overflow-hidden rounded-xl bg-background text-left shadow-[0_1px_2px_rgba(16,24,40,0.05)] transition-colors duration-200 hover:bg-accent/40',
-          isHead ? 'flex-col' : 'items-center',
+      {/* 头条：封面通栏，贴着卡片的上、左、右，卡片的圆角就是它的圆角（2.35:1 这一档）。
+          次条：左边一个 1:1 的小方块，四周留边 */}
+      {isHead ? (
+        <div className="bg-black/5" style={{ aspectRatio: '2.35 / 1', ...draftCoverStyle(cover, COVER_RATIO_MAIN) }} />
+      ) : (
+        <div className="m-2 size-[60px] shrink-0 overflow-hidden rounded-lg bg-black/5" style={draftCoverStyle(cover, COVER_RATIO_SQUARE)} />
+      )}
+      {/* 标题、副标题（没有就不占行）。头条里两行贴紧成一组、副标题不截断；次条的小方块旁边最多各两行。
+          有未保存的标记时右边多留一点，别让标题压到那个点 */}
+      <div className={cn('min-w-0', isHead ? 'pt-2 pb-2.5 pl-2.5' : 'pt-2 pb-2', isHasUnsaved ? 'pr-8' : 'pr-2.5')}>
+        <h3 className="line-clamp-2 text-[13px] leading-[19px] font-medium tracking-tight">
+          {total === 1 ? draftTitleOf(item) : articleTitle(article)}
+        </h3>
+        {digest !== '' && (
+          <p className={cn('mt-0.5 text-[11px] leading-4 break-words text-muted-foreground', isHead ? '' : 'line-clamp-2')}>
+            {digest}
+          </p>
         )}
-      >
-        {/* 头条：封面通栏，贴着卡片的上、左、右，卡片的圆角就是它的圆角（2.35:1 这一档）。
-            次条：左边一个 1:1 的小方块，四周留边 */}
-        {isHead ? (
-          <div className="bg-black/5" style={{ aspectRatio: '2.35 / 1', ...draftCoverStyle(cover, COVER_RATIO_MAIN) }} />
-        ) : (
-          <div className="m-2 size-[60px] shrink-0 overflow-hidden rounded-lg bg-black/5" style={draftCoverStyle(cover, COVER_RATIO_SQUARE)} />
-        )}
-        {/* 标题、副标题（没有就不占行）。头条里两行贴紧成一组、副标题不截断；次条的小方块旁边最多各两行。
-            有未保存的标记时右边多留一点，别让标题压到那个点 */}
-        <div className={cn('min-w-0', isHead ? 'pt-2 pb-2.5 pl-2.5' : 'pt-2 pb-2', isHasUnsaved ? 'pr-8' : 'pr-2.5')}>
-          <h3 className="line-clamp-2 text-[13px] leading-[19px] font-medium tracking-tight">
-            {total === 1 ? draftTitleOf(item) : articleTitle(article)}
-          </h3>
-          {digest !== '' && (
-            <p className={cn('mt-0.5 text-[11px] leading-4 break-words text-muted-foreground', isHead ? '' : 'line-clamp-2')}>
-              {digest}
-            </p>
-          )}
-        </div>
-        {isHasUnsaved && <UnsavedDot />}
-      </button>
-    </div>
+      </div>
+      {isHasUnsaved && <UnsavedDot />}
+    </button>
   )
 }
 
 /**
- * 一次推送 = 一组卡（`DraftPushGroup`）：这一推送的每一篇各是一张卡，上下排开；组只是容器，间距与别的卡片一样。
- * 组不写标题、不可点、不在条目序列里，所以不会被读成「父级」。
+ * 一次推送 = 一张大卡（`DraftPushCard`，2026-12-08 站长：「多个文章的并一个卡片啊，一次推送就是一个大卡」）：
+ * 这一条推送的每一篇都在这张卡里，头条在上、次条在下，篇与篇之间只隔一条浅分线。
+ * 卡只是容器：不写标题、不可点、不在条目序列里，所以不会被读成「父级」。
  */
-function DraftPushGroup({ account, item, mediaId, articleIndex, isHasUnsaved, onOpen }: {
+function DraftPushCard({ account, item, mediaId, articleIndex, isHasUnsaved, onOpen }: {
   account: I_WechatApiAccount | undefined
   item: I_DraftSummary
   mediaId: string
@@ -155,8 +156,8 @@ function DraftPushGroup({ account, item, mediaId, articleIndex, isHasUnsaved, on
   onOpen: (index: number) => void
 }) {
   const total = item.articles.length
-  const articleCards = item.articles.map((article, index) => (
-    <DraftArticleCard
+  const articleRows = item.articles.map((article, index) => (
+    <DraftArticleRow
       key={`${item.mediaId}:${index}`}
       account={account}
       item={item}
@@ -169,8 +170,11 @@ function DraftPushGroup({ account, item, mediaId, articleIndex, isHasUnsaved, on
     />
   ))
   return (
-    <div data-push-id={item.mediaId} className="flex flex-col gap-4">
-      {articleCards}
+    <div
+      data-push-id={item.mediaId}
+      className="divide-y divide-border/70 overflow-hidden rounded-xl bg-background shadow-[0_1px_2px_rgba(16,24,40,0.05)]"
+    >
+      {articleRows}
     </div>
   )
 }
@@ -278,15 +282,15 @@ export default function DraftList({ box, mediaId, articleIndex, isInDrawer = fal
     if (visibleItems.length === 0 && !isShowNewPushRow && keyword !== '') {
       return <p className="px-6 py-10 text-center text-sm text-muted-foreground">没有标题包含「{query.trim()}」的草稿</p>
     }
-    // 卡片之间一律 16px（同一推送的卡之间也是这个数，在 DraftPushGroup 里）
+    // 卡片（一次推送一张）之间 16px
     return (
       <div className="flex flex-col gap-4 px-2 py-2">
         {isShowNewPushRow && (
           <NewPushRow slotCount={newPushSlots} isSelected={mediaId === NEW_PUSH_KEY} onOpen={() => { box.openNewPush(); setMobileDraftList(false) }} />
         )}
-        {/* 一条草稿 = 一次推送 = 一组卡：每一篇各是一张卡（头条大图、次条横排），组只是容器 */}
+        {/* 一条草稿 = 一次推送 = 一张大卡：头条在上、次条在下，同一张卡里 */}
         {visibleItems.map((item) => (
-          <DraftPushGroup
+          <DraftPushCard
             key={item.mediaId}
             account={activeAccount}
             item={item}
