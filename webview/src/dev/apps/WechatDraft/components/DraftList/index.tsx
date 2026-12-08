@@ -279,7 +279,7 @@ export default function DraftList({ box, mediaId, articleIndex, isInDrawer = fal
       return <div className="p-3"><WechatApiErrorCard failure={draftList.failure} onRetry={() => void box.refresh()} /></div>
     }
     if (draftList.status === 'loading' && draftList.items.length === 0) {
-      return <div className="flex flex-col gap-1.5 p-2">{[0, 1, 2].map((index) => <SkeletonRow key={index} />)}</div>
+      return <div className="flex flex-col gap-4 p-2">{[0, 1, 2].map((index) => <SkeletonRow key={index} />)}</div>
     }
     // 编到一半的新推送钉在列表顶上（搜「新推送」也能搜到它）；有它在就不算空、不算搜不到
     const newPushSlots = defaultTo(pushDraftMap[NEW_PUSH_KEY], { slots: [] }).slots.length
