@@ -28,15 +28,57 @@ const isDesktop = process.env.DESKTOP === 'true';
 // 在构建期消除未启用 publisher 的 glob 分支，真正减小体积。
 // ==============================================================================================================
 
-// 从 publishers/ 目录动态扫描（含 publisher.config.ts 的直接子目录）——公共配置不硬编码任何目录名；
-// 与 generate-publisher-branches.cjs 的扫描逻辑同源，保证 define 与生成文件内的守卫一致
-const PUBLISHERS_ROOT = path.resolve(import.meta.dirname, 'publishers')
-const ALL_PUBLISHERS: string[] = fs.existsSync(PUBLISHERS_ROOT)
-  ? fs.readdirSync(PUBLISHERS_ROOT, { withFileTypes: true })
-      .filter(e => e.isDirectory() && !e.name.startsWith('.'))
-      .map(e => e.name)
-      .filter(name => fs.existsSync(path.join(PUBLISHERS_ROOT, name, 'publisher.config.ts')))
-  : []
+// 内容源从两个根动态扫描（放了 publisher.config.ts 的直接子目录）——公共配置不硬编码任何目录名；
+// 与 scripts/content-sources.cjs 的扫描逻辑同源，保证 define 与生成文件内的守卫一致
+//   publishers/     纯内容根：非隐藏子目录必须带 publisher.config.ts，缺了直接报错
+//   plugins/<id>/   本地插件的目录里放了 publisher.config.ts 的，也算内容源
+// 两个根下同名直接报错（__PUB_<NAME>__ 按目录名取，重名会互相覆盖）
+const CONTENT_ROOTS = ['publishers', 'plugins'] as const
+
+interface I_ContentSource {
+  /** 目录名，也是 __PUB_<NAME>__ 的名字 */
+  name: string
+  /** 所在的根 */
+  root: string
+  dir: string
+  configPath: string
+  /** 报错与日志里用的相对写法（<根>/<名字>/publisher.config.ts） */
+  configRel: string
+}
+
+/** 目录下的非隐藏子目录名；目录不存在时为空 */
+function listVisibleDirs(rootDir: string): string[] {
+  if (!fs.existsSync(rootDir)) return []
+  return fs.readdirSync(rootDir, { withFileTypes: true })
+    .filter(entry => entry.isDirectory() && !entry.name.startsWith('.'))
+    .map(entry => entry.name)
+}
+
+function scanContentSources(): I_ContentSource[] {
+  const sources: I_ContentSource[] = []
+  for (const root of CONTENT_ROOTS) {
+    const rootDir = path.resolve(import.meta.dirname, root)
+    for (const name of listVisibleDirs(rootDir)) {
+      const dir = path.join(rootDir, name)
+      const configPath = path.join(dir, 'publisher.config.ts')
+      const isContent = fs.existsSync(configPath)
+      if (!isContent) {
+        if (root === 'publishers') {
+          throw new Error(`[content-sources] 缺少配置：publishers/${name} 下没有 publisher.config.ts`)
+        }
+        continue
+      }
+      if (sources.some(source => source.name === name)) {
+        throw new Error(`[content-sources] 两个根下有同名的内容源：${name}（publishers/ 与 plugins/ 里只能留一个）`)
+      }
+      sources.push({ name, root, dir, configPath, configRel: `${root}/${name}/publisher.config.ts` })
+    }
+  }
+  return sources
+}
+
+const contentSources: I_ContentSource[] = scanContentSources()
+const ALL_PUBLISHERS: string[] = contentSources.map(source => source.name)
 const PUBLISHERS_ENV = (process.env.PUBLISHERS || '')
   .split(',')
   .map(s => s.trim())
@@ -214,23 +256,63 @@ function inlineSvgPlugin(): Plugin {
   }
 }
 
+interface I_AliasOwner {
+  /** 配置所在的目录：alias 里的相对路径以它为基准 */
+  dir: string
+  configPath: string
+  /** 报错与日志里用的相对写法 */
+  configRel: string
+}
+
+/** 本地插件的清单（plugins/<id>/plugin.config.ts）：只认直接子目录，没有清单的目录不算插件 */
+function scanPluginOwners(): I_AliasOwner[] {
+  const pluginsRoot = path.resolve(import.meta.dirname, 'plugins')
+  return listVisibleDirs(pluginsRoot)
+    .map(name => ({
+      dir: path.join(pluginsRoot, name),
+      configPath: path.join(pluginsRoot, name, 'plugin.config.ts'),
+      configRel: `plugins/${name}/plugin.config.ts`,
+    }))
+    .filter(owner => fs.existsSync(owner.configPath))
+}
+
+/** 从一份配置里读出 alias 对象的键值对；没写返回空数组；写了但一条都读不出就报错 */
+function readAliasPairs(owner: I_AliasOwner): Array<{ alias: string; target: string }> {
+  const configContent = fs.readFileSync(owner.configPath, 'utf-8')
+
+  // 匹配 alias: { "@xxx": "./path", ... }
+  const aliasMatch = configContent.match(/alias\s*:\s*\{([^}]*)\}/s)
+  if (!aliasMatch) return []
+
+  // 键值两侧的引号单双都认
+  const pairRegex = /["'](@[^"']+)["']\s*:\s*["']([^"']+)["']/g
+  const pairs: Array<{ alias: string; target: string }> = []
+  let pairMatch: RegExpExecArray | null
+  while ((pairMatch = pairRegex.exec(aliasMatch[1])) !== null) {
+    pairs.push({ alias: pairMatch[1], target: pairMatch[2] })
+  }
+  if (pairs.length === 0) {
+    throw new Error(
+      `[alias] 配置错误：${owner.configRel} 中的 alias 对象格式不正确，应为 { "@别名": "./路径" }`
+    )
+  }
+  return pairs
+}
+
 /**
- * 扫描 publishers/ 目录，读取每个 publisher 的 publisher.config.ts 生成 @短路径 别名
+ * 读出所有 @短路径 别名。来源两处，规则相同：
+ * - 内容源的内容配置 publisher.config.ts（两个根下都算）
+ * - 本地插件的清单 plugin.config.ts（plugins/<id>/）
  *
  * 规则：
- * - 每个 publisher 目录必须包含 publisher.config.ts
- * - publisher.config.ts 必须导出 alias 对象：{ "@别名": "./相对路径" }
- * - 路径以 publisher 目录为基准解析
+ * - alias 对象两处都可省；写了就是 { "@别名": "./相对路径" }，键值两侧的引号单双都认
+ * - 路径以配置所在的目录为基准解析
+ * - 两种冲突直接报错：与静态别名（@dev/@apps 等）重复；被另一份配置先用
  *
- * 这样新增 publisher 时只需创建目录 + publisher.config.ts，无需修改 vite.config.ts
+ * 这样新增内容源或插件时只需建目录 + 配置，无需修改本文件
  */
-function generatePublisherAliases(): Record<string, string> {
-  const publishersDir = path.resolve(import.meta.dirname, './publishers')
+function generateContentAliases(): Record<string, string> {
   const aliases: Record<string, string> = {}
-
-  if (!fs.existsSync(publishersDir)) {
-    return aliases
-  }
 
   // 静态别名 key 集合（避免与已有的 @dev/@apps 等冲突）
   const staticAliases = new Set([
@@ -240,94 +322,57 @@ function generatePublisherAliases(): Record<string, string> {
     '@book-svg-tool', '@shadcn', '@books', '@articles',
     '@publishers', '@mdx', '@book-comps',
   ])
-  const usedNames = new Set<string>()
+  const usedBy = new Map<string, string>()
 
-  // 只扫描 publishers/ 的直接子目录，不递归进入下级
-  for (const dirName of fs.readdirSync(publishersDir)) {
-    const fullPath = path.join(publishersDir, dirName)
-    const stat = fs.statSync(fullPath)
+  // publisher 选择性构建说明：
+  // 别名仍为所有内容源与插件注册（注册别名不会增加打包体积，只是路径映射）。
+  // 真正的体积控制靠 articlesLoader / PublisherAccountManager / SideList 里的 glob 分支，
+  // 那里的 isPublisherEnabled(id) 会被 define 折叠为常量，未启用 publisher 的 glob 整支被 tree-shake。
+  // 这里不跳过别名，是为了避免「某处残留的跨 publisher 引用」因别名缺失而在构建期炸掉。
 
-    // 跳过文件和隐藏目录
-    if (!stat.isDirectory() || dirName.startsWith('.')) {
-      continue
-    }
-
-    // publisher 选择性构建说明：
-    // 别名仍为所有 publisher 注册（注册别名不会增加打包体积，只是路径映射）。
-    // 真正的体积控制靠 articlesLoader / PublisherAccountManager / SideList 里的 glob 分支，
-    // 那里的 isPublisherEnabled(id) 会被 define 折叠为常量，未启用 publisher 的 glob 整支被 tree-shake。
-    // 这里不跳过别名，是为了避免「某处残留的跨 publisher 引用」因别名缺失而在构建期炸掉。
-
-    // 读取 publisher.config.ts（扫描终点：有此文件的目录即为一个 publisher）
-    const configPath = path.join(fullPath, 'publisher.config.ts')
-    if (!fs.existsSync(configPath)) {
-      throw new Error(
-        `[publisher-alias] 缺少配置：publisher "${dirName}" 目录下未找到 publisher.config.ts`
-      )
-    }
-
-    // 用正则解析 alias 对象
-    const configContent = fs.readFileSync(configPath, 'utf-8')
-
-    // 匹配 alias: { "@xxx": "./path", ... }
-    const aliasMatch = configContent.match(/alias\s*:\s*\{([^}]+)\}/s)
-    if (!aliasMatch) {
-      throw new Error(
-        `[publisher-alias] 配置错误：${dirName}/publisher.config.ts 中未找到 alias 对象`
-      )
-    }
-
-    // 解析 alias 对象中的键值对
-    const aliasBlock = aliasMatch[1]
-    const pairRegex = /"(@[^"]+)"\s*:\s*"([^"]+)"/g
-    let pairMatch
-    let found = false
-
-    while ((pairMatch = pairRegex.exec(aliasBlock)) !== null) {
-      found = true
-      const aliasName = pairMatch[1]
-      const relativePath = pairMatch[2]
+  // 只扫两个根的直接子目录，不递归进入下级
+  const owners: I_AliasOwner[] = [
+    ...contentSources.map(source => ({ dir: source.dir, configPath: source.configPath, configRel: source.configRel })),
+    ...scanPluginOwners(),
+  ]
+  for (const owner of owners) {
+    for (const { alias: aliasName, target: relativePath } of readAliasPairs(owner)) {
 
       // 冲突检测 1：与静态别名重复
       if (staticAliases.has(aliasName)) {
         throw new Error(
-          `[publisher-alias] 别名冲突：publisher "${dirName}" 声明的 ${aliasName} 与静态别名冲突，请修改 publisher.config.ts`
+          `[alias] 别名冲突：${owner.configRel} 声明的 ${aliasName} 与静态别名冲突，请修改这份配置`
         )
       }
 
-      // 冲突检测 2：与其他 publisher 的别名重名
-      if (usedNames.has(aliasName)) {
+      // 冲突检测 2：与另一份配置的别名重名
+      const usedOwner = usedBy.get(aliasName)
+      if (usedOwner !== undefined) {
         throw new Error(
-          `[publisher-alias] 别名冲突：${aliasName} 已被其他 publisher 使用，请修改 ${dirName}/publisher.config.ts`
+          `[alias] 别名冲突：${aliasName} 已被 ${usedOwner} 使用，请修改 ${owner.configRel}`
         )
       }
-      usedNames.add(aliasName)
+      usedBy.set(aliasName, owner.configRel)
 
       // 解析相对路径为绝对路径
-      const targetPath = path.resolve(fullPath, relativePath)
+      const targetPath = path.resolve(owner.dir, relativePath)
       if (!fs.existsSync(targetPath)) {
         throw new Error(
-          `[publisher-alias] 路径不存在：${dirName}/publisher.config.ts 中 ${aliasName} 指向的 "${relativePath}" 不存在`
+          `[alias] 路径不存在：${owner.configRel} 中 ${aliasName} 指向的 "${relativePath}" 不存在`
         )
       }
 
       // 添加精确匹配别名（如 @demo → .../components）
       aliases[aliasName] = targetPath
-      console.log(`[publisher-alias] ${aliasName} → ${path.relative(import.meta.dirname, targetPath)}`)
+      console.log(`[alias] ${aliasName} → ${path.relative(import.meta.dirname, targetPath)}`)
 
       // 如果目标路径是目录，同时添加 /* 前缀匹配别名（如 @demo/xxx → .../components/xxx）
       const stat = fs.statSync(targetPath)
       if (stat.isDirectory()) {
         const wildcardAlias = `${aliasName}/*`
         aliases[wildcardAlias] = targetPath
-        console.log(`[publisher-alias] ${wildcardAlias} → ${path.relative(import.meta.dirname, targetPath)}`)
+        console.log(`[alias] ${wildcardAlias} → ${path.relative(import.meta.dirname, targetPath)}`)
       }
-    }
-
-    if (!found) {
-      throw new Error(
-        `[publisher-alias] 配置错误：${dirName}/publisher.config.ts 中的 alias 对象格式不正确，应为 { "@别名": "./路径" }`
-      )
     }
   }
 
@@ -377,7 +422,7 @@ export const publisherDefines: Record<string, string> = Object.fromEntries(
   ])
 )
 
-// 路径别名总表（静态别名 + publisher 动态扫描别名）
+// 路径别名总表（静态别名 + 扫描出来的别名）
 export const resolveAliasMap: Record<string, string> = {
   "@": path.resolve(import.meta.dirname, "./src"),
   "@dev": path.resolve(import.meta.dirname, "./src/dev"),
@@ -400,8 +445,8 @@ export const resolveAliasMap: Record<string, string> = {
   "@publishers": path.resolve(import.meta.dirname, "./publishers"),
   "@mdx": path.resolve(import.meta.dirname, "./src/dev/components/mdx"),
   "@book-comps": path.resolve(import.meta.dirname, "./src/dev/components/bookComponents"),
-  // 动态扫描 publishers 目录生成 @短路径 别名
-  ...generatePublisherAliases(),
+  // 内容源的内容配置与本地插件的清单里声明的 @短路径 别名
+  ...generateContentAliases(),
   path: "path-browserify",
 }
 

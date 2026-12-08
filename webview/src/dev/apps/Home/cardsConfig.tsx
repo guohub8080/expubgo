@@ -11,7 +11,7 @@ import { svgComponentsDocConfig } from "@books/SvgComponentsDoc/data/info.tsx"
 import { WechatCoverIcon } from "@apps/WechatCoverMaker/icon"
 import { WechatSettingsIcon } from "@apps/WechatSettings/icon"
 import { WechatMaterialIcon } from "@apps/WechatMaterial/icon"
-import { publisherToolCards } from "@dev/tools/publisherToolsLoader.tsx"
+import { pluginCards } from "@dev/plugins/pluginsLoader.tsx"
 import routerPaths from "@dev/router/paths.ts"
 import googleColors from "@assets/colors/googleColors.ts";
 
@@ -267,8 +267,8 @@ export const initialCards: CardData[] = [
     href: routerPaths.rotate3d,
     color: '#5286FA'
   },
-  // publisher 自动注册的工具卡片（来自各 publisher.config.ts 的 tools 字段）
-  ...publisherToolCards,
+  // 本地插件自动登记的卡片（webview/plugins/<id>/，目录不入库；没有插件时为空）
+  ...pluginCards,
   // SVG组件文档 —— 按站长要求固定在工具列表最末
   {
     id: 'components-preview',

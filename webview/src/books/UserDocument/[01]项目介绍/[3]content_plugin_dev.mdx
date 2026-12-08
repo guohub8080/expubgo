@@ -2,7 +2,7 @@ export const title = "内容插件开发"
 
 # {title}
 
-Publisher 是本地内容插件制度：把私有文章与专属工具编译进自己的构建，与内置示例、网络内容源共同构成三条内容通道。本篇是完整的开发规范。
+Publisher 是本地内容插件制度：把私有文章编译进自己的构建，与内置示例、网络内容源共同构成三条内容通道。自己的工具页另有一套制度（本地插件，见「专属工具页」一节）。本篇是完整的开发规范。
 
 ## 目录结构
 
@@ -15,8 +15,6 @@ webview/publishers/<name>/   # publisher 目录在网页工程 webview/ 之下
         index.tsx            # 文章源码：JSX 在这里写
         index.json           # 文章对象：由 index.tsx 转换生成，不要手改
   components/                # 私有组件库（经 alias 短路径引用）
-  tools/<toolId>/            # 专属工具（自动注册卡片与路由）
-  toolIcon.tsx               # 工具卡片图标（可选，default 导出 ReactNode）
   avatar.png                 # 头像等静态资源
 ```
 
@@ -38,14 +36,6 @@ export default {
   alias: {                        // 路径别名（见「路径别名」节）
     "@demo": "./components",
   },
-  tools: [                        // 专属工具注册
-    {
-      id: "demo-tool",
-      title: "示例工具",
-      description: "一句话描述",
-      color: "#0E559E",
-    },
-  ],
 }
 ```
 
@@ -99,11 +89,34 @@ export default defineStaticArticle({
 
 ## 路径别名
 
-`alias` 对象里的每个键都会被注册为构建别名（vite）并同步进 TypeScript 配置（tsconfig），文章与工具内直接 `import X from '@demo/X'`。别名只在 publisher 内部使用；公共代码不引用任何 publisher 别名。
+`alias` 对象里的每个键都会被注册为构建别名（vite）并同步进 TypeScript 配置（tsconfig），文章与组件内直接 `import X from '@demo/X'`。别名只在 publisher 内部使用；公共代码不引用任何 publisher 别名。
 
-## 专属工具
+## 专属工具页
 
-工具代码放 `tools/<toolId>/`（**必须在 articles 之外**，否则会被文章扫描误收），并在 `publisher.config.ts` 的 `tools` 数组注册 id、标题、描述与主色。工具卡片与路由按注册自动生成；卡片专属图标放 `toolIcon.tsx`（default 导出 ReactNode），通配发现、零注册。
+工具不挂在 publisher 名下，另用**本地插件**：一个插件 = 一条登记 + 一页，目录同样不入库。
+
+```
+webview/plugins/<id>/       # 整个目录不入库；id 就是目录名
+  plugin.config.ts          # 登记（必需）
+  index.tsx                 # 这一页，默认导出 React 组件（必需）
+  icon.tsx                  # 卡片与导航上的图标（可选，default 导出 ReactNode）
+  components/               # 插件自己的组件（可选）
+```
+
+```ts
+// plugin.config.ts
+export default {
+  id: "<id>",               // 必须与目录名相同
+  name: "示例工具",
+  description: "一句话描述",
+  color: "#0E559E",
+  alias: { "@demo-tool": "./components" },   // 可选：插件内部用的短路径别名
+}
+```
+
+登记合格的插件自动得到三样：首页卡片、导航「插件」分组里的一条、路由 `/plugins/<id>`。不需要改任何公共代码，也不需要生成任何文件。
+
+文章和私有组件也可以一起放进插件目录（保留 `publisher.config.ts` 与 `articles/`，这个插件顺带是内容源），一个仓库同时装下文章和工具页。这时 `alias` 写在清单或内容配置里都行，同一个别名只在一处写。
 
 ## 构建与裁剪
 

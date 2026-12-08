@@ -4,7 +4,7 @@
  * 和 Home cards 完全独立：
  * - Home 卡片只决定首页展示
  * - 这里只决定 navbar 面板里的分组/条目
- * - publisher 工具作为独立分组追加，不复用 Home CardData
+ * - 本地插件作为独立分组追加，不复用 Home CardData
  */
 import {
   BookOpen,
@@ -14,7 +14,7 @@ import {
   FileText,
   Home as HomeIcon,
   Palette,
-  Package,
+  Puzzle,
   Settings as SettingsIcon,
   Square,
   Wrench,
@@ -32,7 +32,7 @@ import { WechatCoverIcon } from '@apps/WechatCoverMaker/icon'
 import { WechatSettingsIcon } from '@apps/WechatSettings/icon'
 import { WechatMaterialIcon } from '@apps/WechatMaterial/icon'
 import { WechatDraftIcon } from '@apps/WechatDraft/icon'
-import { publisherNavItems } from '@dev/tools/publisherToolsLoader.tsx'
+import { pluginNavItems } from '@dev/plugins/pluginsLoader.tsx'
 import routerPaths from '@dev/router/paths.ts'
 
 const mainGroup: ExPubNavGroup = {
@@ -187,12 +187,13 @@ const toolsGroup: ExPubNavGroup = {
   ],
 }
 
-const publisherGroup: ExPubNavGroup = {
-  id: 'publisher',
-  title: 'Publisher 工具',
-  icon: <Package className="w-full h-full" />,
+// 本地插件（webview/plugins/<id>/，目录不入库）：没有插件时这一组为空，自动不显示
+const pluginsGroup: ExPubNavGroup = {
+  id: 'plugins',
+  title: '插件',
+  icon: <Puzzle className="w-full h-full" />,
   accent: '#7C4DFF',
-  items: publisherNavItems,
+  items: pluginNavItems,
 }
 
 export interface ExPubNavConfig {
@@ -205,7 +206,7 @@ export const expubNavConfig: ExPubNavConfig = {
     mainGroup,
     contentGroup,
     toolsGroup,
-    publisherGroup,
+    pluginsGroup,
   ].filter((group) => group.items.length > 0),
 }
 

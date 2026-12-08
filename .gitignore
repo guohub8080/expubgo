@@ -280,6 +280,11 @@ ignore_dir/
 webview/publishers/*
 !webview/publishers/.gitkeep
 
+# 本地插件 - 独立 git 仓（只保留 .gitkeep）。协议见 devDocs/PLUGIN_SPEC.md。
+# 同一个坑：规则必须带 webview/ 前缀，否则私有插件内容会暴露成未跟踪文件
+webview/plugins/*
+!webview/plugins/.gitkeep
+
 # Auto-generated TypeScript paths (run pnpm sync:paths to regenerate)
 tsconfig.publisher.json
 

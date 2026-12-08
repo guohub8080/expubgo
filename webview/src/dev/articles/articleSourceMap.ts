@@ -2,7 +2,7 @@
  * JSX 文章源清单：三张 import.meta.glob 清单的归一，与「取默认导出」的公共读法。
  *
  * 发现规则与 articlesLoader 扫描 index.json 的规则一致，key 也同形态（换扩展名即得源码路径）：
- * 各 publisher 配置的 articleDir 下以 index.tsx 结尾的文件（key 为 /publishers/<name>/…）、
+ * 各内容源配置的 articleDir 下以 index.tsx 结尾的文件（key 为 /publishers/<name>/… 或 /plugins/<id>/…）、
  * 内置示例 src/dev/articles/examples/ 下（key 为 ./examples/…）。
  *
  * 清单本身在生成的 articleSources.generated.ts 里（含本地目录名），由调用方传入，本文件不引入它：
@@ -17,9 +17,9 @@ export type T_ArticleSourceLoader = () => Promise<unknown>
 
 /** 生成文件 articleSources.generated.ts 的导出形状（调用方把整个模块对象传进来） */
 export interface I_ArticleSourceMaps {
-  /** 各 publisher 的配置模块（key 为 /publishers/<name>/publisher.config.ts） */
+  /** 各内容源的配置模块（key 为 /publishers/<name>/publisher.config.ts 或 /plugins/<id>/publisher.config.ts） */
   publisherSourceConfigModules: Record<string, { default: { publisherId: string; articleDir?: string } }>
-  /** 各 publisher 的 JSX 文章源（key 为 /publishers/<name>/…/index.tsx） */
+  /** 各内容源的 JSX 文章源（key 为 /publishers/<name>/…/index.tsx 或 /plugins/<id>/…/index.tsx） */
   publisherArticleSourceModules: Record<string, T_ArticleSourceLoader>
   /** 内置示例的 JSX 文章源（key 为相对 src/dev/articles 的路径，如 ./examples/<slug>/index.tsx） */
   exampleArticleSourceModules: Record<string, T_ArticleSourceLoader>

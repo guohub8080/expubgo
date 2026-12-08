@@ -4,7 +4,7 @@ import MainLayout from '../components/layout/MainLayout'
 import Home from '../apps/Home'
 import Settings from '../apps/Settings'
 import { exBookGoRoutes } from "@guohub8080/expub-suitekit/exbookgo/books";
-import { generatePublisherToolRoutes } from "@dev/tools/publisherToolsLoader";
+import { generatePluginRoutes } from "@dev/plugins/pluginsLoader";
 import { Lazy, resilientLazy } from './routeComponents'
 import NotFound from '../apps/NotFound'
 import { viewRoutes } from '../apps/ArticleViewer/routes'
@@ -43,7 +43,7 @@ export const mainRoutes: RouteObject[] = [
                 element: <Home />
             },
             ...exBookGoRoutes,
-            ...generatePublisherToolRoutes(),
+            ...generatePluginRoutes(),
             {
                 path: "settings",
                 element: <Settings />

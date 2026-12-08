@@ -2,7 +2,7 @@
 
 为在本仓库（**expubgo** —— Web 应用 + 桌面壳；GitHub 仓库 [guohub8080/expubgo](https://github.com/guohub8080/expubgo)）中工作的 AI agent 提供指引。
 
-**仓库布局（2026-12-06 起）**：根目录是桌面工程（`src-tauri/` + 转发用的根 `package.json`），网页内容全部在 `webview/` 子目录（独立的 Vite 工程）。**本文凡写 `src/…`、`scripts/…`、`publishers/…` 或配置文件名而未特别说明的，都相对 `webview/`**。详见「桌面版（Tauri）与双构建隔离」。
+**仓库布局（2026-12-06 起）**：根目录是桌面工程（`src-tauri/` + 转发用的根 `package.json`），网页内容全部在 `webview/` 子目录（独立的 Vite 工程）。**本文凡写 `src/…`、`scripts/…`、`publishers/…`、`plugins/…` 或配置文件名而未特别说明的，都相对 `webview/`**。详见「桌面版（Tauri）与双构建隔离」。
 
 ## 命令
 
@@ -64,7 +64,8 @@ Web 命令在仓库根执行时由根 `package.json` **原样转发**到 `webvie
 - `webview/`（仓库根）—— 独立的 Vite 工程：自己的 `package.json` / 锁文件 / `node_modules` / `.npmrc`。下三条及后文所有相对路径都在它里面
 - `src/dev/` —— 主 React 应用（apps、components、stores、router、styles、utils、shadcn UI、pubComponents 发布组件库、pubUtils 发布工具）
 - `src/books/{Name}/` —— 纯内容的「书」章节，由约定式 loader 发现
-- `publishers/{name}/` —— publisher 内容与组件（文章 + components + tools + publisher.config.ts）
+- `publishers/{name}/` —— 内容源（文章 + components + publisher.config.ts），目录不入库
+- `plugins/{id}/` —— 本地插件（`plugin.config.ts` 登记 + `index.tsx` 那一页，可带 `icon.tsx`），目录不入库；目录里放了 `publisher.config.ts` 的插件顺带是内容源（协议见 `devDocs/PLUGIN_SPEC.md`）
 - `src/dev/articles/` —— 文章系统核心（articlesLoader、publisher 注册）
 - `src/dev/desktop/` —— 桌面能力接缝与运行时（见「桌面版与双构建隔离」）
 - `devDocs/`（仓库根）—— 先定清楚的开发文档：`PLUGIN_SPEC.md`（本地插件协议：独立登记、独立一页，目录不入库。**已定**，2026-12-08 站长把七条待定全按建议定下，记录在文末；动插件相关的东西前先读它，改协议先改它）
@@ -110,7 +111,7 @@ src/books/{Name}/
 - `SvgComponentsDoc` 暂留旧 `BookLayout`/loader，后续再迁。
 - **CSS 隔离**：`src/dev/styles/suitekit.css` 用 `@layer expub-suitekit, theme, base, components, utilities` 把套件 CSS 压到最低优先级；且它只由 book 父路由的 `loader` 动态 import，不进入 `main.tsx`，所以 Home/Settings/view 初始 CSS 不含套件样式。这样套件的 `.border-b` 等通用 utilities 不会覆盖站点响应式类（曾把 ActionPanel 头部 `lg:border-b-0` 盖掉）。`--expub-*` 在 `global.css` 末尾 alias 到站点 `--color-*`。
 - **Navbar modal**：`Navigation` 仍保留品牌/胶囊/actions/book-toc；中间导航面板已改用 suite `ExPubSiteNavPanel`，遮罩、modal/sheet、portal、ESC、body 锁滚动由套件负责。**导航栏窄屏紧凑形态（2026-12-07）**：断点 550 在 `MainLayout` 的 `NAVBAR_COMPACT_BREAKPOINT` 一处声明——视口窄于它时字标收起只剩图标，中区胶囊并入行内、紧跟图标左对齐（套件 `centerInlineBreakpoint` + 品牌槽状态的 `isCompact`，两件事同一次渲染切换）；550 及以上字标显示、胶囊居中。整个应用最窄按 400 设计。
-- **Navbar items**：`src/dev/navigation/expubNavConfig.tsx` 是独立配置，和 Home cards 解耦；`NavigationPanel` 只负责点击导航，渲染交给 `ExPubSiteNavList`；publisher 工具用 `publisherNavItems` 作为独立分组。
+- **Navbar items**：`src/dev/navigation/expubNavConfig.tsx` 是独立配置，和 Home cards 解耦；`NavigationPanel` 只负责点击导航，渲染交给 `ExPubSiteNavList`；本地插件用 `pluginNavItems` 作为独立分组（「插件」），没有插件时这一组为空、自动不显示。
 
 ### 文章系统（expubgo 特有）
 
@@ -123,7 +124,7 @@ src/books/{Name}/
 - **渲染**：`generateArticleRoutes()` 为每篇本地文章生成静态路由 `/view/<publisherId>/<id>`，文章对象挂在路由 `handle.article`（`ArticleRouteHandle`）；中栏 `PreviewArea` 用 `useMatches()` 取到它，`serializeWechatArticleJsx(article.jsx)` 后经 `dangerouslySetInnerHTML` 整段写进 `<article>`——没有包裹层，容器 `innerHTML` 即文章原样（复制 / 发送 / 取图都读这个容器）。预渲染只产出外框 + 加载占位（`ArticleViewer` 是懒加载，服务端不等 chunk），正文在浏览器里挂载后才有——与改造前一致
 - **命名空间在序列化结果里不可见**：渲染正文时 `svg` 自身进 SVG 命名空间、`foreignObject` 自身留在 SVG 只把子节点切回 HTML、其余随父。建错了序列化出来字节完全相同（`<foreignObject>`），症状是整块 0×0——验证只能看渲染结果（几何 / 像素），逐字节比对发现不了
 - glob 分支经生成文件（见下节）配合 `__PUB_<NAME>__` 构建期常量做选择性构建（未启用 publisher 的分支被 tree-shake）
-- `src/dev/tools/publisherToolsLoader.tsx` —— 读取各 `publisher.config.ts` 的 `tools` 字段自动注册工具卡片 + 路由；工具代码放 `publishers/<p>/tools/<toolId>/`，必须在 articles/ 之外；专属图标放 `publishers/<p>/toolIcon.tsx`。
+- `src/dev/plugins/pluginsLoader.tsx` —— 本地插件的加载器：三个通配 glob 发现 `plugins/<id>/` 下的 `plugin.config.ts`（登记）、`index.tsx`（这一页）、`icon.tsx`（可省），登记成首页卡片、导航「插件」分组里的一条、路由 `plugins/<id>`（懒加载写法与其他功能页相同）。登记不合格的（清单没有默认导出、缺 `id`、`id` 与目录名不一致、缺 `name`、找不到 `index.tsx`）报一行并跳过，不让壳子跟着起不来。通配路径里不含插件名字，所以前端不需要生成的分支文件。**旧的「publisher 专属工具」**（`publisher.config.ts` 的 `tools` 字段、`tools/<toolId>/`、`toolIcon.tsx`）与读它的加载器已于 2026-12-08 删除，不留兼容、旧地址 `tools/<publisherId>/<toolId>` 不跳转：要一页自己的界面就做成插件（协议见 `devDocs/PLUGIN_SPEC.md`）
 
 ### Publisher 选择性构建（expubgo 特有）
 
@@ -132,10 +133,14 @@ PUBLISHERS=<p1>,<p2>       逗号分隔目录名；不传 = 全部启用
 PUBLISHERS_MODE=include|exclude
 ```
 
-- `vite.config.ts` 的 `generatePublisherAliases()` 扫描 `publishers/*/publisher.config.ts` 的 `alias` 对象生成 @短路径 别名（具体别名在各 publisher 私有配置中声明，公共代码不含目录名）；新增 publisher 只需建目录 + 配置文件，无需改 vite.config。
-- `scripts/sync-publisher-tsconfig.cjs` 把同一份别名同步进 `tsconfig.publisher.json`；`tsconfig.app.json` **extends** 该文件，三处别名因此保持一致。新增静态别名要同时改 vite.config 和 sync 脚本的 STATIC_PATHS。
-- **公共代码零目录名（隐私约定）**：`vite.config.ts` 的 `ALL_PUBLISHERS` 由扫描 `publishers/` 动态得出；按名字拆分的 `import.meta.glob` 分支（含 `__PUB_<NAME>__` 守卫）全部在 **生成文件** `src/dev/articles/publisherBranches.generated.tsx`（gitignore，由 `pnpm gen:pub` / 构建链现场生成，publishers 为空时生成空对象版本）。`articlesLoader` / `SideList` / `PublisherAccountManager` / `publisherToolsLoader` 只 import 生成文件的导出。**任何公共文件都不得出现 publisher 真实目录名**（文档示例用 `<name>`、`@demo` 占位）。
-- 新增 publisher 的完整流程：建 `publishers/<name>/` 目录 + `publisher.config.ts`，然后跑 `pnpm sync:paths && pnpm gen:pub`（dev/build 链会自动跑）——无需改任何公共代码。工具卡片专属图标：放 `publishers/<name>/toolIcon.tsx`（default 导出 ReactNode），壳子经通配 glob 自动发现。
+**内容源有两个根**（2026-12-08 起）：`publishers/<name>/`，以及 `plugins/<id>/` 下放了 `publisher.config.ts` 的目录（插件顺带是内容源）。`publishers/` 是纯内容根——非隐藏子目录必须带 `publisher.config.ts`，缺了直接报错；`plugins/` 下没带它的只是一个插件，不算内容源。两个根下同名直接报错。
+
+- **扫描规则只写一处**：`scripts/content-sources.cjs`（内容源名单、插件清单、别名、冲突检查），`generate-publisher-branches.cjs` 与 `sync-publisher-tsconfig.cjs` 共用；`vite.config.ts` 自带同一份的 TS 写法（它归 `tsconfig.node.json` 单独检查，不引脚本），改规则要两边一起改
+- **别名两处来源、两处都可省**：内容配置 `publisher.config.ts` 与插件清单 `plugin.config.ts` 里的 `alias` 对象（`{ "@别名": "./相对路径" }`，键值两侧的引号单双都认，路径以配置所在目录为基准），生成 @短路径 别名。同一个别名只在一处声明；具体别名在各私有配置中，公共代码不含目录名。`vite.config.ts` 的 `generateContentAliases()` 与 sync 脚本的 `collectAliases` 各读一遍，两种冲突都直接报错：与静态别名重复、被另一份配置先用
+- `scripts/sync-publisher-tsconfig.cjs` 把同一份别名同步进 `tsconfig.publisher.json`（插件别名并进这个文件，不另起）；`tsconfig.app.json` **extends** 该文件，三处别名因此保持一致。新增静态别名要同时改 vite.config 和 sync 脚本的 STATIC_PATHS。
+- **公共代码零目录名（隐私约定）**：`vite.config.ts` 的 `ALL_PUBLISHERS` 由扫描两个根动态得出；按名字拆分的 `import.meta.glob` 分支（含 `__PUB_<NAME>__` 守卫）全部在 **生成文件** `src/dev/articles/publisherBranches.generated.tsx`（gitignore，由 `pnpm gen:pub` / 构建链现场生成，没有内容源时生成空对象版本）。`articlesLoader` / `SideList` / `PublisherAccountManager` 只 import 生成文件的导出。本地插件那一页不经过生成文件——加载器用通配 glob 发现。**任何公共文件都不得出现 publisher 或插件的真实目录名**（文档示例用 `<name>`、`@demo` 占位）。
+- 新增内容源的完整流程：建 `publishers/<name>/` 目录 + `publisher.config.ts`，然后跑 `pnpm sync:paths && pnpm gen:pub`（dev/build 链会自动跑）——无需改任何公共代码。
+- 新增本地插件的完整流程（协议见 `devDocs/PLUGIN_SPEC.md`）：建 `plugins/<id>/` 目录 + `plugin.config.ts`（`id` 必须等于目录名、`name` 必填）+ `index.tsx`（那一页的默认导出），卡片、导航、路由 `/plugins/<id>` 自动出来，**不需要生成任何文件**；图标可选（`icon.tsx`，default 导出 ReactNode）。清单里写了 `alias` 的要重跑 `pnpm sync:paths`，开发服务也要重新加载配置才认得新别名。插件目录下的代码不在壳子的 typecheck 范围（`tsconfig.app.json` 只 include `src`，与从前的 publisher 工具一样），能不能编过靠开发服务与构建说话
 
 ### 桌面版（Tauri）与双构建隔离
 
@@ -238,7 +243,7 @@ PUBLISHERS_MODE=include|exclude
 **三层内容通道**：
 
 1. **内置内容**（`src/books/`、`src/dev/articles/examples/`）——公开示例，随壳子构建（示例文章现为冻结态，见「文章系统」）
-2. **插件制度**（`publishers/`，本地）——本地开发/私用模式照旧，文章对象文件编译进本地构建
+2. **内容插件制度**（`publishers/`，以及 `plugins/` 下带了 `publisher.config.ts` 的目录，本地）——本地开发/私用模式照旧，文章对象文件编译进本地构建
 3. **网络制度**（运行时）——壳子动态接收任意 HTTP 内容源，拉取文章对象后自己渲染
 
 **文章对象与清单契约（实现无关）**——壳子只认形状，不关心上游是 JSX / MDX / 手写常量：
@@ -264,7 +269,7 @@ PUBLISHERS_MODE=include|exclude
 - **连接方向**：壳子永远是 HTTP 客户端。`pub:push` 打开 `壳子地址/settings?source=<源地址>` 自动连接——一键直连收在设置页的「网页连接」分区（`NetworkSourcesSettings` 读到 `source` 参数就填入并连接一次，随后把参数从网址去掉，刷新不会重连），没有独立的 connect 页
 - **产物形态**：文章对象 JSON（`jsx` 里的 style 即微信最终形态）。**不做**浏览器端编译/远程 ESM——用户端自己决定怎么写怎么转换，壳子零上游知识
 - **CORS**：吃跨域的只有两处 fetch（manifest 与文章 JSON）。GitHub Pages 对静态资源统一带 `Access-Control-Allow-Origin: *`（文章 JSON 实测），可直接当源的宿主
-- **工具（tools）继续走插件制度**，网络制度只覆盖文章
+- **工具页走本地插件**（`plugins/<id>/`，见 `devDocs/PLUGIN_SPEC.md`），网络制度只覆盖文章
 - **浏览器约束**：本机源用 `localhost`/`127.0.0.1`；本地源 server 带 `Access-Control-Allow-Origin: *` + `Access-Control-Allow-Private-Network: true`
 - **源配置存储**：localStorage（atomWithStorage），互不可见
 - **源侧模板仓库**：原 `pub:serve` 产出的是完整 HTML + postMessage 上报，需改为产出文章对象 JSON（浏览器内跑 `toStaticArticle` 再静态托管）；现状待改
@@ -319,7 +324,7 @@ PUBLISHERS_MODE=include|exclude
 
 在 `vite.config.ts`、`scripts/sync-publisher-tsconfig.cjs`（STATIC_PATHS → tsconfig.publisher.json）两处配置一致 —— 新增别名时两处都要同步。`tsconfig.app.json` extends `tsconfig.publisher.json` 自动继承。
 
-主要别名：`@` → `src/`，`@dev`、`@apps`、`@comps`、`@assets`、`@utils`、`@api`、`@styles`、`@shadcn`、`@books`、`@mdx`、`@pub-html`、`@sns`、`@pub-utils`、`@svg-anim`、`@book-svg-tool`、`@book-comps`、`@articles`、`@publishers`，以及各 publisher 私有配置声明的动态别名。可解析扩展名 `[".ts", ".tsx", ".js", ".jsx", ".mdx", ".md"]`。
+主要别名：`@` → `src/`，`@dev`、`@apps`、`@comps`、`@assets`、`@utils`、`@api`、`@styles`、`@shadcn`、`@books`、`@mdx`、`@pub-html`、`@sns`、`@pub-utils`、`@svg-anim`、`@book-svg-tool`、`@book-comps`、`@articles`、`@publishers`，以及各内容源与本地插件在私有配置里声明的动态别名（扫描得出，不用手加）。可解析扩展名 `[".ts", ".tsx", ".js", ".jsx", ".mdx", ".md"]`。
 
 ## 规范
 
