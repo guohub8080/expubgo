@@ -14,6 +14,9 @@ export const FLOW_COLUMN_WIDTH = 200
 /** 竖图最高到一列宽的多少倍；再高的图不再拉高 */
 export const FLOW_MAX_PORTRAIT = 4 / 3
 
+/** 高度只差这么点算一样高（浮点误差）：真正更矮的那一列才算更矮 */
+const FLOW_EPSILON = 1e-6
+
 /** 横图占几列：宽高比不小于 minRatio 的占 columns 列，其余占一列 */
 export interface I_FlowWideSpan {
   minRatio: number
@@ -86,7 +89,7 @@ export function layoutFlow(props: { width: number; ratios: number[] } & I_FlowOp
       const slice = columnHeights.slice(start, start + span)
       const startTop = Math.max(...slice)
       const startRagged = startTop - Math.min(...slice)
-      if (startTop < top - 0.5 || (Math.abs(startTop - top) <= 0.5 && startRagged < ragged)) {
+      if (startTop < top - FLOW_EPSILON || (Math.abs(startTop - top) <= FLOW_EPSILON && startRagged < ragged - FLOW_EPSILON)) {
         column = start
         top = startTop
         ragged = startRagged
