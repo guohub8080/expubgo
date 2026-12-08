@@ -393,7 +393,7 @@ export default function MaterialImagePicker({ account, selectedMediaId, onPick }
             spellCheck={false}
             autoComplete="off"
             disabled={isNil(account) || (state.status === 'ready' && state.totalCount === 0)}
-            className={cn('h-8 pl-8 text-xs', query !== '' && 'pr-8')}
+            className={cn('h-8 border-border/70 bg-background pl-8 text-xs', query !== '' && 'pr-8')}
           />
           {query !== '' && (
             <button

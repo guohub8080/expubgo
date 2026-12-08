@@ -401,7 +401,7 @@ export default function DraftList({ box, mediaId, articleIndex, isInDrawer = fal
                   onChange={(event) => setQuery(event.target.value)}
                   placeholder="搜索标题"
                   aria-label="搜索草稿标题"
-                  className="h-8 pr-2 pl-8 text-sm"
+                  className="h-8 border-border/70 bg-background pr-2 pl-8 text-sm"
                   disabled={draftList.items.length === 0}
                 />
               </div>

@@ -123,7 +123,7 @@ export default function FullscreenArticleMenu() {
               <Input
                 type="search"
                 placeholder="搜索标题、作者、标签..."
-                className="pl-8 h-8 text-sm"
+                className="border-border/70 bg-background pl-8 h-8 text-sm"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 autoFocus

@@ -71,7 +71,7 @@ export default function LocalArticlePicker({ isOpen, onOpenChange, onPick, exclu
         <DialogTitle>选一篇本地文章</DialogTitle>
         <div className="relative">
           <Search className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground/70" />
-          <Input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="搜索标题" aria-label="搜索本地文章标题" className="h-8 pl-8 text-sm" />
+          <Input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="搜索标题" aria-label="搜索本地文章标题" className="h-8 border-border/70 bg-background pl-8 text-sm" />
         </div>
         {renderBody()}
       </DialogContent>
