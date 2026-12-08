@@ -12,10 +12,11 @@
  * 列表区是浅灰底槽、卡是白的：靠底色区分卡片，卡上不再描边，免得左栏外框里再套一圈框。
  * 副标题是正文的摘要，有才写：头条里不截断，次条的小方块旁边最多两行。此外什么都不写：不写时间、不写「头条 / 次条」、
  * 也不写「N 篇」，一次推送里有几篇，看卡里有几块。
- * **选中**：那一篇外侧有一圈 5px 的蓝色描边（outline，不占位置，压在四周的留白上、伸得进邻篇也伸得出卡片），
+ * **选中**：那一篇外侧有一圈 6px 的蓝色描边（outline，不占位置，压在四周的留白上、伸得进邻篇也伸得出卡片），
  * 卡片的形状与底色都不变（站长：「是外描边啊」）。所以卡片自己不裁切，首尾两篇各自圆角。
  * 卡只是容器，没有组头、没有父行、没有展开箭头，不会被读成「父子层级」。
- * 有未保存的修改或编排的草稿带一个琥珀点（同一条草稿的每一篇都带，落在那一块的右上角）。
+ * **黄点只给真正改过的那一篇**（站长：「谁具体的改才冒黄色的点」）：这一篇自己的信息改过，或者编排稿里它的位置变了、被移走了、
+ * 被并进了别的推送；同一张卡里没动过的篇不带点。
  */
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router'
@@ -39,7 +40,7 @@ import { useMaterialImage } from '../../hooks/materialImage'
 import { coverSourceOf, draftCoverStyle } from '../../draftCover'
 import { draftTitleOf } from '../../draftTitle'
 import { COVER_RATIO_MAIN, COVER_RATIO_SQUARE } from '../DraftInfoPanel/coverCrops'
-import { NEW_PUSH_KEY, isPushDraftClean, useWechatDraftStore } from '../../store/useWechatDraftStore'
+import { NEW_PUSH_KEY, articleEditKey, useWechatDraftStore, type T_DraftSlot } from '../../store/useWechatDraftStore'
 import { WechatApiErrorCard } from '../WechatApiErrorCard'
 
 interface I_DraftListProps {
@@ -71,17 +72,17 @@ export function DraftThumb({ url, isSelected, size = 48 }: { url: string; isSele
   )
 }
 
-/** 未保存标记：有没写回微信的修改或编排时，封面右上角的一个点 */
+/** 未保存标记：这一篇有没写回微信的修改或编排时，右上角的一个小黄点（2026-12-08 站长：「再小一些，现在太粗了」→ 6px） */
 function UnsavedDot() {
-  return <span className="absolute top-3 right-3 size-2 rounded-full bg-amber-500 ring-2 ring-white" title="有未保存的修改" aria-label="有未保存的修改" />
+  return <span className="absolute top-3 right-3 size-1.5 rounded-full bg-amber-500 ring-2 ring-white" title="有未保存的修改" aria-label="有未保存的修改" />
 }
 
 /**
  * 一次推送里的某一篇，版式照公众号后台原生的样子（2026-12-08 站长：「就做成微信的原生的那种吧」「头条的图就是 2.35：1；
  * 如果是次条，那么就是只在左边放一个有 margin 的方形 1:1 的图，然后右边是题目和 Description」）。
  * 头条是通栏大图（只放 2.35:1 这一档，贴着卡片的上、左、右），下面标题、副标题；次条是横排，左边一个四周留边的 1:1 小方块，右边标题、副标题。
- * 选中：这一篇**外侧**一圈 5px 蓝色描边（outline，不占位置、不是 border——站长：「蓝色边框翻倍，成 4pixel 描边，而且不是 border
- * （因为 border 会占用空间）」「是外描边啊」「要不再粗一点这个描边」→ 6px，又「再小一些，现在太粗了」→ 5px），压在四周的留白上；形状与底色不变。
+ * 选中：这一篇**外侧**一圈 6px 蓝色描边（outline，不占位置、不是 border——站长：「蓝色边框翻倍，成 4pixel 描边，而且不是 border
+ * （因为 border 会占用空间）」「是外描边啊」「要不再粗一点这个描边」→ 6px），压在四周的留白上；形状与底色不变。
  *
  * 封面按原图裁：草稿带回来的封面地址是微信按这一篇的展示比例裁过的那张，而两档坐标是相对原图的，
  * 所以按素材 id 另取原图来裁（取回的地址有缓存）；原图还没取到、或这篇没有素材 id 时，先用手上的地址顶着。
@@ -115,8 +116,8 @@ function DraftArticleRow({ account, item, article, total, isHead, isLast, isSele
         // 卡片的圆角由首尾两篇自己圆（卡片不裁切，选中的外描边才伸得出去）
         isHead && 'rounded-t-xl',
         isLast && 'rounded-b-xl',
-        // 选中：外侧一圈 5px 描边，浮在相邻的内容之上
-        isSelected && 'z-10 outline-5 outline-primary',
+        // 选中：外侧一圈 6px 描边，浮在相邻的内容之上
+        isSelected && 'z-10 outline-6 outline-primary',
       )}
     >
       {/* 头条：封面通栏，贴着卡片的上、左、右，卡片的圆角就是它的圆角（2.35:1 这一档）。
@@ -148,12 +149,13 @@ function DraftArticleRow({ account, item, article, total, isHead, isLast, isSele
  * 这一条推送的每一篇都在这张卡里，头条在上、次条在下，篇与篇之间只隔一条浅分线。
  * 卡只是容器：不写标题、不可点、不在条目序列里，所以不会被读成「父级」。
  */
-function DraftPushCard({ account, item, mediaId, articleIndex, isHasUnsaved, onOpen }: {
+function DraftPushCard({ account, item, mediaId, articleIndex, isArticleDirty, onOpen }: {
   account: I_WechatApiAccount | undefined
   item: I_DraftSummary
   mediaId: string
   articleIndex: number
-  isHasUnsaved: boolean
+  /** 第几篇有没保存的东西（黄点只给真正改过的那一篇） */
+  isArticleDirty: (index: number) => boolean
   onOpen: (index: number) => void
 }) {
   const total = item.articles.length
@@ -167,7 +169,7 @@ function DraftPushCard({ account, item, mediaId, articleIndex, isHasUnsaved, onO
       isHead={index === 0}
       isLast={index === total - 1}
       isSelected={mediaId === item.mediaId && articleIndex === index}
-      isHasUnsaved={isHasUnsaved}
+      isHasUnsaved={isArticleDirty(index)}
       onOpen={() => onOpen(index)}
     />
   ))
@@ -192,7 +194,7 @@ function NewPushRow({ slotCount, isSelected, onOpen }: { slotCount: number; isSe
       onClick={onOpen}
       className={cn(
         'relative flex w-full flex-col overflow-hidden rounded-xl border border-dashed border-border bg-background text-left transition-colors duration-200 hover:bg-accent/40',
-        isSelected && 'z-10 outline-5 outline-primary',
+        isSelected && 'z-10 outline-6 outline-primary',
       )}
     >
       {/* 封面位：与头条同形，贴着这张卡的上、左、右 */}
@@ -243,10 +245,19 @@ export default function DraftList({ box, mediaId, articleIndex, isInDrawer = fal
     setMobileDraftList(false)
   }
 
-  /** 这条草稿有没有没写回微信的东西：编排稿不是原样，或哪一篇有未保存的修改 */
-  const isDraftDirty = (item: I_DraftSummary): boolean => {
-    if (!isPushDraftClean(pushDraftMap[item.mediaId], item.mediaId, item.articles.length)) return true
-    return Object.keys(articleEditMap).some((key) => key.startsWith(`${item.mediaId}:`))
+  /**
+   * 这一篇有没有没写回微信的东西。左栏的黄点只给真正改过的那一篇（2026-12-08 站长：「谁具体的改才冒黄色的点」）：
+   * 自己的信息改过；或者编排稿里它的位置变了、被移走了、被并进了别的推送。
+   */
+  const isArticleDirtyOf = (item: I_DraftSummary, index: number): boolean => {
+    if (isNotNil(articleEditMap[articleEditKey(item.mediaId, index)])) return true
+    const isOwnSlot = (slot: T_DraftSlot): boolean => slot.source === 'wechat' && slot.mediaId === item.mediaId && slot.index === index
+    // 被并进别的推送：保存时这一篇会跟着走
+    if (Object.entries(pushDraftMap).some(([ownerMediaId, draft]) => ownerMediaId !== item.mediaId && draft.slots.some(isOwnSlot))) return true
+    const own = pushDraftMap[item.mediaId]
+    if (isNil(own)) return false
+    // 在自己的推送里换了位置，或者已经不在篇目里了
+    return own.slots.findIndex(isOwnSlot) !== index
   }
 
   /** 列表区的主体：按场景分占位 */
@@ -299,7 +310,7 @@ export default function DraftList({ box, mediaId, articleIndex, isInDrawer = fal
             item={item}
             mediaId={mediaId}
             articleIndex={articleIndex}
-            isHasUnsaved={isDraftDirty(item)}
+            isArticleDirty={(index) => isArticleDirtyOf(item, index)}
             onOpen={(index) => openDraft(item, index)}
           />
         ))}
