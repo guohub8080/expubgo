@@ -2,8 +2,8 @@
  * 微信草稿箱的状态（Jotai atoms）。布局形态与微信文章预览页同构：左列表 + 中预览 + 右信息栏。
  * 持久化的只有界面偏好（栏位开关、预览宽度、上次选的账号）与写前快照；草稿数据是接口现拉的，纯内存。
  *
- * 一条草稿 = 一次推送：里面的篇按顺序发出去。编排（调序 / 并入 / 移除）没有单篇接口，
- * 只能「新建一条 + 删旧的」，所以编排先记在内存里（编排稿），点了保存才真的重建。
+ * 一条草稿 = 一次推送：里面的篇按顺序发出去。编排（调序 / 并入 / 移出 / 删除）没有单篇接口，
+ * 只能「新建一条 + 删旧的」，所以编排先记在内存里（编排稿），点了同步才真的重建。
  */
 import { atom, useAtomValue, useSetAtom } from 'jotai'
 import { atomWithStorage } from 'jotai/utils'
@@ -96,9 +96,23 @@ export function draftSlotKey(slot: T_DraftSlot): string {
   return slot.source === 'wechat' ? `w:${slot.mediaId}:${slot.index}` : `l:${slot.viewKey}`
 }
 
-/** 一条草稿的编排稿：篇目按发送顺序排 */
+/** 移出的一个位置（还没同步）：同步后它单独成为一条草稿 */
+export interface I_MovedOutSlot {
+  slot: T_DraftSlot
+  /** 移出时它在篇目里的位置：放回去就落回这里 */
+  fromIndex: number
+}
+
+/** 一条草稿的编排稿：篇目按发送顺序排；移出的篇另记一笔 */
 export interface I_PushDraft {
   slots: T_DraftSlot[]
+  /** 移出的篇；早先存的编排稿没有这一项 */
+  movedOut?: I_MovedOutSlot[]
+}
+
+/** 编排稿里移出的篇（没有这一项的旧编排稿按没有算） */
+export function movedOutSlotsOf(draft: I_PushDraft | undefined): I_MovedOutSlot[] {
+  return defaultTo(draft?.movedOut, [])
 }
 
 /** 原样的编排稿 = 这条草稿现有的篇，顺序不变 */
@@ -106,9 +120,10 @@ export function identityPushSlots(mediaId: string, articleCount: number): T_Draf
   return Array.from({ length: articleCount }, (_value, index) => ({ source: 'wechat' as const, mediaId, index }))
 }
 
-/** 编排稿与原样一致（没有要保存的调整）：篇数相同，且每一篇都是这条草稿自己的、顺序没动 */
+/** 编排稿与原样一致（没有要保存的调整）：没有移出的篇，篇数相同，且每一篇都是这条草稿自己的、顺序没动 */
 export function isPushDraftClean(draft: I_PushDraft | undefined, mediaId: string, articleCount: number): boolean {
   if (isNil(draft)) return true
+  if (movedOutSlotsOf(draft).length > 0) return false
   const identity = identityPushSlots(mediaId, articleCount)
   if (draft.slots.length !== identity.length) return false
   return draft.slots.every((slot, index) => draftSlotKey(slot) === draftSlotKey(identity[index] as T_DraftSlot))

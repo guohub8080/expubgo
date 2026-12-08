@@ -7,6 +7,7 @@
  */
 import { Loader2 } from 'lucide-react'
 import { Button } from '@shadcn/components/ui/button.tsx'
+import { defaultTo } from 'es-toolkit/compat'
 import { cn } from '@shadcn/lib/utils.ts'
 
 /**
@@ -76,14 +77,20 @@ export function DirtyBar(props: {
   )
 }
 
-/** 行内小图标钮（上移 / 下移 / 移除） */
-export function IconButton({ label, isDisabled, onClick, children }: { label: string; isDisabled?: boolean; onClick: () => void; children: React.ReactNode }) {
+/** 行内小图标钮（上移 / 下移 / 移出 / 删除）。`label` 是读屏用的名字；悬停提示缺省与它相同，另有交代才给 `hint` */
+export function IconButton({ label, hint, isDisabled, onClick, children }: {
+  label: string
+  hint?: string
+  isDisabled?: boolean
+  onClick: () => void
+  children: React.ReactNode
+}) {
   return (
     <button
       type="button"
       onClick={onClick}
       aria-label={label}
-      title={label}
+      title={defaultTo(hint, label)}
       disabled={isDisabled === true}
       className="flex size-6 shrink-0 items-center justify-center rounded text-muted-foreground transition-colors hover:bg-foreground/10 hover:text-foreground disabled:pointer-events-none disabled:opacity-30"
     >

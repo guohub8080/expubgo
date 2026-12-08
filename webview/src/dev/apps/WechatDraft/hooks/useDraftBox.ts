@@ -28,6 +28,7 @@ import {
   NEW_PUSH_KEY,
   WECHAT_DRAFT_LIST_INITIAL,
   articleEditKey,
+  movedOutSlotsOf,
   persistSnapshots,
   trimSnapshots,
   useWechatDraftStore,
@@ -316,7 +317,7 @@ export function useDraftBox({ mediaId }: { mediaId: string | undefined }) {
     toast.success('已同步到微信后台')
   }
 
-  /** 保存编排稿：新建一条草稿再删掉被取代的旧草稿。baseMediaId 为空 = 新推送 */
+  /** 同步编排稿：新建一条草稿再删掉被取代的旧草稿；移出的篇各自新建一条单篇草稿。baseMediaId 为空 = 新推送 */
   const savePush = async ({ baseMediaId }: { baseMediaId: string | null }) => {
     const account = activeAccountRef.current
     const key = defaultTo(baseMediaId, NEW_PUSH_KEY)
@@ -338,7 +339,12 @@ export function useDraftBox({ mediaId }: { mediaId: string | undefined }) {
       const sourceCount = draftListRef.current.items.find((item) => item.mediaId === sourceMediaId)?.articles.length
       if (isNotNil(sourceCount) && indexes.size >= sourceCount) consumed.add(sourceMediaId)
     }
-    const result = await rebuildPush({ ctx: makeCtx(account), slots: draft.slots, consumedMediaIds: [...consumed] })
+    const result = await rebuildPush({
+      ctx: makeCtx(account),
+      slots: draft.slots,
+      movedOut: movedOutSlotsOf(draft).map((item) => item.slot),
+      consumedMediaIds: [...consumed],
+    })
     setIsWriting(false)
     if (epochRef.current !== epoch) return
     if ('error' in result) {
@@ -355,12 +361,15 @@ export function useDraftBox({ mediaId }: { mediaId: string | undefined }) {
     setDraftList((prev) => ({
       ...prev,
       items: prev.items.filter((item) => !consumedMediaIds.includes(item.mediaId)),
-      totalCount: Math.max(0, prev.totalCount - consumedMediaIds.length + 1),
+      // 少了被取代的旧草稿，多了重建的那条与移出的篇各自的那几条
+      totalCount: Math.max(0, prev.totalCount - consumedMediaIds.length + 1 + result.movedOutMediaIds.length),
     }))
     void refresh()
     navigateRef.current(`/${routerPaths.wechatDraft}/${encodeURIComponent(result.mediaId)}`)
-    if (result.undeleted.length === 0) toast.success('已重建，草稿 id 已变')
-    else toast(`${result.undeleted.length} 条旧草稿没删掉：${result.undeleted[0].hint}`, { icon: '⚠️' })
+    if (result.undeleted.length === 0) {
+      if (result.movedOutMediaIds.length > 0) toast.success(`已重建；移出的 ${result.movedOutMediaIds.length} 篇各自成为了一条草稿`)
+      else toast.success(baseKey === NEW_PUSH_KEY ? '已创建草稿' : '已重建，草稿 id 已变')
+    } else toast(`${result.undeleted.length} 条旧草稿没删掉：${result.undeleted[0].hint}`, { icon: '⚠️' })
   }
 
   /** 删除整条草稿（不可撤销；确认框由界面负责） */

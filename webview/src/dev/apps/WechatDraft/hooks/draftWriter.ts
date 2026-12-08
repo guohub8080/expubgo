@@ -3,7 +3,8 @@
  *
  * - 整篇更新：以接口返回的原始篇对象为底，盖上改过的信息 / 正文 / 封面。
  * - 重建：把编排稿里的每个位置解成写入用的篇对象，新建一条草稿，再删掉被取代的旧草稿。
- *   顺序永远是「先新建、后删除」：新建失败时旧草稿一根毫毛没动。
+ *   移出的篇各新建一条单篇草稿。顺序永远是「先新建、后删除」：新建失败时旧草稿一根毫毛没动；
+ *   新建到一半失败，就把这一次新建出来的全删掉，旧草稿照旧不动，直接重试即可。
  * - 删除：整条草稿，不可撤销。
  *
  * 封面只认素材库的素材 id：草稿里已有的篇沿用读出来的 id；换封面、给本地文章配封面，
@@ -40,6 +41,8 @@ export interface I_WriteContext {
 export interface I_RebuildResult {
   /** 新草稿的 id */
   mediaId: string
+  /** 移出的篇各自新建出来的草稿 id，顺序与移出的篇一致 */
+  movedOutMediaIds: string[]
   /** 新草稿已建好、但没删掉的旧草稿及其原因（它们成了内容重复的草稿） */
   undeleted: Array<{ mediaId: string; hint: string }>
 }
@@ -82,28 +85,56 @@ export async function writeArticle(props: {
 export async function rebuildPush(props: {
   ctx: I_WriteContext
   slots: T_DraftSlot[]
+  /** 移出的篇：同步后每一篇单独成为一条草稿 */
+  movedOut: T_DraftSlot[]
   /** 被取代的旧草稿：这次推送原来那条 + 整条并进来的其他草稿 */
   consumedMediaIds: string[]
 }): Promise<T_ApiCall<I_RebuildResult>> {
   const { account } = props.ctx
-  // 1. 逐个位置解出写入用的篇对象（有一个解不出来就不动微信）
+  // 1. 逐个位置解出写入用的篇对象（移出的篇也在这里解；有一个解不出来就不动微信）
   const articles: T_DraftArticlePayload[] = []
   for (const slot of props.slots) {
     const one = await resolveSlot({ ctx: props.ctx, slot })
     if ('error' in one) return one
     articles.push(one.value)
   }
-  // 2. 留快照、新建
+  const movedOutArticles: T_DraftArticlePayload[] = []
+  for (const slot of props.movedOut) {
+    const one = await resolveSlot({ ctx: props.ctx, slot })
+    if ('error' in one) return one
+    movedOutArticles.push(one.value)
+  }
+  // 2. 留快照、新建：先建这条，再给移出的篇逐篇建。
+  //    旧草稿删掉之前必须全部建好——移出的篇此刻只在旧草稿里，建不出来就删旧草稿，这一篇就丢了
   props.ctx.snapshot(props.consumedMediaIds)
+  const createdMediaIds: string[] = []
   const created = await createDraft({ account, articles })
   if ('error' in created) return created
+  createdMediaIds.push(created.value)
+  for (const article of movedOutArticles) {
+    const one = await createDraft({ account, articles: [article] })
+    if ('error' in one) {
+      const isRolledBack = await discardCreated({ account, mediaIds: createdMediaIds })
+      return { error: isRolledBack ? one.error : { ...one.error, hint: `${one.error.hint}（刚新建的草稿没删掉，草稿箱里会多出重复的）` } }
+    }
+    createdMediaIds.push(one.value)
+  }
   // 3. 删旧（新建已经成功，删失败只是留下重复草稿）
   const undeleted: I_RebuildResult['undeleted'] = []
   for (const mediaId of props.consumedMediaIds) {
     const removed = await deleteDraft({ account, mediaId })
     if ('error' in removed) undeleted.push({ mediaId, hint: removed.error.hint })
   }
-  return { value: { mediaId: created.value, undeleted } }
+  return { value: { mediaId: created.value, movedOutMediaIds: createdMediaIds.slice(1), undeleted } }
+}
+
+/** 新建到一半失败：把这一次新建出来的草稿删掉，旧草稿不动。删干净了返回 true */
+async function discardCreated(props: { account: I_WechatApiAccount; mediaIds: string[] }): Promise<boolean> {
+  for (const mediaId of props.mediaIds) {
+    const removed = await deleteDraft({ account: props.account, mediaId })
+    if ('error' in removed) return false
+  }
+  return true
 }
 
 /** 一个编排位置 → 写入用的篇对象 */
