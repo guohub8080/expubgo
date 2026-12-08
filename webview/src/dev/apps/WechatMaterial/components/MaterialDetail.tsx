@@ -1,27 +1,24 @@
 /** @jsxImportSource react */
 /**
- * 素材详情弹窗：大图 / 可播放的语音视频、名称、素材 id、地址、更新时间、尺寸；复制 ID、复制地址、删除。
- * 删除有二次确认——删掉的素材如果正被草稿用作封面，那些草稿的封面会失效。
+ * 素材详情弹窗：大图 / 可播放的语音视频、名称、素材 id、地址、更新时间、尺寸；复制 ID、复制地址。
+ * 底部有「删除」钮，但这里不删——点开只弹一句说明，去公众平台后台删（2026-12-08 站长：「为了安全起见请去后台删除」）。
  */
 import { useEffect, useState } from 'react'
-import { Copy, ExternalLink, Loader2, Trash2 } from 'lucide-react'
+import { Copy, ExternalLink, Trash2 } from 'lucide-react'
 import { Dialog, DialogContent, DialogTitle } from '@shadcn/components/ui/dialog.tsx'
-import {
-  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
-} from '@shadcn/components/ui/alert-dialog.tsx'
 import { Button } from '@shadcn/components/ui/button.tsx'
 import { cn } from '@shadcn/lib/utils.ts'
-import { isNil, isNotNil } from 'es-toolkit/predicate'
+import { isNotNil } from 'es-toolkit/predicate'
 import { getDayjs } from '@dev/utils/utDateTime/exDayjs'
 import type { T_MaterialType } from '@dev/wechatApi'
 import { useWechatMaterialStore } from '../store/useWechatMaterialStore'
 import { MATERIAL_TYPE_LABELS, copyToClipboard, materialNameOf } from '../utils'
-import type { T_MaterialLibrary } from '../hooks/useMaterialLibrary'
 
 interface I_MaterialDetailProps {
-  library: T_MaterialLibrary
   /** 这条素材属于哪一类（列表当前类型） */
   type: T_MaterialType
+  /** 点了「删除」：页面只弹一句说明（这里不删） */
+  onRequestDelete: () => void
 }
 
 /** 信息行：标签 + 值（可折行）+ 可选的复制钮 */
@@ -45,9 +42,8 @@ function InfoRow({ label, value, copyLabel, isMono = false }: { label: string; v
   )
 }
 
-export default function MaterialDetail({ library, type }: I_MaterialDetailProps) {
+export default function MaterialDetail({ type, onRequestDelete }: I_MaterialDetailProps) {
   const { selectedMaterial, setSelectedMaterial } = useWechatMaterialStore()
-  const [isShowDeleteConfirm, setIsShowDeleteConfirm] = useState(false)
   const [imageSize, setImageSize] = useState<{ width: number; height: number } | null>(null)
 
   // 换了一条：尺寸重新量
@@ -55,13 +51,6 @@ export default function MaterialDetail({ library, type }: I_MaterialDetailProps)
 
   const item = selectedMaterial
   const close = () => setSelectedMaterial(null)
-
-  const confirmDelete = async () => {
-    if (isNil(item)) return
-    setIsShowDeleteConfirm(false)
-    // 删除失败时详情留着（提示已经弹出），成功才关
-    if (await library.remove(item.mediaId)) close()
-  }
 
   return (
     <Dialog open={isNotNil(item)} onOpenChange={(isOpen) => { if (!isOpen) close() }}>
@@ -126,31 +115,16 @@ export default function MaterialDetail({ library, type }: I_MaterialDetailProps)
               )}
             </div>
 
-            {/* 信息行里地址旁已有复制钮，这里只留删除 */}
+            {/* 信息行里地址旁已有复制钮，这里只留删除（点开是说明：去公众平台后台删） */}
             <div className="flex items-center justify-end gap-2">
-              <Button size="sm" variant="outline" className="h-7 gap-1.5 px-3 text-xs text-destructive hover:bg-destructive/10 hover:text-destructive" onClick={() => setIsShowDeleteConfirm(true)} disabled={library.isRemoving}>
-                {library.isRemoving ? <Loader2 className="size-3.5 animate-spin" /> : <Trash2 className="size-3.5" />}
+              <Button size="sm" variant="outline" className="h-7 gap-1.5 px-3 text-xs text-destructive hover:bg-destructive/10 hover:text-destructive" onClick={onRequestDelete}>
+                <Trash2 className="size-3.5" />
                 删除
               </Button>
             </div>
           </>
         )}
       </DialogContent>
-
-      <AlertDialog open={isShowDeleteConfirm} onOpenChange={setIsShowDeleteConfirm}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>删除这个素材？</AlertDialogTitle>
-            <AlertDialogDescription>
-              删除后无法恢复。如果它正被草稿用作封面，那些草稿的封面会失效。
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>取消</AlertDialogCancel>
-            <AlertDialogAction className="bg-destructive text-white hover:bg-destructive/90" onClick={() => void confirmDelete()}>删除</AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
     </Dialog>
   )
 }

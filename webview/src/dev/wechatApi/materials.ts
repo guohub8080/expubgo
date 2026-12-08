@@ -116,11 +116,6 @@ export function uploadMaterial(props: {
   }).then((result): T_ApiCall<I_MaterialUploadResult> => ('error' in result ? result : result.value.mediaId === '' ? { error: { hint: '素材传上去但没有返回素材 id', ips: [], raw: '' } } : result))
 }
 
-/** 删除永久素材（不可撤销）。素材已经不在了也当成功：调用方要的结果就是它不存在 */
-export function deleteMaterial(props: { account: I_WechatApiAccount; mediaId: string }): Promise<T_ApiCall<true>> {
-  return callWechatApi({ account: props.account, path: '/cgi-bin/material/del_material', body: { media_id: props.mediaId }, normalize: () => true as const, isTreatMissingAsDone: true })
-}
-
 // ────── 上传前的本地判断 ──────
 
 /** 能从素材库页上传的三类（图文素材另有草稿箱接口，不从这里传） */

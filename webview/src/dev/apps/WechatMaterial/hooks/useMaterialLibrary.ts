@@ -1,5 +1,7 @@
 /**
- * 素材库的数据编排（页面级唯一一份）：账号 → 各类计数 + 当前类型的列表（分页，每页 20 条）→ 搜索、上传、删除。
+ * 素材库的数据编排（页面级唯一一份）：账号 → 各类计数 + 当前类型的列表（分页，每页 20 条）→ 搜索、上传。
+ * 这里不删素材（2026-12-08 站长：「为了安全起见请去后台删除」）：界面上点了「删除」只弹一句说明，
+ * 列表里少了一条只会是别处（公众平台后台）删的——翻到空页时落到最后一页。
  * 取过的页按页码缓存在内存里：翻回看过的页不再问接口；搜索要翻遍所有页，取过的页直接用。
  * 两道「代号」负责丢弃在途的旧响应：账号代号（换账号后，旧账号的计数与列表一律不收）、
  * 列表代号（列表每次整体重拉——翻页、换类型、刷新——都换代，之前发出的列表请求回来得再晚也不收）。
@@ -13,7 +15,6 @@ import { clamp, defaultTo } from 'es-toolkit/compat'
 import { isNil, isNotNil } from 'es-toolkit/predicate'
 import {
   WECHAT_MATERIAL_PAGE_SIZE,
-  deleteMaterial,
   fetchMaterialCount,
   fetchMaterialList,
   resolveMaterialUpload,
@@ -72,7 +73,6 @@ export function useMaterialLibrary() {
   const [isSearching, setIsSearching] = useState(false)
   const [searchProgress, setSearchProgress] = useState<I_SearchProgress | null>(null)
   const [uploadProgress, setUploadProgress] = useState<I_UploadProgress | null>(null)
-  const [isRemoving, setIsRemoving] = useState(false)
 
   /** 当前账号：上次选的那个；已被移除（或没选过）取第一个 */
   const activeAccount: I_WechatApiAccount | undefined = defaultTo(accounts.find((account) => account.id === activeAccountId), accounts[0])
@@ -330,49 +330,11 @@ export function useMaterialLibrary() {
     return summary
   }
 
-  /** 删除一条（不可撤销；确认框由界面负责）。成功后从列表、搜索结果、页缓存与计数里去掉 */
-  const remove = async (mediaId: string): Promise<boolean> => {
-    const account = activeAccountRef.current
-    if (isNil(account)) return false
-    const epoch = epochRef.current
-    const type = listRef.current.type
-    setIsRemoving(true)
-    const result = await deleteMaterial({ account, mediaId })
-    setIsRemoving(false)
-    // 删的路上换了账号：不动新账号的列表与计数
-    if (epochRef.current !== epoch) return false
-    if ('error' in result) {
-      toast.error(result.error.hint)
-      return false
-    }
-    const isKept = (item: I_MaterialItem) => item.mediaId !== mediaId
-    const current = listRef.current
-    // 先改页缓存再动列表：退到前一页时拿到的才是改过的那一页（条数与总数一起改，
-    // 否则翻回看过的页时总数还是删之前的）
-    for (const [pageNumber, cached] of pageCacheRef.current) {
-      pageCacheRef.current.set(pageNumber, { ...cached, items: cached.items.filter(isKept), totalCount: Math.max(0, cached.totalCount - 1) })
-    }
-    // 搜索结果里删的可能不在列表当前这一页上：只有它确实在这一页、且这一页只剩它，才算删空
-    const isOnCurrentPage = current.items.some((item) => item.mediaId === mediaId)
-    if (isOnCurrentPage && current.items.length === 1 && current.page > 1) {
-      // 这一页删空了：退到前一页
-      void fetchPage({ type: current.type, page: current.page - 1, isRefresh: false })
-    } else {
-      setMaterialList((prev) => ({ ...prev, items: prev.items.filter(isKept), totalCount: Math.max(0, prev.totalCount - 1) }))
-    }
-    const remainingResults = searchResultsRef.current.filter(isKept)
-    setSearchResults(remainingResults)
-    setSearchPage((prev) => Math.min(prev, pageCountOf(remainingResults.length)))
-    setMaterialCount((prev) => (isNil(prev) ? prev : { ...prev, [type]: Math.max(0, prev[type] - 1) }))
-    toast.success('已删除')
-    return true
-  }
-
   return {
     accounts, activeAccount, materialType, materialList, materialCount,
     query, isSearchMode, isSearching, searchProgress, totalCount, totalPages, page, visibleItems,
-    uploadProgress, isRemoving,
-    search, refresh, goToPage, selectAccount, selectType, uploadFiles, remove,
+    uploadProgress,
+    search, refresh, goToPage, selectAccount, selectType, uploadFiles,
   }
 }
 

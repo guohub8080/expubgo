@@ -1,6 +1,7 @@
 /** @jsxImportSource react */
 /**
- * 从素材库里挑一张图（草稿箱配封面用）：图片素材铺成一排排等高的缩略图（高度一样、宽度按原图比例、不裁切），点一张就是选中。
+ * 从素材库里挑一张图（草稿箱配封面、编排稿选封面、封面制作都用它）：图片素材铺成瀑布流
+ * （排布是公共件 ImageFlow；每块高度跟着原图比例走、不裁切；横图占两列——「适合横向的就横向铺」），点一张就是选中。
  * 翻页看：一页就是接口的一页（20 条，最新在前），页码、上一页 / 下一页、跳页都在下面的分页器上（输进页码就跳）；
  * 看到哪一页就悄悄把下一页（连缩略图）备好，翻过去不用等；取过的页记在内存里，翻回去不再请求。
  * 按文件名找：官方没有按名称搜素材的接口，找的时候把所有页翻一遍、自己筛，边找边出结果，结果在内存里分页。
@@ -10,7 +11,7 @@
  */
 import { useEffect, useRef, useState } from 'react'
 import { CornerDownLeft, FileStack, ImageOff, Loader2, RefreshCw, Search, X } from 'lucide-react'
-import { clamp, defaultTo } from 'es-toolkit/compat'
+import { clamp } from 'es-toolkit/compat'
 import { isNil, isNotNil } from 'es-toolkit/predicate'
 import { Button } from '@shadcn/components/ui/button.tsx'
 import { Input } from '@shadcn/components/ui/input.tsx'
@@ -26,8 +27,9 @@ import {
   type I_WechatApiFailure,
 } from '@dev/wechatApi'
 import type { I_WechatApiAccount } from '@apps/WechatSettings/store/configStore'
+import ImageFlow from '@dev/components/imageFlow/ImageFlow'
+import { markImageBroken, prefetchImageRatios, useImageRatios } from '@dev/components/imageFlow/useImageRatios'
 import { pageCountOf } from '../hooks/useMaterialLibrary'
-import { markImageBroken, prefetchImageRatios, useImageRatios } from '../hooks/useImageRatios'
 import { isMaterialMatch, materialNameOf, materialThumbUrlOf, pagerItems } from '../utils'
 
 interface I_MaterialImagePickerProps {
@@ -42,9 +44,13 @@ interface I_MaterialImagePickerProps {
 const SEARCH_DEBOUNCE_MS = 200
 /** 跳页时还可能再补一位的数，停这么久再跳 */
 const JUMP_WAIT_MS = 600
-/** 缩略图的统一高度与它们之间的间隙（像素） */
-const THUMB_HEIGHT = 72
-const THUMB_GAP = 8
+/** 瀑布流的一列目标宽度（像素）：比素材库页的（200）小一档，选择器是弹窗里的工具，不是浏览页 */
+const PICKER_COLUMN_WIDTH = 150
+const PICKER_MIN_COLUMNS = 2
+/** 横图占两列（2026-12-08 站长：「适合横向的就横向铺」）：宽高比 1.5 以上的占两列，方图 / 竖图占一列 */
+const PICKER_WIDE_SPAN = { minRatio: 1.5, columns: 2 }
+/** 选择器里瀑布流的排法（间隙跟素材库页一样是 12） */
+const PICKER_FLOW = { columnWidth: PICKER_COLUMN_WIDTH, minColumns: PICKER_MIN_COLUMNS, wideSpan: PICKER_WIDE_SPAN }
 
 type T_LoadedPage = { value: I_MaterialListPage } | { error: I_WechatApiFailure }
 
@@ -76,14 +82,21 @@ const INITIAL_SEARCH: I_PickerSearch = { results: [], isSearching: false, donePa
 /** 没有账号时的占位原因（组件里不会走到取数那一步） */
 const NO_ACCOUNT: I_WechatApiFailure = { hint: '还没有添加公众号', ips: [], raw: '' }
 
-/** 一行骨架：宽窄不一的占位块（页在取、或这一页的图还没量够时先占着） */
-function ThumbSkeletonRow() {
+const itemKeyOf = (item: I_MaterialItem): string => item.mediaId
+const placeholderRatio = (): number => 1
+const renderNothing = (): null => null
+
+/** 骨架：这一页还在取、或者这一页的图还没量够时，先按瀑布流摆一圈灰块 */
+function ThumbSkeleton() {
   return (
-    <div className="flex animate-pulse" style={{ gap: THUMB_GAP }} aria-hidden>
-      {[0.66, 0.3, 0.5, 0.36, 0.58, 0.28, 0.44, 0.6].map((share, index) => (
-        <div key={index} className="shrink-0 rounded-md bg-muted" style={{ height: THUMB_HEIGHT, width: Math.round(THUMB_HEIGHT * 2.35 * share) }} />
-      ))}
-    </div>
+    <ImageFlow<I_MaterialItem>
+      items={[]}
+      keyOf={itemKeyOf}
+      ratioOf={placeholderRatio}
+      renderTile={renderNothing}
+      isReady={false}
+      {...PICKER_FLOW}
+    />
   )
 }
 
@@ -266,12 +279,12 @@ export default function MaterialImagePicker({ account, selectedMediaId, onPick }
 
   const variantUrls = items.map((item) => materialThumbUrlOf(item.url))
   const variants = useImageRatios(variantUrls)
-  // 缩略变体取不到的退回原图
-  const thumbUrls = items.map((item) => {
+  /** 缩略图地址：缩略变体取不到的退回原图 */
+  const thumbUrlOf = (item: I_MaterialItem): string => {
     const variant = materialThumbUrlOf(item.url)
     return variant !== item.url && variants.isBroken(variant) ? item.url : variant
-  })
-  const thumbs = useImageRatios(thumbUrls)
+  }
+  const thumbs = useImageRatios(items.map(thumbUrlOf))
   const isMeasured = variants.isReady && thumbs.isReady
 
   /** 翻到第几页：搜索结果是在内存里切的页，平时要问接口 */
@@ -326,15 +339,7 @@ export default function MaterialImagePicker({ account, selectedMediaId, onPick }
   /** 缩略图区里摆什么 */
   const renderBody = () => {
     if (isNil(account)) return <Note text="还没有添加公众号" />
-    if (!isSearchMode && state.status === 'loading') {
-      return (
-        <div className="flex flex-col" style={{ gap: THUMB_GAP }}>
-          <ThumbSkeletonRow />
-          <ThumbSkeletonRow />
-          <ThumbSkeletonRow />
-        </div>
-      )
-    }
+    if (!isSearchMode && state.status === 'loading') return <ThumbSkeleton />
     if (!isSearchMode && state.status === 'error') return <Note text="素材库没取到" hint={failureText} isError />
     if (isPageMiss) {
       if (isSearchMode) {
@@ -346,32 +351,28 @@ export default function MaterialImagePicker({ account, selectedMediaId, onPick }
       }
       return <Note text="素材库里没有图片" hint="先去「素材库」传几张进来" />
     }
-    if (!isMeasured) {
-      return (
-        <div className="flex flex-col" style={{ gap: THUMB_GAP }}>
-          <ThumbSkeletonRow />
-          <ThumbSkeletonRow />
-          <ThumbSkeletonRow />
-        </div>
-      )
-    }
+    if (!isMeasured) return <ThumbSkeleton />
     return (
-      <div className="flex flex-wrap items-start" style={{ gap: THUMB_GAP }}>
-        {items.map((item, index) => {
-          const thumbUrl = defaultTo(thumbUrls[index], item.url)
+      <ImageFlow<I_MaterialItem>
+        items={items}
+        keyOf={itemKeyOf}
+        ratioOf={(item) => thumbs.ratioOf(thumbUrlOf(item))}
+        {...PICKER_FLOW}
+        renderTile={({ item, imageWidth, imageHeight }) => {
+          const thumbUrl = thumbUrlOf(item)
           const name = materialNameOf(item)
           const isSelected = item.mediaId === selectedMediaId
           return (
             <button
-              key={item.mediaId}
               type="button"
               title={name}
               aria-label={`选这张：${name}`}
               aria-pressed={isSelected}
               onClick={() => onPick(item)}
-              style={{ height: THUMB_HEIGHT, width: Math.round(THUMB_HEIGHT * thumbs.ratioOf(thumbUrl)) }}
+              // 图框与原图同一个比例（瀑布流量好的），整张都看得到、不裁
+              style={{ width: imageWidth, height: imageHeight }}
               className={cn(
-                'relative max-w-full shrink-0 cursor-pointer overflow-hidden rounded-md border bg-white transition-shadow hover:ring-2 hover:ring-primary dark:bg-neutral-950',
+                'mx-auto block max-w-full cursor-pointer overflow-hidden rounded-md border bg-white transition-shadow hover:ring-2 hover:ring-primary dark:bg-neutral-950',
                 isSelected && 'border-primary ring-2 ring-primary',
               )}
             >
@@ -390,8 +391,8 @@ export default function MaterialImagePicker({ account, selectedMediaId, onPick }
               )}
             </button>
           )
-        })}
-      </div>
+        }}
+      />
     )
   }
 
@@ -436,8 +437,8 @@ export default function MaterialImagePicker({ account, selectedMediaId, onPick }
         )}
       </div>
 
-      {/* 缩略图区：窄窗口里一页摆不下时自己滚，不把分页器顶出视野。整块不可选中（里面没有输入框），连点、拖过缩略图不会高亮一片 */}
-      <div className="max-h-[38vh] select-none overflow-y-auto">{renderBody()}</div>
+      {/* 缩略图区：图放大以后一页摆不下时自己滚，不把分页器顶出视野（最多占到窗口高度的一半多一点，下面的裁剪窗格还能露着头）。整块不可选中（里面没有输入框），连点、拖过缩略图不会高亮一片 */}
+      <div className="max-h-[56vh] select-none overflow-y-auto">{renderBody()}</div>
 
       {/* 分页：页码 + 上一页 / 下一页 + 跳页（取数途中不禁用：连点几下以最后一次为准） */}
       {isPagerVisible && (

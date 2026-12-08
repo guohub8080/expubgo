@@ -29,7 +29,6 @@ export {
   fetchMaterialList,
   fetchMaterialCount,
   uploadMaterial,
-  deleteMaterial,
   resolveMaterialUpload,
   type I_MaterialCount,
   type I_MaterialItem,

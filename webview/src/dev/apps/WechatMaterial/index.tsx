@@ -1,14 +1,16 @@
 /** @jsxImportSource react */
 /**
  * 素材库 —— 公众号永久素材的管理页：按类型列出（图片 / 语音 / 视频 / 图文），分页翻看（每页 20 条），
- * 能按名称搜全部素材，点开看详情，能上传、删除。
+ * 能按名称搜全部素材，点开看详情，能上传。
+ * 「删除」不在这里做（2026-12-08 站长：「为了安全起见请去后台删除」——这里只能添加，不能删除）：
+ * 卡片与详情里的「删除」钮点开只弹一句说明（DeleteNotice），要删去公众平台后台的素材管理里删。
  *
  * 数据全部来自官方接口：素材列表（material/batchget_material，每页最多 20 条、最新在前）、
- * 各类计数（get_materialcount）、上传（add_material）、删除（del_material）。调用凭据来自
+ * 各类计数（get_materialcount）、上传（add_material）。调用凭据来自
  * 「微信配置」里已验证的公众号账号；请求经桌面接缝发出，浏览器里打不开微信接口，页面会直接说明。
  * 这里只能管永久素材：正文图（media/uploadimg）不进素材库、临时素材三天有效，都不在这一页。
- * 有缩略图的类型（图片、图文）排成瀑布流：每块一样宽、高度跟着图片自己的比例走（长的竖图限高），
- * 按顺序落进眼下最矮的一列；语音 / 视频没有缩略图，排等宽卡片。
+ * 有缩略图的类型（图片、图文）排成瀑布流（排布是公共件 ImageFlow，各处「从素材库选」的选择器也用它）：
+ * 每块一样宽、高度跟着图片自己的比例走（长的竖图限高），按顺序落进眼下最矮的一列；语音 / 视频没有缩略图，排等宽卡片。
  * 素材区整片摆在一张卡里（2026-12-08 站长：「而且要是在一个卡里，要不然无法应对不同的背景」）：
  * 图的底色参差（透明的、白底的），限高的竖图两边还要留白，都落在同一张卡上才有统一的背景；卡里每一块自己不带底、不带边。
  * 数据编排只有页面级的一份（useMaterialLibrary），其余都是它的显示层。
@@ -17,21 +19,19 @@
 import { useRef, useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router'
 import { FileStack, ImageOff, Loader2, RefreshCw, Search, Settings2, X } from 'lucide-react'
-import {
-  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
-} from '@shadcn/components/ui/alert-dialog.tsx'
 import { Input } from '@shadcn/components/ui/input.tsx'
 import { Button } from '@shadcn/components/ui/button.tsx'
 import { cn } from '@shadcn/lib/utils.ts'
 import { isNil, isNotNil } from 'es-toolkit/predicate'
 import { isDesktopRuntime } from '@dev/desktop'
-import { WECHAT_MATERIAL_TYPES, type I_MaterialItem, type T_MaterialType } from '@dev/wechatApi'
+import { WECHAT_MATERIAL_TYPES, type T_MaterialType } from '@dev/wechatApi'
 import routerPaths from '@dev/router/paths.ts'
 import WechatAccountHeader from '@dev/components/wechatAccount/WechatAccountHeader'
 import { WechatApiErrorCard } from '@apps/WechatDraft/components/WechatApiErrorCard'
 import { useWechatMaterialStore } from './store/useWechatMaterialStore'
 import { useMaterialLibrary } from './hooks/useMaterialLibrary'
-import { MATERIAL_TYPE_LABELS, copyToClipboard, materialCountOf, materialNameOf } from './utils'
+import { MATERIAL_TYPE_LABELS, copyToClipboard, materialCountOf } from './utils'
+import DeleteNotice from './components/DeleteNotice'
 import MaterialCard from './components/MaterialCard'
 import MaterialDetail from './components/MaterialDetail'
 import MaterialFlow, { FlowSkeleton } from './components/MaterialFlow'
@@ -45,8 +45,8 @@ export default function WechatMaterial() {
   const navigate = useNavigate()
   const library = useMaterialLibrary()
   const { setSelectedMaterial } = useWechatMaterialStore()
-  /** 卡片上点了删除、等确认的那一条 */
-  const [pendingDelete, setPendingDelete] = useState<I_MaterialItem | null>(null)
+  /** 点了「删除」：这里不删，只弹一句说明 */
+  const [isShowDeleteNotice, setIsShowDeleteNotice] = useState(false)
   /** 列表区的把手：从底部翻页后回到这里 */
   const listRef = useRef<HTMLDivElement>(null)
   const {
@@ -73,20 +73,19 @@ export default function WechatMaterial() {
 
   /**
    * 素材区的壳：一张卡。素材与它的骨架都摆在这张卡里，取数前后卡不跳。
-   * 这张卡是容器查询的锚点（`@container`）：里面的瀑布流在宽度还没量到的那一帧，先按卡宽的最小高度撑着（见 MaterialFlow）
+   * 瀑布流自己带容器查询的锚点（在公共件 ImageFlow 里），这张卡不用再当锚点。
    */
-  const renderSurface = (children: ReactNode) => <div className="@container rounded-xl border bg-card p-3">{children}</div>
+  const renderSurface = (children: ReactNode) => <div className="rounded-xl border bg-card p-3">{children}</div>
 
   /** 素材区：按类型选排法 */
   const renderItems = () => renderSurface(isThumbType ? (
     <MaterialFlow
       items={visibleItems}
       type={listType}
-      isDisabled={library.isRemoving}
       onOpen={setSelectedMaterial}
       onCopyUrl={(target) => void copyToClipboard({ value: target.url, label: '地址' })}
       onCopyId={(target) => void copyToClipboard({ value: target.mediaId, label: ' ID' })}
-      onDelete={setPendingDelete}
+      onDelete={() => setIsShowDeleteNotice(true)}
     />
   ) : (
     <div className="grid gap-3 [grid-template-columns:repeat(auto-fill,minmax(132px,1fr))]">
@@ -95,11 +94,10 @@ export default function WechatMaterial() {
           key={item.mediaId}
           item={item}
           type={listType}
-          isDisabled={library.isRemoving}
           onOpen={setSelectedMaterial}
           onCopyUrl={(target) => void copyToClipboard({ value: target.url, label: '地址' })}
           onCopyId={(target) => void copyToClipboard({ value: target.mediaId, label: ' ID' })}
-          onDelete={setPendingDelete}
+          onDelete={() => setIsShowDeleteNotice(true)}
         />
       ))}
     </div>
@@ -273,29 +271,10 @@ export default function WechatMaterial() {
         )}
       </div>
 
-      <MaterialDetail library={library} type={listType} />
+      <MaterialDetail type={listType} onRequestDelete={() => setIsShowDeleteNotice(true)} />
 
-      {/* 卡片上的删除：二次确认（不可撤销；正被草稿用作封面的素材删了，那些草稿的封面会失效） */}
-      <AlertDialog open={isNotNil(pendingDelete)} onOpenChange={(isOpen) => { if (!isOpen) setPendingDelete(null) }}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>删除这个素材？</AlertDialogTitle>
-            <AlertDialogDescription className="break-all">
-              {isNotNil(pendingDelete) ? materialNameOf(pendingDelete) : ''}
-              <span className="block">删除后无法恢复。如果它正被草稿用作封面，那些草稿的封面会失效。</span>
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>取消</AlertDialogCancel>
-            <AlertDialogAction
-              className="bg-destructive text-white hover:bg-destructive/90"
-              onClick={() => { const target = pendingDelete; setPendingDelete(null); if (isNotNil(target)) void library.remove(target.mediaId) }}
-            >
-              删除
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      {/* 点了「删除」：只弹说明（这里不删，去公众平台后台删） */}
+      <DeleteNotice isOpen={isShowDeleteNotice} onOpenChange={setIsShowDeleteNotice} />
     </section>
   )
 }

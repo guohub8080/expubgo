@@ -1,7 +1,8 @@
 /** @jsxImportSource react */
 /**
  * 语音 / 视频素材的卡片：这类素材没有缩略图，用类型图标占位，名称与日期在下方。
- * 整张卡点了看详情；操作钮悬停在右上角出（「复制 ID」；有地址的再给「复制地址」），「删除」在其旁。
+ * 整张卡点了看详情；操作钮悬停在右上角出（「复制 ID」；有地址的再给「复制地址」），「删除」在其旁——
+ * 点开只弹一句说明（这里不删，去公众平台后台删）。
  */
 import { Copy, FileAudio, FileVideo, Trash2 } from 'lucide-react'
 import { getDayjs } from '@dev/utils/utDateTime/exDayjs'
@@ -15,10 +16,9 @@ interface I_MaterialCardProps {
   onCopyUrl: (item: I_MaterialItem) => void
   onCopyId: (item: I_MaterialItem) => void
   onDelete: (item: I_MaterialItem) => void
-  isDisabled: boolean
 }
 
-export default function MaterialCard({ item, type, onOpen, onCopyUrl, onCopyId, onDelete, isDisabled }: I_MaterialCardProps) {
+export default function MaterialCard({ item, type, onOpen, onCopyUrl, onCopyId, onDelete }: I_MaterialCardProps) {
   const name = materialNameOf(item)
   const TypeIcon = type === 'voice' ? FileAudio : FileVideo
 
@@ -59,8 +59,7 @@ export default function MaterialCard({ item, type, onOpen, onCopyUrl, onCopyId, 
           onClick={() => onDelete(item)}
           aria-label="删除"
           title="删除"
-          disabled={isDisabled}
-          className="flex size-7 items-center justify-center rounded-md bg-white/90 text-neutral-700 opacity-0 shadow-sm transition-all duration-150 hover:bg-red-50 hover:text-red-600 group-hover:opacity-100 focus-visible:opacity-100 disabled:pointer-events-none"
+          className="flex size-7 items-center justify-center rounded-md bg-white/90 text-neutral-700 opacity-0 shadow-sm transition-all duration-150 hover:bg-red-50 hover:text-red-600 group-hover:opacity-100 focus-visible:opacity-100"
         >
           <Trash2 className="size-3.5" />
         </button>
