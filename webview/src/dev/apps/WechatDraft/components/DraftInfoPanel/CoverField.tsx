@@ -67,12 +67,6 @@ export default function CoverField({ account, cover, isThumbDerived, isCoverSet,
         </button>
       </div>
 
-      {/* 两档各挂一行小字（比例 + 用途）：光看两个框不知道方的那张是用在哪的 */}
-      <div className="flex select-none items-center gap-2 text-[11px] leading-4 text-muted-foreground">
-        <span className="flex-[2.35_1_0%] truncate">2.35:1 · 文章封面</span>
-        <span className="flex-1 truncate">1:1 · 分享卡片</span>
-      </div>
-
       <div className="flex flex-wrap items-center gap-1.5">
         <Button size="sm" variant="outline" className="h-7 gap-1 px-2 text-xs" onClick={() => setIsShowConfig(true)} disabled={isBusy}>
           <Crop className="size-3" />
