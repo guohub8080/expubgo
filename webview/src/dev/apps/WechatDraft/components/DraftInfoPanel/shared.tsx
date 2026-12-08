@@ -1,6 +1,6 @@
 /** @jsxImportSource react */
 /**
- * 右栏的几个小零件：区块、字段行、开关行、未同步操作条、行内小钮。
+ * 右栏的几个小零件：区块、字段行、开关行、未同步操作条。
  * 区块的写法与文章预览页的右栏（ActionPanel）是同一套：一整行可折叠的标题——名字在左、蓝色数值徽章和箭头在右，
  * 内容在下面；区块之间用分线隔开。标题行本身（SectionHead）两边共用一份，在文章预览页的右栏目录里。
  * 本文件只导出组件（热更新边界）；非组件的工具在 panelUtils.ts。
@@ -103,27 +103,5 @@ export function DirtyBar(props: {
         </Button>
       </div>
     </div>
-  )
-}
-
-/** 行内小图标钮（上移 / 下移 / 移出 / 删除）。`label` 是读屏用的名字；悬停提示缺省与它相同，另有交代才给 `hint` */
-export function IconButton({ label, hint, isDisabled, onClick, children }: {
-  label: string
-  hint?: string
-  isDisabled?: boolean
-  onClick: () => void
-  children: React.ReactNode
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      aria-label={label}
-      title={defaultTo(hint, label)}
-      disabled={isDisabled === true}
-      className="flex size-6 shrink-0 items-center justify-center rounded text-muted-foreground transition-colors hover:bg-foreground/10 hover:text-foreground disabled:pointer-events-none disabled:opacity-30"
-    >
-      {children}
-    </button>
   )
 }
