@@ -67,7 +67,7 @@ Web 命令在仓库根执行时由根 `package.json` **原样转发**到 `webvie
 - `publishers/{name}/` —— publisher 内容与组件（文章 + components + tools + publisher.config.ts）
 - `src/dev/articles/` —— 文章系统核心（articlesLoader、publisher 注册）
 - `src/dev/desktop/` —— 桌面能力接缝与运行时（见「桌面版与双构建隔离」）
-- `devDocs/`（仓库根）—— 先定清楚的开发文档：`PLUGIN_SPEC.md`（本地插件协议：独立登记、独立一页，目录不入库。**草案**——形状已定，文末待定项逐条过完才算定稿，**定稿前不动代码**；动插件相关的东西前先读它）
+- `devDocs/`（仓库根）—— 先定清楚的开发文档：`PLUGIN_SPEC.md`（本地插件协议：独立登记、独立一页，目录不入库。**已定**，2026-12-08 站长把七条待定全按建议定下，记录在文末；动插件相关的东西前先读它，改协议先改它）
 
 > 微信交互组件/SMIL 生成器另有独立工具库 `@guohub8080/expub-tool`（私有，仓在 `/Users/guo/WebstormProjects/expub-tool`）。
 > - **协议单一事实源**：消息名 / `PROTOCOL_VERSION` / 载荷类型一律来自 `@guohub8080/expub-tool/protocol`（React 绑定在 `/protocol-hook`、调参通道在 `/xray`）；本仓与 expub-plugin 都只消费、不手抄，改协议先改 tool 再两边同步 bump
