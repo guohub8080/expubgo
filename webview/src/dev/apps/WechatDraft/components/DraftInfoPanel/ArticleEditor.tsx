@@ -1,8 +1,9 @@
 /** @jsxImportSource react */
 /**
  * 「当前篇」：标题 / 作者 / 摘要 / 原文链接 / 封面 / 留言开关，就地改。
- * 改动先记在内存里（按「草稿:篇」记），切走再回来还在；**保存按钮不在这里**——在「本次推送」里改过的那一篇上，
+ * 改动先记在内存里（按「草稿:篇」记），切走再回来还在；**同步按钮不在这里**——在「本次推送」里改过的那一篇上，
  * 点一下把这条推送里改过的篇都写回去（2026-12-08 站长：「保存按钮应该放在"本次推送"里；而且是哪个真的改了才显示，虽然点击保存是集体推送」）。
+ * 写进微信这件事界面上一律叫「同步到微信后台」，不叫「保存」（同日站长：「这个不应该用保存这个概念，而是用同步到微信后台」）。
  * 这里只留「放弃这些修改」。写入后以微信那边为准重取。
  * 封面只能从素材库里挑（微信的封面字段只认永久素材 id）：弹窗里从素材库选图、再定两档裁剪，弹窗的壳与裁切和文章预览页是同一份；
  * 原稿自己的封面按素材 id 另取原图（草稿带回来的封面地址是微信裁过的那张，不能当原图裁）。
@@ -128,7 +129,7 @@ export default function ArticleEditor({ box, mediaId, article, index, articleCou
   return (
     <PanelSection
       title={sectionTitle}
-      status={(isFieldDirty || isCoverDirty) ? '未保存' : undefined}
+      status={(isFieldDirty || isCoverDirty) ? '未同步' : undefined}
       isAttention={isFieldDirty || isCoverDirty}
     >
       {/* 封面：图文才有（图片消息的封面是第一张图，没有单独的封面可换） */}
@@ -192,7 +193,7 @@ export default function ArticleEditor({ box, mediaId, article, index, articleCou
       </div>
 
       {(isFieldDirty || isCoverDirty) && (
-        // 保存不在这里：按钮在「本次推送」里改过的那一篇上，点一下把这条推送里改过的篇都写回去
+        // 同步不在这里：按钮在「本次推送」里改过的那一篇上，点一下把这条推送里改过的篇都写回去
         <button
           type="button"
           onClick={() => void discardAll()}
@@ -218,7 +219,7 @@ export default function ArticleEditor({ box, mediaId, article, index, articleCou
               <AlertDialogHeader>
                 <AlertDialogTitle>恢复到写入前的版本？</AlertDialogTitle>
                 <AlertDialogDescription>
-                  会把这一篇的标题、作者、摘要、原文链接、留言设置和正文整篇写回 {getDayjs(lastSnapshot.at).format('MM-DD HH:mm')} 保存前的样子（当前版本也会先留一份快照）。
+                  会把这一篇的标题、作者、摘要、原文链接、留言设置和正文整篇写回 {getDayjs(lastSnapshot.at).format('MM-DD HH:mm')} 同步前的样子（当前版本也会先留一份快照）。
                 </AlertDialogDescription>
               </AlertDialogHeader>
               <AlertDialogFooter>

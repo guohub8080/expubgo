@@ -1,7 +1,7 @@
 /** @jsxImportSource react */
 /**
- * 「用本地文章替换正文」：挑一篇本地文章后，正文与篇信息先记进这一篇的未保存修改
- * （标题、作者、摘要一并预填，还能再改），点了「保存修改」才整篇写进微信。
+ * 「用本地文章替换正文」：挑一篇本地文章后，正文与篇信息先记进这一篇的未同步修改
+ * （标题、作者、摘要一并预填，还能再改），点了「同步到微信后台」才整篇写进微信。
  * 原文链接、留言设置与封面都沿用草稿里原有的——封面只能从素材库里选，想换去「配置封面图」里换。
  */
 import { useState } from 'react'
@@ -88,7 +88,7 @@ export default function ReplaceContent({ box, mediaId, index }: I_ReplaceContent
         </span>
       </div>
       <div className="flex items-center justify-between gap-2">
-        <p className="text-[11px] leading-4 text-muted-foreground">标题、作者、摘要已按这篇预填，封面不变；点「保存修改」才写进微信。</p>
+        <p className="text-[11px] leading-4 text-muted-foreground">标题、作者、摘要已按这篇预填，封面不变；点「同步到微信后台」才写进微信。</p>
         <Button size="xs" variant="ghost" className="shrink-0 gap-1 px-1.5 text-muted-foreground" onClick={undo} disabled={box.isWriting}>
           <Undo2 className="size-3" />
           撤销替换

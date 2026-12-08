@@ -1,10 +1,11 @@
 /** @jsxImportSource react */
 /**
  * 右栏：选中草稿的编排与当前篇的编辑。自上而下——
- * 本次推送（篇目按发送顺序排，调序 / 并入草稿 / 加本地文章，保存 = 重建草稿；篇的信息改了，保存按钮也出在这里——改过的那一篇那一行上，
- * 点一下把这条推送里改过的篇都写回去；新推送也从这里起步）、
+ * 本次推送（篇目按发送顺序排，调序 / 并入草稿 / 加本地文章，同步 = 重建草稿；篇的信息改了，同步按钮也出在这里——改过的那一篇那一行上，
+ * 点一下把这条推送里改过的篇都写回微信；新推送也从这里起步）、
  * 当前篇（标题、作者、摘要、原文链接、封面、留言开关，就地改，只留「放弃这些修改」）、
  * 正文（用本地文章替换正文、复制 HTML）、预览宽度、删除草稿（二次确认）。
+ * 写进微信这件事界面上一律叫「同步到微信后台」，不叫「保存」（2026-12-08 站长：「这个不应该用保存这个概念，而是用同步到微信后台」）。
  * 写入全部要用户明确点，接口拒绝时把原话显示出来。
  */
 import { useState } from 'react'
@@ -148,7 +149,7 @@ export default function DraftInfoPanel({ box, mediaId, articleIndex, isInDrawer 
                     <AlertDialogTitle>删除这条草稿？</AlertDialogTitle>
                     <AlertDialogDescription>
                       共 {summary.articles.length} 篇，删除后无法恢复（每一篇会先留一份写前快照）。
-                      {Object.keys(box.articleEditMap).some((key) => key.startsWith(`${mediaId}:`)) && ' 没保存的修改也会一起丢。'}
+                      {Object.keys(box.articleEditMap).some((key) => key.startsWith(`${mediaId}:`)) && ' 没同步到微信后台的修改也会一起丢。'}
                     </AlertDialogDescription>
                   </AlertDialogHeader>
                   <AlertDialogFooter>

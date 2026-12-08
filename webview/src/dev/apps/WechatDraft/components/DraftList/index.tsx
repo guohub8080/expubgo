@@ -72,9 +72,9 @@ export function DraftThumb({ url, isSelected, size = 48 }: { url: string; isSele
   )
 }
 
-/** 未保存标记：这一篇有没写回微信的修改或编排时，右上角的一个小黄点（2026-12-08 站长：「再小一些，现在太粗了」→ 6px） */
+/** 未同步标记：这一篇有还没同步到微信后台的修改或编排时，右上角的一个小黄点（2026-12-08 站长：「再小一些，现在太粗了」→ 6px） */
 function UnsavedDot() {
-  return <span className="absolute top-3 right-3 size-1.5 rounded-full bg-amber-500 ring-2 ring-white" title="有未保存的修改" aria-label="有未保存的修改" />
+  return <span className="absolute top-3 right-3 size-1.5 rounded-full bg-amber-500 ring-2 ring-white" title="有还没同步到微信后台的修改" aria-label="有还没同步到微信后台的修改" />
 }
 
 /**

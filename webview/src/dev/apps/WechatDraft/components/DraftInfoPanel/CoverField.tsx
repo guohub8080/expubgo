@@ -5,7 +5,7 @@
  * 弹窗（`CoverPickerDialog`）与文章预览页是同一个壳：封面只能从素材库里挑（微信的封面字段只认永久素材 id，
  * 手填对人不友好，不给填），选完在两档裁切里定框。上传图片是素材库页的活，这里不传图。
  * 没有「移除封面」：微信的图文必须带封面，公众平台自己也不给移除，要换只能换一张。
- * 弹窗里的改动点「确认」才记进这一篇的未保存修改，点「保存修改」才整篇写进微信。
+ * 弹窗里的改动点「确认」才记进这一篇的未同步修改，点「同步到微信后台」才整篇写进微信。
  */
 import { useState } from 'react'
 import { Crop, Image as ImageIcon } from 'lucide-react'
@@ -77,7 +77,7 @@ export default function CoverField({ account, cover, isThumbDerived, isCoverSet,
         )}
       </div>
 
-      {!isCoverSet && <p className="text-xs leading-relaxed text-amber-700 select-none">这篇没有封面，保存前先配一个。</p>}
+      {!isCoverSet && <p className="text-xs leading-relaxed text-amber-700 select-none">这篇没有封面，同步到微信后台前先配一个。</p>}
       {isCoverSet && !isHasPreviewUrl && <p className="text-xs leading-relaxed text-muted-foreground select-none">封面换了，但图没取到，看不到预览。</p>}
 
       <CoverPickerDialog

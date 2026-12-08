@@ -1,10 +1,11 @@
 /** @jsxImportSource react */
 /**
  * 「本次推送」：篇目按发送顺序排，可上移 / 下移 / 移除；可以并入别的单篇草稿，也可以把本地文章加进来。
- * 篇的信息改了（在「当前篇」里改的），保存按钮出在这里——改过的那一篇那一行上一个「保存」，点一下把这条推送里改过的篇都写回去
- * （2026-12-08 站长：「保存按钮应该放在"本次推送"里；而且是哪个真的改了才显示，虽然点击保存是集体推送」）。
+ * 篇的信息改了（在「当前篇」里改的），同步按钮出在这里——改过的那一篇那一行上一个「同步到微信后台」，点一下把这条推送里改过的篇都写回去。
+ * 这里一律叫「同步到微信后台」，不叫「保存」（2026-12-08 站长：「这个不应该用保存这个概念，而是用同步到微信后台」；
+ * 按钮放在哪、哪一篇才出，也是站长定的：「保存按钮应该放在"本次推送"里；而且是哪个真的改了才显示，虽然点击保存是集体推送」）。
  * 微信没有单篇增删、调序的接口，这些调整先记在编排稿里（不动微信）；
- * 保存 = 新建一条草稿、再删掉被取代的旧草稿，草稿 id 会变，所以保存前要确认。
+ * 同步 = 新建一条草稿、再删掉被取代的旧草稿，草稿 id 会变，所以同步前要确认。
  * 新推送（草稿还没建）也从这里起步：篇目从零加起，保存只是新建。
  * 本地文章带不走封面素材：加进来后要从素材库选一张当封面（没选齐不让保存，微信要求图文必须带封面）。
  */
@@ -80,7 +81,7 @@ export default function PushStructure({ box, baseMediaId, articleIndex, articleC
     const pendingTitle = box.articleEditMap[articleEditKey(slot.mediaId, slot.index)]?.fields?.title
     return defaultTo(pendingTitle, defaultTo(edited?.title, '')).trim() === ''
   })
-  /** 保存这条推送里改过的篇：微信只有按篇更新的接口，所以逐篇写回；点的是哪一篇都一样，一次把改过的都存了 */
+  /** 保存这条推送里改过的篇（界面上的「同步到微信后台」）：微信只有按篇更新的接口，所以逐篇写回；点的是哪一篇都一样，一次把改过的都存了 */
   const saveFieldEdits = async () => {
     for (const slot of fieldEditedSlots) {
       if (slot.source !== 'wechat') continue
@@ -149,26 +150,29 @@ export default function PushStructure({ box, baseMediaId, articleIndex, articleC
             </button>
           </div>
         ) : (
-          <button
-            type="button"
-            onClick={() => box.openArticle(slot.mediaId, slot.index)}
-            className="min-w-0 flex-1 truncate text-left text-[13px] leading-5"
-            title={title}
-          >
-            {title}
-          </button>
-        )}
-        {/* 哪一篇真的改了，哪一篇才出「保存」；点一下把这条推送里改过的篇都写回去 */}
-        {slot.source === 'wechat' && slot.mediaId === baseMediaId && isNotNil(box.articleEditMap[articleEditKey(slot.mediaId, slot.index)]) && (
-          <Button
-            size="sm"
-            className="h-6 shrink-0 px-2 text-[11px]"
-            onClick={() => void saveFieldEdits()}
-            disabled={box.isWriting || isEditedTitleEmpty}
-            title={isEditedTitleEmpty ? '有改过的篇标题是空的，保存前先填上' : '保存这条推送里改过的篇'}
-          >
-            保存
-          </Button>
+          <div className="min-w-0 flex-1">
+            <button
+              type="button"
+              onClick={() => box.openArticle(slot.mediaId, slot.index)}
+              className="block w-full truncate text-left text-[13px] leading-5"
+              title={title}
+            >
+              {title}
+            </button>
+            {/* 哪一篇真的改了，哪一篇才出「同步到微信后台」；点一下把这条推送里改过的篇都写回去 */}
+            {slot.mediaId === baseMediaId && isNotNil(box.articleEditMap[articleEditKey(slot.mediaId, slot.index)]) && (
+              <Button
+                size="sm"
+                variant="outline"
+                className="mt-0.5 h-6 px-2 text-[11px]"
+                onClick={() => void saveFieldEdits()}
+                disabled={box.isWriting || isEditedTitleEmpty}
+                title={isEditedTitleEmpty ? '有改过的篇标题是空的，同步前先填上' : '把这条推送里改过的篇同步到微信后台'}
+              >
+                同步到微信后台
+              </Button>
+            )}
+          </div>
         )}
         <IconButton label="上移" isDisabled={position === 0} onClick={() => setSlots(moveItem(slots, position, position - 1))}><ArrowUp className="size-3.5" /></IconButton>
         <IconButton label="下移" isDisabled={position === slots.length - 1} onClick={() => setSlots(moveItem(slots, position, position + 1))}><ArrowDown className="size-3.5" /></IconButton>
@@ -180,12 +184,12 @@ export default function PushStructure({ box, baseMediaId, articleIndex, articleC
   return (
     <PanelSection
       title={isNewPush ? '新推送' : '本次推送'}
-      status={isDirty || isFieldDirty ? '未保存' : `${slots.length} 篇`}
+      status={isDirty || isFieldDirty ? '未同步' : `${slots.length} 篇`}
       isAttention={isDirty || isFieldDirty}
     >
       {slots.length === 0 && <p className="text-xs leading-relaxed text-muted-foreground select-none">还没有篇目。从草稿箱并入，或加一篇本地文章。</p>}
       <div className="space-y-0.5">{slots.map(renderSlot)}</div>
-      {isEditedTitleEmpty && <p className="mt-1 text-xs leading-relaxed text-amber-700 select-none">有改过的篇标题是空的，保存前先填上。</p>}
+      {isEditedTitleEmpty && <p className="mt-1 text-xs leading-relaxed text-amber-700 select-none">有改过的篇标题是空的，同步前先填上。</p>}
 
       <div className="flex gap-2">
         <Button size="sm" variant="outline" className="h-8 flex-1 gap-1.5 text-xs" onClick={() => setIsShowMergeDialog(true)} disabled={box.isWriting}>
@@ -200,11 +204,11 @@ export default function PushStructure({ box, baseMediaId, articleIndex, articleC
 
       {isDirty && (
         <>
-          {isBlockedByFieldEdits && <p className="text-xs leading-relaxed text-amber-700 select-none">有篇的信息修改还没保存，先保存或放弃它们，再重建草稿。</p>}
+          {isBlockedByFieldEdits && <p className="text-xs leading-relaxed text-amber-700 select-none">有篇的信息修改还没同步到微信后台，先同步或放弃它们，再重建草稿。</p>}
           {isMissingSlotCover && <p className="text-xs leading-relaxed text-amber-700 select-none">有本地文章还没选封面。</p>}
           <DirtyBar
-            message={isNewPush ? '篇目还没写进微信。保存会在草稿箱里新建一条草稿。' : '篇目的调整还没写入微信。保存会重建这条草稿（草稿 id 会变）。'}
-            saveLabel={isNewPush ? '创建草稿' : '保存（重建）'}
+            message={isNewPush ? '篇目还没写进微信。同步会在草稿箱里新建一条草稿。' : '篇目的调整还没同步到微信后台。同步会重建这条草稿（草稿 id 会变）。'}
+            saveLabel={isNewPush ? '创建草稿' : '同步到微信后台（重建）'}
             isSaveDisabled={isBlockedByFieldEdits || isMissingSlotCover}
             isSaving={box.isWriting}
             onSave={() => setIsShowSaveConfirm(true)}
@@ -275,7 +279,7 @@ export default function PushStructure({ box, baseMediaId, articleIndex, articleC
               ) : (
                 <span className="block">微信没有单篇增删、调序的接口：会新建一条草稿，再删掉现在这条，草稿 id 会变。写前的篇会留一份快照。</span>
               )}
-              {mergedSourceIds.length > 0 && <span className="block">并入的 {mergedSourceIds.length} 条草稿保存后会被删除。</span>}
+              {mergedSourceIds.length > 0 && <span className="block">并入的 {mergedSourceIds.length} 条草稿同步后会被删除。</span>}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

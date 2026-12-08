@@ -53,7 +53,7 @@ export function useDraftBox({ mediaId }: { mediaId: string | undefined }) {
     activeAccountId, draftList, draftDetailMap, pushDraftMap, articleEditMap, draftSnapshots,
     setActiveAccountId, setDraftList, setDraftDetailMap, setPushDraftMap, setArticleEditMap, setDraftSnapshots,
   } = useWechatDraftStore()
-  /** 正在写微信（保存 / 重建 / 删除期间按钮转圈） */
+  /** 正在写微信（同步 / 重建 / 删除期间按钮转圈） */
   const [isWriting, setIsWriting] = useState(false)
 
   /** 当前账号：上次选的那个；已被移除（或没选过）取第一个 */
@@ -287,7 +287,7 @@ export function useDraftBox({ mediaId }: { mediaId: string | undefined }) {
     setDraftDetailMap((prev) => omit(prev, [targetMediaId]))
   }
 
-  /** 保存当前篇的修改（整篇覆盖）。成功后清掉这篇的未保存修改并重取草稿 */
+  /** 把当前篇的修改同步到微信后台（整篇覆盖）。成功后清掉这篇的未同步修改并重取草稿 */
   const saveArticle = async ({ targetMediaId, index }: { targetMediaId: string; index: number }) => {
     const account = activeAccountRef.current
     const entry = draftDetailMapRef.current[targetMediaId]
@@ -313,7 +313,7 @@ export function useDraftBox({ mediaId }: { mediaId: string | undefined }) {
       items: prev.items.map((item) => item.mediaId !== targetMediaId ? item : { ...item, articles: item.articles.map((itemArticle, itemIndex) => itemIndex !== index ? itemArticle : { ...itemArticle, title: nextTitle, ...nextCover }) }),
     }))
     invalidateDetail(targetMediaId)
-    toast.success('已保存')
+    toast.success('已同步到微信后台')
   }
 
   /** 保存编排稿：新建一条草稿再删掉被取代的旧草稿。baseMediaId 为空 = 新推送 */
