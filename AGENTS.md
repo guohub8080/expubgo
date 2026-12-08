@@ -140,7 +140,8 @@ PUBLISHERS_MODE=include|exclude
 - `scripts/sync-publisher-tsconfig.cjs` 把同一份别名同步进 `tsconfig.publisher.json`（插件别名并进这个文件，不另起）；`tsconfig.app.json` **extends** 该文件，三处别名因此保持一致。新增静态别名要同时改 vite.config 和 sync 脚本的 STATIC_PATHS。
 - **公共代码零目录名（隐私约定）**：`vite.config.ts` 的 `ALL_PUBLISHERS` 由扫描两个根动态得出；按名字拆分的 `import.meta.glob` 分支（含 `__PUB_<NAME>__` 守卫）全部在 **生成文件** `src/dev/articles/publisherBranches.generated.tsx`（gitignore，由 `pnpm gen:pub` / 构建链现场生成，没有内容源时生成空对象版本）。`articlesLoader` / `SideList` / `PublisherAccountManager` 只 import 生成文件的导出。本地插件那一页不经过生成文件——加载器用通配 glob 发现。**任何公共文件都不得出现 publisher 或插件的真实目录名**（文档示例用 `<name>`、`@demo` 占位）。
 - 新增内容源的完整流程：建 `publishers/<name>/` 目录 + `publisher.config.ts`，然后跑 `pnpm sync:paths && pnpm gen:pub`（dev/build 链会自动跑）——无需改任何公共代码。
-- 新增本地插件的完整流程（协议见 `devDocs/PLUGIN_SPEC.md`）：建 `plugins/<id>/` 目录 + `plugin.config.ts`（`id` 必须等于目录名、`name` 必填）+ `index.tsx`（那一页的默认导出），卡片、导航、路由 `/plugins/<id>` 自动出来，**不需要生成任何文件**；图标可选（`icon.tsx`，default 导出 ReactNode）。清单里写了 `alias` 的要重跑 `pnpm sync:paths`，开发服务也要重新加载配置才认得新别名。插件目录下的代码不在壳子的 typecheck 范围（`tsconfig.app.json` 只 include `src`，与从前的 publisher 工具一样），能不能编过靠开发服务与构建说话
+- 新增本地插件的完整流程（协议见 `devDocs/PLUGIN_SPEC.md`）：建 `plugins/<id>/` 目录 + `plugin.config.ts`（`id` 必须等于目录名、`name` 必填）+ `index.tsx`（那一页的默认导出），卡片、导航、路由 `/plugins/<id>` 自动出来，**不需要生成任何文件**；图标可选（`icon.tsx`，default 导出 ReactNode）。插件是开发服务启动（或构建）时扫进去、带着一起打包的，**不做热插拔**（站长 2026-12-08：「不用那么精确，不需要支持热插拔。就是可以带着这个东西一起打包罢了」）：加了、删了插件目录或改了清单后重启开发服务，启动与构建链会自动重跑两个脚本。插件目录下的代码不在壳子的 typecheck 范围（`tsconfig.app.json` 只 include `src`，与从前的 publisher 工具一样），能不能编过靠开发服务与构建说话
+- **改壳子里可能被插件用到的接口时，连本地的私有目录一起搜**：`plugins/`、`publishers/` 不入库，`git grep` 搜不到它们的调用处。2026-12-06 预览 store 去掉一个 set 方法时，一个插件页面的调用没跟着改，那一页打不开了两天没人发现（2026-12-08 做插件改造的实物验证时才查出来，已在插件里对齐现在的写法）
 
 ### 桌面版（Tauri）与双构建隔离
 
