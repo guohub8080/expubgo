@@ -151,17 +151,17 @@ export default function ArticleEditor({ box, mediaId, article, index, articleCou
       <Field label="标题" count={`${defaultTo(fields.title, article.title).length} / ${TITLE_MAX}`}>
         <Input value={defaultTo(fields.title, article.title)} maxLength={TITLE_MAX} onChange={(event) => setField('title', event.target.value)} className={inputClass} aria-invalid={isTitleEmpty} />
       </Field>
-      {articleCount === 1 && (
-        <Field label="摘要" count={`${defaultTo(fields.digest, article.digest).length} / ${DIGEST_MAX}`}>
-          <Textarea
-            value={defaultTo(fields.digest, article.digest)}
-            maxLength={DIGEST_MAX}
-            onChange={(event) => setField('digest', event.target.value)}
-            className={textareaClass}
-            placeholder="不填则取正文前 54 个字"
-          />
-        </Field>
-      )}
+      {/* 摘要多篇也显示（2026-12-08 站长：「为什么多篇的摘要这个选项没了？」）。官方文档写「摘要仅单图文有、多图文为空」，
+          所以原先只在单图文时显示；多篇的摘要微信收不收没有在真账号上验过，被拒会在保存时报错 */}
+      <Field label="摘要" count={`${defaultTo(fields.digest, article.digest).length} / ${DIGEST_MAX}`}>
+        <Textarea
+          value={defaultTo(fields.digest, article.digest)}
+          maxLength={DIGEST_MAX}
+          onChange={(event) => setField('digest', event.target.value)}
+          className={textareaClass}
+          placeholder="不填则取正文前 54 个字"
+        />
+      </Field>
       <Field label="作者" count={`${defaultTo(fields.author, article.author).length} / ${AUTHOR_MAX}`}>
         <Input value={defaultTo(fields.author, article.author)} maxLength={AUTHOR_MAX} onChange={(event) => setField('author', event.target.value)} className={inputClass} placeholder="可不填" />
       </Field>
