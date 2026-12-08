@@ -1,15 +1,20 @@
 /** @jsxImportSource react */
 /**
- * 等高排布的缩略图流：所有图高度相同、宽度按原图比例（不裁切），一行放不下就换行，行尾留空、不拉伸。
- * 排布交给浏览器换行：格子宽度 = 统一高度 × 原图比例，图框按同一个比例定高，窗口伸缩时自动重排。
+ * 瀑布流的缩略图（2026-12-08 站长：「用那种瀑布流的布局，不用那么周正了」；尺寸规则他选的是「等宽，高度随比例」）：
+ * 每块一样宽，高度跟着图片自己的比例走、不裁切；特别长的竖图限高（最高是一列宽的 4:3），
+ * 图框跟着变窄、居中，两边留白——留白落在素材区那张卡的底上。
+ * 按顺序把每一块放进眼下最矮的一列（排布是 utils 里的纯计算 layoutFlow），位置直接写死（absolute），
+ * 所以列表里的顺序还是接口给的顺序（最新在前）。排几列看容器多宽，窗口伸缩时重排。
  * 接口不给图片尺寸，比例靠 useImageRatios 加载后量；没量够之前先画骨架。
  * 图片地址不能带来源（带了只给占位图），所以显式写 no-referrer。
  */
+import { useRef } from 'react'
 import { Copy, ImageOff, Trash2 } from 'lucide-react'
 import { getDayjs } from '@dev/utils/utDateTime/exDayjs'
 import type { I_MaterialItem, T_MaterialType } from '@dev/wechatApi'
+import { useElementWidth } from '../hooks/useElementWidth'
 import { markImageBroken, useImageRatios } from '../hooks/useImageRatios'
-import { FLOW_GAP, FLOW_HEIGHT_CSS, materialNameOf } from '../utils'
+import { FLOW_GAP, flowColumns, layoutFlow, materialNameOf } from '../utils'
 
 interface I_MaterialFlowProps {
   items: I_MaterialItem[]
@@ -21,69 +26,91 @@ interface I_MaterialFlowProps {
   onDelete: (item: I_MaterialItem) => void
 }
 
-/** 骨架：三行宽窄不一的占位块（列表在取、或图片还没量够时先占着） */
-export function FlowSkeleton() {
-  const rows = [[0.58, 0.4], [0.3, 0.44, 0.24], [0.46, 0.52]]
+/** 骨架块的假比例：横、竖、方轮着来，摆出来就是瀑布流的样子 */
+const SKELETON_RATIOS = [1, 16 / 9, 3 / 4, 4 / 3, 1, 9 / 16, 3 / 2, 1, 2.35]
+/** 图框至少这么宽（像素）才放得下三个悬停操作钮 */
+const ACTIONS_MIN_WIDTH = 110
+
+/** 砖的落点：左缘按列算 */
+const tileLeftStyle = ({ column, columnWidth }: { column: number; columnWidth: number }): { left: number } => ({ left: column * (columnWidth + FLOW_GAP) })
+
+/** 骨架块：按瀑布流摆的灰色占位（宽度已知时用） */
+function SkeletonTiles({ width }: { width: number }) {
+  const layout = layoutFlow({ width, ratios: SKELETON_RATIOS })
+  const { columnWidth } = flowColumns({ width })
   return (
-    <div className="flex w-full flex-col" style={{ gap: FLOW_GAP }} aria-hidden>
-      {rows.map((widths, row) => (
-        <div key={row} className="flex" style={{ gap: FLOW_GAP }}>
-          {widths.map((share, column) => (
-            <div key={column} className="overflow-hidden rounded-lg border bg-card" style={{ flex: `${share} 1 0%` }}>
-              <div className="aspect-[16/9] animate-pulse bg-muted" />
-              <div className="px-2.5 py-2"><div className="h-3 w-3/5 animate-pulse rounded bg-muted" /></div>
-            </div>
-          ))}
+    <>
+      {layout.tiles.map((tile, index) => (
+        <div key={index} className="absolute" style={{ ...tileLeftStyle({ column: tile.column, columnWidth }), top: tile.top, width: columnWidth }}>
+          <div className="mx-auto animate-pulse rounded-lg bg-muted" style={{ width: tile.imageWidth, height: tile.imageHeight }} />
+          <div className="pt-1.5"><div className="h-3 w-3/5 animate-pulse rounded bg-muted" /><div className="mt-1 h-2.5 w-2/5 animate-pulse rounded bg-muted" /></div>
         </div>
       ))}
+    </>
+  )
+}
+
+/** 骨架：素材还在取的时候先按瀑布流摆一圈灰块，与真砖同形 */
+export function FlowSkeleton() {
+  const rootRef = useRef<HTMLDivElement>(null)
+  const width = useElementWidth(rootRef)
+  const skeletonHeight = layoutFlow({ width, ratios: SKELETON_RATIOS }).height
+  return (
+    <div ref={rootRef} className="relative" style={{ height: skeletonHeight }} aria-hidden>
+      {width > 0 && <SkeletonTiles width={width} />}
     </div>
   )
 }
 
 export default function MaterialFlow({ items, type, isDisabled, onOpen, onCopyUrl, onCopyId, onDelete }: I_MaterialFlowProps) {
+  const rootRef = useRef<HTMLDivElement>(null)
+  const width = useElementWidth(rootRef)
   /** 缩略图地址：图片素材是它自己，图文素材是首篇封面 */
   const thumbUrls = items.map((item) => (type === 'news' ? item.thumbUrl : item.url))
   const { ratioOf, isBroken, isReady } = useImageRatios(thumbUrls)
+  const layout = layoutFlow({ width, ratios: thumbUrls.map((url) => ratioOf(url)) })
+  const skeletonHeight = layoutFlow({ width, ratios: SKELETON_RATIOS }).height
+  const { columnWidth } = flowColumns({ width })
+  const isLaidOut = width > 0 && isReady
 
   return (
-    // 容器查询的锚点：统一高度里的 cqw 量的是这一层的宽度
-    <div className="@container">
-      <div className="flex flex-wrap items-start" style={{ gap: FLOW_GAP }}>
-        {isReady ? items.map((item, index) => {
-          const thumbUrl = thumbUrls[index]
-          const ratio = ratioOf(thumbUrl)
-          const name = materialNameOf(item)
-          return (
-            <div
-              key={item.mediaId}
-              data-material-id={item.mediaId}
-              className="group relative min-w-0 @container"
-              style={{ width: `calc(${FLOW_HEIGHT_CSS} * ${ratio})`, maxWidth: '100%' }}
-            >
-              <button type="button" onClick={() => onOpen(item)} className="block w-full text-left" title={name}>
-                {/* 图框按原图比例定高：格子被「最宽一行」压窄时，高度跟着变矮 */}
-                <div className="relative w-full overflow-hidden rounded-lg border bg-white dark:bg-neutral-950" style={{ aspectRatio: String(ratio) }}>
-                  {isBroken(thumbUrl) ? (
-                    <div className="flex h-full items-center justify-center text-muted-foreground/40"><ImageOff className="size-8" /></div>
-                  ) : (
-                    <img
-                      src={thumbUrl}
-                      alt=""
-                      decoding="async"
-                      referrerPolicy="no-referrer"
-                      draggable={false}
-                      onError={() => markImageBroken(thumbUrl)}
-                      className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
-                    />
-                  )}
-                </div>
-                <div className="pt-1.5">
-                  <p className="truncate text-xs leading-5">{name}</p>
-                  <p className="truncate text-[11px] leading-4 text-muted-foreground">{item.updateTime > 0 ? getDayjs(item.updateTime * 1000).format('YYYY-MM-DD') : ''}</p>
-                </div>
-              </button>
-              {/* 悬停出操作钮；太窄的格子放不下（去详情里复制、删） */}
-              <div className="absolute top-1.5 right-1.5 hidden gap-1 @min-[88px]:flex">
+    <div ref={rootRef} className="relative" style={{ height: isLaidOut ? layout.height : skeletonHeight }}>
+      {isLaidOut ? items.map((item, index) => {
+        const thumbUrl = thumbUrls[index]
+        const tile = layout.tiles[index]
+        const name = materialNameOf(item)
+        return (
+          <div
+            key={item.mediaId}
+            data-material-id={item.mediaId}
+            className="group absolute"
+            style={{ ...tileLeftStyle({ column: tile.column, columnWidth }), top: tile.top, width: columnWidth }}
+          >
+            <button type="button" onClick={() => onOpen(item)} className="block w-full text-left" title={name}>
+              {/* 图框与原图同一个比例：整张都看得到、不裁；限高的竖图比一列窄，居中 */}
+              <div className="relative mx-auto overflow-hidden rounded-lg" style={{ width: tile.imageWidth, height: tile.imageHeight }}>
+                {isBroken(thumbUrl) ? (
+                  <div className="flex h-full items-center justify-center text-muted-foreground/40"><ImageOff className="size-8" /></div>
+                ) : (
+                  <img
+                    src={thumbUrl}
+                    alt=""
+                    decoding="async"
+                    referrerPolicy="no-referrer"
+                    draggable={false}
+                    onError={() => markImageBroken(thumbUrl)}
+                    className="h-full w-full object-contain transition-transform duration-300 group-hover:scale-[1.03]"
+                  />
+                )}
+              </div>
+              <div className="pt-1.5">
+                <p className="truncate text-xs leading-5">{name}</p>
+                <p className="truncate text-[11px] leading-4 text-muted-foreground">{item.updateTime > 0 ? getDayjs(item.updateTime * 1000).format('YYYY-MM-DD') : ''}</p>
+              </div>
+            </button>
+            {/* 悬停出操作钮，压在图的右上角（图框居中，右缘按图框算）；图框太窄的（限高后仍然很窄的超长图）不给，去详情里复制、删 */}
+            {tile.imageWidth >= ACTIONS_MIN_WIDTH && (
+              <div className="absolute top-1.5 flex gap-1" style={{ right: (columnWidth - tile.imageWidth) / 2 + 6 }}>
                 {/* 复制 ID */}
                 <button
                   type="button"
@@ -116,10 +143,10 @@ export default function MaterialFlow({ items, type, isDisabled, onOpen, onCopyUr
                   <Trash2 className="size-3.5" />
                 </button>
               </div>
-            </div>
-          )
-        }) : <FlowSkeleton />}
-      </div>
+            )}
+          </div>
+        )
+      }) : (width > 0 && <SkeletonTiles width={width} />)}
     </div>
   )
 }

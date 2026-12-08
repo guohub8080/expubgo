@@ -7,11 +7,14 @@
  * 各类计数（get_materialcount）、上传（add_material）、删除（del_material）。调用凭据来自
  * 「微信配置」里已验证的公众号账号；请求经桌面接缝发出，浏览器里打不开微信接口，页面会直接说明。
  * 这里只能管永久素材：正文图（media/uploadimg）不进素材库、临时素材三天有效，都不在这一页。
- * 有缩略图的类型（图片、图文）所有图等高、宽度按原图比例排；语音 / 视频没有缩略图，排等宽卡片。
+ * 有缩略图的类型（图片、图文）排成瀑布流：每块一样宽、高度跟着图片自己的比例走（长的竖图限高），
+ * 按顺序落进眼下最矮的一列；语音 / 视频没有缩略图，排等宽卡片。
+ * 素材区整片摆在一张卡里（2026-12-08 站长：「而且要是在一个卡里，要不然无法应对不同的背景」）：
+ * 图的底色参差（透明的、白底的），限高的竖图两边还要留白，都落在同一张卡上才有统一的背景；卡里每一块自己不带底、不带边。
  * 数据编排只有页面级的一份（useMaterialLibrary），其余都是它的显示层。
  * 页头是与封面制作页共用的公众号页头（WechatAccountHeader）。
  */
-import { useRef, useState } from 'react'
+import { useRef, useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router'
 import { FileStack, ImageOff, Loader2, RefreshCw, Search, Settings2, X } from 'lucide-react'
 import {
@@ -51,7 +54,7 @@ export default function WechatMaterial() {
     query, isSearchMode, isSearching, searchProgress, totalCount, totalPages, page, visibleItems,
   } = library
   const listType = materialList.type
-  /** 图片与图文有缩略图：按等高排；语音 / 视频没有：排等宽卡片 */
+  /** 图片与图文有缩略图：排瀑布流；语音 / 视频没有：排等宽卡片 */
   const isThumbType = listType === 'image' || listType === 'news'
   const isCanOperate = accounts.length > 0 && isDesktopRuntime()
   const typeLabel = (type: T_MaterialType) => MATERIAL_TYPE_LABELS[type]
@@ -68,8 +71,11 @@ export default function WechatMaterial() {
     node.scrollIntoView({ block: 'start' })
   }
 
+  /** 素材区的壳：一张卡。素材与它的骨架都摆在这张卡里，取数前后卡不跳 */
+  const renderSurface = (children: ReactNode) => <div className="rounded-xl border bg-card p-3">{children}</div>
+
   /** 素材区：按类型选排法 */
-  const renderItems = () => (isThumbType ? (
+  const renderItems = () => renderSurface(isThumbType ? (
     <MaterialFlow
       items={visibleItems}
       type={listType}
@@ -96,7 +102,7 @@ export default function WechatMaterial() {
     </div>
   ))
 
-  const renderSkeleton = () => (isThumbType ? <FlowSkeleton /> : (
+  const renderSkeleton = () => renderSurface(isThumbType ? <FlowSkeleton /> : (
     <div className="grid gap-3 [grid-template-columns:repeat(auto-fill,minmax(132px,1fr))]">
       {Array.from({ length: 8 }, (_value, index) => (
         <div key={index} className="overflow-hidden rounded-lg border">
