@@ -282,7 +282,7 @@ export default function DraftList({ box, mediaId, articleIndex, isInDrawer = fal
             {isNotNil(activeAccount) ? (
               <div className="flex min-w-0 items-center justify-between gap-2">
                 <div className="flex min-w-0 items-center gap-2.5">
-                  <AvatarView url={defaultTo(activeAccount.avatarUrl, '')} className="size-10 rounded-xl ring-1 ring-foreground/10">
+                  <AvatarView url={defaultTo(activeAccount.avatarUrl, '')} className="size-10 rounded-lg ring-1 ring-foreground/10">
                     <span className="flex h-full w-full items-center justify-center bg-primary/10 text-base font-semibold text-primary">{activeAccount.name.slice(0, 1)}</span>
                   </AvatarView>
                   <div className="min-w-0 leading-tight">
