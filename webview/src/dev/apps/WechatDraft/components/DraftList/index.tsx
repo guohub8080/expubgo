@@ -7,15 +7,15 @@
  * 一条草稿就是一次推送，**一次推送正好是一张卡**（`DraftPushClip`）：不管这条草稿里有 1 篇还是 8 篇，
  * 都只是「一张卡里 1 张或 8 张纸」的差别——卡的边界就是分组边界，所以 2 篇紧接 1 篇、2 篇紧接 2 篇，
  * 相邻两条永远各自成卡，不会连成一片。列表区是浅灰底槽、卡是白的：靠底色区分卡片，卡上不再描边，
- * 免得左栏外框里再套一圈框。卡里每一篇是一行一条的扁平行，几何完全一致（满宽、同内边距、
- * 同缩略图、同字号），组内只隔一条浅分线；脚注只有「时间」（同一条推送里的几篇时间相同）与「图片消息」角标，
- * 不写「头条 / 次条」、也不写「N 篇」——一条推送里有几篇，看卡里有几行。
+ * 免得左栏外框里再套一圈框。卡里每一篇竖着三行（`DraftArticleRow`），几何完全一致：第一行是封面
+ * （2.35:1 与 1:1 两档等高并排，同文章列表那一行），第二行标题，第三行副标题（有才写）——此外什么都不写：
+ * 不写时间、不写「头条 / 次条」、也不写「N 篇」，一条推送里有几篇，看卡里有几篇。组内只隔一条浅分线。
  * 卡只是容器，没有组头、没有父行、没有展开箭头，不会被读成「父子层级」。
- * 有未保存的修改或编排的草稿带一个琥珀点（同一条草稿的每一篇都带）。
+ * 有未保存的修改或编排的草稿带一个琥珀点（同一条草稿的每一篇都带，落在封面右上角）。
  */
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router'
-import { Check, ChevronDown, FileStack, Image, Loader2, Plus, RefreshCw, Search, Settings2, Sparkles, X } from 'lucide-react'
+import { Check, ChevronDown, FileStack, Loader2, Plus, RefreshCw, Search, Settings2, Sparkles, X } from 'lucide-react'
 import { Card } from '@shadcn/components/ui/card.tsx'
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger,
@@ -26,12 +26,15 @@ import { cn } from '@shadcn/lib/utils.ts'
 import { defaultTo } from 'es-toolkit/compat'
 import { isNotNil } from 'es-toolkit/predicate'
 import { isDesktopRuntime } from '@dev/desktop'
-import { getDayjs } from '@dev/utils/utDateTime/exDayjs'
 import routerPaths from '@dev/router/paths.ts'
 import type { I_DraftArticle, I_DraftSummary } from '@dev/wechatApi'
 import { AvatarView } from '@apps/WechatSettings'
+import type { I_WechatApiAccount } from '@apps/WechatSettings/store/configStore'
 import type { T_DraftBox } from '../../hooks/useDraftBox'
+import { useMaterialImage } from '../../hooks/materialImage'
+import { coverSourceOf, draftCoverStyle } from '../../draftCover'
 import { draftTitleOf } from '../../draftTitle'
+import { COVER_RATIO_MAIN, COVER_RATIO_SQUARE } from '../DraftInfoPanel/coverCrops'
 import { NEW_PUSH_KEY, isPushDraftClean, useWechatDraftStore } from '../../store/useWechatDraftStore'
 import { WechatApiErrorCard } from '../WechatApiErrorCard'
 
@@ -64,20 +67,21 @@ export function DraftThumb({ url, isSelected, size = 48 }: { url: string; isSele
   )
 }
 
-/** 未保存标记：有没写回微信的修改或编排时，条目右上角的一个点 */
+/** 未保存标记：有没写回微信的修改或编排时，封面右上角的一个点 */
 function UnsavedDot() {
-  return <span className="absolute right-2 top-2 size-2 rounded-full bg-amber-500 ring-2 ring-white" title="有未保存的修改" aria-label="有未保存的修改" />
+  return <span className="absolute top-3 right-3 size-2 rounded-full bg-amber-500 ring-2 ring-white" title="有未保存的修改" aria-label="有未保存的修改" />
 }
 
-/** 更新时间（列表条目脚注用） */
-const updateTimeOf = (item: I_DraftSummary): string => (item.updateTime > 0 ? getDayjs(item.updateTime * 1000).format('MM-DD HH:mm') : '')
-
 /**
- * 一次推送里的某一篇：封面缩略图 + 标题 + 脚注（时间）。
- * 多篇的推送里，每一篇都是一行，收在同一张卡（`DraftPushClip`）里；单篇的推送就是一张只有一行的卡，
- * 就是一行素净的条目。纸与纸一样大、一样平级，不分主次。
+ * 一次推送里的某一篇，竖着三行：封面（2.35:1 与 1:1 两档等高并排）、标题、副标题（有才写）。
+ * 多篇的推送里，每一篇都是这样一块，收在同一张卡（`DraftPushClip`）里；单篇的推送就是一张只有一块的卡。
+ * 纸与纸一样大、一样平级，不分主次。
+ *
+ * 封面按原图裁：草稿带回来的封面地址是微信按这一篇的展示比例裁过的那张，而两档坐标是相对原图的，
+ * 所以按素材 id 另取原图来裁（取回的地址有缓存）；原图还没取到、或这篇没有素材 id 时，先用手上的地址顶着。
  */
-function DraftArticleRow({ item, article, total, isSelected, isHasUnsaved, onOpen }: {
+function DraftArticleRow({ account, item, article, total, isSelected, isHasUnsaved, onOpen }: {
+  account: I_WechatApiAccount | undefined
   item: I_DraftSummary
   article: I_DraftArticle
   total: number
@@ -85,31 +89,34 @@ function DraftArticleRow({ item, article, total, isSelected, isHasUnsaved, onOpe
   isHasUnsaved: boolean
   onOpen: () => void
 }) {
-  const isPicMessage = article.articleType === 'newspic'
+  const original = useMaterialImage({ account, mediaId: article.thumbMediaId })
+  const cover = original.status === 'ready' ? { thumbUrl: original.url, crops: article.crops } : coverSourceOf(article)
+  const boxClass = cn('min-w-0 overflow-hidden rounded-md', isSelected ? 'bg-white/20' : 'bg-black/5')
   return (
     <button
       type="button"
       data-draft-id={item.mediaId}
       onClick={onOpen}
       className={cn(
-        // 一行 = 一篇。所有行同一套几何（满宽、同一内边距、同一缩略图），分组靠外面的卡片，不靠缩进
-        'relative flex w-full items-start gap-2.5 px-2.5 py-3 text-left transition-colors duration-200',
+        'relative flex w-full flex-col gap-2 px-2.5 py-2.5 text-left transition-colors duration-200',
         isSelected ? 'bg-primary' : 'hover:bg-accent/40',
       )}
     >
-      <DraftThumb url={defaultTo(article.thumbUrl, '')} isSelected={isSelected} size={44} />
-      <div className={cn('min-w-0 flex-1', isHasUnsaved && 'pr-4')}>
-        <h3 className={cn('line-clamp-2 text-[13px] leading-[19px] font-medium tracking-tight', isSelected ? 'text-white' : '')}>
+      {/* 第一行：封面。按权重 2.35 : 1 分宽、各按自己的比例定高，两格天然等高，随栏宽自适应 */}
+      <div className="flex items-stretch gap-2">
+        <div className={cn(boxClass, 'flex-[2.35_1_0%]')} style={{ aspectRatio: '2.35 / 1', ...draftCoverStyle(cover, COVER_RATIO_MAIN) }} />
+        <div className={cn(boxClass, 'flex-1')} style={{ aspectRatio: '1 / 1', ...draftCoverStyle(cover, COVER_RATIO_SQUARE) }} />
+      </div>
+      {/* 第二行标题、第三行副标题（没有就不占行）：两行贴紧成一组。副标题是正文的摘要，本身就短，不截断、有多长写多长 */}
+      <div className="min-w-0">
+        <h3 className={cn('line-clamp-2 text-[13px] leading-[19px] font-medium tracking-tight', isSelected && 'text-white')}>
           {total === 1 ? draftTitleOf(item) : articleTitle(article)}
         </h3>
-        <p className={cn('mt-1 flex items-center gap-1.5 text-[11px] leading-4', isSelected ? 'text-white/70' : 'text-muted-foreground')}>
-          {/* 不写「头条 / 次条」，也不写「N 篇」：一条推送里有几篇由卡片边界直接看出来，
-              行内只留与这篇有关的信息——图片消息的类型与这一条推送的时间（同一条里的几篇时间相同） */}
-          {isPicMessage && (
-            <span className={cn('inline-flex items-center gap-0.5 rounded px-1 py-px text-[10px]', isSelected ? 'bg-white/20 text-white/85' : 'bg-black/[0.06]')}><Image className="size-2.5" />图片消息</span>
-          )}
-          {updateTimeOf(item)}
-        </p>
+        {article.digest !== '' && (
+          <p className={cn('mt-0.5 text-[11px] leading-4 break-words', isSelected ? 'text-white/70' : 'text-muted-foreground')}>
+            {article.digest}
+          </p>
+        )}
       </div>
       {isHasUnsaved && <UnsavedDot />}
     </button>
@@ -119,9 +126,10 @@ function DraftArticleRow({ item, article, total, isSelected, isHasUnsaved, onOpe
 /**
  * 一次推送 = 一张卡（`DraftPushClip`）：几篇都在同一张卡里，卡的边界就是分组边界。
  * 卡只是容器：不写标题、不可点、不在条目序列里，所以不会被读成「父级」。
- * 篇数不同的两条推送相邻时，一张一行的卡与一张两行的卡各自带边与间距——任意组合都能一眼分开。
+ * 篇数不同的两条推送相邻时，一张一块的卡与一张两块的卡各自带边与间距——任意组合都能一眼分开。
  */
-function DraftPushClip({ item, mediaId, articleIndex, isHasUnsaved, onOpen }: {
+function DraftPushClip({ account, item, mediaId, articleIndex, isHasUnsaved, onOpen }: {
+  account: I_WechatApiAccount | undefined
   item: I_DraftSummary
   mediaId: string
   articleIndex: number
@@ -132,6 +140,7 @@ function DraftPushClip({ item, mediaId, articleIndex, isHasUnsaved, onOpen }: {
   const articleRows = item.articles.map((article, index) => (
     <DraftArticleRow
       key={`${item.mediaId}:${index}`}
+      account={account}
       item={item}
       article={article}
       total={total}
@@ -150,24 +159,28 @@ function DraftPushClip({ item, mediaId, articleIndex, isHasUnsaved, onOpen }: {
   )
 }
 
-/** 还没创建的新推送：列表顶上钉一行（虚线），编到一半切走了也找得回来 */
+/** 还没创建的新推送：列表顶上钉一行（虚线），编到一半切走了也找得回来；与草稿条目同形，封面位是空的 */
 function NewPushRow({ slotCount, isSelected, onOpen }: { slotCount: number; isSelected: boolean; onOpen: () => void }) {
+  const boxClass = cn('min-w-0 rounded-md', isSelected ? 'bg-white/20' : 'bg-black/5')
   return (
     <button
       type="button"
       data-draft-id={NEW_PUSH_KEY}
       onClick={onOpen}
       className={cn(
-        'relative flex w-full items-start gap-2.5 rounded-xl border border-dashed border-border bg-background px-2.5 py-3 text-left transition-colors duration-200',
+        'relative flex w-full flex-col gap-2 rounded-xl border border-dashed px-2.5 py-2.5 text-left transition-colors duration-200',
         isSelected ? 'border-transparent bg-primary' : 'border-border hover:bg-accent/40',
       )}
     >
-      <div className={cn('flex size-11 shrink-0 items-center justify-center rounded-md', isSelected ? 'bg-white/20 text-white/80' : 'bg-black/5 text-muted-foreground/45')}>
-        <Sparkles className="size-5" />
+      <div className="flex items-stretch gap-2">
+        <div className={cn(boxClass, 'flex flex-[2.35_1_0%] items-center justify-center', isSelected ? 'text-white/80' : 'text-muted-foreground/45')} style={{ aspectRatio: '2.35 / 1' }}>
+          <Sparkles className="size-5" />
+        </div>
+        <div className={cn(boxClass, 'flex-1')} style={{ aspectRatio: '1 / 1' }} />
       </div>
-      <div className="min-w-0 flex-1">
-        <h3 className={cn('text-[13px] leading-[19px] font-medium tracking-tight', isSelected ? 'text-white' : '')}>新推送</h3>
-        <p className={cn('mt-1 text-[11px] leading-4', isSelected ? 'text-white/70' : 'text-muted-foreground')}>
+      <div className="min-w-0">
+        <h3 className={cn('text-[13px] leading-[19px] font-medium tracking-tight', isSelected && 'text-white')}>新推送</h3>
+        <p className={cn('mt-0.5 text-[11px] leading-4', isSelected ? 'text-white/70' : 'text-muted-foreground')}>
           {slotCount > 0 ? '还没创建' : '从零编排一次推送'}
         </p>
       </div>
@@ -175,14 +188,17 @@ function NewPushRow({ slotCount, isSelected, onOpen }: { slotCount: number; isSe
   )
 }
 
-/** 首屏加载的占位条（封面块 + 两行文字条），与一行素条目同形 */
+/** 首屏加载的占位（封面位 + 两行文字条），与条目同形 */
 function SkeletonRow() {
   return (
-    <div className="flex items-start gap-2.5 rounded-xl bg-background px-2.5 py-3">
-      <div className="size-11 shrink-0 animate-pulse rounded-md bg-muted" />
-      <div className="flex-1 space-y-2 pt-0.5">
+    <div className="flex flex-col gap-2 rounded-xl bg-background px-2.5 py-2.5">
+      <div className="flex items-stretch gap-2">
+        <div className="min-w-0 flex-[2.35_1_0%] animate-pulse rounded-md bg-muted" style={{ aspectRatio: '2.35 / 1' }} />
+        <div className="min-w-0 flex-1 animate-pulse rounded-md bg-muted" style={{ aspectRatio: '1 / 1' }} />
+      </div>
+      <div>
         <div className="h-3.5 w-4/5 animate-pulse rounded bg-muted" />
-        <div className="h-3 w-2/5 animate-pulse rounded bg-muted" />
+        <div className="mt-0.5 h-3 w-3/5 animate-pulse rounded bg-muted" />
       </div>
     </div>
   )
@@ -256,10 +272,11 @@ export default function DraftList({ box, mediaId, articleIndex, isInDrawer = fal
         {isShowNewPushRow && (
           <NewPushRow slotCount={newPushSlots} isSelected={mediaId === NEW_PUSH_KEY} onOpen={() => { box.openNewPush(); setMobileDraftList(false) }} />
         )}
-        {/* 一条草稿 = 一张卡：同一次推送的几篇收在同一张卡里，行与行几何一致 */}
+        {/* 一条草稿 = 一张卡：同一次推送的几篇收在同一张卡里，块与块几何一致 */}
         {visibleItems.map((item) => (
           <DraftPushClip
             key={item.mediaId}
+            account={activeAccount}
             item={item}
             mediaId={mediaId}
             articleIndex={articleIndex}

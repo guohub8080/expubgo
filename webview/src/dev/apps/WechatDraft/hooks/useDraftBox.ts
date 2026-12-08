@@ -305,9 +305,9 @@ export function useDraftBox({ mediaId }: { mediaId: string | undefined }) {
       return
     }
     setArticleEditMap((prev) => omit(prev, [articleEditKey(targetMediaId, index)]))
-    // 左栏跟着改：标题，以及换封面时的预览图（刷新后以接口为准）
+    // 左栏跟着改：标题，以及换封面时的预览图与素材 id（左栏按素材 id 取原图来裁；刷新后以接口为准）
     const nextTitle = defaultTo(edit.fields?.title, article.title)
-    const nextCover = isNotNil(edit.cover) ? { thumbUrl: edit.cover.previewUrl, crops: edit.cover.crops } : {}
+    const nextCover = isNotNil(edit.cover) ? { thumbMediaId: edit.cover.thumbMediaId, thumbUrl: edit.cover.previewUrl, crops: edit.cover.crops } : {}
     setDraftList((prev) => ({
       ...prev,
       items: prev.items.map((item) => item.mediaId !== targetMediaId ? item : { ...item, articles: item.articles.map((itemArticle, itemIndex) => itemIndex !== index ? itemArticle : { ...itemArticle, title: nextTitle, ...nextCover }) }),
