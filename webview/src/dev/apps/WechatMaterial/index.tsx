@@ -71,8 +71,11 @@ export default function WechatMaterial() {
     node.scrollIntoView({ block: 'start' })
   }
 
-  /** 素材区的壳：一张卡。素材与它的骨架都摆在这张卡里，取数前后卡不跳 */
-  const renderSurface = (children: ReactNode) => <div className="rounded-xl border bg-card p-3">{children}</div>
+  /**
+   * 素材区的壳：一张卡。素材与它的骨架都摆在这张卡里，取数前后卡不跳。
+   * 这张卡是容器查询的锚点（`@container`）：里面的瀑布流在宽度还没量到的那一帧，先按卡宽的最小高度撑着（见 MaterialFlow）
+   */
+  const renderSurface = (children: ReactNode) => <div className="@container rounded-xl border bg-card p-3">{children}</div>
 
   /** 素材区：按类型选排法 */
   const renderItems = () => renderSurface(isThumbType ? (

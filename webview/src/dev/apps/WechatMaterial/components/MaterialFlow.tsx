@@ -5,10 +5,13 @@
  * 图框跟着变窄、居中，两边留白——留白落在素材区那张卡的底上。
  * 按顺序把每一块放进眼下最矮的一列（排布是 utils 里的纯计算 layoutFlow），位置直接写死（absolute），
  * 所以列表里的顺序还是接口给的顺序（最新在前）。排几列看容器多宽，窗口伸缩时重排。
+ * 整片的高度是算出来写死的，所以**宽度还没量到的那一帧不能塌**：那一帧先按卡宽的最小高度撑着（`min-h-[90cqw]`，
+ * cqw 量的是素材区那张卡），量到了再换成算出来的高度。塌过一下的话，浏览器会把滚动位置收回去——
+ * 人滚在页底用底部翻页器翻页，「回到列表顶」就白做了（冒烟里量到：滚动位置被收回 0）。
  * 接口不给图片尺寸，比例靠 useImageRatios 加载后量；没量够之前先画骨架。
  * 图片地址不能带来源（带了只给占位图），所以显式写 no-referrer。
  */
-import { useRef } from 'react'
+import { useRef, type CSSProperties } from 'react'
 import { Copy, ImageOff, Trash2 } from 'lucide-react'
 import { getDayjs } from '@dev/utils/utDateTime/exDayjs'
 import type { I_MaterialItem, T_MaterialType } from '@dev/wechatApi'
@@ -26,10 +29,18 @@ interface I_MaterialFlowProps {
   onDelete: (item: I_MaterialItem) => void
 }
 
-/** 骨架块的假比例：横、竖、方轮着来，摆出来就是瀑布流的样子 */
-const SKELETON_RATIOS = [1, 16 / 9, 3 / 4, 4 / 3, 1, 9 / 16, 3 / 2, 1, 2.35]
+/**
+ * 骨架块的假比例：横、竖、方轮着来，摆出来就是瀑布流的样子。
+ * 一共给一整页的量（20 块）：骨架要与真砖差不多高，翻页时页面才不会先缩一下
+ */
+const SKELETON_RATIOS = [2.35, 1, 0.58, 1.33, 1, 1.78, 0.8, 1.5, 1, 2.35, 1, 0.58, 1.33, 1, 1.78, 0.8, 1.5, 1, 2.35, 1]
 /** 图框至少这么宽（像素）才放得下三个悬停操作钮 */
 const ACTIONS_MIN_WIDTH = 110
+
+/** 整片的根：宽度没量到的那一帧靠最小高度撑着，量到了高度写死 */
+function flowRootStyle({ width, height }: { width: number; height: number }): { className: string; style: CSSProperties } {
+  return width > 0 ? { className: 'relative', style: { height } } : { className: 'relative min-h-[90cqw]', style: {} }
+}
 
 /** 砖的落点：左缘按列算 */
 const tileLeftStyle = ({ column, columnWidth }: { column: number; columnWidth: number }): { left: number } => ({ left: column * (columnWidth + FLOW_GAP) })
@@ -54,9 +65,9 @@ function SkeletonTiles({ width }: { width: number }) {
 export function FlowSkeleton() {
   const rootRef = useRef<HTMLDivElement>(null)
   const width = useElementWidth(rootRef)
-  const skeletonHeight = layoutFlow({ width, ratios: SKELETON_RATIOS }).height
+  const root = flowRootStyle({ width, height: layoutFlow({ width, ratios: SKELETON_RATIOS }).height })
   return (
-    <div ref={rootRef} className="relative" style={{ height: skeletonHeight }} aria-hidden>
+    <div ref={rootRef} className={root.className} style={root.style} aria-hidden>
       {width > 0 && <SkeletonTiles width={width} />}
     </div>
   )
@@ -69,12 +80,12 @@ export default function MaterialFlow({ items, type, isDisabled, onOpen, onCopyUr
   const thumbUrls = items.map((item) => (type === 'news' ? item.thumbUrl : item.url))
   const { ratioOf, isBroken, isReady } = useImageRatios(thumbUrls)
   const layout = layoutFlow({ width, ratios: thumbUrls.map((url) => ratioOf(url)) })
-  const skeletonHeight = layoutFlow({ width, ratios: SKELETON_RATIOS }).height
-  const { columnWidth } = flowColumns({ width })
   const isLaidOut = width > 0 && isReady
+  const root = flowRootStyle({ width, height: isLaidOut ? layout.height : layoutFlow({ width, ratios: SKELETON_RATIOS }).height })
+  const { columnWidth } = flowColumns({ width })
 
   return (
-    <div ref={rootRef} className="relative" style={{ height: isLaidOut ? layout.height : skeletonHeight }}>
+    <div ref={rootRef} className={root.className} style={root.style}>
       {isLaidOut ? items.map((item, index) => {
         const thumbUrl = thumbUrls[index]
         const tile = layout.tiles[index]
