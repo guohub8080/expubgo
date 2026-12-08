@@ -1,8 +1,10 @@
 /**
  * 封面成品的拼法：两格（2.35:1 与 1:1）各用各的图、各裁各的，左右拼成一张 3.35:1 的长图。
  *
- * 尺寸规则（2026-12-08 站长定）：成品高度不低于官方标准的 383——两格裁剪区的实际像素高度都不足 383 时放大到 383，
- * 有超过的就按最大的那个维持原分辨率。两格等高：左段宽 = 高 × 2.35、右段宽 = 高（高 383 时即 900 × 383 接 383 × 383）。
+ * 尺寸规则（2026-12-08 站长定）：成品高度既有下限也有上限——下限是官方标准的 383，上限 766（标准的两倍）。
+ * 两格裁剪区里最高的那个落在两者之间就按它；不足 383 放大到 383，超过 766 缩到 766。
+ * 上限的来由：素材库的图片限 10M（文件大小），原图上几千像素时按原分辨率拼出来的 PNG 会超，微信直接拒收。
+ * 两格等高：左段宽 = 高 × 2.35、右段宽 = 高（高 383 时即 900 × 383 接 383 × 383）。
  * 成品传进素材库后，在草稿箱里被选作封面时，两档默认就取这张图的左段 / 右段（见 cropModel 的组合图默认裁法）。
  */
 import { isNil, isNotNil } from 'es-toolkit/predicate'
@@ -10,6 +12,9 @@ import type { CoverCropTuple } from '@dev/components/wechatCoverCrop/cropModel'
 
 /** 官方标准的封面高度（900 × 383 与 383 × 383 的高） */
 export const COVER_STANDARD_HEIGHT = 383
+
+/** 成品高度的上限：标准的两倍。微信最后用的是缩略图，再大也用不上 */
+export const COVER_MAX_HEIGHT = COVER_STANDARD_HEIGHT * 2
 
 /** 左段的比例（右段是 1:1） */
 export const COVER_LEFT_ASPECT = 2.35
@@ -21,7 +26,7 @@ export interface I_CoverSegmentInput {
   crop: CoverCropTuple
 }
 
-/** 成品的尺寸：总宽高、两段各自的宽、两段相对裁剪区的放大倍率（不小于 1） */
+/** 成品的尺寸：总宽高、两段各自的宽、两段相对裁剪区的倍率（大于 1 放大、小于 1 缩小） */
 export interface I_CoverOutputSpec {
   width: number
   height: number
@@ -43,7 +48,8 @@ export function coverCropPixels(props: I_CoverSegmentInput): { width: number; he
 export function coverOutputSpec(props: { left: I_CoverSegmentInput; right: I_CoverSegmentInput }): I_CoverOutputSpec {
   const leftHeight = coverCropPixels(props.left).height
   const rightHeight = coverCropPixels(props.right).height
-  const height = Math.max(COVER_STANDARD_HEIGHT, Math.round(leftHeight), Math.round(rightHeight))
+  const tallest = Math.max(Math.round(leftHeight), Math.round(rightHeight))
+  const height = Math.min(COVER_MAX_HEIGHT, Math.max(COVER_STANDARD_HEIGHT, tallest))
   const leftWidth = Math.round(height * COVER_LEFT_ASPECT)
   return {
     width: leftWidth + height,

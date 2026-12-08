@@ -1,7 +1,7 @@
 /** @jsxImportSource react */
 /**
  * 成品卡：左段 2.35:1、右段 1:1 无缝相接的一张 3.35:1 长图，三个出口——保存本地、复制到剪贴板、上传素材库。
- * 抬头右边是成品尺寸；内容区左边是预览（就是导出的那张画布），右边是两段各自的尺寸；底栏左边一句说明，右边三个出口。
+ * 抬头右边是成品尺寸与文件大小；内容区左边是预览（就是导出的那张画布），右边是两段各自的尺寸；底栏左边一句说明，右边三个出口。
  * 出口的结果（已保存、已复制…）只对当时那一份成品有效：换图、动框之后成品变了，这句话就收起。
  * 两格没放齐时预览用两段各自的裁剪预览拼个样子，并写明还差哪一格（两段之间不画线：成品本来就是连着的一张图）。
  * 保存与复制在桌面版走系统的「存储为」对话框与系统剪贴板；桌面版的页面在普通浏览器里打开（没有桌面运行时）时，
@@ -21,9 +21,9 @@ import { cn } from '@shadcn/lib/utils.ts'
 import { copyImageDesktop, isDesktopRuntime, saveFileDesktop } from '@dev/desktop'
 import routerPaths from '@dev/router/paths.ts'
 import { COVER_COMBINED_AR, coverPreviewStyle } from '@dev/components/wechatCoverCrop/cropModel'
-import { uploadMaterial } from '@dev/wechatApi'
+import { MATERIAL_UPLOAD_RULES, uploadMaterial } from '@dev/wechatApi'
 import type { I_WechatApiAccount } from '@apps/WechatSettings/store/configStore'
-import { COVER_LEFT_ASPECT, COVER_STANDARD_HEIGHT, coverFileNameOf } from '../compose'
+import { COVER_LEFT_ASPECT, COVER_MAX_HEIGHT, COVER_STANDARD_HEIGHT, coverFileNameOf } from '../compose'
 import type { I_CoverSegment, T_ComposedCover } from '../hooks/useComposedCover'
 
 /** 左段落在成品宽度的百分之几（右段占剩下的） */
@@ -69,19 +69,27 @@ function describe(error: unknown): string {
   return error instanceof Error ? error.message : String(error)
 }
 
-/** 放大倍率的写法：整倍不带小数（2 倍），其余留一位（1.9 倍） */
-function formatScale(scale: number): string {
-  const text = scale.toFixed(1)
-  return text.endsWith('.0') ? text.slice(0, -2) : text
+/** 一段的倍率徽章：放大写倍数（整倍不带小数：2 倍；其余一位：1.9 倍），缩小写百分比（缩小到 25%）；基本一比一时不缀 */
+function scaleBadge(scale: number): string | null {
+  if (scale > 1.005) return `放大 ${scale.toFixed(1).replace(/\.0$/, '')} 倍`
+  if (scale < 0.995) return `缩小到 ${Math.round(scale * 100)}%`
+  return null
 }
 
-/** 一段的尺寸：哪一段、用在哪、多大；放大过的缀一枚徽章 */
+/** 字节数 → 人话（KB / MB） */
+function formatBytes(bytes: number): string {
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`
+  return `${(bytes / 1024 / 1024).toFixed(2)} MB`
+}
+
+/** 一段的尺寸：哪一段、用在哪、多大；不是一比一的缀一枚徽章 */
 function SegmentRow(props: { label: string; usage: string; width: number; height: number; scale: number }) {
+  const badge = scaleBadge(props.scale)
   return (
     <div className="flex select-none items-center gap-2 py-3">
       <span className="text-xs text-muted-foreground">{props.label}</span>
       <span className="text-xs text-muted-foreground">{props.usage}</span>
-      {props.scale > 1.005 && <Badge variant="secondary">放大 {formatScale(props.scale)} 倍</Badge>}
+      {isNotNil(badge) && <Badge variant="secondary">{badge}</Badge>}
       <span className="ml-auto text-sm font-semibold tabular-nums">{props.width} × {props.height}</span>
     </div>
   )
@@ -152,6 +160,10 @@ export default function CoverResultPanel({ output, left, right, leftHint, rightH
       navigate(`/${routerPaths.wechatSettings}`)
       return null
     }
+    // 素材库的图片限 10M（文件大小，不是像素）。成品高度封了顶之后到不了这个数，留着是兜底
+    if (png.size > MATERIAL_UPLOAD_RULES.image.maxBytes) {
+      throw new Error(`上传失败：成品 ${formatBytes(png.size)}，超过微信的上限（${MATERIAL_UPLOAD_RULES.image.limit}）`)
+    }
     const fileName = coverFileNameOf({ width: spec.width, height: spec.height, date: new Date() })
     const result = await uploadMaterial({ account, type: 'image', fileName, contentType: 'image/png', data: new Uint8Array(await png.arrayBuffer()) })
     if ('error' in result) throw new Error(`上传失败：${result.error.hint}`)
@@ -177,7 +189,10 @@ export default function CoverResultPanel({ output, left, right, leftHint, rightH
         <CardTitle>成品</CardTitle>
         <CardDescription>3.35 : 1，左段 2.35:1 接右段 1:1</CardDescription>
         <CardAction>
-          <span className="text-sm font-semibold tabular-nums">{isNotNil(spec) ? `${spec.width} × ${spec.height}` : '— × —'}</span>
+          <div className="flex items-baseline gap-2">
+            <span className="text-sm font-semibold tabular-nums">{isNotNil(spec) ? `${spec.width} × ${spec.height}` : '— × —'}</span>
+            {isNotNil(png) && <span data-cover-result-size="" className="text-xs text-muted-foreground tabular-nums">{formatBytes(png.size)}</span>}
+          </div>
         </CardAction>
       </CardHeader>
 
@@ -206,7 +221,7 @@ export default function CoverResultPanel({ output, left, right, leftHint, rightH
               <SegmentRow label="右段" usage="分享卡片与列表" width={spec.rightWidth} height={spec.height} scale={spec.rightScale} />
             </div>
           ) : (
-            <p className="select-none text-sm text-muted-foreground">两格都放上图后拼出成品，高度不低于 {COVER_STANDARD_HEIGHT}</p>
+            <p className="select-none text-sm text-muted-foreground">两格都放上图后拼出成品，高度不低于 {COVER_STANDARD_HEIGHT}、不高于 {COVER_MAX_HEIGHT}</p>
           )}
         </div>
       </CardContent>
