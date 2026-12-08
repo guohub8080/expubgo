@@ -8,7 +8,8 @@
  * 都只是「一张卡里 1 张或 8 张纸」的差别——卡的边界就是分组边界，所以 2 篇紧接 1 篇、2 篇紧接 2 篇，
  * 相邻两条永远各自成卡，不会连成一片。列表区是浅灰底槽、卡是白的：靠底色区分卡片，卡上不再描边，
  * 免得左栏外框里再套一圈框。卡里每一篇竖着三行（`DraftArticleRow`），几何完全一致：第一行是封面
- * （2.35:1 与 1:1 两档等高并排，同文章列表那一行），第二行标题，第三行副标题（有才写）——此外什么都不写：
+ * （2.35:1 与 1:1 两档拼成一整块 3.35:1：中间不留缝、只有外圈四个角是圆的——2026-12-08 站长：「拼成中间无缝，
+ * 整体是保持圆角的状态」「这个还只是渲染，数据还是要从远程获取的」），第二行标题，第三行副标题（有才写）——此外什么都不写：
  * 不写时间、不写「头条 / 次条」、也不写「N 篇」，一条推送里有几篇，看卡里有几篇。组内只隔一条浅分线。
  * 卡只是容器，没有组头、没有父行、没有展开箭头，不会被读成「父子层级」。
  * 有未保存的修改或编排的草稿带一个琥珀点（同一条草稿的每一篇都带，落在封面右上角）。
@@ -27,6 +28,7 @@ import { defaultTo } from 'es-toolkit/compat'
 import { isNotNil } from 'es-toolkit/predicate'
 import { isDesktopRuntime } from '@dev/desktop'
 import routerPaths from '@dev/router/paths.ts'
+import { COVER_COMBINED_AR } from '@dev/components/wechatCoverCrop/cropModel'
 import type { I_DraftArticle, I_DraftSummary } from '@dev/wechatApi'
 import { AvatarView } from '@apps/WechatSettings'
 import type { I_WechatApiAccount } from '@apps/WechatSettings/store/configStore'
@@ -73,7 +75,7 @@ function UnsavedDot() {
 }
 
 /**
- * 一次推送里的某一篇，竖着三行：封面（2.35:1 与 1:1 两档等高并排）、标题、副标题（有才写）。
+ * 一次推送里的某一篇，竖着三行：封面（2.35:1 与 1:1 两档拼成一整块，中间无缝、外圈圆角）、标题、副标题（有才写）。
  * 多篇的推送里，每一篇都是这样一块，收在同一张卡（`DraftPushClip`）里；单篇的推送就是一张只有一块的卡。
  * 纸与纸一样大、一样平级，不分主次。
  *
@@ -91,7 +93,6 @@ function DraftArticleRow({ account, item, article, total, isSelected, isHasUnsav
 }) {
   const original = useMaterialImage({ account, mediaId: article.thumbMediaId })
   const cover = original.status === 'ready' ? { thumbUrl: original.url, crops: article.crops } : coverSourceOf(article)
-  const boxClass = cn('min-w-0 overflow-hidden rounded-md', isSelected ? 'bg-white/20' : 'bg-black/5')
   return (
     <button
       type="button"
@@ -102,10 +103,11 @@ function DraftArticleRow({ account, item, article, total, isSelected, isHasUnsav
         isSelected ? 'bg-primary' : 'hover:bg-accent/40',
       )}
     >
-      {/* 第一行：封面。按权重 2.35 : 1 分宽、各按自己的比例定高，两格天然等高，随栏宽自适应 */}
-      <div className="flex items-stretch gap-2">
-        <div className={cn(boxClass, 'flex-[2.35_1_0%]')} style={{ aspectRatio: '2.35 / 1', ...draftCoverStyle(cover, COVER_RATIO_MAIN) }} />
-        <div className={cn(boxClass, 'flex-1')} style={{ aspectRatio: '1 / 1', ...draftCoverStyle(cover, COVER_RATIO_SQUARE) }} />
+      {/* 第一行：封面。两档拼成一整块（3.35:1）：中间不留缝、只有外圈四个角是圆的；只是显示上拼，
+          两档的图与裁剪照旧各是各的。按权重 2.35 : 1 分宽，两格天然等高，随栏宽自适应 */}
+      <div className={cn('flex overflow-hidden rounded-md', isSelected ? 'bg-white/20' : 'bg-black/5')} style={{ aspectRatio: `${COVER_COMBINED_AR} / 1` }}>
+        <div className="min-w-0 flex-[2.35_1_0%]" style={draftCoverStyle(cover, COVER_RATIO_MAIN)} />
+        <div className="min-w-0 flex-1" style={draftCoverStyle(cover, COVER_RATIO_SQUARE)} />
       </div>
       {/* 第二行标题、第三行副标题（没有就不占行）：两行贴紧成一组。副标题是正文的摘要，本身就短，不截断、有多长写多长 */}
       <div className="min-w-0">
@@ -161,7 +163,6 @@ function DraftPushClip({ account, item, mediaId, articleIndex, isHasUnsaved, onO
 
 /** 还没创建的新推送：列表顶上钉一行（虚线），编到一半切走了也找得回来；与草稿条目同形，封面位是空的 */
 function NewPushRow({ slotCount, isSelected, onOpen }: { slotCount: number; isSelected: boolean; onOpen: () => void }) {
-  const boxClass = cn('min-w-0 rounded-md', isSelected ? 'bg-white/20' : 'bg-black/5')
   return (
     <button
       type="button"
@@ -172,11 +173,11 @@ function NewPushRow({ slotCount, isSelected, onOpen }: { slotCount: number; isSe
         isSelected ? 'border-transparent bg-primary' : 'border-border hover:bg-accent/40',
       )}
     >
-      <div className="flex items-stretch gap-2">
-        <div className={cn(boxClass, 'flex flex-[2.35_1_0%] items-center justify-center', isSelected ? 'text-white/80' : 'text-muted-foreground/45')} style={{ aspectRatio: '2.35 / 1' }}>
+      <div className={cn('flex overflow-hidden rounded-md', isSelected ? 'bg-white/20' : 'bg-black/5')} style={{ aspectRatio: `${COVER_COMBINED_AR} / 1` }}>
+        <div className={cn('flex min-w-0 flex-[2.35_1_0%] items-center justify-center', isSelected ? 'text-white/80' : 'text-muted-foreground/45')}>
           <Sparkles className="size-5" />
         </div>
-        <div className={cn(boxClass, 'flex-1')} style={{ aspectRatio: '1 / 1' }} />
+        <div className="min-w-0 flex-1" />
       </div>
       <div className="min-w-0">
         <h3 className={cn('text-[13px] leading-[19px] font-medium tracking-tight', isSelected && 'text-white')}>新推送</h3>
@@ -192,9 +193,9 @@ function NewPushRow({ slotCount, isSelected, onOpen }: { slotCount: number; isSe
 function SkeletonRow() {
   return (
     <div className="flex flex-col gap-2 rounded-xl bg-background px-2.5 py-2.5">
-      <div className="flex items-stretch gap-2">
-        <div className="min-w-0 flex-[2.35_1_0%] animate-pulse rounded-md bg-muted" style={{ aspectRatio: '2.35 / 1' }} />
-        <div className="min-w-0 flex-1 animate-pulse rounded-md bg-muted" style={{ aspectRatio: '1 / 1' }} />
+      <div className="flex overflow-hidden rounded-md bg-muted" style={{ aspectRatio: `${COVER_COMBINED_AR} / 1` }}>
+        <div className="min-w-0 flex-[2.35_1_0%]" />
+        <div className="min-w-0 flex-1" />
       </div>
       <div>
         <div className="h-3.5 w-4/5 animate-pulse rounded bg-muted" />
