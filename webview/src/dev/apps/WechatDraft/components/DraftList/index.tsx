@@ -12,7 +12,8 @@
  * 列表区是浅灰底槽、卡是白的：靠底色区分卡片，卡上不再描边，免得左栏外框里再套一圈框。
  * 副标题是正文的摘要，有才写：头条里不截断，次条的小方块旁边最多两行。此外什么都不写：不写时间、不写「头条 / 次条」、
  * 也不写「N 篇」，一次推送里有几篇，看卡里有几块。
- * **选中**：那一篇里侧有一圈 4px 的蓝色描边（`SelectedRing`，内阴影画的、不占位置），卡片的形状与底色都不变。
+ * **选中**：那一篇外侧有一圈 4px 的蓝色描边（outline，不占位置，压在四周的留白上、伸得进邻篇也伸得出卡片），
+ * 卡片的形状与底色都不变（站长：「是外描边啊」）。所以卡片自己不裁切，首尾两篇各自圆角。
  * 卡只是容器，没有组头、没有父行、没有展开箭头，不会被读成「父子层级」。
  * 有未保存的修改或编排的草稿带一个琥珀点（同一条草稿的每一篇都带，落在那一块的右上角）。
  */
@@ -75,29 +76,26 @@ function UnsavedDot() {
   return <span className="absolute top-3 right-3 size-2 rounded-full bg-amber-500 ring-2 ring-white" title="有未保存的修改" aria-label="有未保存的修改" />
 }
 
-/** 选中标记：贴着卡片里侧的一圈 4px 蓝色描边，浮在卡片上面；用内阴影画而不是边框，不占位置，卡片的形状与底色都不变
- *  （2026-12-08 站长：「蓝色边框翻倍，成 4pixel 描边，而且不是 border（因为 border 会占用空间）」） */
-function SelectedRing() {
-  return <span aria-hidden className="pointer-events-none absolute inset-0 rounded-xl shadow-[inset_0_0_0_4px_var(--color-primary)]" />
-}
-
 /**
  * 一次推送里的某一篇，版式照公众号后台原生的样子（2026-12-08 站长：「就做成微信的原生的那种吧」「头条的图就是 2.35：1；
  * 如果是次条，那么就是只在左边放一个有 margin 的方形 1:1 的图，然后右边是题目和 Description」）。
  * 头条是通栏大图（只放 2.35:1 这一档，贴着卡片的上、左、右），下面标题、副标题；次条是横排，左边一个四周留边的 1:1 小方块，右边标题、副标题。
- * 选中：这一篇里侧一圈蓝色描边（`SelectedRing`），形状与底色不变。
+ * 选中：这一篇**外侧**一圈 4px 蓝色描边（outline，不占位置、不是 border——站长：「蓝色边框翻倍，成 4pixel 描边，而且不是 border
+ * （因为 border 会占用空间）」「是外描边啊」），压在四周的留白上；形状与底色不变。
  *
  * 封面按原图裁：草稿带回来的封面地址是微信按这一篇的展示比例裁过的那张，而两档坐标是相对原图的，
  * 所以按素材 id 另取原图来裁（取回的地址有缓存）；原图还没取到、或这篇没有素材 id 时，先用手上的地址顶着。
  * 两档的图与裁剪数据照旧各是各的，这里只是各取一档来显示（站长：「以上还是只是改的是渲染展示，而不是原始数据」）。
  */
-function DraftArticleRow({ account, item, article, total, isHead, isSelected, isHasUnsaved, onOpen }: {
+function DraftArticleRow({ account, item, article, total, isHead, isLast, isSelected, isHasUnsaved, onOpen }: {
   account: I_WechatApiAccount | undefined
   item: I_DraftSummary
   article: I_DraftArticle
   total: number
   /** 是不是这一次推送的头条：头条是通栏大图，其余是左边小方块的横排 */
   isHead: boolean
+  /** 是不是这一次推送的最后一篇：卡片底下的两个圆角落在它身上 */
+  isLast: boolean
   isSelected: boolean
   isHasUnsaved: boolean
   onOpen: () => void
@@ -112,12 +110,15 @@ function DraftArticleRow({ account, item, article, total, isHead, isSelected, is
       aria-current={isSelected ? 'true' : undefined}
       onClick={onOpen}
       className={cn(
-        'relative flex w-full text-left transition-colors duration-200 hover:bg-accent/40',
+        'relative flex w-full overflow-hidden text-left transition-colors duration-200 hover:bg-accent/40',
         isHead ? 'flex-col' : 'items-center',
+        // 卡片的圆角由首尾两篇自己圆（卡片不裁切，选中的外描边才伸得出去）
+        isHead && 'rounded-t-xl',
+        isLast && 'rounded-b-xl',
+        // 选中：外侧一圈 4px 描边，浮在相邻的内容之上
+        isSelected && 'z-10 outline-4 outline-primary',
       )}
     >
-      {/* 选中描边浮在这一篇上面：不占位置 */}
-      {isSelected && <SelectedRing />}
       {/* 头条：封面通栏，贴着卡片的上、左、右，卡片的圆角就是它的圆角（2.35:1 这一档）。
           次条：左边一个 1:1 的小方块，四周留边 */}
       {isHead ? (
@@ -164,15 +165,17 @@ function DraftPushCard({ account, item, mediaId, articleIndex, isHasUnsaved, onO
       article={article}
       total={total}
       isHead={index === 0}
+      isLast={index === total - 1}
       isSelected={mediaId === item.mediaId && articleIndex === index}
       isHasUnsaved={isHasUnsaved}
       onOpen={() => onOpen(index)}
     />
   ))
   return (
+    // 不裁切：选中的那一篇的外描边要伸到卡片外面；首尾两篇自己圆角
     <div
       data-push-id={item.mediaId}
-      className="divide-y divide-border/70 overflow-hidden rounded-xl bg-background shadow-[0_1px_2px_rgba(16,24,40,0.05)]"
+      className="divide-y divide-border/70 rounded-xl bg-background shadow-[0_1px_2px_rgba(16,24,40,0.05)]"
     >
       {articleRows}
     </div>
@@ -182,27 +185,27 @@ function DraftPushCard({ account, item, mediaId, articleIndex, isHasUnsaved, onO
 /** 还没创建的新推送：列表顶上钉一张卡（虚线），编到一半切走了也找得回来；与头条同形，封面位是空的 */
 function NewPushRow({ slotCount, isSelected, onOpen }: { slotCount: number; isSelected: boolean; onOpen: () => void }) {
   return (
-    <div className="relative">
-      {isSelected && <SelectedRing />}
-      <button
-        type="button"
-        data-draft-id={NEW_PUSH_KEY}
-        aria-current={isSelected ? 'true' : undefined}
-        onClick={onOpen}
-        className="flex w-full flex-col overflow-hidden rounded-xl border border-dashed border-border bg-background text-left transition-colors duration-200 hover:bg-accent/40"
-      >
-        {/* 封面位：与头条同形，贴着这张卡的上、左、右 */}
-        <div className="flex items-center justify-center bg-black/5 text-muted-foreground/45" style={{ aspectRatio: '2.35 / 1' }}>
-          <Sparkles className="size-5" />
-        </div>
-        <div className="min-w-0 px-2.5 pt-2 pb-2.5">
-          <h3 className="text-[13px] leading-[19px] font-medium tracking-tight">新推送</h3>
-          <p className="mt-0.5 text-[11px] leading-4 text-muted-foreground">
-            {slotCount > 0 ? '还没创建' : '从零编排一次推送'}
-          </p>
-        </div>
-      </button>
-    </div>
+    <button
+      type="button"
+      data-draft-id={NEW_PUSH_KEY}
+      aria-current={isSelected ? 'true' : undefined}
+      onClick={onOpen}
+      className={cn(
+        'relative flex w-full flex-col overflow-hidden rounded-xl border border-dashed border-border bg-background text-left transition-colors duration-200 hover:bg-accent/40',
+        isSelected && 'z-10 outline-4 outline-primary',
+      )}
+    >
+      {/* 封面位：与头条同形，贴着这张卡的上、左、右 */}
+      <div className="flex items-center justify-center bg-black/5 text-muted-foreground/45" style={{ aspectRatio: '2.35 / 1' }}>
+        <Sparkles className="size-5" />
+      </div>
+      <div className="min-w-0 px-2.5 pt-2 pb-2.5">
+        <h3 className="text-[13px] leading-[19px] font-medium tracking-tight">新推送</h3>
+        <p className="mt-0.5 text-[11px] leading-4 text-muted-foreground">
+          {slotCount > 0 ? '还没创建' : '从零编排一次推送'}
+        </p>
+      </div>
+    </button>
   )
 }
 
