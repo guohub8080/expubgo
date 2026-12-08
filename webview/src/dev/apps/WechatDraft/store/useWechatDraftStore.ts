@@ -1,6 +1,7 @@
 /**
  * 微信草稿箱的状态（Jotai atoms）。布局形态与微信文章预览页同构：左列表 + 中预览 + 右信息栏。
- * 持久化的只有界面偏好（栏位开关、预览宽度、上次选的账号）与写前快照；草稿数据是接口现拉的，纯内存。
+ * 持久化的只有界面偏好（栏位开关、上次选的账号）与写前快照；草稿数据是接口现拉的，纯内存。
+ * 预览宽度、内边距、画布颜色不在这一份里——读的是文章预览页的预览设置，两页的分栏大小始终一致。
  *
  * 一条草稿 = 一次推送：里面的篇按顺序发出去。编排（调序 / 并入 / 移出 / 删除）没有单篇接口，
  * 只能「新建一条 + 删旧的」，所以编排先记在内存里（编排稿），点了同步才真的重建。
@@ -10,19 +11,22 @@ import { atomWithStorage } from 'jotai/utils'
 import { defaultTo, isArray } from 'es-toolkit/compat'
 import { isNil } from 'es-toolkit/predicate'
 import { activeWechatAccountIdAtom } from '@apps/WechatSettings/store/configStore'
+import { ARTICLE_VIEWER_LAYOUT } from '@apps/ArticleViewer/store/useArticleViewerStore'
 import type { I_DraftArticle, I_DraftArticleFields, I_DraftCrop, I_WechatApiFailure } from '@dev/wechatApi'
 import type { I_DraftDetail, I_DraftSummary } from '@dev/wechatApi'
 
-/** 微信草稿箱布局常量 */
+/**
+ * 微信草稿箱布局常量：取自文章预览页的那一套，这一页的分栏大小照它来，不另起一套
+ * （两处各写一份时走过样：中栏默认 480，对文章预览页的 650）。
+ * 低于左断点列表走抽屉，低于右断点信息栏也走抽屉
+ */
 export const WECHAT_DRAFT_LAYOUT = {
-  LIST_WIDTH: 320, // 左侧草稿列表宽度
-  INFO_PANEL_WIDTH: 320, // 右侧信息栏宽度
-  PREVIEW_DEFAULT_WIDTH: 480, // 预览宽度默认值（手机阅读宽度）
-  PREVIEW_MIN_WIDTH: 320,
-  PREVIEW_MAX_WIDTH: 650,
-  // 三栏最小拼宽与文章预览页同一把尺子：低于左值列表走抽屉，低于右值信息栏也走抽屉
-  LEFT_DRAWER_BREAKPOINT: 1340,
-  RIGHT_DRAWER_BREAKPOINT: 1024,
+  LIST_WIDTH: ARTICLE_VIEWER_LAYOUT.SIDE_LIST_WIDTH, // 左侧草稿列表宽度
+  INFO_PANEL_WIDTH: ARTICLE_VIEWER_LAYOUT.ACTION_PANEL_WIDTH, // 右侧信息栏宽度
+  PREVIEW_MIN_WIDTH: ARTICLE_VIEWER_LAYOUT.PREVIEW_MIN_WIDTH,
+  PREVIEW_MAX_WIDTH: ARTICLE_VIEWER_LAYOUT.PREVIEW_MAX_WIDTH,
+  LEFT_DRAWER_BREAKPOINT: ARTICLE_VIEWER_LAYOUT.LEFT_DRAWER_BREAKPOINT,
+  RIGHT_DRAWER_BREAKPOINT: ARTICLE_VIEWER_LAYOUT.RIGHT_DRAWER_BREAKPOINT,
 } as const
 
 /** 新推送在编排稿里的键：草稿还没建出来，地址段也用它 */
@@ -35,7 +39,6 @@ const st = <T,>(key: string, def: T) => atomWithStorage<T>(`wechat-draft.${key}`
 
 export const isShowDraftListAtom = st<boolean>('showList', true)
 export const isShowInfoPanelAtom = st<boolean>('showPanel', true)
-export const previewWidthAtom = st<number>('previewWidth', WECHAT_DRAFT_LAYOUT.PREVIEW_DEFAULT_WIDTH)
 /** 上次选的公众号账号 id（与素材库共用，定义在账号配置那一侧） */
 export const activeAccountIdAtom = activeWechatAccountIdAtom
 
@@ -222,7 +225,6 @@ export function useWechatDraftStore() {
   const isShowInfoPanel = useAtomValue(isShowInfoPanelAtom)
   const isMobileShowDraftList = useAtomValue(isMobileShowDraftListAtom)
   const isMobileShowInfoPanel = useAtomValue(isMobileShowInfoPanelAtom)
-  const previewWidth = useAtomValue(previewWidthAtom)
   const activeAccountId = useAtomValue(activeAccountIdAtom)
   const draftList = useAtomValue(draftListAtom)
   const draftDetailMap = useAtomValue(draftDetailMapAtom)
@@ -236,7 +238,6 @@ export function useWechatDraftStore() {
   const setIsShowInfoPanel = useSetAtom(isShowInfoPanelAtom)
   const setMobileDraftList = useSetAtom(isMobileShowDraftListAtom)
   const setMobileInfoPanel = useSetAtom(isMobileShowInfoPanelAtom)
-  const setPreviewWidth = useSetAtom(previewWidthAtom)
   const setActiveAccountId = useSetAtom(activeAccountIdAtom)
   const setDraftList = useSetAtom(draftListAtom)
   const setDraftDetailMap = useSetAtom(draftDetailMapAtom)
@@ -249,7 +250,6 @@ export function useWechatDraftStore() {
     isShowInfoPanel,
     isMobileShowDraftList,
     isMobileShowInfoPanel,
-    previewWidth,
     activeAccountId,
     draftList,
     draftDetailMap,
@@ -263,7 +263,6 @@ export function useWechatDraftStore() {
     setIsShowInfoPanel,
     setMobileDraftList,
     setMobileInfoPanel,
-    setPreviewWidth,
     setActiveAccountId,
     setDraftList,
     setDraftDetailMap,

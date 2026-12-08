@@ -8,7 +8,8 @@
  * 一条草稿就是一次推送：左栏把每条草稿画成一张卡、卡里一篇一行，点哪篇预览哪篇；
  * 右栏编排这次推送（调序 / 并入 / 移除，保存 = 重建草稿）并编辑当前篇（整篇更新）。
  *
- * 布局与微信文章预览页同构：左列表 + 中预览 + 右信息栏。宽屏三栏整体居中；
+ * 布局与微信文章预览页同源：左列表 + 中预览 + 右信息栏，分栏大小取那一页的布局常量（见 WECHAT_DRAFT_LAYOUT）；
+ * 中栏只渲染草稿正文本身（见 DraftPreview）。宽屏三栏整体居中；
  * 中屏列表走抽屉；窄屏列表与信息栏都走抽屉。选中的草稿与篇记在地址里
  * （/wechat-draft/<mediaId>/<篇序号>），数据编排只有页面级的一份（useDraftBox）——
  * 栏位只是它的显示层，开关栏位不影响取数。
@@ -123,8 +124,9 @@ export default function WechatDraft() {
           </aside>
         )}
 
-        <main className="flex-1" style={{ minWidth: 0 }}>
-          <DraftPreview box={box} mediaId={mediaId} articleIndex={articleIndex} navigationHeight={navigationHeight} />
+        {/* 中栏与文章预览页同一个上限宽：三栏拼出来的整幅与那一页一样 */}
+        <main className="flex-1" style={{ maxWidth: `${WECHAT_DRAFT_LAYOUT.PREVIEW_MAX_WIDTH}px`, minWidth: 0 }}>
+          <DraftPreview box={box} mediaId={mediaId} articleIndex={articleIndex} />
         </main>
 
         {isShowRightColumn && (

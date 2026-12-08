@@ -4,7 +4,7 @@
  * 草稿（原叫「本次推送」：篇目按发送顺序排，调序 / 并入草稿 / 加本地文章 / 移出 / 删除，同步 = 重建草稿；篇的信息改了，同步按钮也出在这里——改过的那一篇那一行上，
  * 点一下把这条推送里改过的篇都写回微信；新推送也从这里起步）、
  * 当前篇（标题、作者、摘要、原文链接、封面、留言开关，就地改，只留「放弃这些修改」）、
- * 正文（用本地文章替换正文、复制 HTML）、预览宽度、删除草稿（二次确认）。
+ * 正文（用本地文章替换正文、复制 HTML）、预览宽度（与文章预览页是同一个设置）、删除草稿（二次确认）。
  * 写进微信这件事界面上一律叫「同步到微信后台」，不叫「保存」（2026-12-08 站长：「这个不应该用保存这个概念，而是用同步到微信后台」）。
  * 写入全部要用户明确点，接口拒绝时把原话显示出来。
  */
@@ -21,6 +21,7 @@ import { defaultTo } from 'es-toolkit/compat'
 import { isNil, isNotNil } from 'es-toolkit/predicate'
 import { cn } from '@shadcn/lib/utils.ts'
 import type { T_DraftBox } from '../../hooks/useDraftBox'
+import { useArticleViewerStore } from '@apps/ArticleViewer/store/useArticleViewerStore'
 import { WECHAT_DRAFT_LAYOUT, useWechatDraftStore } from '../../store/useWechatDraftStore'
 import { WechatApiErrorCard } from '../WechatApiErrorCard'
 import ArticleEditor from './ArticleEditor'
@@ -38,7 +39,9 @@ interface I_DraftInfoPanelProps {
 }
 
 export default function DraftInfoPanel({ box, mediaId, articleIndex, isInDrawer = false }: I_DraftInfoPanelProps) {
-  const { previewWidth, setPreviewWidth, setMobileInfoPanel } = useWechatDraftStore()
+  const { setMobileInfoPanel } = useWechatDraftStore()
+  // 预览宽度与文章预览页是同一个设置：两页的分栏大小始终一致
+  const { previewWidth, setPreviewWidth } = useArticleViewerStore()
   const [isShowDeleteConfirm, setIsShowDeleteConfirm] = useState(false)
 
   const summary = isNil(mediaId) ? undefined : box.draftList.items.find((item) => item.mediaId === mediaId)
