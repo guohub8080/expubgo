@@ -41,7 +41,7 @@ export default function WechatAccountHeader({ children }: { children?: ReactNode
         {isNotNil(activeAccount) ? (
           <>
             {/* 头像只当头像，名称就是这一页的标题（导航栏已经写了页面名） */}
-            <AvatarView url={defaultTo(activeAccount.avatarUrl, '')} className="size-11 rounded-xl ring-1 ring-foreground/10">
+            <AvatarView url={defaultTo(activeAccount.avatarUrl, '')} className="size-11 rounded-lg ring-1 ring-foreground/10">
               <NameInitial name={accountName} className="text-base" />
             </AvatarView>
             <div className="min-w-0 leading-tight">
