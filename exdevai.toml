@@ -1,0 +1,53 @@
+# exdevai 治理配置（由 `exdevai init` 生成；未写的键一律使用内置默认值）
+
+# 根 AGENTS.md 目前仍是本项目唯一的 AI 文档入口（2026-12-11 接入时为 450 行 / 135,528 字节），
+# 两个上限按现状调大；是否拆成「根索引 + 各级子目录 AGENTS.md」另行决定（拆分后恢复默认的 180 / 16384）。
+[agents]
+root_max_lines = 600       # 根 AGENTS.md 行数上限
+root_max_bytes = 204800    # 根 AGENTS.md LF 规范化字节上限
+
+[guards]
+require_dev_temp_ignore = true   # 校验 .gitignore 含 dev_temp/ 且 git 未跟踪 dev_temp 任何文件
+block_ai_push = true             # hook pre-push / agent-guard 拦截 git push
+block_tmp_paths = true           # hook agent-guard 拦截持久 /tmp/ 与 /private/tmp/ 写入
+# 内置局部硬约束（exdevai rules list 查看）。下面七条 2026-12-11 在现有代码上零命中，直接启用。
+rules = ["git-lf", "no-tracked-bin", "no-tmp-hardcode", "rust-no-unwrap", "ts-no-lodash", "ts-no-undefined-assign", "ts-es-toolkit-import"]
+# 四条 TS 规则当天实测有存量（ts-no-nil-compare 47、ts-no-nullish 7、ts-no-not-isnil 6、ts-no-typeof 3，
+# 都在 webview/ 下），开启即全仓红、钩子激活后每次提交都会被拦——清完存量再加进上面一行：
+# "ts-no-typeof", "ts-no-not-isnil", "ts-no-nullish", "ts-no-nil-compare"
+
+# 门禁目标：用 `exdevai verify <target>` 执行，退出码原样透传。
+# dir 省略或 "" 表示仓库根；相对路径基于仓库根。
+# 本仓两个包根：仓库根只装 Tauri CLI，Web 工程在 webview/（Web 命令由根 package.json 原样转发）。
+
+# Web 工程：类型检查（基线为 0，必须绿）
+[verify.web]
+steps = [
+  { cmd = "pnpm typecheck", dir = "webview" },
+]
+
+# Web 工程：ESLint（--max-warnings 0）。2026-12-11 接入时存量为 100 error + 376 warning，rc=1，
+# 所以与类型检查分开列：清完存量前这个目标是红的
+[verify.lint]
+steps = [
+  { cmd = "pnpm lint", dir = "webview" },
+]
+
+# 桌面壳：与 `tauri dev` 相同的特性集做编译检查（只检查、不链接、不出包）
+[verify.desktop]
+lock = "rust-build"
+timeout = "10m"
+steps = [
+  { cmd = "cargo check --no-default-features", dir = "src-tauri" },
+]
+
+# 全站构建（同步脚本 + 类型检查 + Vite 构建 + 预渲染），发布前才跑
+[verify.site]
+steps = [
+  { cmd = "pnpm build", dir = "webview" },
+]
+
+[verify.docs]
+steps = [
+  { cmd = "exdevai check" },
+]
