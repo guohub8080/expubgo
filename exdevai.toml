@@ -1,10 +1,12 @@
 # exdevai 治理配置（由 `exdevai init` 生成；未写的键一律使用内置默认值）
 
-# 根 AGENTS.md 目前仍是本项目唯一的 AI 文档入口（2026-12-11 接入时为 450 行 / 135,528 字节），
-# 两个上限按现状调大；是否拆成「根索引 + 各级子目录 AGENTS.md」另行决定（拆分后恢复默认的 180 / 16384）。
+# 根 AGENTS.md 是本项目 AI 规则的入口。2026-12-11 实测：ZCode 加载它时在约 100 KB（102,400 字节）处截断，
+# 之后的章节默认进不了会话；所以字节上限设在截断线以内，到顶就把按主题的细则搬去 devDocs/agents/
+# （根文件只留指针，做法见工单 governance-001），不要调大。
+# 默认的 180 / 16384 暂不采用：是否进一步拆成各级子目录的 AGENTS.md 另行决定。
 [agents]
-root_max_lines = 600       # 根 AGENTS.md 行数上限
-root_max_bytes = 204800    # 根 AGENTS.md LF 规范化字节上限
+root_max_lines = 480       # 根 AGENTS.md 行数上限
+root_max_bytes = 98304     # 根 AGENTS.md LF 规范化字节上限（截断线 102,400 以内）
 
 [guards]
 require_dev_temp_ignore = true   # 校验 .gitignore 含 dev_temp/ 且 git 未跟踪 dev_temp 任何文件

@@ -1,6 +1,6 @@
 ---
 id: governance-001-agents-md-slim
-status: OPEN
+status: READY_FOR_REVIEW
 owner: zcode
 base_commit: 88dcb35
 platforms_required:
@@ -56,13 +56,22 @@ readonly_specs:
 
 ## 2. RECEIPT（仅 Worker 填报）
 
-- **交付提交**：`<sha>`
+- **交付提交**：本工单所在的那次提交（`git log -1 --format=%h -- handoffs/active/governance-001-agents-md-slim.md`）；签发提交是 `6d1b72f`
 - **跨平台验收矩阵**：
 
 | 平台 | 运行环境 | 验收 commit | 门禁结果 | 结论 |
 |---|---|---|---|---|
-| any |  |  |  | PENDING |
+| any | darwin/arm64 | 交付提交 | `exdevai check` 6/6；`exdevai verify web` rc=0；根 AGENTS.md 79,170 字节 < 102,400；`exdevai scope` rc=1（越界的只有下述两个联调文件） | PASS |
 
-- **写锁自检**：`exdevai scope` → `rc=?`
+- **写锁自检**：`exdevai scope` → `rc=1`。10 个变更路径里 8 个在写锁内；越界的两个是 `webview/pnpm-lock.yaml` 与
+  `webview/pnpm-workspace.yaml`（用户联调套件用的本地 `link:` 覆盖，不属于任何工单，未 add）
+- **机械核对**：旧 AGENTS.md 的 316 个非空行全部有去处。没逐字保留的 9 行 = 4 行拆成条目的长段（在文档里逐字在场、能逐字还原）
+  + 4 行被改写的旧「工作流」条目 + 1 行「目录结构」里的 devDocs 条目。新写的另有：五份文档的题头与引用对照、
+  根文件桌面版一节的索引表、新「工作流」的三小节
 - **待裁决 / 阻塞项**：
-- **建议上游同步的规则或 Spec 变更**：
+  - 根 AGENTS.md 现为 424 行 / 79,170 字节，仍高于 exdevai 默认的 180 / 16384；上限暂设 480 / 98304（截断线以内）。
+    是否进一步拆成各级子目录的 `AGENTS.md` 未定
+  - 旧的冒烟脚本在系统临时目录 `/tmp/expubgo-tools/`（见 `devDocs/agents/wechat-draft.md`），与新纪律「临时文件放 `dev_temp/`」
+    不一致；这些脚本不在仓库里，本次未动
+  - `exdevai verify lint` rc=1（存量 100 error + 376 warning）：用户裁决本轮只清 TS 规则的存量，lint 另议
+- **建议上游同步的规则或 Spec 变更**：无（AGENTS.md 与 exdevai.toml 已在本单写锁内改完）
