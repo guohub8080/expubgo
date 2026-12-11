@@ -1,5 +1,5 @@
 import { CSSProperties, ReactNode } from "react"
-import { isNil } from "es-toolkit/predicate"
+import { isNotNil } from "es-toolkit/predicate"
 import { defaultTo } from "es-toolkit/compat"
 import SectionEx from "@pub-html/basicEx/SectionEx"
 
@@ -115,7 +115,7 @@ const Timeline = (props: TimelineProps) => {
                     <section style={itemStyle} key={index}>
                         {/* 导轨：圆点（或自定义 dotJsx）+ 连线，flex column，被 stretch 拉到与正文等高 */}
                         <section style={{ ...railStyle, width: railWidth }}>
-                            {!isNil(item.dotJsx) ? (
+                            {isNotNil(item.dotJsx) ? (
                                 <section style={customDotSlotStyle}>{item.dotJsx}</section>
                             ) : lock ? (
                                 <SectionEx

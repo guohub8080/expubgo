@@ -73,7 +73,7 @@ export default function PreviewArea() {
     if (lastNonceRef.current === previewRefreshNonce) return; // 首载/无关渲染不动
     lastNonceRef.current = previewRefreshNonce;
     const y = previewScrollRestore;
-    if (y == null) return;
+    if (isNil(y)) return;
     const started = Date.now();
     const tryScroll = () => {
       const isTallEnough = document.documentElement.scrollHeight >= y + window.innerHeight;
@@ -253,7 +253,7 @@ export default function PreviewArea() {
                 overflowWrap: 'break-word',
               }}
             >
-              {loadError !== null ? (
+              {isNotNil(loadError) ? (
                 <div className="flex flex-col items-center justify-center py-20 px-4 text-center min-h-[400px]">
                   <h3 className="text-lg font-medium mb-1.5">文章加载失败</h3>
                   <p className="text-sm text-muted-foreground">{loadError}</p>

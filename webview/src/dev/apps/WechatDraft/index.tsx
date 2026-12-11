@@ -18,6 +18,7 @@ import { useEffect, useRef } from 'react'
 import { useParams } from 'react-router'
 import { useWindowSize } from 'react-use'
 import { defaultTo } from 'es-toolkit/compat'
+import { isNil } from 'es-toolkit/predicate'
 import { useExPubSuiteKitConfig } from '@guohub8080/expub-suitekit'
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@shadcn/components/ui/sheet.tsx'
 import { WECHAT_DRAFT_LAYOUT, useWechatDraftStore } from './store/useWechatDraftStore'
@@ -61,7 +62,7 @@ export default function WechatDraft() {
   useEffect(() => {
     const viewKey = `${defaultTo(mediaId, '')}:${articleIndex}`
     if (lastViewKeyRef.current === viewKey) return
-    const isFirstMount = lastViewKeyRef.current === null
+    const isFirstMount = isNil(lastViewKeyRef.current)
     lastViewKeyRef.current = viewKey
     if (!isFirstMount) window.scrollTo({ top: 0 })
   }, [mediaId, articleIndex])

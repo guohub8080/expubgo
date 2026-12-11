@@ -10,6 +10,7 @@ import { Button } from '@shadcn/components/ui/button.tsx'
 import { Label } from '@shadcn/components/ui/label.tsx'
 import { Switch } from '@shadcn/components/ui/switch.tsx'
 import { defaultTo } from 'es-toolkit/compat'
+import { isNotNil } from 'es-toolkit/predicate'
 import SectionHead from '@apps/ArticleViewer/components/ActionPanel/SectionHead'
 import { useWechatDraftStore } from '../../store/useWechatDraftStore'
 
@@ -52,7 +53,7 @@ export function Field({ label, count, children }: { label: string; count?: React
     <label className="block space-y-1.5">
       <span className="flex items-center justify-between text-xs text-muted-foreground select-none">
         <span>{label}</span>
-        {count !== undefined && (
+        {isNotNil(count) && (
           <span className="text-[11px] tabular-nums" style={{ fontFamily: 'var(--expub-code-font-family)' }}>{count}</span>
         )}
       </span>

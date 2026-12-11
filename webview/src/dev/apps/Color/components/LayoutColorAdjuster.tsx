@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import iro from "@jaames/iro";
 import { parseHexColor, toHex } from "../utils/color";
-import { isFunction } from "es-toolkit/predicate";
+import { isFunction, isNotNil } from "es-toolkit/predicate";
 
 interface LayoutColorAdjusterProps {
   /**
@@ -164,7 +164,7 @@ export const LayoutColorAdjuster: React.FC<LayoutColorAdjusterProps> = ({
         colorPickerRef.current.color.set(newColor);
 
         // 如果启用透明度控制，更新透明度
-        if (isShowAlphaControl && rgba.a !== undefined) {
+        if (isShowAlphaControl && isNotNil(rgba.a)) {
           colorPickerRef.current.color.alpha = rgba.a / 255;
         }
       }

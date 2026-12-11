@@ -226,7 +226,7 @@ export default function WechatMaterial() {
                   )}
                 >
                   {typeLabel(type)}
-                  {count !== null && <span className="font-mono text-[11px] tabular-nums">{count}</span>}
+                  {isNotNil(count) && <span className="font-mono text-[11px] tabular-nums">{count}</span>}
                 </button>
               )
             })}

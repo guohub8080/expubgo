@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import toast from "react-hot-toast";
+import { isNil } from "es-toolkit/predicate";
 import { HSLA, RGBA, parseHexColor, rgbaToCss, rgbaToHsla, toHex, rgbaToOklch, formatOklch, detectAndParseColor, DetectedKind } from "../utils/color.ts";
 
 export function useIntegratedColorState() {
@@ -17,7 +18,7 @@ export function useIntegratedColorState() {
   const displayHsla = hsla ? `hsla(${hsla.h}, ${hsla.s}%, ${hsla.l}%, ${hsla.a})` : "";
   const displayOklch = oklch ? formatOklch(oklch) : "";
 
-  const isInvalid = rgba == null;
+  const isInvalid = isNil(rgba);
 
   const colorInputRef = useRef<HTMLInputElement | null>(null);
 

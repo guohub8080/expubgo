@@ -18,7 +18,7 @@ const token = process.env.NODE_AUTH_TOKEN
 const NPMRC = path.join(os.homedir(), '.npmrc')
 const LINE = '//npm.pkg.github.com/:_authToken='
 
-if (token !== undefined && token.length > 0) {
+if (token && token.length > 0) {
   const existing = fs.existsSync(NPMRC) ? fs.readFileSync(NPMRC, 'utf-8') : ''
   const kept = existing.split('\n').filter((l) => !l.startsWith(LINE))
   kept.push(LINE + token)

@@ -101,7 +101,7 @@ const BORDER_PRESET_COLORS = [
 
 /** 微信图床地址校验：只认 mmbiz.qpic.cn 域名，协议可省略（http/https/无协议皆可） */
 function isWechatImgUrl(u: string): boolean {
-  return tryWechatImgUrl(u) !== null;
+  return isNotNil(tryWechatImgUrl(u));
 }
 
 /** 归一为浏览器可用的绝对地址（无协议补 https:、协议相对补 https:）；非微信图床返回 null */
@@ -425,7 +425,7 @@ export default function ActionPanel() {
         articleId: defaultTo(article?.id, ''),
         timestamp: Date.now(),
       });
-      if (ack === null) {
+      if (isNil(ack)) {
         toast.error('插件未响应：请确认扩展已启用');
       } else if (!ack.ok) {
         toast.error(`插件接收失败：${defaultTo(ack.error, '未知错误')}`);
@@ -984,7 +984,7 @@ export default function ActionPanel() {
                     variant="outline"
                     className="flex-1"
                     onClick={() => {
-                      const applied = svgClockRef.current?.freeze({ sec: freezeSec }) ?? 0;
+                      const applied = defaultTo(svgClockRef.current?.freeze({ sec: freezeSec }), 0);
                       toast.success(applied > 0 ? `已冻结 ${applied} 条 SVG 时间线` : '文中无 SVG 时间线');
                     }}
                   >

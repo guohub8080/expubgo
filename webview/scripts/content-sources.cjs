@@ -72,8 +72,7 @@ const readAliasPairs = (config) => {
   if (!aliasMatch) return []
   const pairs = []
   const pairRegex = /["'](@[^"']+)["']\s*:\s*["']([^"']+)["']/g
-  let pairMatch
-  while ((pairMatch = pairRegex.exec(aliasMatch[1])) !== null) {
+  for (const pairMatch of aliasMatch[1].matchAll(pairRegex)) {
     pairs.push({ alias: pairMatch[1], target: pairMatch[2] })
   }
   if (pairs.length === 0) {

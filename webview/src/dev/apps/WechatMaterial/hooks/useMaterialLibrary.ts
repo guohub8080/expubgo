@@ -318,7 +318,7 @@ export function useMaterialLibrary() {
     }
     setUploadProgress(null)
     // 传的过程中换了账号：只提示，不动新账号的列表
-    if (summary.succeeded > 0 && epochRef.current === epoch && summary.type !== null) {
+    if (summary.succeeded > 0 && epochRef.current === epoch && isNotNil(summary.type)) {
       if (summary.type !== typeRef.current) setMaterialType(summary.type)
       clearPageCache()
       resetSearch()

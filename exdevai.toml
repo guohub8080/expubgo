@@ -12,11 +12,10 @@ root_max_bytes = 98304     # 根 AGENTS.md LF 规范化字节上限（截断线 
 require_dev_temp_ignore = true   # 校验 .gitignore 含 dev_temp/ 且 git 未跟踪 dev_temp 任何文件
 block_ai_push = true             # hook pre-push / agent-guard 拦截 git push
 block_tmp_paths = true           # hook agent-guard 拦截持久 /tmp/ 与 /private/tmp/ 写入
-# 内置局部硬约束（exdevai rules list 查看）。下面七条 2026-12-11 在现有代码上零命中，直接启用。
-rules = ["git-lf", "no-tracked-bin", "no-tmp-hardcode", "rust-no-unwrap", "ts-no-lodash", "ts-no-undefined-assign", "ts-es-toolkit-import"]
-# 四条 TS 规则当天实测有存量（ts-no-nil-compare 47、ts-no-nullish 7、ts-no-not-isnil 6、ts-no-typeof 3，
-# 都在 webview/ 下），开启即全仓红、钩子激活后每次提交都会被拦——清完存量再加进上面一行：
-# "ts-no-typeof", "ts-no-not-isnil", "ts-no-nullish", "ts-no-nil-compare"
+# 内置局部硬约束（exdevai rules list 查看）。2026-12-11 接入时四条 TS 规则实测有 63 处存量
+# （ts-no-nil-compare 47、ts-no-nullish 7、ts-no-not-isnil 6、ts-no-typeof 3），当天由工单 web-002-ts-rules-debt
+# 清完后启用；唯一保留的豁免是 consoleLogger.ts 里对未声明全局 window 的 typeof 探测（行内 exdevai:allow-ts-no-typeof）。
+rules = ["git-lf", "no-tracked-bin", "no-tmp-hardcode", "rust-no-unwrap", "ts-no-lodash", "ts-no-typeof", "ts-no-not-isnil", "ts-no-nullish", "ts-no-nil-compare", "ts-no-undefined-assign", "ts-es-toolkit-import"]
 
 # 门禁目标：用 `exdevai verify <target>` 执行，退出码原样透传。
 # dir 省略或 "" 表示仓库根；相对路径基于仓库根。

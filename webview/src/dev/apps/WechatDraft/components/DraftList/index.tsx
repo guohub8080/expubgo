@@ -51,7 +51,7 @@ interface I_DraftListProps {
   isInDrawer?: boolean
 }
 
-const articleTitle = (article: I_DraftArticle | undefined): string => (article === undefined || article.title === '' ? '未命名' : article.title)
+const articleTitle = (article: I_DraftArticle | undefined): string => (isNil(article) || article.title === '' ? '未命名' : article.title)
 
 /** 缩略图：封面原图居中裁成方块；没有封面或加载失败回退为图标块 */
 export function DraftThumb({ url, isSelected, size = 48 }: { url: string; isSelected: boolean; size?: number }) {

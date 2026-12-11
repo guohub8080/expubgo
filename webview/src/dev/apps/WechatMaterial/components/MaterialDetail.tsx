@@ -27,7 +27,7 @@ function InfoRow({ label, value, copyLabel, isMono = false }: { label: string; v
     <div className="flex items-start gap-3">
       <span className="w-14 shrink-0 text-xs leading-5 text-muted-foreground select-none">{label}</span>
       <span className={cn('min-w-0 flex-1 break-all text-xs leading-5', isMono && 'font-mono')}>{value}</span>
-      {copyLabel !== undefined && value !== '' && (
+      {isNotNil(copyLabel) && value !== '' && (
         <button
           type="button"
           onClick={() => void copyToClipboard({ value, label: copyLabel })}

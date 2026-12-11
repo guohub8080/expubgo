@@ -10,7 +10,7 @@ import useGlobalSettings from '@dev/store/useGlobalSettings';
 import { useExPubSuiteKitConfig } from '@guohub8080/expub-suitekit'
 import type { ExPubBackgroundType } from '@guohub8080/expub-suitekit'
 import { useLocation, useNavigate, useSearchParams } from 'react-router';
-import { isNil } from 'es-toolkit/predicate';
+import { isNil, isNotNil } from 'es-toolkit/predicate';
 import { isEmpty } from 'es-toolkit/compat';
 import { ArrowLeft } from 'lucide-react';
 import NetworkSourcesSettings from './components/NetworkSourcesSettings';
@@ -43,7 +43,7 @@ const Settings: React.FC = () => {
 
   // 返回上次浏览的页面
   const handleBackToLastVisited = () => {
-    if (!isEmpty(lastVisitedUrl) && !isNil(lastVisitedUrl)) {
+    if (!isEmpty(lastVisitedUrl) && isNotNil(lastVisitedUrl)) {
       navigate(lastVisitedUrl);
     }
   };
@@ -60,7 +60,7 @@ const Settings: React.FC = () => {
   return (
     <div className="max-w-4xl mx-auto p-6">
       {/* 返回按钮 - 左上角 */}
-      {!isEmpty(lastVisitedUrl) && !isNil(lastVisitedUrl) && (
+      {!isEmpty(lastVisitedUrl) && isNotNil(lastVisitedUrl) && (
         <div className="mb-4">
           <Button
             variant="default"

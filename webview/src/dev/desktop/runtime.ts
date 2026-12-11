@@ -3,6 +3,7 @@
  * 纯 Web 构建的 webPurityGate 保证这里不进产物。新增桌面能力：在本目录加文件并从这里转出。
  */
 import { isNil, isNotNil } from 'es-toolkit/predicate'
+import { defaultTo } from 'es-toolkit/compat'
 import { openUrl } from '@tauri-apps/plugin-opener'
 import { getCurrentWindow } from '@tauri-apps/api/window'
 
@@ -139,7 +140,7 @@ export function install(): void {
     if (event.defaultPrevented || isNil(event.target)) return
     const anchor = (event.target as Element).closest('a[href]')
     if (isNil(anchor)) return
-    const href = anchor.getAttribute('href') ?? ''
+    const href = defaultTo(anchor.getAttribute('href'), '')
     if (!isExternalHttpUrl(href)) return
     event.preventDefault()
     void openUrl(href)

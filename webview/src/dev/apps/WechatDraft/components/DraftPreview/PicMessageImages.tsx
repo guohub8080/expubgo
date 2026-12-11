@@ -6,6 +6,7 @@
 import { useEffect, useState } from 'react'
 import { ImageOff } from 'lucide-react'
 import { isNil } from 'es-toolkit/predicate'
+import { defaultTo } from 'es-toolkit/compat'
 import type { T_DraftBox } from '../../hooks/useDraftBox'
 import { loadMaterialImage } from '../../hooks/materialImage'
 
@@ -32,13 +33,13 @@ export default function PicMessageImages({ box, imageMediaIds, fallbackUrl }: { 
     // 图片挨着排，不加间距和圆角：中栏只渲染内容本身，不自己添装饰
     <div>
       {urls.map((url, index) => {
-        const isFallback = url === null && index === 0 && fallbackUrl !== ''
-        return url === null && !isFallback ? (
+        const isFallback = isNil(url) && index === 0 && fallbackUrl !== ''
+        return isNil(url) && !isFallback ? (
           <div key={imageMediaIds[index]} className="flex aspect-video items-center justify-center bg-black/5 text-muted-foreground/50">
             <ImageOff className="size-6" />
           </div>
         ) : (
-          <img key={imageMediaIds[index]} src={isFallback ? fallbackUrl : (url ?? fallbackUrl)} alt="" className="w-full" draggable={false} />
+          <img key={imageMediaIds[index]} src={isFallback ? fallbackUrl : defaultTo(url, fallbackUrl)} alt="" className="w-full" draggable={false} />
         )
       })}
     </div>

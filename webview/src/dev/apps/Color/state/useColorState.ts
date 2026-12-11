@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import toast from "react-hot-toast";
+import { isNil, isNotNil } from "es-toolkit/predicate";
 import { HSLA, RGBA, oklchToRgba, parseHexColor, rgbaToCss, rgbaToHsla, toHex, rgbaToOklch, formatOklch, detectAndParseColor, DetectedKind } from "../utils/color.ts";
 
 interface UseColorStateProps {
@@ -34,7 +35,7 @@ export function useColorState({ externalAlpha, isEnableAlpha = false, onExternal
 
   // 监听外部透明度变化，更新HEX值
   useEffect(() => {
-    if (isEnableAlpha && externalAlpha !== undefined && rgba) {
+    if (isEnableAlpha && isNotNil(externalAlpha) && rgba) {
       // 保持RGB值不变，只更新透明度
       const newRgba = { ...rgba, a: Math.round(externalAlpha * 255) };
       const newHex = toHex(newRgba, true).replace(/^#/, '');
@@ -47,7 +48,7 @@ export function useColorState({ externalAlpha, isEnableAlpha = false, onExternal
   const displayHsla = hsla ? `hsla(${hsla.h}, ${hsla.s}%, ${hsla.l}%, ${hsla.a})` : "";
   const displayOklch = oklch ? formatOklch(oklch) : "";
 
-  const isInvalid = rgba == null;
+  const isInvalid = isNil(rgba);
 
   const colorInputRef = useRef<HTMLInputElement | null>(null);
 

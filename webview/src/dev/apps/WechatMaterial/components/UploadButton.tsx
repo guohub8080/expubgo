@@ -6,7 +6,7 @@
 import { useRef } from 'react'
 import { Loader2, Upload } from 'lucide-react'
 import { Button } from '@shadcn/components/ui/button.tsx'
-import { isNil } from 'es-toolkit/predicate'
+import { isNil, isNotNil } from 'es-toolkit/predicate'
 import { MATERIAL_UPLOAD_ACCEPT } from '../utils'
 import type { T_MaterialLibrary } from '../hooks/useMaterialLibrary'
 
@@ -18,7 +18,7 @@ interface I_UploadButtonProps {
 export default function UploadButton({ library, isDisabled }: I_UploadButtonProps) {
   const inputRef = useRef<HTMLInputElement>(null)
   const progress = library.uploadProgress
-  const isUploading = progress !== null
+  const isUploading = isNotNil(progress)
 
   return (
     <>

@@ -65,7 +65,7 @@ export default function DraftInfoPanel({ box, mediaId, articleIndex, isInDrawer 
 
   const summary = isNil(mediaId) ? undefined : box.draftList.items.find((item) => item.mediaId === mediaId)
   const entry = isNil(mediaId) || box.isNewPush ? undefined : box.draftDetailMap[mediaId]
-  const articles = entry !== undefined && entry.status === 'ready' ? entry.detail.articles : []
+  const articles = isNotNil(entry) && entry.status === 'ready' ? entry.detail.articles : []
   // 地址里的篇序号超出范围（草稿刚被改过）时落到最后一篇
   const index = Math.min(articleIndex, Math.max(articles.length - 1, 0))
   const article = articles[index]

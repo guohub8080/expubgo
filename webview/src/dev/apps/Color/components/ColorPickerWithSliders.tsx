@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState, useMemo } from "react";
 import iro from "@jaames/iro";
 import { parseHexColor, toHex, RGBA, rgbaToHsla, HSLA } from "../utils/color";
+import { isNotNil } from "es-toolkit/predicate";
 
 interface ColorPickerWithSlidersProps {
   /**
@@ -162,7 +163,7 @@ export const ColorPickerWithSliders: React.FC<ColorPickerWithSlidersProps> = ({
 
           isInternalUpdateRef.current = true;
 
-          if (onAlphaChange && color.alpha !== undefined) {
+          if (onAlphaChange && isNotNil(color.alpha)) {
             onAlphaChange(color.alpha);
           }
 
@@ -226,7 +227,7 @@ export const ColorPickerWithSliders: React.FC<ColorPickerWithSlidersProps> = ({
       }
       if (alphaColorPickerRef.current && isEnableAlpha) {
         alphaColorPickerRef.current.color.set(iroColor);
-        if (rgba?.a !== undefined) {
+        if (isNotNil(rgba?.a)) {
           alphaColorPickerRef.current.color.alpha = rgba.a / 255;
         }
       }

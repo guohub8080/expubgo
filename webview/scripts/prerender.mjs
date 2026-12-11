@@ -16,10 +16,12 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
+import { isNil, isNotNil } from 'es-toolkit/predicate'
+import { defaultTo } from 'es-toolkit/compat'
 
 const ROOT = process.cwd()
 // 产物目录与 vite 的 BUILD_OUT_DIR 同源（平台专属目录），缺省 dist
-const DOCS = path.join(ROOT, process.env.BUILD_OUT_DIR ?? 'dist')
+const DOCS = path.join(ROOT, defaultTo(process.env.BUILD_OUT_DIR, 'dist'))
 const ROOT_OPEN = '<div id="root">'
 const DOCS_INDEX = path.join(DOCS, 'index.html')
 
@@ -67,7 +69,7 @@ async function main() {
   for (const p of paths) {
     try {
       const html = await entry.renderPath(p)
-      if (html === null) {
+      if (isNil(html)) {
         log(`跳过（重定向/无静态内容）：${p}`)
         continue
       }
@@ -88,7 +90,7 @@ async function main() {
   // 同树：布局 splat 的产出与具体路径无关，shownPath 占位首帧两侧一致）
   fs.writeFileSync(DOCS_INDEX, rawTemplate)
   const notFoundHtml = await entry.renderPath('/__404__')
-  if (notFoundHtml !== null) {
+  if (isNotNil(notFoundHtml)) {
     fs.writeFileSync(path.join(DOCS, '404.html'), assemblePrerendered(rawTemplate, notFoundHtml))
     log('404.html 已预渲染（合成路径 /__404__）')
   } else {

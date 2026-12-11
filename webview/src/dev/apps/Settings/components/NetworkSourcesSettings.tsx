@@ -17,7 +17,7 @@ import { defaultTo } from 'es-toolkit/compat'
 import { Button } from '@shadcn/components/ui/button.tsx'
 import { Input } from '@shadcn/components/ui/input.tsx'
 import { Loader2, Plus, RefreshCw, Trash2, ChevronRight, CheckCircle2, AlertCircle } from 'lucide-react'
-import { isNil } from 'es-toolkit/predicate'
+import { isNil, isNotNil } from 'es-toolkit/predicate'
 import {
   useNetworkSources,
   useNetworkManifests,
@@ -296,7 +296,7 @@ const NetworkSourcesSettings: React.FC = () => {
                 <React.Fragment key={s.url}>
                   <SourceHeader
                     url={s.url}
-                    isOnline={!isNil(manifest)}
+                    isOnline={isNotNil(manifest)}
                     isFailed={isFailed}
                     isRefreshing={refreshingUrl === s.url}
                     onRefresh={() => handleRefresh(s.url)}

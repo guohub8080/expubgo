@@ -3,7 +3,7 @@
  * 本地文章的正文随文件自带；网络源文章打开时才按清单指向的文件拉取。
  */
 import { defaultTo } from 'es-toolkit/compat'
-import { isNil } from 'es-toolkit/predicate'
+import { isNil, isNotNil } from 'es-toolkit/predicate'
 import { fetchWechatArticle, serializeWechatArticleJsx, type I_WechatArticle } from '@guohub8080/expub-tool/protocol'
 import { getArticleByViewKey, getArticleListItems, type ArticleListItem } from '@dev/articles/articlesLoader'
 import { ensureNetworkManifests, resolveNetworkArticle } from '@dev/articles/networkSources'
@@ -28,7 +28,7 @@ export async function loadLocalArticleSource(props: { viewKey: string }): Promis
   // 登记表里有正文（本地文章随文件自带）就直接用；网络源文章登记时只有描述信息，按清单指向的文件拉
   const registered = getArticleByViewKey(props.viewKey)
   let article: I_WechatArticle
-  if (!isNil(registered) && isNil(registered._network) && !isNil(registered.jsx)) {
+  if (isNotNil(registered) && isNil(registered._network) && isNotNil(registered.jsx)) {
     article = { ...registered, jsx: registered.jsx }
   } else {
     await ensureNetworkManifests()

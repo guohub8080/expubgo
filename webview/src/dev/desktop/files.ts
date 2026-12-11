@@ -4,6 +4,7 @@
  * 自己加进文件插件的作用域，所以不必预先写死任何目录。
  * 只能经接缝（@dev/desktop）的守卫动态引入，不得被应用代码直接 import。
  */
+import { isNil } from 'es-toolkit/predicate'
 
 /** 保存一张 PNG：返回保存到的路径；用户在对话框里取消返回空串 */
 export async function desktopSaveFile(props: { fileName: string; data: Uint8Array }): Promise<string> {
@@ -13,7 +14,7 @@ export async function desktopSaveFile(props: { fileName: string; data: Uint8Arra
     defaultPath: props.fileName,
     filters: [{ name: 'PNG 图片', extensions: ['png'] }],
   })
-  if (path === null) return ''
+  if (isNil(path)) return ''
   const { writeFile } = await import('@tauri-apps/plugin-fs')
   await writeFile(path, props.data)
   return path

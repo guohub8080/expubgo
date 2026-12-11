@@ -4,7 +4,7 @@
  * 两格里有一格取不到像素（浏览器里的微信图）时画布照样画得出——看得了、导不出，所以有没有 PNG 另算。
  */
 import { useEffect, useRef, useState } from 'react'
-import { isNil } from 'es-toolkit/predicate'
+import { isNil, isNotNil } from 'es-toolkit/predicate'
 import type { CoverCropTuple } from '@dev/components/wechatCoverCrop/cropModel'
 import { canvasToPng, composeCoverCanvas, coverOutputSpec, type I_CoverOutputSpec } from '../compose'
 import type { I_SlotImage } from '../slotImage'
@@ -20,7 +20,7 @@ const PNG_SETTLE_MS = 200
 
 /** 这一格能不能导出：有图、有框、取得到像素 */
 export function isExportableSegment(segment: I_CoverSegment | null): segment is I_CoverSegment {
-  return !isNil(segment) && segment.image.isReadable
+  return isNotNil(segment) && segment.image.isReadable
 }
 
 /** 一格里有图、有框就是一格；还差一样就是 null */

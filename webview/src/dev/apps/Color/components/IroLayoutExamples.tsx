@@ -11,6 +11,7 @@ import { IntensitySlider } from './IntensitySlider';
 import { CopyButton } from './CopyButton';
 import { Switch } from "@shadcn/components/ui/switch";
 import toast from 'react-hot-toast';
+import { isFunction } from 'es-toolkit/predicate';
 
 interface IroLayoutExamplesProps {
   /**
@@ -224,7 +225,7 @@ export const IroLayoutExamples: React.FC<IroLayoutExamplesProps> = ({
       layouts.forEach((layout) => {
         if (colorPickerRefs.current[layout]) {
           try {
-            if (colorPickerRefs.current[layout].destroy && typeof colorPickerRefs.current[layout].destroy === 'function') {
+            if (isFunction(colorPickerRefs.current[layout].destroy)) {
               colorPickerRefs.current[layout].destroy();
             }
           } catch (e) {

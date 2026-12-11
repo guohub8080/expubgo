@@ -3,6 +3,7 @@ import { HexAlphaColorPicker, HslColorPicker, RgbColorPicker } from "react-color
 import { useColorControl } from "@dev/store/useColorControl";
 import { parseHexColor, toHex, hslaToRgba, rgbaToHsla, clamp } from "../utils/color.ts";
 import { AdvancedColorWheel } from "./AdvancedColorWheel.tsx";
+import { isNotNil } from "es-toolkit/predicate";
 
 export type PickerMode = "hex" | "hsl" | "rgb" | "wheel";
 
@@ -51,7 +52,7 @@ export const InlineColorPicker: React.FC<InlineColorPickerProps> = ({
         }
         break;
       case "hsl":
-        if (newColor.h !== undefined) {
+        if (isNotNil(newColor.h)) {
           newRgba = hslaToRgba({
             h: clamp(newColor.h, 0, 360),
             s: clamp(newColor.s, 0, 100),
@@ -61,7 +62,7 @@ export const InlineColorPicker: React.FC<InlineColorPickerProps> = ({
         }
         break;
       case "rgb":
-        if (newColor.r !== undefined) {
+        if (isNotNil(newColor.r)) {
           newRgba = {
             r: clamp(newColor.r, 0, 255),
             g: clamp(newColor.g, 0, 255),

@@ -3,6 +3,7 @@ import { HexAlphaColorPicker, HslColorPicker, RgbColorPicker } from "react-color
 import { parseHexColor, toHex, hslaToRgba, rgbaToHsla, clamp } from "../utils/color.ts";
 import { useColorControl } from "@dev/store/useColorControl";
 import { AdvancedColorWheel } from "./AdvancedColorWheel.tsx";
+import { isNotNil } from "es-toolkit/predicate";
 
 interface MultiColorPickersProps {
   hex: string;
@@ -28,7 +29,7 @@ export const MultiColorPickers: React.FC<MultiColorPickersProps> = ({ hex, setHe
 
   // 处理HSL选色器变化
   const handleHslPickerChange = (newColor: any) => {
-    if (newColor.h !== undefined) {
+    if (isNotNil(newColor.h)) {
       const newRgba = hslaToRgba({
         h: clamp(newColor.h, 0, 360),
         s: clamp(newColor.s, 0, 100),
@@ -45,7 +46,7 @@ export const MultiColorPickers: React.FC<MultiColorPickersProps> = ({ hex, setHe
 
   // 处理RGB选色器变化
   const handleRgbPickerChange = (newColor: any) => {
-    if (newColor.r !== undefined) {
+    if (isNotNil(newColor.r)) {
       const newRgba = {
         r: clamp(newColor.r, 0, 255),
         g: clamp(newColor.g, 0, 255),

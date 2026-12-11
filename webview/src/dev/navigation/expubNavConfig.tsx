@@ -25,6 +25,7 @@ import type {
   ExPubNavItem,
 } from '@guohub8080/expub-suitekit/layout'
 import { defaultTo } from 'es-toolkit/compat'
+import { isString } from 'es-toolkit/predicate'
 import { userDocumentConfig } from '@books/UserDocument/data/info.tsx'
 import { svgToolFunctionsConfig } from '@book-svg-tool/data/info.tsx'
 import { svgComponentsDocConfig } from '@books/SvgComponentsDoc/data/info.tsx'
@@ -225,17 +226,18 @@ export function findExPubNavItemByPath(
     .flatMap((group) => group.items)
     .filter(
       (item): item is ExPubNavItem & { href: string } =>
-        typeof item.href === 'string' && !item.href.startsWith('http'),
+        isString(item.href) && !item.href.startsWith('http'),
     )
     .sort(
       (a, b) =>
         normalizeHref(b.href).length - normalizeHref(a.href).length,
     )
 
-  return (
+  return defaultTo(
     candidates.find((item) => {
       const href = normalizeHref(item.href)
       return current === href || current.startsWith(`${href}/`)
-    }) ?? null
+    }),
+    null,
   )
 }

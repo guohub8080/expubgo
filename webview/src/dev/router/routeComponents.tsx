@@ -1,5 +1,5 @@
 import React, { Suspense, useCallback, useEffect, useState } from 'react'
-import { isNotNil } from 'es-toolkit/predicate'
+import { isNil, isNotNil } from 'es-toolkit/predicate'
 import { Button } from '@shadcn/components/ui/button'
 
 // 加载占位
@@ -55,17 +55,19 @@ export function resilientLazy(load: () => Promise<{ default: React.ComponentType
 				setComponent(resolved)
 				return
 			}
-			pending ??= load()
-				.then((mod) => {
-					resolved = { Loaded: mod.default }
-					setComponent(resolved)
-				})
-				.catch(() => {
-					setIsFailed(true)
-				})
-				.finally(() => {
-					pending = null
-				})
+				if (isNil(pending)) {
+					pending = load()
+						.then((mod) => {
+							resolved = { Loaded: mod.default }
+							setComponent(resolved)
+						})
+						.catch(() => {
+							setIsFailed(true)
+						})
+						.finally(() => {
+							pending = null
+						})
+				}
 		}, [])
 
 		useEffect(() => {

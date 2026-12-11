@@ -47,7 +47,7 @@ function Placeholder({ children }: { children: ReactNode }) {
 export default function DraftPreview({ box, mediaId, articleIndex }: I_DraftPreviewProps) {
   const { previewWidth, previewPadding, previewBackgroundColor } = useArticleViewerStore()
   const entry = isNil(mediaId) || box.isNewPush ? undefined : box.draftDetailMap[mediaId]
-  const articles = entry !== undefined && entry.status === 'ready' ? entry.detail.articles : []
+  const articles = isNotNil(entry) && entry.status === 'ready' ? entry.detail.articles : []
   const article = defaultTo(articles[articleIndex], articles[0])
   const content = defaultTo(article?.content, '')
   const contentRef = useRef<HTMLDivElement>(null)
@@ -59,7 +59,7 @@ export default function DraftPreview({ box, mediaId, articleIndex }: I_DraftPrev
     root.querySelectorAll('script, iframe, object, embed').forEach((node) => node.remove())
     root.querySelectorAll('img[data-src]').forEach((img) => {
       const src = img.getAttribute('data-src')
-      if (isNotNil(src) && img.getAttribute('src') === null) img.setAttribute('src', src)
+      if (isNotNil(src) && isNil(img.getAttribute('src'))) img.setAttribute('src', src)
     })
   }, [content])
 

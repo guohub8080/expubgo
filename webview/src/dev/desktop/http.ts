@@ -5,6 +5,7 @@
  * 只能经接缝（@dev/desktop）的守卫动态引入，不得被应用代码直接 import。
  */
 import { defaultTo } from 'es-toolkit/compat'
+import { isNil } from 'es-toolkit/predicate'
 import type { I_DesktopUploadFile } from './index'
 
 /** 一次跨域请求的公共部分：默认 GET，带请求体即按 JSON 发 */
@@ -27,7 +28,7 @@ export async function desktopHttpBytes(url: string, init?: { method?: string; bo
   const response = await send(url, init)
   if (!response.ok) return null
   const contentType = response.headers.get('content-type')
-  return { data: new Uint8Array(await response.arrayBuffer()), contentType: contentType === null ? '' : contentType }
+  return { data: new Uint8Array(await response.arrayBuffer()), contentType: isNil(contentType) ? '' : contentType }
 }
 
 /** 表单上传一个文件（官方素材接口），返回响应文本 */

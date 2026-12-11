@@ -4,6 +4,7 @@
  * 一并抽出来供页面展示与复制。
  */
 import { defaultTo } from 'es-toolkit/compat'
+import { isNotNil } from 'es-toolkit/predicate'
 
 /** 结构化的接口失败：人话提示 + 本机出口 IP（仅白名单类报错有）+ 原始报错 + 官方错误码（本地判定的失败没有） */
 export interface I_WechatApiFailure {
@@ -55,7 +56,7 @@ export function extractIpsFromWechatError(message: string): string[] {
   }
   // 官方 40164 形如：invalid ip <IPv4> ipv6 <IPv6>, not in whitelist —— 按 ipv6 标记切开
   const marked = /invalid ip\s+(\S+)\s+ipv6\s+(\S+)/.exec(message)
-  if (marked !== null) {
+  if (isNotNil(marked)) {
     push(marked[1])
     push(marked[2].replace(/,+$/, ''))
     return ips

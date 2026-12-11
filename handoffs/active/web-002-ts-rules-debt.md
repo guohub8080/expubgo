@@ -1,6 +1,6 @@
 ---
 id: web-002-ts-rules-debt
-status: OPEN
+status: READY_FOR_REVIEW
 owner: zcode
 base_commit: c1fc05a
 platforms_required:
@@ -95,13 +95,35 @@ readonly_specs:
 
 ## 2. RECEIPT（仅 Worker 填报）
 
-- **交付提交**：`<sha>`
+- **交付提交**：本工单所在的那次提交（`git log -1 --format=%h -- handoffs/active/web-002-ts-rules-debt.md`）；签发提交是 `7b240d6`
 - **跨平台验收矩阵**：
 
 | 平台 | 运行环境 | 验收 commit | 门禁结果 | 结论 |
 |---|---|---|---|---|
-| any |  |  |  | PENDING |
+| any | darwin/arm64 | 交付提交 | `exdevai check` 6/6（11 条内置规则）；`exdevai verify web` rc=0；`exdevai verify lint` 476 个问题，与改前持平（100 error + 376 warning，无新增）；`exdevai scope` rc=1（越界的只有下述两个联调文件） | PASS |
 
-- **写锁自检**：`exdevai scope` → `rc=?`
+- **写锁自检**：`exdevai scope` → `rc=1`。46 个变更路径里 44 个在写锁内；越界的两个是 `webview/pnpm-lock.yaml` 与
+  `webview/pnpm-workspace.yaml`（用户联调套件用的本地 `link:` 覆盖，不属于任何工单，未 add）
+- **63 处的改法**：
+  - `!isNil` → `isNotNil`：6 处
+  - 与 null / undefined 直接比较：47 处。44 处换成 `isNil` / `isNotNil`；3 处另有等价写法，见下
+  - `??`：7 处。6 处换 `defaultTo`（值都是字符串或条数，不会是 NaN）；`routeComponents.tsx` 的 `pending ??= load()`
+    是惰性求值，换成 `if (isNil(pending)) { pending = load()… }`，不换成每次都调用 `load()` 的 `defaultTo`
+  - `typeof`：3 处。`expubNavConfig.tsx` 换 `isString`；`IroLayoutExamples.tsx` 的「真值且是函数」换 `isFunction`；
+    1 处保留并豁免，见下
+- **不引 es-toolkit 的三处**（等价改写，仍然零依赖）：
+  - `webview/scripts/ci-auth.mjs`（`preinstall`，跑在依赖装好之前）：`token !== undefined && token.length > 0` →
+    `token && token.length > 0`，三个分支（无令牌 / 有令牌 / 空令牌）实跑过
+  - `webview/scripts/content-sources.cjs` 与 `webview/vite.config.ts` 这对同源的别名解析：`while (exec() !== null)` 循环 →
+    `for…of matchAll`（两处一起改，保持同源）；两个 cjs 脚本实跑 rc=0，开发服务重启后别名解析输出不变
+- **行内豁免（逐条）**：
+  - `webview/src/dev/utils/consoleLogger.ts`：`typeof window !== 'undefined'`，`exdevai:allow-ts-no-typeof`——
+    未声明的全局只能用 `typeof` 探测，直接引用会抛 ReferenceError（根 `AGENTS.md` 写明的唯一例外）
+- **过程记录**：
+  - 同一个文件都是先补导入再改用法，每次落盘后代码可运行
+  - 验证期间 `exdevai verify web` 出现过一次瞬时 rc=2，与本仓无关：隔壁套件仓当时正在重新构建（`dist` 先清空后编译，
+    见根 `AGENTS.md` 已知坑），随后连跑三次 rc=0
+  - 保存 `webview/vite.config.ts` 让开发服务自动重启了四次，站长的窗口会闪
 - **待裁决 / 阻塞项**：
-- **建议上游同步的规则或 Spec 变更**：
+  - `exdevai verify lint` 仍是 rc=1（存量 476 个问题），本次按裁决不清理
+- **建议上游同步的规则或 Spec 变更**：无

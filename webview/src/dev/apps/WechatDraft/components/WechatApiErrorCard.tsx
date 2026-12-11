@@ -9,6 +9,7 @@ import toast from 'react-hot-toast'
 import { Button } from '@shadcn/components/ui/button.tsx'
 import googleColors from '@assets/colors/googleColors.ts'
 import type { I_WechatApiFailure } from '@dev/wechatApi'
+import { isNotNil } from 'es-toolkit/predicate'
 
 export function WechatApiErrorCard({ failure, onRetry }: { failure: I_WechatApiFailure; onRetry?: () => void }) {
   const [copiedIp, setCopiedIp] = useState<string | null>(null)
@@ -48,7 +49,7 @@ export function WechatApiErrorCard({ failure, onRetry }: { failure: I_WechatApiF
         </div>
       )}
       <div className="flex items-center gap-3">
-        {onRetry !== undefined && (
+        {isNotNil(onRetry) && (
           <Button size="sm" variant="outline" className="h-7 px-2.5 text-xs" onClick={onRetry}>重试</Button>
         )}
         {failure.raw !== '' && <span className="min-w-0 flex-1 truncate text-[11px] text-muted-foreground" title={failure.raw}>{failure.raw}</span>}

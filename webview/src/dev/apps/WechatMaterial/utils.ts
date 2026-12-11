@@ -1,6 +1,7 @@
 /** 素材库页的小工具：类型标签、页码序列、复制、缩略图地址、上传时文件选择框认的类型 */
 import toast from 'react-hot-toast'
 import { clamp } from 'es-toolkit/compat'
+import { isNil } from 'es-toolkit/predicate'
 import type { I_MaterialCount, T_MaterialType } from '@dev/wechatApi'
 
 /** 素材类型的显示名 */
@@ -13,14 +14,14 @@ export const MATERIAL_TYPE_LABELS: Record<T_MaterialType, string> = {
 
 /** 某一类的素材数量；计数还没取到时返回 null */
 export function materialCountOf(count: I_MaterialCount | null, type: T_MaterialType): number | null {
-  return count === null ? null : count[type]
+  return isNil(count) ? null : count[type]
 }
 
 /** 素材的显示名：图片 / 语音 / 视频用上传时的文件名，图文素材用首篇标题 */
 export function materialNameOf(item: { name: string; newsTitles: string[] }): string {
   if (item.name !== '') return item.name
   const firstTitle = item.newsTitles[0]
-  return firstTitle === undefined || firstTitle === '' ? '未命名素材' : firstTitle
+  return isNil(firstTitle) || firstTitle === '' ? '未命名素材' : firstTitle
 }
 
 /** 名称或篇标题里带这个词（两边都已转小写） */

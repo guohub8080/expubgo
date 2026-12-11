@@ -1,4 +1,5 @@
 // SVG转换相关的辅助函数
+import { isNotNil } from 'es-toolkit/predicate';
 
 // 颜色提取辅助函数 - 收集SVG中的所有唯一颜色，用于替换为props
 export const extractColorsFromSVG = (svgElement: SVGSVGElement): string[] => {
@@ -227,7 +228,7 @@ export const formatElementAttributes = (svgContent: string): string => {
     // 提取其他普通属性
     const normalAttrRegex = /(\S+)\s*=\s*"([^"]*)"/gi;
     let attrMatch: RegExpExecArray | null;
-    while ((attrMatch = normalAttrRegex.exec(remainingAttrs)) !== null) {
+    while (isNotNil((attrMatch = normalAttrRegex.exec(remainingAttrs)))) {
       attributes.push({
         type: 'normal',
         name: attrMatch[1],

@@ -4,7 +4,7 @@ export type OKLCH = { mode: 'oklch'; l: number; c: number; h: number; alpha?: nu
 export type LAB = { mode: 'lab'; l: number; a: number; b: number; alpha?: number };
 
 import { converter, parse as culoriParse, formatCss as culoriFormatCss } from "culori";
-import { isNumber } from "es-toolkit/predicate";
+import { isNumber, isNil } from "es-toolkit/predicate";
 import { defaultTo } from "es-toolkit/compat";
 
 export function clamp(value: number, min: number, max: number) {
@@ -104,7 +104,7 @@ export function rgbaToOklch(rgba: RGBA): OKLCH {
 export function oklchToRgba(oklch: OKLCH): RGBA {
   const rgb = toRgb(oklch as any) as any;
   // culori rgb is { r: 0..1, g: 0..1, b: 0..1, alpha? }
-  const a = rgb.alpha == null ? 1 : rgb.alpha;
+  const a = isNil(rgb.alpha) ? 1 : rgb.alpha;
   return {
     r: Math.round(clamp(rgb.r, 0, 1) * 255),
     g: Math.round(clamp(rgb.g, 0, 1) * 255),
@@ -141,9 +141,9 @@ function parseRgbLike(input: string): RGBA | null {
     if (isNaN(n)) return null;
     return clamp(Math.round(n), 0, 255);
   };
-  const r = to255(nums[0]); if (r == null) return null;
-  const g = to255(nums[1]); if (g == null) return null;
-  const b = to255(nums[2]); if (b == null) return null;
+  const r = to255(nums[0]); if (isNil(r)) return null;
+  const g = to255(nums[1]); if (isNil(g)) return null;
+  const b = to255(nums[2]); if (isNil(b)) return null;
   let a = 255;
   if (nums.length === 4) {
     const av = nums[3];
@@ -223,7 +223,7 @@ export function labToRgba(lab: LAB): RGBA {
   const labWithMode = { ...lab, mode: 'lab' as const };
   const rgb = toRgbFromLab(labWithMode as any) as any;
   // culori rgb is { r: 0..1, g: 0..1, b: 0..1, alpha? }
-  const a = rgb.alpha == null ? 1 : rgb.alpha;
+  const a = isNil(rgb.alpha) ? 1 : rgb.alpha;
   return {
     r: Math.round(clamp(rgb.r, 0, 1) * 255),
     g: Math.round(clamp(rgb.g, 0, 1) * 255),

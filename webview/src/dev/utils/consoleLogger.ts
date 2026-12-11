@@ -43,7 +43,7 @@ function parseLocation(
   return { url, line, column };
 }
 
-const isHasWindow = typeof window !== 'undefined';
+const isHasWindow = typeof window !== 'undefined'; // exdevai:allow-ts-no-typeof 未声明的全局只能用 typeof 探测，直接引用会抛 ReferenceError（根 AGENTS.md 写明的唯一例外）
 
 // HMR/重复初始化时先停掉上一实例，避免 console 被层层包装。
 if (isHasWindow) {
