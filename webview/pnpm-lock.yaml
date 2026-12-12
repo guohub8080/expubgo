@@ -4,9 +4,6 @@ settings:
   autoInstallPeers: true
   excludeLinksFromLockfile: false
 
-overrides:
-  '@guohub8080/expub-tool': link:../../expub-tool
-
 importers:
 
   .:
@@ -36,8 +33,8 @@ importers:
         specifier: 0.2.3
         version: 0.2.3(react-dom@19.2.6(react@19.2.6))(react@19.2.6)
       '@guohub8080/expub-tool':
-        specifier: link:../../expub-tool
-        version: link:../../expub-tool
+        specifier: 0.3.1
+        version: 0.3.1(react-dom@19.2.6(react@19.2.6))(react@19.2.6)
       '@headlessui/react':
         specifier: ^2.2.9
         version: 2.2.9(react-dom@19.2.6(react@19.2.6))(react@19.2.6)
@@ -669,6 +666,17 @@ packages:
     peerDependencies:
       react: '>=19.0.0'
       react-dom: '>=19.0.0'
+    peerDependenciesMeta:
+      react:
+        optional: true
+      react-dom:
+        optional: true
+
+  '@guohub8080/expub-tool@0.3.1':
+    resolution: {integrity: sha512-E8Fcjbg4dQz3eZm74OfHBHNG1YGaSMRjVZINsx5RP6tHWaCJHHRJ/J92o6wj1i2ALKm8UC+r3b4jV0FR/pbG7Q==}
+    peerDependencies:
+      react: '>=18.0.0'
+      react-dom: '>=18.0.0'
     peerDependenciesMeta:
       react:
         optional: true
@@ -4823,6 +4831,13 @@ snapshots:
       - supports-color
 
   '@guohub8080/expub-suitekit@0.2.3(react-dom@19.2.6(react@19.2.6))(react@19.2.6)':
+    dependencies:
+      es-toolkit: 1.52.0
+    optionalDependencies:
+      react: 19.2.6
+      react-dom: 19.2.6(react@19.2.6)
+
+  '@guohub8080/expub-tool@0.3.1(react-dom@19.2.6(react@19.2.6))(react@19.2.6)':
     dependencies:
       es-toolkit: 1.52.0
     optionalDependencies:

@@ -96,9 +96,9 @@ class NetworkSourceError extends Error {}
  * @param sourceUrl 源根地址（如 http://localhost:6799），末尾斜杠会被规范化
  */
 export async function fetchNetworkManifest(sourceUrl: string): Promise<NetworkManifest> {
-  const result = await fetchExPubManifest(sourceUrl)
-  if (result.ok) return result.value as NetworkManifest
-  // strict:false 下判别联合不按 ok 收窄，显式取失败分支（协议保证 ok=false 必有 errors）
+  const result = await fetchExPubManifest({ origin: sourceUrl })
+  if (result.isOk) return result.value as NetworkManifest
+  // strict:false 下判别联合不按 isOk 收窄，显式取失败分支（协议保证 isOk=false 必有 errors）
   const { errors } = result as { errors: string[] }
   // 协议错误人话化之上补按状态码给提示：404 = 源根没有 manifest.json；5xx = 源端内部错误
   const statusHint = errors[0]?.includes('HTTP 404')

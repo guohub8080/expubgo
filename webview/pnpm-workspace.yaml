@@ -5,7 +5,3 @@ onlyBuiltDependencies:
   - esbuild
   - koffi
   - protobufjs
-
-overrides:
-  # link 路径相对本文件：Web 工程在 webview/ 下，隔壁仓库要多退一层
-  '@guohub8080/expub-tool': link:../../expub-tool

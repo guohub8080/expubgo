@@ -39,8 +39,8 @@ async function networkArticleLoader({ params }: LoaderFunctionArgs): Promise<Net
     const located = resolveNetworkArticle(publisher, articleId)
     if (isNil(located)) return unknown
     const result = await fetchWechatArticle({ origin: located.sourceUrl, file: located.file })
-    if (result.ok) return { article: result.value, error: null }
-    // strict:false 下判别联合不按 ok 收窄，显式取失败分支（协议保证 ok=false 必有 errors）
+    if (result.isOk) return { article: result.value, error: null }
+    // strict:false 下判别联合不按 isOk 收窄，显式取失败分支（协议保证 isOk=false 必有 errors）
     const { errors } = result as { errors: string[] }
     return { article: null, error: errors[0] }
 }

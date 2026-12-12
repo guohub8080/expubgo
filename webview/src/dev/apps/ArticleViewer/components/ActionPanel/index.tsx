@@ -412,22 +412,24 @@ export default function ActionPanel() {
       }
       // 协议注入（v4）：载荷只带可序列化数据，消息名/reqId 配对由 tool 统一处理
       const ack = await sendExPubInject({
-        title: defaultTo(article?.title, ''),
-        subtitle: defaultTo(article?.subtitle, ''),
-        ...(isCoverUrlValid && {
-          cover: {
-            oriImgUrl: coverUrl,
-            ...(isNotNil(coverBigCrop) && { picCrop_235_1: [...coverBigCrop] }),
-            ...(isNotNil(coverSmallCrop) && { picCrop_1_1: [...coverSmallCrop] }),
-          },
-        }),
-        html,
-        articleId: defaultTo(article?.id, ''),
-        timestamp: Date.now(),
+        payload: {
+          title: defaultTo(article?.title, ''),
+          subtitle: defaultTo(article?.subtitle, ''),
+          ...(isCoverUrlValid && {
+            cover: {
+              oriImgUrl: coverUrl,
+              ...(isNotNil(coverBigCrop) && { picCrop_235_1: [...coverBigCrop] }),
+              ...(isNotNil(coverSmallCrop) && { picCrop_1_1: [...coverSmallCrop] }),
+            },
+          }),
+          html,
+          articleId: defaultTo(article?.id, ''),
+          timestamp: Date.now(),
+        },
       });
       if (isNil(ack)) {
         toast.error('插件未响应：请确认扩展已启用');
-      } else if (!ack.ok) {
+      } else if (!ack.isOk) {
         toast.error(`插件接收失败：${defaultTo(ack.error, '未知错误')}`);
       } else {
         toast.success('已发送至插件');
@@ -458,7 +460,7 @@ export default function ActionPanel() {
     setPluginProbe('probing');
     const probeOnce = async (): Promise<'ready' | 'missing' | 'stale' | 'outdated'> => {
       const result = await probeExPubExtension(800);
-      if (!result.present) return 'missing';
+      if (!result.isPresent) return 'missing';
       if (isNil(result.extVersion) || result.extVersion === '') return 'stale';
       if (isNil(result.protocolVersion) || result.protocolVersion < PROTOCOL_VERSION) return 'outdated';
       return 'ready';

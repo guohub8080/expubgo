@@ -224,7 +224,9 @@ function PivotCard({ fieldLabel, pivotField, elementWidth, elementHeight, onPivo
   const gridElementHeight = defaultTo(elementHeight, 0)
   const anchorPointOf = (anchor: T_PivotAnchor): { x: number; y: number } =>
     ({ x: Math.round(PIVOT_ANCHOR_RATIO[anchor].ratioX * gridElementWidth), y: Math.round(PIVOT_ANCHOR_RATIO[anchor].ratioY * gridElementHeight) })
-  const displayPoint = isAnchorForm ? resolvePivot(pivotField, gridElementWidth, gridElementHeight) : pivotField
+  const displayPoint = isAnchorForm
+    ? resolvePivot({ field: pivotField, elementWidth: gridElementWidth, elementHeight: gridElementHeight })
+    : pivotField
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
@@ -465,9 +467,12 @@ export default function XRayLayoutLayer({
       const currentY = selectedEntry.properties.y
       if (!isNumber(currentX) || !isNumber(currentY)) return
       event.preventDefault()
-      xrayStore.patchProperties(selectedEntry.key, {
-        x: currentX + movementDelta.deltaX,
-        y: currentY + movementDelta.deltaY,
+      xrayStore.patchProperties({
+        key: selectedEntry.key,
+        patch: {
+          x: currentX + movementDelta.deltaX,
+          y: currentY + movementDelta.deltaY,
+        },
       })
     }
     window.addEventListener('keydown', onKeyDown)
@@ -506,9 +511,12 @@ export default function XRayLayoutLayer({
       frameId = 0
       const drag = dragRef.current
       if (isNil(drag) || isNil(pendingDelta)) return
-      xrayStore.patchProperties(drag.key, {
-        x: Math.round(drag.originX + pendingDelta.deltaX),
-        y: Math.round(drag.originY + pendingDelta.deltaY),
+      xrayStore.patchProperties({
+        key: drag.key,
+        patch: {
+          x: Math.round(drag.originX + pendingDelta.deltaX),
+          y: Math.round(drag.originY + pendingDelta.deltaY),
+        },
       })
       pendingDelta = null
     }
@@ -659,7 +667,7 @@ export default function XRayLayoutLayer({
                       step={field.step}
                       min={field.min}
                       max={field.max}
-                      onValueChange={(nextValue) => xrayStore.patchProperties(selectedEntry.key, { [field.name]: nextValue })}
+                      onValueChange={(nextValue) => xrayStore.patchProperties({ key: selectedEntry.key, patch: { [field.name]: nextValue } })}
                     />
                   ))}
                   {stringFields.map((field) => (
@@ -667,7 +675,7 @@ export default function XRayLayoutLayer({
                       key={field.name}
                       fieldLabel={field.display}
                       value={field.value}
-                      onValueChange={(nextValue) => xrayStore.patchProperties(selectedEntry.key, { [field.name]: nextValue })}
+                      onValueChange={(nextValue) => xrayStore.patchProperties({ key: selectedEntry.key, patch: { [field.name]: nextValue } })}
                     />
                   ))}
                   {valuePivotFields.map(([fieldName, valuePivot]) => {
@@ -688,7 +696,7 @@ export default function XRayLayoutLayer({
                         step={valueStep}
                         min={fieldConfig?.min}
                         max={fieldConfig?.max}
-                        onValueChange={(nextValue) => xrayStore.patchProperties(selectedEntry.key, { [`${fieldName}.value`]: nextValue })}
+                        onValueChange={(nextValue) => xrayStore.patchProperties({ key: selectedEntry.key, patch: { [`${fieldName}.value`]: nextValue } })}
                         isInGroup
                       />
                       {isNotNil(valuePivot.pivot) && (
@@ -698,10 +706,13 @@ export default function XRayLayoutLayer({
                             pivotField={valuePivot.pivot}
                             elementWidth={isNumber(selectedEntry.properties.w) ? selectedEntry.properties.w : undefined}
                             elementHeight={isNumber(selectedEntry.properties.h) ? selectedEntry.properties.h : undefined}
-                            onPivotReplace={(nextPivot) => xrayStore.patchProperties(selectedEntry.key, { [`${fieldName}.pivot`]: nextPivot })}
-                            onPivotCoordinateChange={(partial) => xrayStore.patchProperties(selectedEntry.key, {
-                              ...(isNumber(partial.x) ? { [`${fieldName}.pivot.x`]: partial.x } : {}),
-                              ...(isNumber(partial.y) ? { [`${fieldName}.pivot.y`]: partial.y } : {}),
+                            onPivotReplace={(nextPivot) => xrayStore.patchProperties({ key: selectedEntry.key, patch: { [`${fieldName}.pivot`]: nextPivot } })}
+                            onPivotCoordinateChange={(partial) => xrayStore.patchProperties({
+                              key: selectedEntry.key,
+                              patch: {
+                                ...(isNumber(partial.x) ? { [`${fieldName}.pivot.x`]: partial.x } : {}),
+                                ...(isNumber(partial.y) ? { [`${fieldName}.pivot.y`]: partial.y } : {}),
+                              },
                             })}
                           />
                         </div>
@@ -717,11 +728,14 @@ export default function XRayLayoutLayer({
                       <KeySplinesCard
                         fieldLabel={isString(selectedEntry.fields?.[fieldName]?.display) ? selectedEntry.fields[fieldName].display : fieldName}
                         field={keySplinesField}
-                        onPointChange={(partial) => xrayStore.patchProperties(selectedEntry.key, {
-                          ...(isNumber(partial.x1) ? { [`${fieldName}.x1`]: partial.x1 } : {}),
-                          ...(isNumber(partial.y1) ? { [`${fieldName}.y1`]: partial.y1 } : {}),
-                          ...(isNumber(partial.x2) ? { [`${fieldName}.x2`]: partial.x2 } : {}),
-                          ...(isNumber(partial.y2) ? { [`${fieldName}.y2`]: partial.y2 } : {}),
+                        onPointChange={(partial) => xrayStore.patchProperties({
+                          key: selectedEntry.key,
+                          patch: {
+                            ...(isNumber(partial.x1) ? { [`${fieldName}.x1`]: partial.x1 } : {}),
+                            ...(isNumber(partial.y1) ? { [`${fieldName}.y1`]: partial.y1 } : {}),
+                            ...(isNumber(partial.x2) ? { [`${fieldName}.x2`]: partial.x2 } : {}),
+                            ...(isNumber(partial.y2) ? { [`${fieldName}.y2`]: partial.y2 } : {}),
+                          },
                         })}
                       />
                     </div>

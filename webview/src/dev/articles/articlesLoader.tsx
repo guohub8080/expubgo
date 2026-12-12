@@ -108,8 +108,8 @@ function collectText(nodes: T_StaticHtmlChild[], into: string[]): void {
  */
 function scanArticleFile(article: unknown, filePath: string, publisherInfo?: PublisherInfo) {
   const result = validateWechatArticle(article)
-  // strict:false 下判别联合不按 ok 收窄，失败分支显式取 errors（协议保证 ok=false 必有）
-  if (!result.ok) {
+  // strict:false 下判别联合不按 isOk 收窄，失败分支显式取 errors（协议保证 isOk=false 必有）
+  if (!result.isOk) {
     const { errors } = result as { errors: string[] }
     throw new Error(`[articlesLoader] ${filePath} 不是合法文章：${errors[0]}`)
   }

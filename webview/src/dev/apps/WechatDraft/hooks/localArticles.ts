@@ -35,8 +35,8 @@ export async function loadLocalArticleSource(props: { viewKey: string }): Promis
     const located = resolveNetworkArticle(item.publisherId, item.id)
     if (isNil(located)) return { error: { hint: '这篇网络文章的来源已失效', ips: [], raw: item.path } }
     const fetched = await fetchWechatArticle({ origin: located.sourceUrl, file: located.file })
-    // strict:false 下判别联合不按 ok 收窄，显式取失败分支
-    if (!fetched.ok) return { error: { hint: '这篇网络文章的正文拉不回来', ips: [], raw: (fetched as { errors: string[] }).errors[0] } }
+    // strict:false 下判别联合不按 isOk 收窄，显式取失败分支
+    if (!fetched.isOk) return { error: { hint: '这篇网络文章的正文拉不回来', ips: [], raw: (fetched as { errors: string[] }).errors[0] } }
     article = fetched.value
   }
 
