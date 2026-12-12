@@ -1,13 +1,11 @@
 /**
- * 站点级 webfont 实例。
- *
- * 声明配置在仓库根 expub-suitekit.config.json；运行时函数/派生值留在这里。
- * 目前通过本地 pnpm link 使用 @guohub8080/expub-suitekit，尚未写入 package.json。
+ * 站点级 webfont 实例（消费 @guohub8080/expub-suitekit/webfont）。
+ * 挂载给 <ExPubProvider webfontKit={webfont}> 统一管理持久化与按族懒加载。
  */
-import rawConfig from '../../expub-suitekit.config.json';
 import { createWebfontKit } from '@guohub8080/expub-suitekit/webfont';
-import type { SiteWebfontConfig } from '@guohub8080/expub-suitekit/webfont';
 
-const config = rawConfig.webfont as unknown as SiteWebfontConfig;
-
-export const webfont = createWebfontKit(config);
+export const webfont = createWebfontKit({
+  catalogFilter: {
+    exclude: ['syht-jp-v', 'syst-jp-v', 'gentium-book-plus'],
+  },
+});

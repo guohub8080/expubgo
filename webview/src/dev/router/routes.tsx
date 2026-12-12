@@ -3,14 +3,14 @@ import { Navigate, type RouteObject } from 'react-router'
 import MainLayout from '../components/layout/MainLayout'
 import Home from '../apps/Home'
 import Settings from '../apps/Settings'
-import { exBookGoRoutes } from "@guohub8080/expub-suitekit/exbookgo/books";
+import { bookRoutes, listBookPrerenderPaths } from "../apps/BookPage/routes";
 import { generatePluginRoutes } from "@dev/plugins/pluginsLoader";
 import { Lazy, resilientLazy } from './routeComponents'
 import NotFound from '../apps/NotFound'
 import { viewRoutes } from '../apps/ArticleViewer/routes'
 import { wechatDraftRoutes } from '../apps/WechatDraft/routes'
 import { wechatMaterialRoutes } from '../apps/WechatMaterial/routes'
-import { EXPUB_ROUTE_HANDLE_KEY } from '@guohub8080/expub-suitekit/layout'
+import { EXPUBGO_ROUTE_META_KEY } from './routeMeta'
 
 // 直接加载：Home、Settings、MainLayout（含 Navigation）首屏必须就位
 // 其他页面懒加载
@@ -39,10 +39,10 @@ export const mainRoutes: RouteObject[] = [
         children:  [
             {
                 path: "home",
-                handle: { [EXPUB_ROUTE_HANDLE_KEY]: { isNavCapsule: false } },
+                handle: { [EXPUBGO_ROUTE_META_KEY]: { isNavCapsule: false } },
                 element: <Home />
             },
-            ...exBookGoRoutes,
+            ...bookRoutes,
             ...generatePluginRoutes(),
             {
                 path: "settings",
@@ -83,7 +83,7 @@ export const mainRoutes: RouteObject[] = [
                 // 兜底：未知路径渲染 404 页（MainLayout children 内声明全关——
                 // 错地址不打断视觉聚焦；宿主以 404.html 应答 → 路由水合命中此处）
                 path: "*",
-                handle: { [EXPUB_ROUTE_HANDLE_KEY]: { isNavbar: false, isBackground: false } },
+                handle: { [EXPUBGO_ROUTE_META_KEY]: { isNavbar: false, isBackground: false } },
                 element: <Lazy><NotFound /></Lazy>,
             }
         ]
@@ -112,5 +112,6 @@ export function listPrerenderPaths(): string[] {
         }
     }
     walk(mainRoutes, '')
+    paths.push(...listBookPrerenderPaths())
     return paths
 }

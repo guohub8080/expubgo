@@ -4,8 +4,7 @@ import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import terser from '@rollup/plugin-terser'
-import { expubMdx } from '@guohub8080/expub-suitekit/mdx/plugin'
-import { exBookGo } from '@guohub8080/expub-suitekit/exbookgo/plugin'
+import { expubBookLocal } from '@guohub8080/expub-book/vite'
 import { viteSingleFile } from 'vite-plugin-singlefile'
 import { isNotNil } from 'es-toolkit/predicate'
 import { defaultTo } from 'es-toolkit/compat'
@@ -462,20 +461,16 @@ export const assetFileNames = "assets/[ext]/[name]-[hash][extname]"
 
 // https://vitejs.dev/config/
 /**
- * 套件的内容插件：MDX 编译（构建期高亮）+ 书文件夹注册。
- * 浏览器构建与预渲染 SSR 构建共用同一份（含同一份书清单）——
- * 两棵树必须同源，水合才能对齐；各自声明就会漂移（曾漂移过一次）。
+ * 书页内容插件（@guohub8080/expub-book/vite）：MDX 构建期高亮 + 本地书文件夹扫描。
+ * 浏览器构建与预渲染 SSR 构建共用同一份，保证水合树同源。
  */
-export const suiteContentPlugins: ReturnType<typeof expubMdx> = [
-  ...expubMdx(),
-  exBookGo({
-    books: [
-      'src/books/UserDocument',
-      'src/books/SvgToolFunctions',
-      'src/books/SvgComponentsDoc',
-    ],
-  }),
-]
+export const suiteContentPlugins: Plugin[] = expubBookLocal({
+  books: [
+    'src/books/UserDocument',
+    'src/books/SvgToolFunctions',
+    'src/books/SvgComponentsDoc',
+  ],
+})
 
 const mainConfig = defineConfig({
   // 统一使用相对路径，兼容所有部署平台（GitHub Pages、Cloudflare、Netlify、Vercel）

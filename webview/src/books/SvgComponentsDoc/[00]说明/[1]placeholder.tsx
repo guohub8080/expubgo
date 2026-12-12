@@ -3,7 +3,7 @@
  * 本书将系统文档化 @guohub8080/expub-tool/svg 的全部交互组件，施工中。
  */
 
-import { defineExBookGoArticle } from '@guohub8080/expub-suitekit/exbookgo';
+import { defineExPubBookArticle } from '@guohub8080/expub-book';
 
 const cardStyle = {
     padding: "14px 18px",
@@ -76,7 +76,7 @@ const PlaceholderDoc = () => {
     );
 };
 
-export default defineExBookGoArticle({
+export default defineExPubBookArticle({
     title: "施工中：组件文档规划",
     jsx: PlaceholderDoc,
 })

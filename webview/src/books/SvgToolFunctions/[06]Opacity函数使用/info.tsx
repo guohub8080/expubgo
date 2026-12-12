@@ -1,8 +1,8 @@
 import { Eye } from "lucide-react";
 
-import type { ExBookGoChapterInfo } from '@guohub8080/expub-suitekit/exbookgo';
+import type { ExPubBookChapterInfo } from '@guohub8080/expub-book';
 
-export const categoryInfo: ExBookGoChapterInfo = {
+export const categoryInfo: ExPubBookChapterInfo = {
     icon: Eye,
     slug: "func-opacity"
 };

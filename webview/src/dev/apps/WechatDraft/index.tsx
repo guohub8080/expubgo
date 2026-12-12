@@ -19,10 +19,12 @@ import { useParams } from 'react-router'
 import { useWindowSize } from 'react-use'
 import { defaultTo } from 'es-toolkit/compat'
 import { isNil } from 'es-toolkit/predicate'
-import { useExPubSuiteKitConfig } from '@guohub8080/expub-suitekit'
+import { useExPubSettings } from '@guohub8080/expub-suitekit'
+import { ExPubNavbarSlot } from '@guohub8080/expub-suitekit/layout'
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@shadcn/components/ui/sheet.tsx'
 import { WECHAT_DRAFT_LAYOUT, useWechatDraftStore } from './store/useWechatDraftStore'
 import { parseArticleIndex, useDraftBox } from './hooks/useDraftBox'
+import { DraftNavbarActions } from './NavbarActions'
 import DraftList from './components/DraftList'
 import DraftPreview from './components/DraftPreview'
 import DraftInfoPanel from './components/DraftInfoPanel'
@@ -47,7 +49,7 @@ function createDrawerCloseHandler(setIsOpen: (isOpen: boolean) => void) {
 }
 
 export default function WechatDraft() {
-  const navigationHeight = useExPubSuiteKitConfig().values.navbar.height
+  const navigationHeight = useExPubSettings().values.navbar.height
   const { mediaId, articleIndex: articleIndexParam } = useParams()
   const articleIndex = parseArticleIndex(articleIndexParam)
   const { width } = useWindowSize()
@@ -88,6 +90,9 @@ export default function WechatDraft() {
 
   return (
     <div className="w-full relative flex justify-center" style={{ minHeight: `calc(100vh - ${navigationHeight}px)` }}>
+      <ExPubNavbarSlot>
+        <DraftNavbarActions />
+      </ExPubNavbarSlot>
       {/* 左侧抽屉：列表收起或窗口不够宽时用 */}
       <Sheet open={isMobileShowDraftList} onOpenChange={handleDraftListDrawer}>
         <SheetContent side="left" className="p-0" hideClose={true} style={{ width: `${WECHAT_DRAFT_LAYOUT.LIST_WIDTH}px` }}>

@@ -7,22 +7,10 @@ import "./styles/global.css"
 import App from "./App.tsx";
 import { logger } from './utils/logger';
 import { restoreNetworkSources } from './articles/networkSources';
-import { initExPubSuiteKit } from '@guohub8080/expub-suitekit';
-import { preloadExBookGoForHydration } from '@guohub8080/expub-suitekit/exbookgo/books';
-import { webfont } from './siteWebfont.ts';
 import { isDesktopRuntime, loadDesktopRuntime } from '@dev/desktop';
 
 // 初始化 Logger
 logger.init();
-
-// 套件配置一次注入：主题默认值（主题名单与主题值都内置在套件）+ webfont 懒加载器与品牌默认
-initExPubSuiteKit({
-  theme: { default: 'light' },
-  webfont: {
-    ensure: webfont.ensureWebfont,
-    defaults: { chinese: 'minsans-v', code: 'jb-mono' },
-  },
-});
 
 // 网络内容源启动恢复：拉已存源的 manifest 并注册网络文章（异步不阻塞渲染；
 // 此前恢复只挂在 Home 挂载 effect，直接进文章列表的会话看不到网络文章）
@@ -76,11 +64,7 @@ if (isDesktopRuntime()) {
 const rootEl = document.getElementById('root')!
 
 if (rootEl.dataset.prerendered === 'true') {
-    // 预渲染页在浏览器端不重跑路由 loader：书页样式与文章模块由套件在水合前
-    // 备好，水合才有同一棵树（非书页是空操作）。不调会导致书页水合后报错
-    preloadExBookGoForHydration().then(() => {
-        ReactDOM.hydrateRoot(rootEl, <App/>)
-    })
+    ReactDOM.hydrateRoot(rootEl, <App/>)
 } else {
     ReactDOM.createRoot(rootEl).render(<App/>)
 }

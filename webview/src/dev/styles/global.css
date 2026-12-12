@@ -1,16 +1,9 @@
-/* 套件样式隔离层：声明必须先于 tailwindcss 的层，确保 expub-suitekit 优先级最低 */
-@layer expub-suitekit, theme, base, components, utilities;
 @import "tailwindcss";
 @plugin "tailwindcss-animate";
-/* 家族主题（套件中央厨房）：8 套主题值 + Tailwind 色彩注册 + --color-* 别名，
-   一条导入；主题值与名单都不在站点保存 */
-@import "@guohub8080/expub-suitekit/theme.css";
-
-/* 自定义 dark 变体：使用 data-theme 属性而不是 class */
-@custom-variant dark (&:is([data-theme="dark"] *));
-
-/* 套件背景样式（独立 ./background 模块：含 aurora/gradientShift 动画与 data-theme dark 变体）*/
-@import "@guohub8080/expub-suitekit/background.css" layer(expub-suitekit);
+/* 家族统一设计系统（8 套主题 + Tailwind 色彩/dark(含 midnight) 变体 + @layer components 全部组件样式） */
+@import "@guohub8080/expub-suitekit/styles.css";
+/* 独立书页系统样式（@layer components，自动消费 --expub-book-* 与 4 套文章皮肤） */
+@import "@guohub8080/expub-book/styles.css";
 
 @theme {
   --radius: 0.625rem;

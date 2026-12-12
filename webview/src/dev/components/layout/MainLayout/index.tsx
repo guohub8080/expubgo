@@ -1,20 +1,18 @@
 /** @jsxImportSource react */
 /**
- * 站点壳配置：壳机制全在套件 ExPubShell——meta 决定背景/导航渲不渲染、
- * 背景类型与 navbar 高度/收起从套件设置自取、路由 navbarSlots 自动合槽、
- * 两阶段面板时序/断点 modal↔sheet/收起动画全部框架内置。
- * 这里只声明站点内容：品牌、胶囊、常驻动作、面板内容，以及主区域的
- * 站点事实（错误边界 + Outlet）与 lastVisitedUrl 记录。
+ * 站点壳配置：壳机制全在套件 ExPubShell——背景类型与 navbar 高度/收起从 <ExPubProvider>
+ * 自取、页面级动作通过 <ExPubNavbarSlot> 声明式注入、两阶段面板时序/断点 modal↔sheet/
+ * 收起动画全部框架内置。路由级的显隐声明由站点本地 useRouteChromeMeta() 读出并透传。
  */
 import { useEffect } from "react";
 import { Outlet, useLocation } from "react-router";
 import {
   ExPubNavPanel,
   ExPubShell,
-  setExPubNavbarPanelOpen,
 } from "@guohub8080/expub-suitekit/layout";
 import PreviewErrorBoundary from "../../ErrorBoundary";
 import useGlobalSettings from "../../../store/useGlobalSettings";
+import { useRouteChromeMeta } from "@dev/router/routeMeta";
 import { IS_DESKTOP } from "@dev/desktop";
 import { NavbarActions } from "./navbar/NavbarActions.tsx";
 import { NavbarBrand } from "./navbar/NavbarBrand.tsx";
@@ -30,6 +28,7 @@ const NAVBAR_COMPACT_BREAKPOINT = 550;
 
 const MainLayout = () => {
   const location = useLocation();
+  const chrome = useRouteChromeMeta();
   const { setLastVisitedUrl } = useGlobalSettings();
 
   // 记录访问路径（排除 settings 页面）
@@ -42,9 +41,13 @@ const MainLayout = () => {
 
   return (
     <ExPubShell
+      isBackgroundVisible={chrome.isBackground}
+      isNavbarVisible={chrome.isNavbar}
       navbar={{
-        brand: NavbarBrand,
-        center: NavbarCapsule,
+        mode: chrome.isNavCapsule ? 'full' : 'minimal',
+        headerProps: IS_DESKTOP ? { 'data-tauri-drag-region': 'deep' } : void 0,
+        brand: (state) => <NavbarBrand {...state} />,
+        center: (state) => <NavbarCapsule {...state} />,
         actions: <NavbarActions />,
         // 内容行两档宽度：≤1647px 视口收 1400，超宽屏放到 1536（原 max-w-[1400px] min-[1800px]:max-w-[1536px] 的平滑等价）。
         // 桌面构建不限宽：窗口控制条（runtime.ts）作为普通流内元素塞进行末，限宽会在窄窗口把它挤下去
@@ -52,14 +55,14 @@ const MainLayout = () => {
         centerInlineBreakpoint: NAVBAR_COMPACT_BREAKPOINT,
         panel: (state) => (
           <ExPubNavPanel
-            open={state.open}
+            isOpen={state.isOpen}
             mode={state.mode}
             onOpenChange={state.onOpenChange}
             title="导航"
             sheetSide="left"
-            style={state.mode === 'sheet' ? { width: 'min(300px, 85vw)' } : undefined}
+            style={state.mode === 'sheet' ? { width: 'min(300px, 85vw)' } : void 0}
           >
-            <NavigationPanel onNavigate={() => setExPubNavbarPanelOpen(false)} />
+            <NavigationPanel onNavigate={() => state.onOpenChange(false)} />
           </ExPubNavPanel>
         ),
       }}

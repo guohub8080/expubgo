@@ -30,7 +30,7 @@ interface FontSelectProps {
 export function FontSelect({ value, onChange, placeholder, restrict, isExcludeChinese, followValue, followLabel, systemValue, systemLabel }: FontSelectProps) {
   // 选项平铺：按目录顺序直接列出，不做分组；restrict/isExcludeChinese 的过滤规则不变
   const fonts = webfont.catalogByCategory()
-    .map((g) => ({ ...g, fonts: isExcludeChinese ? g.fonts.filter((f) => !f.meta.coversChinese) : g.fonts }))
+    .map((g) => ({ ...g, fonts: isExcludeChinese ? g.fonts.filter((f) => !f.meta.isChineseCovered) : g.fonts }))
     .filter((g) => {
       if (g.fonts.length === 0) return false
       if (!restrict) return true

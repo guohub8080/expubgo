@@ -7,8 +7,14 @@ import { FontSelect } from '@dev/components/settings/FontSelect';
 import { Slider } from '@shadcn/components/ui/slider.tsx';
 import { Switch } from '@shadcn/components/ui/switch.tsx';
 import useGlobalSettings from '@dev/store/useGlobalSettings';
-import { useExPubSuiteKitConfig } from '@guohub8080/expub-suitekit'
-import type { ExPubBackgroundType } from '@guohub8080/expub-suitekit'
+import {
+  useExPubSettings,
+  type ExPubBackgroundPresetType,
+  type ExPubBookSettings,
+  type ExPubBookSettingsKey,
+  type WebfontSettings,
+  type WebfontSettingsKey,
+} from '@guohub8080/expub-suitekit'
 import { useLocation, useNavigate, useSearchParams } from 'react-router';
 import { isNil, isNotNil } from 'es-toolkit/predicate';
 import { isEmpty } from 'es-toolkit/compat';
@@ -28,17 +34,19 @@ const Settings: React.FC = () => {
     lastVisitedUrl,
   } = useGlobalSettings()
   // 套件设置统一收口：一个 hook 读全部、分线写、单线重置
-  const { values: suite, set, reset, fields } = useExPubSuiteKitConfig();
-  const exBookGo = suite.exbookgo;
+  const { values: suite, set, reset, fields } = useExPubSettings();
+  const book = suite.book;
   const navbar = suite.navbar;
   const fonts = suite.webfont;
   const theme = suite.theme;
   const appearance = suite;  // background 平铺在 values 根上
-  const setExBookGoSetting = (key, value) => set('exbookgo', { [key]: value });
-  const setFont = (key, value) => set('webfont', { [key]: value });
-  const setTheme = (t) => set('theme', t);
-  const setMainBackground = (bg) => set('background', bg);
-  const resetBookSettings = () => reset('exbookgo');
+  const setBookSetting = <K extends ExPubBookSettingsKey>(key: K, value: ExPubBookSettings[K]) =>
+    set({ section: 'book', value: { [key]: value } });
+  const setFont = <K extends WebfontSettingsKey>(key: K, value: WebfontSettings[K]) =>
+    set({ section: 'webfont', value: { [key]: value } });
+  const setTheme = (t: string) => set({ section: 'theme', value: t });
+  const setMainBackground = (bg: ExPubBackgroundPresetType) => set({ section: 'background', value: bg });
+  const resetBookSettings = () => reset('book');
   const resetFontSettings = () => reset('webfont');
 
   // 返回上次浏览的页面
@@ -148,7 +156,7 @@ const Settings: React.FC = () => {
                 <button
                   key={item.value}
                   type="button"
-                  onClick={() => setMainBackground(item.value as ExPubBackgroundType)}
+                  onClick={() => setMainBackground(item.value as ExPubBackgroundPresetType)}
                   className={cn(
                     'group relative h-9 w-full rounded-xl transition-all duration-200 overflow-hidden',
                     appearance.background === item.value
@@ -173,7 +181,7 @@ const Settings: React.FC = () => {
                 <button
                   key={item.value}
                   type="button"
-                  onClick={() => setMainBackground(item.value as ExPubBackgroundType)}
+                  onClick={() => setMainBackground(item.value as ExPubBackgroundPresetType)}
                   className={cn(
                     'group relative h-9 w-full rounded-xl transition-all duration-200 overflow-hidden',
                     appearance.background === item.value
@@ -221,7 +229,7 @@ const Settings: React.FC = () => {
                 </div>
                 <Slider
                   value={[navbar.height]}
-                  onValueChange={(value) => set('navbar', { height: value[0] })}
+                  onValueChange={(value) => set({ section: 'navbar', value: { height: value[0] } })}
                   min={fields.navbar.height.min}
                   max={fields.navbar.height.max}
                   step={fields.navbar.height.step}
@@ -242,7 +250,7 @@ const Settings: React.FC = () => {
                 </div>
                 <Switch
                   checked={navbar.isHidden}
-                  onCheckedChange={(isChecked) => set('navbar', { isHidden: isChecked })}
+                  onCheckedChange={(isChecked) => set({ section: 'navbar', value: { isHidden: isChecked } })}
                 />
               </div>
             </div>
@@ -272,14 +280,14 @@ const Settings: React.FC = () => {
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
                   <label className="text-sm font-medium">侧边栏宽度</label>
-                  <Badge variant="secondary">{exBookGo.sideWidth}px</Badge>
+                  <Badge variant="secondary">{book.sideWidth}px</Badge>
                 </div>
                 <Slider
-                  value={[exBookGo.sideWidth]}
-                  onValueChange={(value) => setExBookGoSetting('sideWidth', value[0])}
-                  min={fields.exbookgo.sideWidth.min}
-                  max={fields.exbookgo.sideWidth.max}
-                  step={fields.exbookgo.sideWidth.step}
+                  value={[book.sideWidth]}
+                  onValueChange={(value) => setBookSetting('sideWidth', value[0])}
+                  min={fields.book.sideWidth.min}
+                  max={fields.book.sideWidth.max}
+                  step={fields.book.sideWidth.step}
                   className="w-full"
                 />
                 <p className="text-xs text-muted-foreground">
@@ -291,14 +299,14 @@ const Settings: React.FC = () => {
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
                   <label className="text-sm font-medium">内容区宽度</label>
-                  <Badge variant="secondary">{exBookGo.contentWidth}px</Badge>
+                  <Badge variant="secondary">{book.contentWidth}px</Badge>
                 </div>
                 <Slider
-                  value={[exBookGo.contentWidth]}
-                  onValueChange={(value) => setExBookGoSetting('contentWidth', value[0])}
-                  min={fields.exbookgo.contentWidth.min}
-                  max={fields.exbookgo.contentWidth.max}
-                  step={fields.exbookgo.contentWidth.step}
+                  value={[book.contentWidth]}
+                  onValueChange={(value) => setBookSetting('contentWidth', value[0])}
+                  min={fields.book.contentWidth.min}
+                  max={fields.book.contentWidth.max}
+                  step={fields.book.contentWidth.step}
                   className="w-full"
                 />
                 <p className="text-xs text-muted-foreground">
@@ -310,14 +318,14 @@ const Settings: React.FC = () => {
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
                   <label className="text-sm font-medium">内容区内边距</label>
-                  <Badge variant="secondary">{exBookGo.padding}px</Badge>
+                  <Badge variant="secondary">{book.padding}px</Badge>
                 </div>
                 <Slider
-                  value={[exBookGo.padding]}
-                  onValueChange={(value) => setExBookGoSetting('padding', value[0])}
-                  min={fields.exbookgo.padding.min}
-                  max={fields.exbookgo.padding.max}
-                  step={fields.exbookgo.padding.step}
+                  value={[book.padding]}
+                  onValueChange={(value) => setBookSetting('padding', value[0])}
+                  min={fields.book.padding.min}
+                  max={fields.book.padding.max}
+                  step={fields.book.padding.step}
                   className="w-full"
                 />
                 <p className="text-xs text-muted-foreground">
@@ -329,14 +337,14 @@ const Settings: React.FC = () => {
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
                   <label className="text-sm font-medium">统一边距</label>
-                  <Badge variant="secondary">{exBookGo.margin}px</Badge>
+                  <Badge variant="secondary">{book.margin}px</Badge>
                 </div>
                 <Slider
-                  value={[exBookGo.margin]}
-                  onValueChange={(value) => setExBookGoSetting('margin', value[0])}
-                  min={fields.exbookgo.margin.min}
-                  max={fields.exbookgo.margin.max}
-                  step={fields.exbookgo.margin.step}
+                  value={[book.margin]}
+                  onValueChange={(value) => setBookSetting('margin', value[0])}
+                  min={fields.book.margin.min}
+                  max={fields.book.margin.max}
+                  step={fields.book.margin.step}
                   className="w-full"
                 />
                 <p className="text-xs text-muted-foreground">
@@ -348,14 +356,14 @@ const Settings: React.FC = () => {
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
                   <label className="text-sm font-medium">正文行高</label>
-                  <Badge variant="secondary">{exBookGo.lineHeight}px</Badge>
+                  <Badge variant="secondary">{book.lineHeight}px</Badge>
                 </div>
                 <Slider
-                  value={[exBookGo.lineHeight]}
-                  onValueChange={(value) => setExBookGoSetting('lineHeight', value[0])}
-                  min={fields.exbookgo.lineHeight.min}
-                  max={fields.exbookgo.lineHeight.max}
-                  step={fields.exbookgo.lineHeight.step}
+                  value={[book.lineHeight]}
+                  onValueChange={(value) => setBookSetting('lineHeight', value[0])}
+                  min={fields.book.lineHeight.min}
+                  max={fields.book.lineHeight.max}
+                  step={fields.book.lineHeight.step}
                   className="w-full"
                 />
                 <p className="text-xs text-muted-foreground">
@@ -363,20 +371,20 @@ const Settings: React.FC = () => {
                 </p>
               </div>
 
-              {/* 文章皮肤：名单来自套件（fields.exbookgoSkins），一键切换、即时生效、持久化 */}
+              {/* 文章皮肤：名单来自套件（fields.bookSkins），一键切换、即时生效、持久化 */}
               <div className="space-y-2">
                 <label className="text-sm font-medium">文章皮肤</label>
                 <div className="flex flex-wrap gap-2">
-                  {fields.exbookgoSkins.map((skin) => (
+                  {fields.bookSkins.map((skin) => (
                     <button
                       key={skin.id}
                       type="button"
                       title={skin.description}
-                      aria-pressed={exBookGo.skin === skin.id}
-                      onClick={() => setExBookGoSetting('skin', skin.id)}
+                      aria-pressed={book.skin === skin.id}
+                      onClick={() => setBookSetting('skin', skin.id)}
                       className={cn(
                         'rounded-full border px-3 py-1 text-sm transition-colors',
-                        exBookGo.skin === skin.id
+                        book.skin === skin.id
                           ? 'border-primary bg-primary text-primary-foreground'
                           : 'border-border bg-background text-foreground hover:bg-accent'
                       )}
@@ -386,7 +394,7 @@ const Settings: React.FC = () => {
                   ))}
                 </div>
                 <p className="text-xs text-muted-foreground">
-                  {fields.exbookgoSkins.find((skin) => skin.id === exBookGo.skin)?.description}
+                  {fields.bookSkins.find((skin) => skin.id === book.skin)?.description}
                 </p>
               </div>
             </div>

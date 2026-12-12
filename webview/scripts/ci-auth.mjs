@@ -16,14 +16,18 @@ const token = process.env.NODE_AUTH_TOKEN
 
 // 幂等：清掉本脚本写过的旧行再追加（不触碰用户手写的其他行）
 const NPMRC = path.join(os.homedir(), '.npmrc')
-const LINE = '//npm.pkg.github.com/:_authToken='
+const REGISTRY_PREFIX = '@guohub8080:registry='
+const TOKEN_PREFIX = '//npm.pkg.github.com/:_authToken='
 
 if (token && token.length > 0) {
   const existing = fs.existsSync(NPMRC) ? fs.readFileSync(NPMRC, 'utf-8') : ''
-  const kept = existing.split('\n').filter((l) => !l.startsWith(LINE))
-  kept.push(LINE + token)
+  const kept = existing
+    .split('\n')
+    .filter((l) => !l.startsWith(TOKEN_PREFIX) && !l.startsWith(REGISTRY_PREFIX))
+  kept.push(`${REGISTRY_PREFIX}https://npm.pkg.github.com`)
+  kept.push(TOKEN_PREFIX + token)
   fs.writeFileSync(NPMRC, kept.join('\n').replace(/\n{2,}$/, '') + '\n')
   console.log('[ci-auth] NODE_AUTH_TOKEN 检测到，已写入用户级 .npmrc（GitHub Packages）')
 } else {
-  console.log('[ci-auth] 无 NODE_AUTH_TOKEN，跳过（本地/无需认证环境）')
+  console.log('[ci-auth] 无 NODE_AUTH_TOKEN，跳过（本地沿用 ~/.npmrc，如 Verdaccio）')
 }

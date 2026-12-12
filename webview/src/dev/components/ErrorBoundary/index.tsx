@@ -1,10 +1,11 @@
 import type { ReactNode } from "react";
 import { useLocation } from "react-router";
+import { defaultTo } from "es-toolkit/compat";
 import {
   ExPubErrorBoundary,
   parseErrorStack,
 } from "@guohub8080/expub-suitekit/errors";
-import { getExPubSuiteKitConfig } from "@guohub8080/expub-suitekit";
+import { useOptionalExPubSettings } from "@guohub8080/expub-suitekit";
 import { getLogs } from "@dev/store/useConsoleLogStore";
 import { logger } from "@dev/utils/logger";
 
@@ -25,15 +26,16 @@ export default function PreviewErrorBoundary(
 ) {
   const { children, errorTitle } = props;
   const location = useLocation();
+  const settings = useOptionalExPubSettings();
 
   return (
     <ExPubErrorBoundary
       getLogs={getLogs}
       resetKeys={[location.pathname]}
       title={errorTitle}
-      getContext={() => getExPubSuiteKitConfig()}
-      onError={(error, errorInfo) => {
-        const stackInfo = parseErrorStack(error.stack || "");
+      getContext={() => defaultTo(settings?.values, {})}
+      onError={({ error, errorInfo }) => {
+        const stackInfo = parseErrorStack(defaultTo(error.stack, ""));
         logger.captureException(error, {
           componentStack: errorInfo.componentStack,
           source: stackInfo.source,

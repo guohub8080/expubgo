@@ -1,4 +1,5 @@
-import { useExPubSuiteKitConfig } from '@guohub8080/expub-suitekit'
+import { useExPubSettings } from '@guohub8080/expub-suitekit'
+import { ExPubNavbarSlot } from '@guohub8080/expub-suitekit/layout'
 import React, { useState, useEffect, useRef } from 'react';
 import { getDefaultStore } from 'jotai';
 import { useExPubSvgClock } from '@guohub8080/expub-tool/protocol-hook';
@@ -6,6 +7,7 @@ import SideList from './components/SideList';
 import PreviewArea from './components/PreviewArea';
 import ActionPanel from './components/ActionPanel';
 import { ImgPopSim } from './components/ImgPopSim';
+import { ViewNavbarActions } from './NavbarActions';
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@shadcn/components/ui/sheet.tsx';
 import { useArticleViewerStore, previewWidthAtom, svgClockRef, ARTICLE_VIEWER_LAYOUT } from './store/useArticleViewerStore';
 
@@ -27,7 +29,7 @@ import { useArticleViewerStore, previewWidthAtom, svgClockRef, ARTICLE_VIEWER_LA
  */
 export default function ArticleViewer() {
   // 获取导航栏高度
-  const navigationHeight = useExPubSuiteKitConfig().values.navbar.height;
+  const navigationHeight = useExPubSettings().values.navbar.height;
 
 // viewer 自有统一间距（与书页设置无关，自成一套）
 const VIEWER_UNI_MARGIN = 15;
@@ -201,6 +203,9 @@ const VIEWER_UNI_MARGIN = 15;
       className="w-full relative flex justify-center"
       style={{ minHeight: `calc(100vh - ${navigationHeight}px)` }}
     >
+      <ExPubNavbarSlot>
+        <ViewNavbarActions />
+      </ExPubNavbarSlot>
       {/* 图片弹出模拟：页面级组件，自带开关与全屏查看器（面板只管开关本身） */}
       <ImgPopSim />
       {/* 左侧抽屉 - 小于1280px时使用 */}

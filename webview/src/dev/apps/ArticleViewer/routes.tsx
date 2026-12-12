@@ -10,9 +10,7 @@ import { isNil } from "es-toolkit/predicate";
 import { defaultTo } from "es-toolkit/compat";
 import { generateArticleRoutes, getArticleListItems } from "@dev/articles/articlesLoader";
 import { Lazy, resilientLazy, LoadingFallback } from "@dev/router/routeComponents";
-import { EXPUB_ROUTE_HANDLE_KEY } from "@guohub8080/expub-suitekit/layout"
 import { fetchWechatArticle, type I_WechatArticle } from "@guohub8080/expub-tool/protocol";
-import { ViewNavbarActions } from "./NavbarActions";
 import { ensureNetworkManifests, resolveNetworkArticle } from "@dev/articles/networkSources";
 
 const ArticleViewer = resilientLazy(() => import("./index"))
@@ -49,8 +47,6 @@ async function networkArticleLoader({ params }: LoaderFunctionArgs): Promise<Net
 
 export const viewRoutes: RouteObject = {
     path: "wechat",
-    // 壳协议：viewer 页 navbar 右区注入列表/面板两按钮（匹配即挂载）
-    handle: { [EXPUB_ROUTE_HANDLE_KEY]: { navbarSlots: { actions: <ViewNavbarActions /> } } },
     element: <Lazy><ArticleViewer /></Lazy>,
     children: [
         {

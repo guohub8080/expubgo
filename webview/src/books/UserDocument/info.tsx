@@ -1,5 +1,9 @@
-import { defineExBookGoInfo } from '@guohub8080/expub-suitekit/exbookgo';
+import { defineExPubBookInfo } from '@guohub8080/expub-book';
 import { userDocumentConfig } from './data/info.tsx';
 
-/** 书根 info：define 提供 TS 上下文，运行时校验由套件 manifest 负责。 */
-export default defineExBookGoInfo(userDocumentConfig);
+/** 书根 info：title / slug 保留静态字面量供构建期扫描器直接读取。 */
+export default defineExPubBookInfo({
+  ...userDocumentConfig,
+  title: '用户手册',
+  slug: 'user_doc',
+});

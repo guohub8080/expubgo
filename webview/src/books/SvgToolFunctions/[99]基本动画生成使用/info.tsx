@@ -1,7 +1,7 @@
 import { Zap } from "lucide-react";
-import type { ExBookGoChapterInfo } from '@guohub8080/expub-suitekit/exbookgo';
+import type { ExPubBookChapterInfo } from '@guohub8080/expub-book';
 
-const info: ExBookGoChapterInfo = {
+const info: ExPubBookChapterInfo = {
   icon: Zap,
   slug: "basic-animations",
 };

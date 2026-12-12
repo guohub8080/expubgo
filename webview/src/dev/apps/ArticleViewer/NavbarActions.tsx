@@ -1,10 +1,10 @@
 /**
- * viewer 的 navbar 动作按钮（路由 handle navbarSlots 声明用）。
+ * viewer 的 navbar 动作按钮（通过 <ExPubNavbarSlot> 声明式注入到顶栏右区）。
  * 按钮与其状态（viewer store + 抽屉断点）全部自包含。
  */
-import { useEffect, useState } from 'react';
 import { PanelLeftClose, PanelLeftOpen, PanelRightClose, PanelRightOpen } from 'lucide-react';
 import { useWindowSize } from 'react-use';
+import { ExPubNavbarButton } from '@guohub8080/expub-suitekit/layout';
 import { ARTICLE_VIEWER_LAYOUT, useArticleViewerStore } from './store/useArticleViewerStore';
 
 export function ViewNavbarActions() {
@@ -15,39 +15,39 @@ export function ViewNavbarActions() {
   // 与主布局同源的抽屉断点（勿写裸数字）
   const isShouldUseLeftDrawer = width < LEFT_DRAWER_BREAKPOINT;
   const isShouldUseRightDrawer = width < RIGHT_DRAWER_BREAKPOINT;
+  const isLeftVisible = isShowSideList && !isShouldUseLeftDrawer;
+  const isRightVisible = isShowActionPanel && !isShouldUseRightDrawer;
 
   return (
     <>
-      <button
+      <ExPubNavbarButton
+        label={isLeftVisible ? "隐藏文章列表" : "显示文章列表"}
+        isActive={isLeftVisible}
         onClick={() => {
           if (isShouldUseLeftDrawer) setMobileSideList(true);
           else toggleSideList();
         }}
-        className="size-6 flex items-center justify-center hover:opacity-80 hover:scale-110 transition-all duration-300"
-        title={isShowSideList && !isShouldUseLeftDrawer ? "隐藏文章列表" : "显示文章列表"}
       >
-        {isShowSideList && !isShouldUseLeftDrawer ? (
+        {isLeftVisible ? (
           <PanelLeftClose className="size-5" />
         ) : (
           <PanelLeftOpen className="size-5" />
         )}
-        <span className="sr-only">{isShowSideList && !isShouldUseLeftDrawer ? "隐藏文章列表" : "显示文章列表"}</span>
-      </button>
-      <button
+      </ExPubNavbarButton>
+      <ExPubNavbarButton
+        label={isRightVisible ? "隐藏操作面板" : "显示操作面板"}
+        isActive={isRightVisible}
         onClick={() => {
           if (isShouldUseRightDrawer) setMobileActionPanel(true);
           else toggleActionPanel();
         }}
-        className="size-6 flex items-center justify-center hover:opacity-80 hover:scale-110 transition-all duration-300"
-        title={isShowActionPanel && !isShouldUseRightDrawer ? "隐藏操作面板" : "显示操作面板"}
       >
-        {isShowActionPanel && !isShouldUseRightDrawer ? (
+        {isRightVisible ? (
           <PanelRightClose className="size-5" />
         ) : (
           <PanelRightOpen className="size-5" />
         )}
-        <span className="sr-only">{isShowActionPanel && !isShouldUseRightDrawer ? "隐藏操作面板" : "显示操作面板"}</span>
-      </button>
+      </ExPubNavbarButton>
     </>
   );
 }
