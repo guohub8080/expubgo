@@ -262,7 +262,7 @@ const Settings: React.FC = () => {
           <CardHeader>
             <CardTitle className="text-xl">书籍设置</CardTitle>
             <CardDescription>
-              配置书籍阅读页面的布局参数
+              配置书籍阅读页面的布局与正文排版参数
             </CardDescription>
             <CardAction>
               <Button
@@ -352,7 +352,26 @@ const Settings: React.FC = () => {
                 </p>
               </div>
 
-              {/* 正文行高（列表间距从它派生） */}
+              {/* 正文字号（标题与代码块按比例联动） */}
+              <div className="space-y-2">
+                <div className="flex items-center justify-between">
+                  <label className="text-sm font-medium">正文字号</label>
+                  <Badge variant="secondary">{book.fontSize}px</Badge>
+                </div>
+                <Slider
+                  value={[book.fontSize]}
+                  onValueChange={(value) => setBookSetting('fontSize', value[0])}
+                  min={fields.book.fontSize.min}
+                  max={fields.book.fontSize.max}
+                  step={fields.book.fontSize.step}
+                  className="w-full"
+                />
+                <p className="text-xs text-muted-foreground">
+                  文章正文基准字号；各级标题与行内代码按比例缩放（14-22px）
+                </p>
+              </div>
+
+              {/* 正文行高 */}
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
                   <label className="text-sm font-medium">正文行高</label>
@@ -367,8 +386,42 @@ const Settings: React.FC = () => {
                   className="w-full"
                 />
                 <p className="text-xs text-muted-foreground">
-                  文章正文与列表的行高；列表间距按比例联动（22-44px）
+                  文章正文与列表的行高（22-44px）
                 </p>
+              </div>
+
+              {/* 段落间距 */}
+              <div className="space-y-2">
+                <div className="flex items-center justify-between">
+                  <label className="text-sm font-medium">段落间距</label>
+                  <Badge variant="secondary">{book.paragraphGap}px</Badge>
+                </div>
+                <Slider
+                  value={[book.paragraphGap]}
+                  onValueChange={(value) => setBookSetting('paragraphGap', value[0])}
+                  min={fields.book.paragraphGap.min}
+                  max={fields.book.paragraphGap.max}
+                  step={fields.book.paragraphGap.step}
+                  className="w-full"
+                />
+                <p className="text-xs text-muted-foreground">
+                  控制段落、列表、引用块与代码块之间的竖向间距（8-32px）
+                </p>
+              </div>
+
+              {/* 标题自动编号开关 */}
+              <div className="flex items-center justify-between gap-4">
+                <div className="space-y-0.5">
+                  <label className="text-sm font-medium">标题自动编号</label>
+                  <p className="text-xs text-muted-foreground">
+                    为文章二级至四级标题显示自动编号徽章（1 / 1.1 / 1.1.1）
+                  </p>
+                </div>
+                <Switch
+                  aria-label="标题自动编号"
+                  checked={book.isHeadingNumbered}
+                  onCheckedChange={(isChecked) => setBookSetting('isHeadingNumbered', isChecked)}
+                />
               </div>
 
               {/* 文章皮肤：名单来自套件（fields.bookSkins），一键切换、即时生效、持久化 */}
