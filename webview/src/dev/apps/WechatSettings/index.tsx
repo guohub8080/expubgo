@@ -141,8 +141,8 @@ function SealedSecretTile({ label }: { label: string }) {
   )
 }
 
-/** 书本封面头像是 72×72，圆角 36px 即正圆（50%） */
-const MAX_AVATAR_RADIUS_PX = 36
+/** 书本封面头像是 64×64，圆角 32px 即正圆（50%） */
+const MAX_AVATAR_RADIUS_PX = 32
 
 const HEX6_RE = /^#[0-9a-f]{6}$/i
 const HEX3_RE = /^#([0-9a-f])([0-9a-f])([0-9a-f])$/i
@@ -752,10 +752,10 @@ const WechatSettings = () => {
             </TabsContent>
 
             <TabsContent value="appearance" className="mt-4 space-y-5">
-              {/* 顶部居中实时近方形书本预览舞台（上方头像 + 封面下小篇数 + 书底账号名） */}
+              {/* 顶部居中实时书本预览舞台（125×155 竖版比例：上头像 + 封面下小篇数 + 书底账号名） */}
               <div className="flex items-center justify-center rounded-xl border border-border/70 bg-muted/30 pt-5 pb-11">
                 <BookCard
-                  variant="square"
+                  variant="account"
                   onClick={() => {}}
                   initial={previewInitial}
                   name={previewName}

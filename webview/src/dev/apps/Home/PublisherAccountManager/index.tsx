@@ -87,7 +87,7 @@ export default function PublisherAccountManager() {
         <NetworkStatusCard />
       </div>
 
-      {/* 微信账号近方形书本卡片：封面内上方头像 + 下方小篇数，书底展示账号名称；0 账号时显示纯虚线引导卡 */}
+      {/* 微信账号书本卡片（恢复 125×155 竖版比例）：封面内上方头像 + 下方小篇数，书底展示账号名称；0 账号时显示纯虚线引导卡 */}
       <div
         className={cn(
           'flex flex-wrap justify-center gap-x-12 gap-y-16',
@@ -100,7 +100,7 @@ export default function PublisherAccountManager() {
             onClick={() => navigate(`/${routerPaths.wechatSettings}`)}
             title="前往微信公众号配置添加账号"
             className="group relative flex flex-col items-center justify-center gap-2.5 rounded-xl border-2 border-dashed border-border bg-card/60 px-2 text-center text-muted-foreground transition-all duration-300 hover:border-primary/50 hover:bg-accent/50 hover:text-foreground cursor-pointer"
-            style={{ width: 134, height: 138 }}
+            style={{ width: 125, height: 155 }}
           >
             <span className="flex size-10 items-center justify-center rounded-full bg-primary/10 text-primary transition-transform duration-300 group-hover:scale-110">
               <Plus className="size-5" />
@@ -120,7 +120,7 @@ export default function PublisherAccountManager() {
             return (
               <BookCard
                 key={account.id}
-                variant="square"
+                variant="account"
                 onClick={() => handleOpenAccountDraft(account.id)}
                 initial={initial}
                 name={displayName}
@@ -192,11 +192,11 @@ export function BookCard({
   textColor?: string
   articleCount?: number
   badge?: React.ReactNode
-  /** classic：传统 125×155 竖版书（供文章预览侧栏）；square：134×138 近方形书（上方头像+封面下小篇数，书底显示账号名） */
-  variant?: 'classic' | 'square'
-  /** square 形态封面上显示的草稿篇数；null 表示未拉取到（显示 --） */
+  /** classic：封面印发布者名 + 书底文章数（供文章预览侧栏）；account：同比例 125×155，封面内上头像+下小篇数，书底显示账号名 */
+  variant?: 'classic' | 'account'
+  /** account 形态封面上显示的草稿篇数；null 表示未拉取到（显示 --） */
   coverCount?: number | null
-  /** square 形态书本外部下方展示的账号名称 */
+  /** account 形态书本外部下方展示的账号名称 */
   bottomLabel?: string
   title?: string
 }) {
@@ -209,12 +209,9 @@ export function BookCard({
     setIsAvatarBroken(false)
   }, [avatar])
 
-  const isSquare = variant === 'square'
-  const cardWidth = isSquare ? 134 : 125
-  const cardHeight = isSquare ? 138 : 155
+  const isAccount = variant === 'account'
   const isStringAvatarUsable = isString(avatar) && avatar !== '' && !isAvatarBroken
   const resolvedCount = defaultTo(articleCount, 0)
-  const avatarSizeClass = isSquare ? 'w-[72px] h-[72px]' : 'w-[64px] h-[64px]'
   const isDarkCover = isDarkHexColor(coverColors[1])
   const formattedCoverCount = isNil(coverCount)
     ? '--'
@@ -227,7 +224,7 @@ export function BookCard({
       onClick={onClick}
       title={title}
       className="group cursor-pointer relative"
-      style={{ width: cardWidth, height: cardHeight }}
+      style={{ width: 125, height: 155 }}
       onMouseEnter={() => setIsHovered(true)}
       onMouseLeave={() => setIsHovered(false)}
     >
@@ -238,8 +235,8 @@ export function BookCard({
           position: 'absolute',
           top: 2,
           left: 0,
-          width: cardWidth + 4,
-          height: cardHeight - 4,
+          width: 129,
+          height: 151,
           background: 'linear-gradient(to bottom right, rgba(255,255,255,0.9), rgba(255,255,255,0.4))',
           borderRadius: 10,
           border: '1px solid var(--color-border)',
@@ -257,8 +254,8 @@ export function BookCard({
           position: 'absolute',
           top: 1.5,
           left: 0.5,
-          width: cardWidth + 3,
-          height: cardHeight - 3,
+          width: 128,
+          height: 152,
           // 纯白底（横线在内层 div 上，便于左右留白、被封面完全遮住）
           backgroundColor: 'rgb(255,255,255)',
           borderRadius: 10,
@@ -307,8 +304,8 @@ export function BookCard({
         )}
         style={{
           background: coverGrad,
-          width: cardWidth,
-          height: cardHeight,
+          width: 125,
+          height: 155,
           boxShadow: isHovered ? '0 2px 8px rgba(0,0,0,0.12)' : 'none',
           transform: isHovered
             ? 'translateY(0px) perspective(700px) rotateY(-25deg) '
@@ -329,18 +326,18 @@ export function BookCard({
           className="absolute top-2 bottom-2 left-[12px] w-[2px] pointer-events-none z-[3]"
           style={{ background: 'repeating-linear-gradient(to bottom, rgba(0,0,0,0.08) 0px, rgba(0,0,0,0.08) 5px, transparent 5px, transparent 10px)' }}
         />
-        {/* 头像：square 形态上移贴近封面顶缘，classic 形态沿用旧高度 */}
+        {/* 头像 */}
         <div
           className={cn(
             'flex flex-col items-center relative z-10 pl-[8px]',
-            isSquare ? 'pt-[16px]' : 'h-[88px] justify-end pb-1',
+            isAccount ? 'pt-[22px]' : 'h-[88px] justify-end pb-1',
           )}
         >
           {isStringAvatarUsable ? (
             <img
               src={avatar}
               alt={isString(name) ? name : name.join('')}
-              className={cn(avatarSizeClass, 'object-cover group-hover:scale-105 transition-transform duration-300')}
+              className="w-[64px] h-[64px] object-cover group-hover:scale-105 transition-transform duration-300"
               style={{ borderRadius: defaultTo(avatarRadius, 0) }}
               referrerPolicy="no-referrer"
               draggable={false}
@@ -348,26 +345,23 @@ export function BookCard({
             />
           ) : isNotNil(avatar) && !isString(avatar) ? (
             <div
-              className={cn(avatarSizeClass, 'group-hover:scale-105 transition-transform duration-300')}
+              className="w-[64px] h-[64px] group-hover:scale-105 transition-transform duration-300"
               style={{ borderRadius: defaultTo(avatarRadius, 0) }}
             >
               {avatar}
             </div>
           ) : (
             <div
-              className={cn(
-                avatarSizeClass,
-                'flex items-center justify-center text-white text-xl font-medium group-hover:scale-105 transition-transform duration-300',
-              )}
+              className="w-[64px] h-[64px] flex items-center justify-center text-white text-xl font-medium group-hover:scale-105 transition-transform duration-300"
               style={{ background: spineGrad, borderRadius: defaultTo(avatarRadius, 0) }}
             >
               {initial}
             </div>
           )}
         </div>
-        {/* 封面下半区：square 形态只放小的篇数数字；classic 形态继续显示发布者名称 */}
-        {isSquare ? (
-          <div className="flex-1 flex items-center justify-center relative z-10 pl-[8px] pb-0.5">
+        {/* 封面下半区：account 形态放小的篇数数字；classic 形态继续显示发布者名称 */}
+        {isAccount ? (
+          <div className="flex-1 flex items-center justify-center relative z-10 pl-[8px] pb-1">
             <span
               className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium tabular-nums"
               style={{
@@ -406,11 +400,11 @@ export function BookCard({
         )}
       </div>
 
-      {/* 书本外底部区：square 形态放公众号名称；classic 形态继续放底部角标/文章数 */}
-      <div className={cn('absolute left-0 right-0 flex justify-center', isSquare ? '-bottom-7' : '-bottom-8')}>
-        {isSquare ? (
+      {/* 书本外底部区：account 形态放公众号名称；classic 形态继续放底部角标/文章数 */}
+      <div className={cn('absolute left-0 right-0 flex justify-center', isAccount ? '-bottom-7' : '-bottom-8')}>
+        {isAccount ? (
           <span
-            className="max-w-[144px] truncate text-xs font-medium text-foreground/85"
+            className="max-w-[140px] truncate text-xs font-medium text-foreground/85"
             title={defaultTo(bottomLabel, isString(name) ? name : name.join(''))}
           >
             {defaultTo(bottomLabel, isString(name) ? name : name.join(''))}
