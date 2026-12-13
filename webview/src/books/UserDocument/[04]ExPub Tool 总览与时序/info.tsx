@@ -1,8 +1,8 @@
+import { Wrench } from 'lucide-react'
 import type { ExPubBookChapterInfo } from '@guohub8080/expub-book'
-import { SvgToolIcon } from '../data/SvgToolIcon'
 
 const chapterInfo: ExPubBookChapterInfo = {
-  icon: SvgToolIcon,
+  icon: Wrench,
   slug: 'expub-tool-overview',
 }
 
