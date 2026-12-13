@@ -27,11 +27,11 @@ importers:
         specifier: ^11.14.0
         version: 11.14.0(@types/react@19.2.15)(react@19.2.6)
       '@guohub8080/expub-book':
-        specifier: 0.1.7
-        version: 0.1.7(@guohub8080/expub-suitekit@0.2.6(react-dom@19.2.6(react@19.2.6))(react@19.2.6))(react-dom@19.2.6(react@19.2.6))(react@19.2.6)(vite@8.3.2(@types/node@20.19.26)(jiti@2.6.1)(terser@5.44.1))
+        specifier: 0.1.8
+        version: 0.1.8(@guohub8080/expub-suitekit@0.2.7(react-dom@19.2.6(react@19.2.6))(react@19.2.6))(react-dom@19.2.6(react@19.2.6))(react@19.2.6)(vite@8.3.2(@types/node@20.19.26)(jiti@2.6.1)(terser@5.44.1))
       '@guohub8080/expub-suitekit':
-        specifier: 0.2.6
-        version: 0.2.6(react-dom@19.2.6(react@19.2.6))(react@19.2.6)
+        specifier: 0.2.7
+        version: 0.2.7(react-dom@19.2.6(react@19.2.6))(react@19.2.6)
       '@guohub8080/expub-tool':
         specifier: 0.4.0
         version: 0.4.0(react-dom@19.2.6(react@19.2.6))(react@19.2.6)
@@ -650,10 +650,10 @@ packages:
   '@floating-ui/utils@0.2.12':
     resolution: {integrity: sha512-HpCo8tmWzLVad5s2d19EhAz5zqrrQ6s69qd6moPMQvkOuSwDT1YgRfWSVuc4ennqrgv3OHppiOGMQ7oC13yIww==}
 
-  '@guohub8080/expub-book@0.1.7':
-    resolution: {integrity: sha512-t40DkF7p95+QADYvf8gtn0dGy6ZpSGR7kv+msnIKimbYuwYQw25ciCtZ3x23WYDA7Rsz/82o9HYuJz8jNPlG2Q==}
+  '@guohub8080/expub-book@0.1.8':
+    resolution: {integrity: sha512-vlz/QIqm1z0/+aAi2eonSEuILuEyVr4cpIoZ5ssujC0G9CWqwEiy/4A4yPHDjm8eIGinAcz7vAdItewEZmBPrQ==}
     peerDependencies:
-      '@guohub8080/expub-suitekit': '>=0.2.4'
+      '@guohub8080/expub-suitekit': '>=0.2.7'
       react: '>=19.0.0'
       react-dom: '>=19.0.0'
       vite: '>=6.0.0'
@@ -661,8 +661,8 @@ packages:
       vite:
         optional: true
 
-  '@guohub8080/expub-suitekit@0.2.6':
-    resolution: {integrity: sha512-oSu2/sJNEz94gfcjL5YWgcG3nN48w9eICESYyZs4DyLU9n7bci1WJkweIJAGx88YnJiCbkXA5T9Jrn+pPT3u5A==}
+  '@guohub8080/expub-suitekit@0.2.7':
+    resolution: {integrity: sha512-N2SnnqN6rOeFhDUPhXHByhXlUIRfGCOi/CdfkGM2W95+rVJXFcd087iCEUKVhUlmjkdP9AYKRwvBrG0H/ku1xw==}
     peerDependencies:
       react: '>=19.0.0'
       react-dom: '>=19.0.0'
@@ -4779,9 +4779,9 @@ snapshots:
 
   '@floating-ui/utils@0.2.12': {}
 
-  '@guohub8080/expub-book@0.1.7(@guohub8080/expub-suitekit@0.2.6(react-dom@19.2.6(react@19.2.6))(react@19.2.6))(react-dom@19.2.6(react@19.2.6))(react@19.2.6)(vite@8.3.2(@types/node@20.19.26)(jiti@2.6.1)(terser@5.44.1))':
+  '@guohub8080/expub-book@0.1.8(@guohub8080/expub-suitekit@0.2.7(react-dom@19.2.6(react@19.2.6))(react@19.2.6))(react-dom@19.2.6(react@19.2.6))(react@19.2.6)(vite@8.3.2(@types/node@20.19.26)(jiti@2.6.1)(terser@5.44.1))':
     dependencies:
-      '@guohub8080/expub-suitekit': 0.2.6(react-dom@19.2.6(react@19.2.6))(react@19.2.6)
+      '@guohub8080/expub-suitekit': 0.2.7(react-dom@19.2.6(react@19.2.6))(react@19.2.6)
       '@mdx-js/mdx': 3.1.1
       es-toolkit: 1.52.0
       react: 19.2.6
@@ -4798,7 +4798,7 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  '@guohub8080/expub-suitekit@0.2.6(react-dom@19.2.6(react@19.2.6))(react@19.2.6)':
+  '@guohub8080/expub-suitekit@0.2.7(react-dom@19.2.6(react@19.2.6))(react@19.2.6)':
     dependencies:
       es-toolkit: 1.52.0
     optionalDependencies:
