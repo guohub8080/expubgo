@@ -2,17 +2,11 @@ import { atomWithStorage } from 'jotai/utils'
 import { defaultTo } from 'es-toolkit/compat'
 import { isNotNil } from 'es-toolkit/predicate'
 
-/** 首页书本封面文字模式：跟随账号名 / 自定义 1–2 行 / 隐藏封面文字（名字改放书底胶囊） */
-export type T_WechatBookCoverTitleMode = 'auto' | 'custom' | 'hidden'
-
-/** 首页公众号书本卡片外观：书脊渐变 2 色 + 封面渐变 2 色 + 可选标题字色 + 封面文字配置 */
+/** 首页公众号书本卡片外观：书脊渐变 2 色 + 封面渐变 2 色 + 可选标题字色 */
 export interface I_WechatAccountBookTheme {
   spine: [string, string]
   cover: [string, string]
   textColor?: string
-  coverTitleMode?: T_WechatBookCoverTitleMode
-  /** coverTitleMode === 'custom' 时生效，支持回车分成最多 2 行 */
-  coverTitle?: string
 }
 
 export interface I_WechatAccountBookPreset {
@@ -70,8 +64,6 @@ export function resolveWechatBookAppearance({
   cover: [string, string]
   textColor?: string
   avatarRadius: string
-  coverTitleMode: T_WechatBookCoverTitleMode
-  coverTitle: string
 } {
   const safeIndex =
     ((fallbackIndex % AUTO_ROTATE_PRESET_COUNT) + AUTO_ROTATE_PRESET_COUNT) %
@@ -87,36 +79,19 @@ export function resolveWechatBookAppearance({
   const textColor = isNotNil(theme) ? theme.textColor : fallback.textColor
   const rawRadius = isNotNil(account) ? defaultTo(account.avatarRadius, '').trim() : ''
   const avatarRadius = rawRadius !== '' ? rawRadius : DEFAULT_BOOK_AVATAR_RADIUS
-  const rawMode = isNotNil(theme) ? theme.coverTitleMode : void 0
-  const coverTitleMode: T_WechatBookCoverTitleMode =
-    rawMode === 'custom' || rawMode === 'hidden' ? rawMode : 'auto'
-  const coverTitle = isNotNil(theme) ? defaultTo(theme.coverTitle, '') : ''
-  return { spine, cover, textColor, avatarRadius, coverTitleMode, coverTitle }
-}
-
-/** 按封面文字模式计算传给 BookCard 的名称（字符串或最多 2 行数组） */
-export function resolveWechatBookCoverName({
-  mode,
-  customTitle,
-  fallbackName,
-}: {
-  mode: T_WechatBookCoverTitleMode
-  customTitle: string
-  fallbackName: string
-}): string | string[] {
-  if (mode === 'custom') {
-    const lines = customTitle
-      .split(/\r?\n/)
-      .map((line) => line.trim())
-      .filter((line) => line !== '')
-      .slice(0, 2)
-    if (lines.length > 0) return lines
-  }
-  return fallbackName
+  return { spine, cover, textColor, avatarRadius }
 }
 
 /** 单 key 落盘；列表项删除 = 从数组移除 */
 export const wechatApiAccountsAtom = atomWithStorage<I_WechatApiAccount[]>('wechat-api-accounts', [])
+
+/** 各公众号最近一次拉取到的草稿篇数缓存（accountId → totalCount），供首页首帧无闪烁显示 */
+export const wechatDraftCountCacheAtom = atomWithStorage<Record<string, number>>(
+  'wechat-draft.countCache',
+  {},
+  void 0,
+  { getOnInit: true },
+)
 
 /**
  * 上次选中的公众号账号 id（草稿箱、素材库这些按账号取数的页面共用，来回切不该各记各的）；

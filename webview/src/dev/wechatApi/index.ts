@@ -6,6 +6,7 @@ export { callWechatApi, type T_ApiCall } from './client'
 export { NO_COVER, parseWechatApiError, extractIpsFromWechatError, WECHAT_INVALID_MEDIA_CODES, type I_WechatApiFailure } from './errors'
 export {
   WECHAT_DRAFT_PAGE_SIZE,
+  fetchDraftCount,
   fetchDraftList,
   fetchDraftDetail,
   toDraftArticlePayload,

@@ -2,16 +2,18 @@ import React, { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router'
 import { useAtomValue, useSetAtom } from 'jotai'
 import { FileStack, Plus } from 'lucide-react'
-import { defaultTo } from 'es-toolkit/compat'
-import { isNotNil, isString } from 'es-toolkit/predicate'
+import { defaultTo, has } from 'es-toolkit/compat'
+import { isNil, isNotNil, isString } from 'es-toolkit/predicate'
 import { cn } from '@shadcn/lib/utils'
+import { isDesktopRuntime } from '@dev/desktop'
+import { fetchDraftCount } from '@dev/wechatApi'
 import NetworkStatusCard from '@dev/apps/Home/NetworkStatusCard'
 import { WechatMpIcon } from '@apps/WechatSettings/icon'
 import {
   activeWechatAccountIdAtom,
   resolveWechatBookAppearance,
-  resolveWechatBookCoverName,
   wechatApiAccountsAtom,
+  wechatDraftCountCacheAtom,
 } from '@apps/WechatSettings/store/configStore'
 import routerPaths from '@dev/router/paths'
 import googleColors from '@dev/styles/static/googleColors.ts'
@@ -19,10 +21,53 @@ import { wechatManageCards } from '../cardsConfig'
 
 const isWebImageUrl = (value: string): boolean => /^https?:\/\//i.test(value)
 
+/** 判断 6 位十六进制封面色是否为深色（用于自动反白封面上的小篇数数字） */
+function isDarkHexColor(hex: string): boolean {
+  const match = /^#([0-9a-f]{6})$/i.exec(hex.trim())
+  if (isNil(match)) return false
+  const value = Number.parseInt(match[1], 16)
+  const r = (value >> 16) & 255
+  const g = (value >> 8) & 255
+  const b = value & 255
+  return (r * 299 + g * 587 + b * 114) / 1000 < 145
+}
+
 export default function PublisherAccountManager() {
   const navigate = useNavigate()
   const accounts = useAtomValue(wechatApiAccountsAtom)
   const setActiveAccountId = useSetAtom(activeWechatAccountIdAtom)
+  const draftCountCache = useAtomValue(wechatDraftCountCacheAtom)
+  const setDraftCountCache = useSetAtom(wechatDraftCountCacheAtom)
+
+  useEffect(() => {
+    if (accounts.length === 0 || !isDesktopRuntime()) return
+    let isCancelled = false
+    void Promise.all(
+      accounts.map(async (account) => {
+        const result = await fetchDraftCount({ account })
+        if ('error' in result) return null
+        return [account.id, result.value] as const
+      }),
+    ).then((entries) => {
+      if (isCancelled) return
+      const validEntries = entries.filter(isNotNil)
+      if (validEntries.length === 0) return
+      setDraftCountCache((prev) => {
+        const next: Record<string, number> = { ...prev }
+        let isChanged = false
+        for (const [id, count] of validEntries) {
+          if (next[id] !== count) {
+            next[id] = count
+            isChanged = true
+          }
+        }
+        return isChanged ? next : prev
+      })
+    })
+    return () => {
+      isCancelled = true
+    }
+  }, [accounts, setDraftCountCache])
 
   const handleOpenAccountDraft = (accountId: string) => {
     setActiveAccountId(accountId)
@@ -42,7 +87,7 @@ export default function PublisherAccountManager() {
         <NetworkStatusCard />
       </div>
 
-      {/* 微信账号书本风格卡片：点按直接切换该账号并进入对应微信草稿箱；0 账号时显示纯虚线引导卡 */}
+      {/* 微信账号近方形书本卡片：封面内上方头像 + 下方小篇数，书底展示账号名称；0 账号时显示纯虚线引导卡 */}
       <div
         className={cn(
           'flex flex-wrap justify-center gap-x-12 gap-y-16',
@@ -53,9 +98,9 @@ export default function PublisherAccountManager() {
           <button
             type="button"
             onClick={() => navigate(`/${routerPaths.wechatSettings}`)}
-            title="前往微信配置添加公众号账号"
+            title="前往微信公众号配置添加账号"
             className="group relative flex flex-col items-center justify-center gap-2.5 rounded-xl border-2 border-dashed border-border bg-card/60 px-2 text-center text-muted-foreground transition-all duration-300 hover:border-primary/50 hover:bg-accent/50 hover:text-foreground cursor-pointer"
-            style={{ width: 125, height: 155 }}
+            style={{ width: 134, height: 138 }}
           >
             <span className="flex size-10 items-center justify-center rounded-full bg-primary/10 text-primary transition-transform duration-300 group-hover:scale-110">
               <Plus className="size-5" />
@@ -70,41 +115,23 @@ export default function PublisherAccountManager() {
             const usableAvatar = avatarUrl !== '' && isWebImageUrl(avatarUrl) ? avatarUrl : void 0
             const displayName = account.name.trim() !== '' ? account.name : account.appId
             const initial = defaultTo(displayName[0], '微')
-            const isHideCoverTitle = appearance.coverTitleMode === 'hidden'
-            const coverName = resolveWechatBookCoverName({
-              mode: appearance.coverTitleMode,
-              customTitle: appearance.coverTitle,
-              fallbackName: displayName,
-            })
+            const draftCount = has(draftCountCache, account.id) ? draftCountCache[account.id] : null
 
             return (
               <BookCard
                 key={account.id}
+                variant="square"
                 onClick={() => handleOpenAccountDraft(account.id)}
                 initial={initial}
-                name={coverName}
+                name={displayName}
                 avatar={usableAvatar}
                 avatarRadius={appearance.avatarRadius}
                 spineColors={appearance.spine}
                 coverColors={appearance.cover}
                 textColor={appearance.textColor}
-                isHideCoverTitle={isHideCoverTitle}
+                coverCount={draftCount}
+                bottomLabel={displayName}
                 title={`进入「${displayName}」草稿箱`}
-                badge={
-                  isHideCoverTitle ? (
-                    <span
-                      className="inline-flex max-w-[136px] items-center rounded-full bg-slate-200 dark:bg-slate-700 px-2.5 py-0.5 text-[11px] font-medium text-slate-700 dark:text-slate-200"
-                      title={displayName}
-                    >
-                      <span className="truncate">{displayName}</span>
-                    </span>
-                  ) : (
-                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-slate-200 dark:bg-slate-700 text-[11px] text-slate-600 dark:text-slate-300">
-                      <FileStack className="size-2.5" />
-                      <span>草稿箱</span>
-                    </span>
-                  )
-                }
               />
             )
           })
@@ -150,7 +177,9 @@ export function BookCard({
   textColor,
   articleCount,
   badge,
-  isHideCoverTitle = false,
+  variant = 'classic',
+  coverCount,
+  bottomLabel,
   title,
 }: {
   onClick: () => void
@@ -163,7 +192,12 @@ export function BookCard({
   textColor?: string
   articleCount?: number
   badge?: React.ReactNode
-  isHideCoverTitle?: boolean
+  /** classic：传统 125×155 竖版书（供文章预览侧栏）；square：134×138 近方形书（上方头像+封面下小篇数，书底显示账号名） */
+  variant?: 'classic' | 'square'
+  /** square 形态封面上显示的草稿篇数；null 表示未拉取到（显示 --） */
+  coverCount?: number | null
+  /** square 形态书本外部下方展示的账号名称 */
+  bottomLabel?: string
   title?: string
 }) {
   const spineGrad = `linear-gradient(to bottom, ${spineColors[0]}, ${spineColors[1]})`
@@ -175,16 +209,25 @@ export function BookCard({
     setIsAvatarBroken(false)
   }, [avatar])
 
+  const isSquare = variant === 'square'
+  const cardWidth = isSquare ? 134 : 125
+  const cardHeight = isSquare ? 138 : 155
   const isStringAvatarUsable = isString(avatar) && avatar !== '' && !isAvatarBroken
   const resolvedCount = defaultTo(articleCount, 0)
-  const avatarSizeClass = isHideCoverTitle ? 'w-[72px] h-[72px]' : 'w-[64px] h-[64px]'
+  const avatarSizeClass = isSquare ? 'w-[72px] h-[72px]' : 'w-[64px] h-[64px]'
+  const isDarkCover = isDarkHexColor(coverColors[1])
+  const formattedCoverCount = isNil(coverCount)
+    ? '--'
+    : coverCount > 999
+      ? '999+'
+      : String(coverCount)
 
   return (
     <div
       onClick={onClick}
       title={title}
       className="group cursor-pointer relative"
-      style={{ width: 125, height: 155 }}
+      style={{ width: cardWidth, height: cardHeight }}
       onMouseEnter={() => setIsHovered(true)}
       onMouseLeave={() => setIsHovered(false)}
     >
@@ -195,8 +238,8 @@ export function BookCard({
           position: 'absolute',
           top: 2,
           left: 0,
-          width: 129,
-          height: 151,
+          width: cardWidth + 4,
+          height: cardHeight - 4,
           background: 'linear-gradient(to bottom right, rgba(255,255,255,0.9), rgba(255,255,255,0.4))',
           borderRadius: 10,
           border: '1px solid var(--color-border)',
@@ -214,8 +257,8 @@ export function BookCard({
           position: 'absolute',
           top: 1.5,
           left: 0.5,
-          width: 128,
-          height: 152,
+          width: cardWidth + 3,
+          height: cardHeight - 3,
           // 纯白底（横线在内层 div 上，便于左右留白、被封面完全遮住）
           backgroundColor: 'rgb(255,255,255)',
           borderRadius: 10,
@@ -264,8 +307,8 @@ export function BookCard({
         )}
         style={{
           background: coverGrad,
-          width: 125,
-          height: 155,
+          width: cardWidth,
+          height: cardHeight,
           boxShadow: isHovered ? '0 2px 8px rgba(0,0,0,0.12)' : 'none',
           transform: isHovered
             ? 'translateY(0px) perspective(700px) rotateY(-25deg) '
@@ -286,11 +329,11 @@ export function BookCard({
           className="absolute top-2 bottom-2 left-[12px] w-[2px] pointer-events-none z-[3]"
           style={{ background: 'repeating-linear-gradient(to bottom, rgba(0,0,0,0.08) 0px, rgba(0,0,0,0.08) 5px, transparent 5px, transparent 10px)' }}
         />
-        {/* 头像（隐藏封面文字时垂直居中并略微放大） */}
+        {/* 头像：square 形态上移贴近封面顶缘，classic 形态沿用旧高度 */}
         <div
           className={cn(
             'flex flex-col items-center relative z-10 pl-[8px]',
-            isHideCoverTitle ? 'flex-1 justify-center' : 'h-[88px] justify-end pb-1',
+            isSquare ? 'pt-[16px]' : 'h-[88px] justify-end pb-1',
           )}
         >
           {isStringAvatarUsable ? (
@@ -322,8 +365,21 @@ export function BookCard({
             </div>
           )}
         </div>
-        {/* 名称（隐藏封面文字模式时不渲染；单字符串自动最多折成两行，自定义数组逐行展示） */}
-        {!isHideCoverTitle && (
+        {/* 封面下半区：square 形态只放小的篇数数字；classic 形态继续显示发布者名称 */}
+        {isSquare ? (
+          <div className="flex-1 flex items-center justify-center relative z-10 pl-[8px] pb-0.5">
+            <span
+              className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium tabular-nums"
+              style={{
+                color: isDarkCover ? 'rgba(248, 250, 252, 0.88)' : 'rgba(51, 65, 85, 0.82)',
+                backgroundColor: isDarkCover ? 'rgba(255, 255, 255, 0.14)' : 'rgba(15, 23, 42, 0.06)',
+              }}
+            >
+              <FileStack className="size-2.5 opacity-75" />
+              <span>{formattedCoverCount}</span>
+            </span>
+          </div>
+        ) : (
           <div
             className="px-2 flex-1 flex items-center justify-center text-center relative z-10 ml-[6px]"
             style={{ color: defaultTo(textColor, googleColors.gray900) }}
@@ -350,9 +406,16 @@ export function BookCard({
         )}
       </div>
 
-      {/* 底部角标（微信账号显示草稿箱，ArticleViewer 侧栏弹窗继续显示文章数） */}
-      <div className="absolute -bottom-8 left-0 right-0 flex justify-center">
-        {isNotNil(badge) ? (
+      {/* 书本外底部区：square 形态放公众号名称；classic 形态继续放底部角标/文章数 */}
+      <div className={cn('absolute left-0 right-0 flex justify-center', isSquare ? '-bottom-7' : '-bottom-8')}>
+        {isSquare ? (
+          <span
+            className="max-w-[144px] truncate text-xs font-medium text-foreground/85"
+            title={defaultTo(bottomLabel, isString(name) ? name : name.join(''))}
+          >
+            {defaultTo(bottomLabel, isString(name) ? name : name.join(''))}
+          </span>
+        ) : isNotNil(badge) ? (
           badge
         ) : (
           <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-slate-200 dark:bg-slate-700 text-[11px] text-slate-600 dark:text-slate-300">

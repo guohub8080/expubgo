@@ -143,6 +143,17 @@ function normalizeDetail(raw: unknown): I_DraftDetail {
   return { articles: isPlainObject(raw) ? parseArticles(raw.news_item) : [] }
 }
 
+/** 草稿总数（官方标注 GET、无请求体；返回 { total_count }） */
+export function fetchDraftCount(props: { account: I_WechatApiAccount }): Promise<T_ApiCall<number>> {
+  return callWechatApi({
+    account: props.account,
+    path: '/cgi-bin/draft/count',
+    body: {},
+    method: 'GET',
+    normalize: (raw) => (isPlainObject(raw) && isNumber(raw.total_count) ? raw.total_count : 0),
+  })
+}
+
 /** 草稿列表（最新在前）：从第 offset 条起取一页，不带正文 */
 export function fetchDraftList(props: { account: I_WechatApiAccount; offset: number }): Promise<T_ApiCall<I_DraftListPage>> {
   return callWechatApi({
