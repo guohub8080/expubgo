@@ -13,7 +13,6 @@ import {
   CodeXml,
   FileText,
   Home as HomeIcon,
-  Palette,
   Puzzle,
   Settings as SettingsIcon,
   Square,
@@ -28,8 +27,9 @@ import { defaultTo } from 'es-toolkit/compat'
 import { isString } from 'es-toolkit/predicate'
 import { userDocumentConfig } from '@books/UserDocument/data/info.tsx'
 import { svgComponentsDocConfig } from '@books/SvgComponentsDoc/data/info.tsx'
+import { ColorIcon } from '@apps/Color/icon'
 import { WechatCoverIcon } from '@apps/WechatCoverMaker/icon'
-import { WechatSettingsIcon } from '@apps/WechatSettings/icon'
+import { WechatMpIcon, WechatSettingsIcon } from '@apps/WechatSettings/icon'
 import { WechatMaterialIcon } from '@apps/WechatMaterial/icon'
 import { WechatDraftIcon } from '@apps/WechatDraft/icon'
 import { LocalDraftIcon } from '@apps/LocalDraft/icon'
@@ -66,19 +66,27 @@ const mainGroup: ExPubNavGroup = {
   ],
 }
 
-const contentGroup: ExPubNavGroup = {
-  id: 'content',
-  title: '内容与手册',
-  icon: <BookOpen className="w-full h-full" />,
-  accent: '#4585F5',
+const wechatGroup: ExPubNavGroup = {
+  id: 'wechat',
+  title: '微信公众号专区',
+  icon: <WechatMpIcon className="w-full h-full" />,
+  accent: '#07C160',
   items: [
     {
-      id: 'wechat-article-viewer',
-      title: '微信文章预览',
-      description: '公众号文章预览与发送',
-      href: `/${routerPaths.wechatArticleViewer}`,
-      icon: <FileText className="w-full h-full" />,
-      color: '#2589FF',
+      id: 'wechat-settings',
+      title: '微信公众号配置',
+      description: '添加或管理微信公众号',
+      href: `/${routerPaths.wechatSettings}`,
+      icon: <WechatSettingsIcon className="w-full h-full" />,
+      color: '#07C160',
+    },
+    {
+      id: 'wechat-material',
+      title: '微信云端素材库',
+      description: '管理远程图片声音视频等素材',
+      href: `/${routerPaths.wechatMaterial}`,
+      icon: <WechatMaterialIcon className="w-full h-full" />,
+      color: '#239AFF',
     },
     {
       id: 'wechat-draft',
@@ -97,13 +105,30 @@ const contentGroup: ExPubNavGroup = {
       color: '#0D9488',
     },
     {
-      id: 'wechat-material',
-      title: '微信云端素材库',
-      description: '管理远程图片声音视频等素材',
-      href: `/${routerPaths.wechatMaterial}`,
-      icon: <WechatMaterialIcon className="w-full h-full" />,
-      color: '#239AFF',
+      id: 'wechat-cover-maker',
+      title: '微信封面制作',
+      description: '公众号封面图制作工具',
+      href: `/${routerPaths.wechatCoverMaker}`,
+      icon: <WechatCoverIcon className="w-full h-full" />,
+      color: '#639B77',
     },
+    {
+      id: 'wechat-article-viewer',
+      title: '微信文章预览',
+      description: '公众号文章预览与发送',
+      href: `/${routerPaths.wechatArticleViewer}`,
+      icon: <FileText className="w-full h-full" />,
+      color: '#2589FF',
+    },
+  ],
+}
+
+const docsGroup: ExPubNavGroup = {
+  id: 'docs',
+  title: '手册与文档',
+  icon: <BookOpen className="w-full h-full" />,
+  accent: '#4585F5',
+  items: [
     {
       id: 'user-doc',
       title: userDocumentConfig.title,
@@ -130,28 +155,12 @@ const toolsGroup: ExPubNavGroup = {
   accent: '#E0A800',
   items: [
     {
-      id: 'wechat-cover-maker',
-      title: '微信封面制作',
-      description: '公众号封面图制作工具',
-      href: `/${routerPaths.wechatCoverMaker}`,
-      icon: <WechatCoverIcon className="w-full h-full" />,
-      color: '#639B77',
-    },
-    {
-      id: 'wechat-settings',
-      title: '微信公众号配置',
-      description: '添加或管理微信公众号',
-      href: `/${routerPaths.wechatSettings}`,
-      icon: <WechatSettingsIcon className="w-full h-full" />,
-      color: '#07C160',
-    },
-    {
       id: 'color',
       title: '色彩工具',
       description: '色彩搭配和调色板工具',
       href: `/${routerPaths.color}`,
-      icon: <Palette className="w-full h-full" />,
-      color: '#E65100',
+      icon: <ColorIcon className="w-full h-full" />,
+      color: '#FF6600',
     },
     {
       id: 'shadow-tool',
@@ -205,7 +214,8 @@ export interface ExPubNavConfig {
 export const expubNavConfig: ExPubNavConfig = {
   groups: [
     mainGroup,
-    contentGroup,
+    wechatGroup,
+    docsGroup,
     toolsGroup,
     pluginsGroup,
   ].filter((group) => group.items.length > 0),
