@@ -1,178 +1,111 @@
-import React, { useMemo, useState } from "react"
-import { useNavigate } from "react-router"
-import { isString } from "es-toolkit/predicate"
-import { defaultTo } from "es-toolkit/compat"
-import { cn } from "@shadcn/lib/utils"
-import { getPublisherLatestArticleId, getArticleListItems } from "@dev/articles/articlesLoader"
-import defaultPublisherConfig from "@dev/articles/default.publisher.tsx"
-import { publisherConfigModules, publisherImageModules } from "@dev/articles/publisherBranches.generated"
-import { useNetworkManifests } from "@dev/articles/networkSources"
-import NetworkStatusCard from "@dev/apps/Home/NetworkStatusCard"
-import googleColors from "@dev/styles/static/googleColors.ts"
+import React, { useEffect, useState } from 'react'
+import { useNavigate } from 'react-router'
+import { useAtomValue, useSetAtom } from 'jotai'
+import { FileStack, Plus, Settings2 } from 'lucide-react'
+import { defaultTo } from 'es-toolkit/compat'
+import { isNotNil, isString } from 'es-toolkit/predicate'
+import { cn } from '@shadcn/lib/utils'
+import NetworkStatusCard from '@dev/apps/Home/NetworkStatusCard'
+import { WechatSettingsIcon } from '@apps/WechatSettings/icon'
+import {
+  activeWechatAccountIdAtom,
+  wechatApiAccountsAtom,
+} from '@apps/WechatSettings/store/configStore'
+import routerPaths from '@dev/router/paths'
+import googleColors from '@dev/styles/static/googleColors.ts'
 
-interface PublisherTheme {
+interface I_AccountCardTheme {
   spine: [string, string]
   cover: [string, string]
   textColor?: string
 }
 
-interface PublisherConfig {
-  publisherId: string
-  publisherName: string | string[]
-  avatar?: string | React.ReactNode
-  avatarRadius?: string
-  theme?: PublisherTheme
-  /** 排序权重（降序）；网络源作者经 manifest 传入 */
-  weight?: number
-  alias: Record<string, string>
-  /** 文章目录（相对 publisher 目录）；随站点默认 publisher 配置带入 */
-  articleDir?: string
-}
+const DEFAULT_BOOK_THEMES: I_AccountCardTheme[] = [
+  { spine: ['#6a9e8a', '#7ab09a'], cover: ['#ecfdf5', '#f0fdfa'] },
+  { spine: ['#6a96b0', '#7aa8c0'], cover: ['#ecfeff', '#f0f9ff'] },
+  { spine: ['#8e7aab', '#a08ab8'], cover: ['#f5f3ff', '#faf5ff'] },
+  { spine: ['#b0a070', '#c4b480'], cover: ['#fffbeb', '#fefce8'] },
+  { spine: ['#b07a7a', '#c49272'], cover: ['#fff5f5', '#fff7ed'] },
+]
 
-// publisher 配置与图片资源：按名字拆分的 glob 分支在生成文件中（含本地目录名，已 gitignore）
-const configModules = publisherConfigModules as Record<string, unknown>
-
-// 扫描启用 publisher 目录下的图片文件，用于解析相对路径 avatar
-const imageModules = publisherImageModules
-
-// 解析 avatar 路径：如果是相对路径，拼接成绝对路径后查找对应的模块
-function resolveAvatar(
-  avatar: string | React.ReactNode | undefined,
-  configFilePath: string
-): string | React.ReactNode | undefined {
-  if (!avatar || !isString(avatar)) return avatar
-  if (!avatar.startsWith("./")) return avatar
-
-  const publisherDir = configFilePath.replace("/publisher.config.ts", "")
-  const fullPath = publisherDir + avatar.replace(/^\./, "")
-  return imageModules[fullPath]
-}
+const isWebImageUrl = (value: string): boolean => /^https?:\/\//i.test(value)
 
 export default function PublisherAccountManager() {
   const navigate = useNavigate()
-  const networkManifests = useNetworkManifests()
+  const accounts = useAtomValue(wechatApiAccountsAtom)
+  const setActiveAccountId = useSetAtom(activeWechatAccountIdAtom)
 
-  const allPublishers = useMemo<PublisherConfig[]>(() => {
-    const result: PublisherConfig[] = []
-
-    // 添加默认 publisher
-    result.push({
-      publisherId: defaultPublisherConfig.publisherId,
-      publisherName: defaultPublisherConfig.publisherName,
-      theme: defaultPublisherConfig.theme,
-      weight: defaultPublisherConfig.weight,
-      articleDir: defaultPublisherConfig.articleDir,
-      alias: defaultPublisherConfig.alias,
-      avatar: defaultPublisherConfig.avatar,
-    })
-
-    // 添加其他 publisher
-    for (const path in configModules) {
-      const module = configModules[path] as { default: PublisherConfig }
-      const config = module.default
-      result.push({
-        ...config,
-        avatar: resolveAvatar(config.avatar, path),
-      })
-    }
-
-    // 追加网络源作者（网络连接制度：manifest 的 publishers 数组，每作者一张卡；id 与本地冲突时本地优先）
-    const localIds = new Set(result.map((p) => p.publisherId))
-    for (const [sourceUrl, manifest] of Object.entries(networkManifests)) {
-      for (const p of manifest.publishers) {
-        if (localIds.has(p.id)) continue
-        result.push({
-          publisherId: p.id,
-          publisherName: p.name,
-          avatar: p.avatar ? `${sourceUrl}/${p.avatar.replace(/^\.\//, '').replace(/^\/+/, '')}` : undefined,
-          avatarRadius: p.avatarRadius,
-          theme: p.theme,
-          weight: p.weight,
-          alias: {},
-        })
-      }
-    }
-
-    // 按 weight 降序排序
-    result.sort((a, b) => (b.weight || 0) - (a.weight || 0))
-
-    return result
-  }, [networkManifests])
-
-  // 获取每个 publisher 的文章数量（articleMap 已含网络源注册的文章，直接计数即可——
-  // 此前再按 manifest 累加了一遍 p.articles.length，网络文章被双计）
-  const publisherArticleCounts = useMemo(() => {
-    const counts: Record<string, number> = {}
-    const allArticles = getArticleListItems()
-    for (const article of allArticles) {
-      const pubId = article.publisherId || 'expubgo'
-      counts[pubId] = (counts[pubId] || 0) + 1
-    }
-    return counts
-    // networkManifests 变化 = 网络文章刚注册进 articleMap（模块级、非响应式），借它触发重算
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [networkManifests])
-
-  // 网络作者的最新文章 id（manifest 内按 stamp 取最大；本地 articleMap 查不到网络作者）
-  const latestNetworkArticleId = (publisherId: string): string | undefined => {
-    for (const manifest of Object.values(networkManifests)) {
-      const p = manifest.publishers.find((x) => x.id === publisherId)
-      if (p && p.articles.length > 0) {
-        return [...p.articles].sort((a, b) => defaultTo(b.stamp, '').localeCompare(defaultTo(a.stamp, '')))[0].id
-      }
-    }
-    return undefined
+  const handleOpenAccountDraft = (accountId: string) => {
+    setActiveAccountId(accountId)
+    navigate(`/${routerPaths.wechatDraft}`)
   }
 
   return (
     <div className="flex flex-col items-center gap-8 mt-8">
-      {/* Publisher 提示胶囊 + 未连接内容源胶囊（网络源连接失败时出现，点按进设置） */}
+      {/* 微信账号提示胶囊 + 管理入口 + 未连接内容源胶囊 */}
       <div className="flex items-center justify-center gap-2 flex-wrap">
         <div className="flex items-center gap-2 px-4 py-1.5 rounded-full bg-primary/10 border border-primary/20 text-primary">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
-            <circle cx="9" cy="7" r="4" />
-            <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
-            <path d="M16 3.13a4 4 0 0 1 0 7.75" />
-          </svg>
-          <span className="text-xs font-medium">推文发布者</span>
+          <WechatSettingsIcon className="w-3.5 h-3.5" />
+          <span className="text-xs font-medium">微信账号</span>
         </div>
+        {accounts.length > 0 && (
+          <button
+            type="button"
+            onClick={() => navigate(`/${routerPaths.wechatSettings}`)}
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-border bg-card/80 text-xs font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground cursor-pointer"
+            title="前往微信配置管理公众号账号"
+          >
+            <Settings2 className="size-3.5" />
+            <span>管理账号</span>
+          </button>
+        )}
         <NetworkStatusCard />
       </div>
 
-      {/* 书本风格卡片 */}
+      {/* 微信账号书本风格卡片：点按直接切换该账号并进入对应微信草稿箱 */}
       <div className="flex flex-wrap justify-center gap-x-12 gap-y-16 pb-8">
-        {allPublishers.map((publisher, index) => {
-          const defaultThemes: PublisherTheme[] = [
-            { spine: ["#b07a7a", "#c49272"], cover: ["#fff5f5", "#fff7ed"] },
-            { spine: ["#8e7aab", "#a08ab8"], cover: ["#f5f3ff", "#faf5ff"] },
-            { spine: ["#6a9e8a", "#7ab09a"], cover: ["#ecfdf5", "#f0fdfa"] },
-            { spine: ["#b0a070", "#c4b480"], cover: ["#fffbeb", "#fefce8"] },
-            { spine: ["#6a96b0", "#7aa8c0"], cover: ["#ecfeff", "#f0f9ff"] },
-          ]
-          const theme = publisher.theme || defaultThemes[index % defaultThemes.length]
-          return (
-            <BookCard
-              key={publisher.publisherId}
-              onClick={() => {
-                const latestId = defaultTo(getPublisherLatestArticleId(publisher.publisherId), latestNetworkArticleId(publisher.publisherId))
-                if (latestId) {
-                  navigate(`/wechat/${publisher.publisherId}/${latestId}`)
-                } else {
-                  navigate(`/wechat/${publisher.publisherId}/_empty`)
+        {accounts.length > 0 ? (
+          accounts.map((account, index) => {
+            const theme = DEFAULT_BOOK_THEMES[index % DEFAULT_BOOK_THEMES.length]
+            const avatarUrl = defaultTo(account.avatarUrl, '').trim()
+            const usableAvatar = avatarUrl !== '' && isWebImageUrl(avatarUrl) ? avatarUrl : void 0
+            const displayName = account.name.trim() !== '' ? account.name : account.appId
+            const initial = defaultTo(displayName[0], '微')
+
+            return (
+              <BookCard
+                key={account.id}
+                onClick={() => handleOpenAccountDraft(account.id)}
+                initial={initial}
+                name={displayName}
+                avatar={usableAvatar}
+                avatarRadius="12px"
+                spineColors={theme.spine}
+                coverColors={theme.cover}
+                textColor={theme.textColor}
+                badge={
+                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-slate-200 dark:bg-slate-700 text-[11px] text-slate-600 dark:text-slate-300">
+                    <FileStack className="size-2.5" />
+                    <span>草稿箱</span>
+                  </span>
                 }
-              }}
-              initial={(isString(publisher.publisherName) ? publisher.publisherName : publisher.publisherName.join(''))[0]}
-              name={publisher.publisherName}
-              avatar={publisher.avatar}
-              avatarRadius={publisher.avatarRadius}
-              spineColors={theme.spine}
-              coverColors={theme.cover}
-              textColor={theme.textColor}
-              articleCount={publisherArticleCounts[publisher.publisherId] || 0}
-            />
-          )
-        })}
+              />
+            )
+          })
+        ) : (
+          <button
+            type="button"
+            onClick={() => navigate(`/${routerPaths.wechatSettings}`)}
+            className="group relative flex flex-col items-center justify-center gap-2.5 rounded-xl border-2 border-dashed border-border bg-card/60 text-muted-foreground transition-all duration-300 hover:border-primary/50 hover:bg-accent/50 hover:text-foreground cursor-pointer"
+            style={{ width: 125, height: 155 }}
+          >
+            <span className="flex size-10 items-center justify-center rounded-full bg-primary/10 text-primary transition-transform duration-300 group-hover:scale-110">
+              <Plus className="size-5" />
+            </span>
+            <span className="text-xs font-medium">添加微信账号</span>
+            <span className="text-[11px] text-muted-foreground/80">配置后直达草稿箱</span>
+          </button>
+        )}
       </div>
     </div>
   )
@@ -188,6 +121,7 @@ export function BookCard({
   avatarRadius,
   textColor,
   articleCount,
+  badge,
 }: {
   onClick: () => void
   initial: string
@@ -197,11 +131,20 @@ export function BookCard({
   coverColors: [string, string]
   avatarRadius?: string
   textColor?: string
-  articleCount: number
+  articleCount?: number
+  badge?: React.ReactNode
 }) {
   const spineGrad = `linear-gradient(to bottom, ${spineColors[0]}, ${spineColors[1]})`
   const coverGrad = `linear-gradient(to bottom right, ${coverColors[0]}, ${coverColors[1]})`
   const [isHovered, setIsHovered] = useState(false)
+  const [isAvatarBroken, setIsAvatarBroken] = useState(false)
+
+  useEffect(() => {
+    setIsAvatarBroken(false)
+  }, [avatar])
+
+  const isStringAvatarUsable = isString(avatar) && avatar !== '' && !isAvatarBroken
+  const resolvedCount = defaultTo(articleCount, 0)
 
   return (
     <div
@@ -252,34 +195,38 @@ export function BookCard({
         }}
       >
         {/* 横线纹理区域 - 限制在中间，左右留 paddingX，被封面遮住时不外露 */}
-        <div style={{
-          position: 'absolute',
-          top: 10,
-          bottom: 10,
-          left: 14,
-          right: 6,
-          // 笔记本横线：灰色，每 14px 一条。先画 1px 线再留 13px 间隔，确保第一条线紧贴顶部
-          backgroundImage: 'repeating-linear-gradient(to bottom, rgba(110, 110, 110, 0.16) 0px, rgba(110, 110, 110, 0.16) 1px, transparent 1px, transparent 14px)',
-        }} />
+        <div
+          style={{
+            position: 'absolute',
+            top: 10,
+            bottom: 10,
+            left: 14,
+            right: 6,
+            // 笔记本横线：灰色，每 14px 一条。先画 1px 线再留 13px 间隔，确保第一条线紧贴顶部
+            backgroundImage: 'repeating-linear-gradient(to bottom, rgba(110, 110, 110, 0.16) 0px, rgba(110, 110, 110, 0.16) 1px, transparent 1px, transparent 14px)',
+          }}
+        />
         {/* 左侧装订孔（红色竖线，模拟活页本打孔线） */}
-        <div style={{
-          position: 'absolute',
-          left: 6,
-          top: 0,
-          bottom: 0,
-          width: 1,
-          background: 'rgba(220, 38, 38, 0.25)',
-        }} />
+        <div
+          style={{
+            position: 'absolute',
+            left: 6,
+            top: 0,
+            bottom: 0,
+            width: 1,
+            background: 'rgba(220, 38, 38, 0.25)',
+          }}
+        />
       </div>
       {/* 封面层 */}
       <div
         className={cn(
-          "absolute top-0 left-0",
-          "rounded-xl overflow-hidden",
-          "flex flex-col",
-          "border transition-all duration-300",
-          "z-10",
-          'border-border'
+          'absolute top-0 left-0',
+          'rounded-xl overflow-hidden',
+          'flex flex-col',
+          'border transition-all duration-300',
+          'z-10',
+          'border-border',
         )}
         style={{
           background: coverGrad,
@@ -309,22 +256,23 @@ export function BookCard({
         />
         {/* 头像 */}
         <div className="h-[88px] flex flex-col items-center justify-end relative z-10 pb-1 pl-[8px]">
-          {avatar ? (
-            isString(avatar) ? (
-              <img
-                src={avatar}
-                alt={isString(name) ? name : name.join('')}
-                className="w-[64px] h-[64px] object-cover group-hover:scale-105 transition-transform duration-300"
-                style={{ borderRadius: defaultTo(avatarRadius, 0) }}
-              />
-            ) : (
-              <div
-                className="w-[64px] h-[64px] group-hover:scale-105 transition-transform duration-300"
-                style={{ borderRadius: defaultTo(avatarRadius, 0) }}
-              >
-                {avatar}
-              </div>
-            )
+          {isStringAvatarUsable ? (
+            <img
+              src={avatar}
+              alt={isString(name) ? name : name.join('')}
+              className="w-[64px] h-[64px] object-cover group-hover:scale-105 transition-transform duration-300"
+              style={{ borderRadius: defaultTo(avatarRadius, 0) }}
+              referrerPolicy="no-referrer"
+              draggable={false}
+              onError={() => setIsAvatarBroken(true)}
+            />
+          ) : isNotNil(avatar) && !isString(avatar) ? (
+            <div
+              className="w-[64px] h-[64px] group-hover:scale-105 transition-transform duration-300"
+              style={{ borderRadius: defaultTo(avatarRadius, 0) }}
+            >
+              {avatar}
+            </div>
           ) : (
             <div
               className="w-[64px] h-[64px] flex items-center justify-center text-white text-xl font-medium group-hover:scale-105 transition-transform duration-300"
@@ -334,9 +282,11 @@ export function BookCard({
             </div>
           )}
         </div>
-        {/* 书名 */}
-        <div className="px-2 flex-1 flex items-center justify-center text-center relative z-10 ml-[6px]"
-          style={{ color: textColor || googleColors.gray900 }}>
+        {/* 名称 */}
+        <div
+          className="px-2 flex-1 flex items-center justify-center text-center relative z-10 ml-[6px]"
+          style={{ color: defaultTo(textColor, googleColors.gray900) }}
+        >
           {!isString(name) ? (
             <div className="flex flex-col leading-snug">
               {name.map((line, i) => (
@@ -349,15 +299,19 @@ export function BookCard({
         </div>
       </div>
 
-      {/* 文章数量 */}
+      {/* 底部角标（微信账号显示草稿箱，ArticleViewer 侧栏弹窗继续显示文章数） */}
       <div className="absolute -bottom-8 left-0 right-0 flex justify-center">
-        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-slate-200 dark:bg-slate-700 text-[11px] text-slate-600 dark:text-slate-300">
-          <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
-            <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" />
-          </svg>
-          {articleCount > 999 ? '999+' : articleCount}
-        </span>
+        {isNotNil(badge) ? (
+          badge
+        ) : (
+          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-slate-200 dark:bg-slate-700 text-[11px] text-slate-600 dark:text-slate-300">
+            <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
+              <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" />
+            </svg>
+            {resolvedCount > 999 ? '999+' : resolvedCount}
+          </span>
+        )}
       </div>
     </div>
   )
