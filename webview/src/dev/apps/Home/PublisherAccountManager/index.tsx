@@ -41,59 +41,56 @@ export default function PublisherAccountManager() {
         <NetworkStatusCard />
       </div>
 
-      {/* 微信账号书本风格卡片：点按直接切换该账号并进入对应微信草稿箱；末尾常驻纯虚线卡用于添加/管理 */}
+      {/* 微信账号书本风格卡片：点按直接切换该账号并进入对应微信草稿箱；0 账号时显示纯虚线引导卡 */}
       <div
         className={cn(
           'flex flex-wrap justify-center gap-x-12 gap-y-16',
           !isEmpty && 'pb-8',
         )}
       >
-        {accounts.map((account, index) => {
-          const appearance = resolveWechatBookAppearance({ account, fallbackIndex: index })
-          const avatarUrl = defaultTo(account.avatarUrl, '').trim()
-          const usableAvatar = avatarUrl !== '' && isWebImageUrl(avatarUrl) ? avatarUrl : void 0
-          const displayName = account.name.trim() !== '' ? account.name : account.appId
-          const initial = defaultTo(displayName[0], '微')
+        {isEmpty ? (
+          <button
+            type="button"
+            onClick={() => navigate(`/${routerPaths.wechatSettings}`)}
+            title="前往微信配置添加公众号账号"
+            className="group relative flex flex-col items-center justify-center gap-2.5 rounded-xl border-2 border-dashed border-border bg-card/60 px-2 text-center text-muted-foreground transition-all duration-300 hover:border-primary/50 hover:bg-accent/50 hover:text-foreground cursor-pointer"
+            style={{ width: 125, height: 155 }}
+          >
+            <span className="flex size-10 items-center justify-center rounded-full bg-primary/10 text-primary transition-transform duration-300 group-hover:scale-110">
+              <Plus className="size-5" />
+            </span>
+            <span className="text-xs font-medium leading-tight">添加公众号</span>
+            <span className="text-[11px] text-muted-foreground/80 leading-tight">配置后直达草稿箱</span>
+          </button>
+        ) : (
+          accounts.map((account, index) => {
+            const appearance = resolveWechatBookAppearance({ account, fallbackIndex: index })
+            const avatarUrl = defaultTo(account.avatarUrl, '').trim()
+            const usableAvatar = avatarUrl !== '' && isWebImageUrl(avatarUrl) ? avatarUrl : void 0
+            const displayName = account.name.trim() !== '' ? account.name : account.appId
+            const initial = defaultTo(displayName[0], '微')
 
-          return (
-            <BookCard
-              key={account.id}
-              onClick={() => handleOpenAccountDraft(account.id)}
-              initial={initial}
-              name={displayName}
-              avatar={usableAvatar}
-              avatarRadius={appearance.avatarRadius}
-              spineColors={appearance.spine}
-              coverColors={appearance.cover}
-              textColor={appearance.textColor}
-              badge={
-                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-slate-200 dark:bg-slate-700 text-[11px] text-slate-600 dark:text-slate-300">
-                  <FileStack className="size-2.5" />
-                  <span>草稿箱</span>
-                </span>
-              }
-            />
-          )
-        })}
-
-        {/* 纯虚线空白卡片：0 账号与多账号共用同一个添加/管理入口（不加书脊书页装饰） */}
-        <button
-          type="button"
-          onClick={() => navigate(`/${routerPaths.wechatSettings}`)}
-          title="前往微信配置添加或管理公众号账号"
-          className="group relative flex flex-col items-center justify-center gap-2.5 rounded-xl border-2 border-dashed border-border bg-card/60 px-2 text-center text-muted-foreground transition-all duration-300 hover:border-primary/50 hover:bg-accent/50 hover:text-foreground cursor-pointer"
-          style={{ width: 125, height: 155 }}
-        >
-          <span className="flex size-10 items-center justify-center rounded-full bg-primary/10 text-primary transition-transform duration-300 group-hover:scale-110">
-            <Plus className="size-5" />
-          </span>
-          <span className="text-xs font-medium leading-tight">
-            {isEmpty ? '添加公众号' : '添加或管理'}
-          </span>
-          <span className="text-[11px] text-muted-foreground/80 leading-tight">
-            {isEmpty ? '配置后直达草稿箱' : '公众号配置'}
-          </span>
-        </button>
+            return (
+              <BookCard
+                key={account.id}
+                onClick={() => handleOpenAccountDraft(account.id)}
+                initial={initial}
+                name={displayName}
+                avatar={usableAvatar}
+                avatarRadius={appearance.avatarRadius}
+                spineColors={appearance.spine}
+                coverColors={appearance.cover}
+                textColor={appearance.textColor}
+                badge={
+                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-slate-200 dark:bg-slate-700 text-[11px] text-slate-600 dark:text-slate-300">
+                    <FileStack className="size-2.5" />
+                    <span>草稿箱</span>
+                  </span>
+                }
+              />
+            )
+          })
+        )}
       </div>
 
       {/* 微信公众号核心管理入口：微信配置、素材库、草稿箱（与下方工具卡片同宽同韵律） */}
