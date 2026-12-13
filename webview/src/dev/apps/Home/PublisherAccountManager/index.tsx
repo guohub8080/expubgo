@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router'
 import { useAtomValue, useSetAtom } from 'jotai'
-import { FileStack, Plus, Settings2 } from 'lucide-react'
+import { FileStack, Plus } from 'lucide-react'
 import { defaultTo } from 'es-toolkit/compat'
 import { isNotNil, isString } from 'es-toolkit/predicate'
 import { cn } from '@shadcn/lib/utils'
@@ -40,72 +40,82 @@ export default function PublisherAccountManager() {
     navigate(`/${routerPaths.wechatDraft}`)
   }
 
+  const isEmpty = accounts.length === 0
+
   return (
     <div className="flex flex-col items-center gap-8 mt-8">
-      {/* 微信公众号管理提示胶囊 + 管理入口 + 未连接内容源胶囊 */}
+      {/* 微信公众号管理提示胶囊 + 未连接内容源胶囊 */}
       <div className="flex items-center justify-center gap-2 flex-wrap">
         <div className="flex items-center gap-2 px-4 py-1.5 rounded-full bg-primary/10 border border-primary/20 text-primary">
           <WechatMpIcon className="w-3.5 h-3.5" />
           <span className="text-xs font-medium">微信公众号管理</span>
         </div>
-        {accounts.length > 0 && (
-          <button
-            type="button"
-            onClick={() => navigate(`/${routerPaths.wechatSettings}`)}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-border bg-card/80 text-xs font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground cursor-pointer"
-            title="前往微信配置管理公众号账号"
-          >
-            <Settings2 className="size-3.5" />
-            <span>管理账号</span>
-          </button>
-        )}
         <NetworkStatusCard />
       </div>
 
-      {/* 微信账号书本风格卡片：点按直接切换该账号并进入对应微信草稿箱 */}
+      {/* 微信账号书本风格卡片：点按直接切换该账号并进入对应微信草稿箱；末尾常驻一本空白书用于添加/管理 */}
       <div className="flex flex-wrap justify-center gap-x-12 gap-y-16 pb-8">
-        {accounts.length > 0 ? (
-          accounts.map((account, index) => {
-            const theme = DEFAULT_BOOK_THEMES[index % DEFAULT_BOOK_THEMES.length]
-            const avatarUrl = defaultTo(account.avatarUrl, '').trim()
-            const usableAvatar = avatarUrl !== '' && isWebImageUrl(avatarUrl) ? avatarUrl : void 0
-            const displayName = account.name.trim() !== '' ? account.name : account.appId
-            const initial = defaultTo(displayName[0], '微')
+        {accounts.map((account, index) => {
+          const theme = DEFAULT_BOOK_THEMES[index % DEFAULT_BOOK_THEMES.length]
+          const avatarUrl = defaultTo(account.avatarUrl, '').trim()
+          const usableAvatar = avatarUrl !== '' && isWebImageUrl(avatarUrl) ? avatarUrl : void 0
+          const displayName = account.name.trim() !== '' ? account.name : account.appId
+          const initial = defaultTo(displayName[0], '微')
 
-            return (
-              <BookCard
-                key={account.id}
-                onClick={() => handleOpenAccountDraft(account.id)}
-                initial={initial}
-                name={displayName}
-                avatar={usableAvatar}
-                avatarRadius="12px"
-                spineColors={theme.spine}
-                coverColors={theme.cover}
-                textColor={theme.textColor}
-                badge={
-                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-slate-200 dark:bg-slate-700 text-[11px] text-slate-600 dark:text-slate-300">
-                    <FileStack className="size-2.5" />
-                    <span>草稿箱</span>
-                  </span>
-                }
-              />
-            )
-          })
-        ) : (
-          <button
-            type="button"
-            onClick={() => navigate(`/${routerPaths.wechatSettings}`)}
-            className="group relative flex flex-col items-center justify-center gap-2.5 rounded-xl border-2 border-dashed border-border bg-card/60 text-muted-foreground transition-all duration-300 hover:border-primary/50 hover:bg-accent/50 hover:text-foreground cursor-pointer"
-            style={{ width: 125, height: 155 }}
-          >
-            <span className="flex size-10 items-center justify-center rounded-full bg-primary/10 text-primary transition-transform duration-300 group-hover:scale-110">
-              <Plus className="size-5" />
+          return (
+            <BookCard
+              key={account.id}
+              onClick={() => handleOpenAccountDraft(account.id)}
+              initial={initial}
+              name={displayName}
+              avatar={usableAvatar}
+              avatarRadius="12px"
+              spineColors={theme.spine}
+              coverColors={theme.cover}
+              textColor={theme.textColor}
+              badge={
+                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-slate-200 dark:bg-slate-700 text-[11px] text-slate-600 dark:text-slate-300">
+                  <FileStack className="size-2.5" />
+                  <span>草稿箱</span>
+                </span>
+              }
+            />
+          )
+        })}
+
+        {/* 空白书卡片：0 账号与多账号共用同一个添加/管理入口 */}
+        <button
+          type="button"
+          onClick={() => navigate(`/${routerPaths.wechatSettings}`)}
+          title="前往微信配置添加或管理公众号账号"
+          className="group relative flex flex-col items-center justify-center rounded-xl overflow-hidden border-2 border-dashed border-border/80 bg-card/55 text-muted-foreground transition-all duration-300 hover:-translate-y-0.5 hover:border-primary/50 hover:bg-accent/45 hover:text-foreground hover:shadow-sm cursor-pointer"
+          style={{ width: 125, height: 155 }}
+        >
+          {/* 空白书脊 */}
+          <div className="absolute left-0 top-0 bottom-0 w-[8px] bg-muted/75 transition-colors duration-300 group-hover:bg-primary/15">
+            <div className="absolute top-[20%] left-1.5 right-1 h-px bg-border/70" />
+            <div className="absolute top-[50%] left-1.5 right-1 h-px bg-border/70" />
+            <div className="absolute top-[80%] left-1.5 right-1 h-px bg-border/70" />
+          </div>
+          {/* 书脊分界线 */}
+          <div className="absolute left-[8px] top-0 bottom-0 w-px bg-border/60" />
+          {/* 封面内虚线 */}
+          <div
+            className="absolute top-2 bottom-2 left-[12px] w-[2px] pointer-events-none opacity-60"
+            style={{ background: 'repeating-linear-gradient(to bottom, rgba(120,120,120,0.22) 0px, rgba(120,120,120,0.22) 5px, transparent 5px, transparent 10px)' }}
+          />
+          <div className="flex flex-col items-center justify-center gap-2 pl-[8px] px-2 text-center">
+            <span className="flex size-9 items-center justify-center rounded-full bg-primary/10 text-primary transition-transform duration-300 group-hover:scale-110">
+              <Plus className="size-4" />
             </span>
-            <span className="text-xs font-medium">添加微信账号</span>
-            <span className="text-[11px] text-muted-foreground/80">配置后直达草稿箱</span>
-          </button>
-        )}
+            <span className="text-xs font-medium leading-tight">
+              {isEmpty ? '添加公众号' : '添加或管理'}
+            </span>
+            <span className="text-[11px] text-muted-foreground/80 leading-tight">
+              {isEmpty ? '配置后直达草稿箱' : '公众号配置'}
+            </span>
+          </div>
+        </button>
       </div>
     </div>
   )
