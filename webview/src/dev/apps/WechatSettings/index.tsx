@@ -8,7 +8,7 @@
  */
 import { useEffect, useState, type ReactNode } from 'react'
 import { useAtomValue, useSetAtom } from 'jotai'
-import { AlertCircle, ArrowUpRight, CheckCircle2, Copy, Eye, EyeOff, Fingerprint, KeyRound, Loader2, Network, Pencil, Plus, Trash2 } from 'lucide-react'
+import { AlertCircle, ArrowUpRight, CheckCircle2, Copy, Eye, EyeOff, Fingerprint, KeyRound, Loader2, Lock, Network, Pencil, Plus, Trash2 } from 'lucide-react'
 import { HexColorPicker } from 'react-colorful'
 import toast from 'react-hot-toast'
 import { isNil, isNotNil } from 'es-toolkit/predicate'
@@ -89,11 +89,9 @@ function parseVerifyError({ code, message }: { code: number; message: string }):
   return { hint, ips: extractIps(message), raw: message }
 }
 
-/** 凭据小块（与入口卡片同一种块）：标签 + 等宽值，右上角复制；密钥块多一个显示/隐藏 */
-function CredentialTile({ label, value, isMaskable }: { label: string; value: string; isMaskable: boolean }) {
-  const [isShowSecret, setIsShowSecret] = useState(false)
+/** 可复制的明文凭据小块（如 AppID）：标签 + 等宽值，右上角复制 */
+function CredentialTile({ label, value }: { label: string; value: string }) {
   const [isCopied, setIsCopied] = useState(false)
-  const isMasked = isMaskable && !isShowSecret
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(value)
@@ -108,17 +106,6 @@ function CredentialTile({ label, value, isMaskable }: { label: string; value: st
       <div className="flex items-center">
         <span className="text-[11px] font-medium text-muted-foreground select-none">{label}</span>
         <div className="ml-auto flex items-center">
-          {isMaskable && (
-            <button
-              type="button"
-              onClick={() => setIsShowSecret(!isShowSecret)}
-              aria-label={isShowSecret ? '隐藏密钥' : '显示密钥'}
-              title={isShowSecret ? '隐藏密钥' : '显示密钥'}
-              className="rounded p-1 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
-            >
-              {isShowSecret ? <EyeOff className="size-3.5" /> : <Eye className="size-3.5" />}
-            </button>
-          )}
           <button
             type="button"
             onClick={() => void copy()}
@@ -130,7 +117,25 @@ function CredentialTile({ label, value, isMaskable }: { label: string; value: st
           </button>
         </div>
       </div>
-      <p className="mt-1 truncate font-mono text-xs">{isMasked ? '••••••••••••' : value}</p>
+      <p className="mt-1 truncate font-mono text-xs">{value}</p>
+    </div>
+  )
+}
+
+/** 已保存的只写密钥块：不接收也不渲染密钥明文，无明文查看与复制入口，仅支持在编辑里输入新密钥覆盖 */
+function SealedSecretTile({ label }: { label: string }) {
+  return (
+    <div className="min-w-0 rounded-lg bg-muted/50 px-3 py-2.5">
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-[11px] font-medium text-muted-foreground select-none">{label}</span>
+        <span className="inline-flex items-center gap-1 py-1 text-[10px] text-muted-foreground/80 select-none">
+          <Lock className="size-3" />
+          <span>已保存 · 不可查看</span>
+        </span>
+      </div>
+      <p className="mt-1 truncate font-mono text-xs tracking-wider text-muted-foreground select-none">
+        ••••••••••••••••
+      </p>
     </div>
   )
 }
@@ -325,8 +330,8 @@ function AccountCard({
         </div>
       </div>
       <div className="mt-3 grid grid-cols-1 gap-2 min-[520px]:grid-cols-2">
-        <CredentialTile label="AppID" value={account.appId} isMaskable={false} />
-        <CredentialTile label="AppSecret" value={account.appSecret} isMaskable />
+        <CredentialTile label="AppID" value={account.appId} />
+        <SealedSecretTile label="AppSecret" />
       </div>
     </div>
   )
@@ -407,10 +412,11 @@ const WechatSettings = () => {
   const [isVerifying, setIsVerifying] = useState(false)
   const [verifyError, setVerifyError] = useState<I_VerifyFailure | null>(null)
 
-  const isFormReady = name.trim() !== '' && appId.trim() !== '' && appSecret.trim() !== ''
+  const isEditing = isNotNil(editingId)
+  /** 编辑态允许留空 AppSecret（沿用已保存密钥），新增态必须填写 */
+  const isFormReady = name.trim() !== '' && appId.trim() !== '' && (isEditing || appSecret.trim() !== '')
   /** 头像填了但不是网页链接：拦下提交，一行提示 */
   const isAvatarInvalid = avatarUrl.trim() !== '' && !isWebImageUrl(avatarUrl.trim())
-  const isEditing = isNotNil(editingId)
   const fallbackAppearance = resolveWechatBookAppearance({ fallbackIndex: accounts.length })
   const resolvedSpine: [string, string] = [
     toValidHex({ value: spineTop, fallback: fallbackAppearance.spine[0] }),
@@ -453,14 +459,14 @@ const WechatSettings = () => {
     setIsAddOpen(true)
   }
 
-  /** 打开修改对话框：表单预填该账号现值；只改名称/头像/外观不重新验证，改凭据则先验证 */
+  /** 打开修改对话框：不回填旧 AppSecret（保存后前端不可再取回）；留空则沿用原密钥 */
   const openEdit = (account: I_WechatApiAccount, index: number, initialTab: 'basic' | 'appearance' = 'basic') => {
     const appearance = resolveWechatBookAppearance({ account, fallbackIndex: index })
     setEditingId(account.id)
     setDialogTab(initialTab)
     setName(account.name)
     setAppId(account.appId)
-    setAppSecret(account.appSecret)
+    setAppSecret('')
     setAvatarUrl(defaultTo(account.avatarUrl, ''))
     setSpineTop(appearance.spine[0])
     setSpineBottom(appearance.spine[1])
@@ -473,10 +479,24 @@ const WechatSettings = () => {
     setIsAddOpen(true)
   }
 
-  /** 提交：新增必走验证；修改时凭据没变直接存，变了重新验证。通过才写盘 */
+  /** 关闭对话框时立刻清空内存中的密钥输入态 */
+  const handleDialogOpenChange = (isOpen: boolean) => {
+    setIsAddOpen(isOpen)
+    if (!isOpen) {
+      setAppSecret('')
+      setIsShowSecret(false)
+    }
+  }
+
+  /** 提交：新增必走验证；修改时留空 AppSecret 沿用原密钥，凭据没变直接存，变了重新验证。通过才写盘 */
   const submit = async () => {
     if (!isFormReady || isAvatarInvalid || isVerifying) return
+    const existing = isNotNil(editingId) ? accounts.find((account) => account.id === editingId) : void 0
     const avatar = avatarUrl.trim()
+    const trimmedAppId = appId.trim()
+    const trimmedSecret = appSecret.trim()
+    const effectiveSecret =
+      isNotNil(existing) && trimmedSecret === '' ? existing.appSecret : trimmedSecret
     const bookTheme = {
       spine: resolvedSpine,
       cover: resolvedCover,
@@ -484,14 +504,16 @@ const WechatSettings = () => {
     }
     const next = {
       name: name.trim(),
-      appId: appId.trim(),
-      appSecret: appSecret.trim(),
+      appId: trimmedAppId,
+      appSecret: effectiveSecret,
       avatarUrl: avatar === '' ? void 0 : avatar,
       bookTheme,
       avatarRadius: resolvedAvatarRadius,
     }
-    const existing = isNotNil(editingId) ? accounts.find((account) => account.id === editingId) : void 0
-    const credentialsChanged = isNil(existing) || existing.appId !== next.appId || existing.appSecret !== next.appSecret
+    const credentialsChanged =
+      isNil(existing) ||
+      existing.appId !== next.appId ||
+      (trimmedSecret !== '' && existing.appSecret !== trimmedSecret)
     if (isNotNil(existing) && !credentialsChanged) {
       setAccounts(
         accounts.map((account) =>
@@ -506,7 +528,7 @@ const WechatSettings = () => {
             : account,
         ),
       )
-      setIsAddOpen(false)
+      handleDialogOpenChange(false)
       toast.success(`已修改「${next.name}」`)
       return
     }
@@ -538,7 +560,7 @@ const WechatSettings = () => {
         setAccounts([...accounts, { id: crypto.randomUUID(), ...next }])
         toast.success(`已验证并添加「${next.name}」`)
       }
-      setIsAddOpen(false)
+      handleDialogOpenChange(false)
     } catch {
       setVerifyError({ hint: '连接微信接口失败，请检查网络', ips: [], raw: '' })
     } finally {
@@ -634,7 +656,7 @@ const WechatSettings = () => {
       </div>
 
       {/* 添加 / 修改账号：基础凭据与书本外观分 Tabs，避免单屏拥挤 */}
-      <Dialog open={isAddOpen} onOpenChange={setIsAddOpen}>
+      <Dialog open={isAddOpen} onOpenChange={handleDialogOpenChange}>
         <DialogContent
           aria-describedby={void 0}
           className="flex max-h-[90vh] max-w-md flex-col overflow-y-auto rounded-lg max-[480px]:max-w-[calc(100vw-2rem)]"
@@ -702,23 +724,34 @@ const WechatSettings = () => {
                 <div className="relative">
                   <Input
                     id="wechat-secret"
-                    type={isShowSecret ? 'text' : 'password'}
+                    type={!isEditing && isShowSecret ? 'text' : 'password'}
                     value={appSecret}
                     onChange={(event) => setAppSecret(event.target.value)}
-                    placeholder="32 位密钥，仅在微信开发者平台可见"
+                    placeholder={
+                      isEditing
+                        ? '留空保持原密钥不变，输入新密钥将覆盖'
+                        : '32 位密钥，仅在微信开发者平台可见'
+                    }
                     spellCheck={false}
-                    autoComplete="off"
-                    className="pr-10 font-mono text-sm"
+                    autoComplete="new-password"
+                    className={isEditing ? 'font-mono text-sm' : 'pr-10 font-mono text-sm'}
                   />
-                  <button
-                    type="button"
-                    onClick={() => setIsShowSecret(!isShowSecret)}
-                    aria-label={isShowSecret ? '隐藏密钥' : '显示密钥'}
-                    className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground transition-colors hover:text-foreground"
-                  >
-                    {isShowSecret ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
-                  </button>
+                  {!isEditing && (
+                    <button
+                      type="button"
+                      onClick={() => setIsShowSecret(!isShowSecret)}
+                      aria-label={isShowSecret ? '隐藏密钥' : '显示密钥'}
+                      className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground transition-colors hover:text-foreground"
+                    >
+                      {isShowSecret ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+                    </button>
+                  )}
                 </div>
+                {isEditing && (
+                  <p className="text-[11px] text-muted-foreground">
+                    原密钥已锁定不可查看；若需更换，直接粘贴新密钥并验证保存
+                  </p>
+                )}
               </div>
             </TabsContent>
 
@@ -883,7 +916,7 @@ const WechatSettings = () => {
 
           {isNotNil(verifyError) && <VerifyErrorCard failure={verifyError} />}
           <DialogFooter>
-            <Button variant="outline" onClick={() => setIsAddOpen(false)}>
+            <Button variant="outline" onClick={() => handleDialogOpenChange(false)}>
               取消
             </Button>
             <Button onClick={() => void submit()} disabled={!isFormReady || isAvatarInvalid || isVerifying}>
