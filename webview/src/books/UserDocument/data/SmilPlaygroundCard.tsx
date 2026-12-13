@@ -44,6 +44,7 @@ export function SmilPlaygroundCard(props: I_SmilPlaygroundCardProps) {
 
   return (
     <div
+      data-expub-prose-ignore=""
       className="not-prose my-5 overflow-hidden rounded-xl border"
       style={{
         borderColor: 'var(--border, rgba(128,128,128,0.22))',

@@ -450,6 +450,33 @@ const Settings: React.FC = () => {
                   {fields.bookSkins.find((skin) => skin.id === book.skin)?.description}
                 </p>
               </div>
+
+              {/* 代码块高亮主题：独立于站点明暗主题，名单来自套件（fields.codeThemes） */}
+              <div className="space-y-2">
+                <label className="text-sm font-medium">代码块高亮主题</label>
+                <div className="flex flex-wrap gap-2">
+                  {fields.codeThemes.map((item) => (
+                    <button
+                      key={item.id}
+                      type="button"
+                      title={item.description}
+                      aria-pressed={book.codeTheme === item.id}
+                      onClick={() => setBookSetting('codeTheme', item.id)}
+                      className={cn(
+                        'rounded-full border px-3 py-1 text-sm transition-colors',
+                        book.codeTheme === item.id
+                          ? 'border-primary bg-primary text-primary-foreground'
+                          : 'border-border bg-background text-foreground hover:bg-accent'
+                      )}
+                    >
+                      {item.label}
+                    </button>
+                  ))}
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  {fields.codeThemes.find((item) => item.id === book.codeTheme)?.description}
+                </p>
+              </div>
             </div>
           </CardContent>
         </Card>
