@@ -10,6 +10,7 @@ import { WechatMpIcon } from '@apps/WechatSettings/icon'
 import {
   activeWechatAccountIdAtom,
   resolveWechatBookAppearance,
+  resolveWechatBookCoverName,
   wechatApiAccountsAtom,
 } from '@apps/WechatSettings/store/configStore'
 import routerPaths from '@dev/router/paths'
@@ -69,23 +70,40 @@ export default function PublisherAccountManager() {
             const usableAvatar = avatarUrl !== '' && isWebImageUrl(avatarUrl) ? avatarUrl : void 0
             const displayName = account.name.trim() !== '' ? account.name : account.appId
             const initial = defaultTo(displayName[0], '微')
+            const isHideCoverTitle = appearance.coverTitleMode === 'hidden'
+            const coverName = resolveWechatBookCoverName({
+              mode: appearance.coverTitleMode,
+              customTitle: appearance.coverTitle,
+              fallbackName: displayName,
+            })
 
             return (
               <BookCard
                 key={account.id}
                 onClick={() => handleOpenAccountDraft(account.id)}
                 initial={initial}
-                name={displayName}
+                name={coverName}
                 avatar={usableAvatar}
                 avatarRadius={appearance.avatarRadius}
                 spineColors={appearance.spine}
                 coverColors={appearance.cover}
                 textColor={appearance.textColor}
+                isHideCoverTitle={isHideCoverTitle}
+                title={`进入「${displayName}」草稿箱`}
                 badge={
-                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-slate-200 dark:bg-slate-700 text-[11px] text-slate-600 dark:text-slate-300">
-                    <FileStack className="size-2.5" />
-                    <span>草稿箱</span>
-                  </span>
+                  isHideCoverTitle ? (
+                    <span
+                      className="inline-flex max-w-[136px] items-center rounded-full bg-slate-200 dark:bg-slate-700 px-2.5 py-0.5 text-[11px] font-medium text-slate-700 dark:text-slate-200"
+                      title={displayName}
+                    >
+                      <span className="truncate">{displayName}</span>
+                    </span>
+                  ) : (
+                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-slate-200 dark:bg-slate-700 text-[11px] text-slate-600 dark:text-slate-300">
+                      <FileStack className="size-2.5" />
+                      <span>草稿箱</span>
+                    </span>
+                  )
                 }
               />
             )
@@ -132,6 +150,8 @@ export function BookCard({
   textColor,
   articleCount,
   badge,
+  isHideCoverTitle = false,
+  title,
 }: {
   onClick: () => void
   initial: string
@@ -143,6 +163,8 @@ export function BookCard({
   textColor?: string
   articleCount?: number
   badge?: React.ReactNode
+  isHideCoverTitle?: boolean
+  title?: string
 }) {
   const spineGrad = `linear-gradient(to bottom, ${spineColors[0]}, ${spineColors[1]})`
   const coverGrad = `linear-gradient(to bottom right, ${coverColors[0]}, ${coverColors[1]})`
@@ -155,10 +177,12 @@ export function BookCard({
 
   const isStringAvatarUsable = isString(avatar) && avatar !== '' && !isAvatarBroken
   const resolvedCount = defaultTo(articleCount, 0)
+  const avatarSizeClass = isHideCoverTitle ? 'w-[72px] h-[72px]' : 'w-[64px] h-[64px]'
 
   return (
     <div
       onClick={onClick}
+      title={title}
       className="group cursor-pointer relative"
       style={{ width: 125, height: 155 }}
       onMouseEnter={() => setIsHovered(true)}
@@ -262,13 +286,18 @@ export function BookCard({
           className="absolute top-2 bottom-2 left-[12px] w-[2px] pointer-events-none z-[3]"
           style={{ background: 'repeating-linear-gradient(to bottom, rgba(0,0,0,0.08) 0px, rgba(0,0,0,0.08) 5px, transparent 5px, transparent 10px)' }}
         />
-        {/* 头像 */}
-        <div className="h-[88px] flex flex-col items-center justify-end relative z-10 pb-1 pl-[8px]">
+        {/* 头像（隐藏封面文字时垂直居中并略微放大） */}
+        <div
+          className={cn(
+            'flex flex-col items-center relative z-10 pl-[8px]',
+            isHideCoverTitle ? 'flex-1 justify-center' : 'h-[88px] justify-end pb-1',
+          )}
+        >
           {isStringAvatarUsable ? (
             <img
               src={avatar}
               alt={isString(name) ? name : name.join('')}
-              className="w-[64px] h-[64px] object-cover group-hover:scale-105 transition-transform duration-300"
+              className={cn(avatarSizeClass, 'object-cover group-hover:scale-105 transition-transform duration-300')}
               style={{ borderRadius: defaultTo(avatarRadius, 0) }}
               referrerPolicy="no-referrer"
               draggable={false}
@@ -276,35 +305,49 @@ export function BookCard({
             />
           ) : isNotNil(avatar) && !isString(avatar) ? (
             <div
-              className="w-[64px] h-[64px] group-hover:scale-105 transition-transform duration-300"
+              className={cn(avatarSizeClass, 'group-hover:scale-105 transition-transform duration-300')}
               style={{ borderRadius: defaultTo(avatarRadius, 0) }}
             >
               {avatar}
             </div>
           ) : (
             <div
-              className="w-[64px] h-[64px] flex items-center justify-center text-white text-xl font-medium group-hover:scale-105 transition-transform duration-300"
+              className={cn(
+                avatarSizeClass,
+                'flex items-center justify-center text-white text-xl font-medium group-hover:scale-105 transition-transform duration-300',
+              )}
               style={{ background: spineGrad, borderRadius: defaultTo(avatarRadius, 0) }}
             >
               {initial}
             </div>
           )}
         </div>
-        {/* 名称 */}
-        <div
-          className="px-2 flex-1 flex items-center justify-center text-center relative z-10 ml-[6px]"
-          style={{ color: defaultTo(textColor, googleColors.gray900) }}
-        >
-          {!isString(name) ? (
-            <div className="flex flex-col leading-snug">
-              {name.map((line, i) => (
-                <span key={i} className="text-sm font-normal">{line}</span>
-              ))}
-            </div>
-          ) : (
-            <span className="text-base font-normal leading-tight truncate w-full">{name}</span>
-          )}
-        </div>
+        {/* 名称（隐藏封面文字模式时不渲染；单字符串自动最多折成两行，自定义数组逐行展示） */}
+        {!isHideCoverTitle && (
+          <div
+            className="px-2 flex-1 flex items-center justify-center text-center relative z-10 ml-[6px]"
+            style={{ color: defaultTo(textColor, googleColors.gray900) }}
+          >
+            {!isString(name) ? (
+              <div className="flex flex-col leading-snug max-w-full">
+                {name.map((line, i) => (
+                  <span key={i} className="text-sm font-normal truncate max-w-full">
+                    {line}
+                  </span>
+                ))}
+              </div>
+            ) : (
+              <span
+                className={cn(
+                  'font-normal leading-snug line-clamp-2 break-words w-full',
+                  name.length <= 4 ? 'text-base' : 'text-sm',
+                )}
+              >
+                {name}
+              </span>
+            )}
+          </div>
+        )}
       </div>
 
       {/* 底部角标（微信账号显示草稿箱，ArticleViewer 侧栏弹窗继续显示文章数） */}

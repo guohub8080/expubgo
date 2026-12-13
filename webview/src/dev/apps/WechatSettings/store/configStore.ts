@@ -2,16 +2,25 @@ import { atomWithStorage } from 'jotai/utils'
 import { defaultTo } from 'es-toolkit/compat'
 import { isNotNil } from 'es-toolkit/predicate'
 
-/** 首页公众号书本卡片外观：书脊渐变 2 色 + 封面渐变 2 色 + 可选标题字色 */
+/** 首页书本封面文字模式：跟随账号名 / 自定义 1–2 行 / 隐藏封面文字（名字改放书底胶囊） */
+export type T_WechatBookCoverTitleMode = 'auto' | 'custom' | 'hidden'
+
+/** 首页公众号书本卡片外观：书脊渐变 2 色 + 封面渐变 2 色 + 可选标题字色 + 封面文字配置 */
 export interface I_WechatAccountBookTheme {
   spine: [string, string]
   cover: [string, string]
   textColor?: string
+  coverTitleMode?: T_WechatBookCoverTitleMode
+  /** coverTitleMode === 'custom' 时生效，支持回车分成最多 2 行 */
+  coverTitle?: string
 }
 
-export interface I_WechatAccountBookPreset extends I_WechatAccountBookTheme {
+export interface I_WechatAccountBookPreset {
   id: string
   label: string
+  spine: [string, string]
+  cover: [string, string]
+  textColor?: string
 }
 
 export const DEFAULT_BOOK_AVATAR_RADIUS = '12px'
@@ -61,6 +70,8 @@ export function resolveWechatBookAppearance({
   cover: [string, string]
   textColor?: string
   avatarRadius: string
+  coverTitleMode: T_WechatBookCoverTitleMode
+  coverTitle: string
 } {
   const safeIndex =
     ((fallbackIndex % AUTO_ROTATE_PRESET_COUNT) + AUTO_ROTATE_PRESET_COUNT) %
@@ -76,7 +87,32 @@ export function resolveWechatBookAppearance({
   const textColor = isNotNil(theme) ? theme.textColor : fallback.textColor
   const rawRadius = isNotNil(account) ? defaultTo(account.avatarRadius, '').trim() : ''
   const avatarRadius = rawRadius !== '' ? rawRadius : DEFAULT_BOOK_AVATAR_RADIUS
-  return { spine, cover, textColor, avatarRadius }
+  const rawMode = isNotNil(theme) ? theme.coverTitleMode : void 0
+  const coverTitleMode: T_WechatBookCoverTitleMode =
+    rawMode === 'custom' || rawMode === 'hidden' ? rawMode : 'auto'
+  const coverTitle = isNotNil(theme) ? defaultTo(theme.coverTitle, '') : ''
+  return { spine, cover, textColor, avatarRadius, coverTitleMode, coverTitle }
+}
+
+/** 按封面文字模式计算传给 BookCard 的名称（字符串或最多 2 行数组） */
+export function resolveWechatBookCoverName({
+  mode,
+  customTitle,
+  fallbackName,
+}: {
+  mode: T_WechatBookCoverTitleMode
+  customTitle: string
+  fallbackName: string
+}): string | string[] {
+  if (mode === 'custom') {
+    const lines = customTitle
+      .split(/\r?\n/)
+      .map((line) => line.trim())
+      .filter((line) => line !== '')
+      .slice(0, 2)
+    if (lines.length > 0) return lines
+  }
+  return fallbackName
 }
 
 /** 单 key 落盘；列表项删除 = 从数组移除 */

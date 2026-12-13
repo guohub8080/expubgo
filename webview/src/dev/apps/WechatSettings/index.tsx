@@ -8,7 +8,7 @@
  */
 import { useEffect, useState, type ReactNode } from 'react'
 import { useAtomValue, useSetAtom } from 'jotai'
-import { AlertCircle, ArrowUpRight, CheckCircle2, Copy, Eye, EyeOff, Fingerprint, KeyRound, Loader2, Lock, Network, Pencil, Plus, Trash2 } from 'lucide-react'
+import { AlertCircle, ArrowUpRight, CheckCircle2, Copy, Eye, EyeOff, FileStack, Fingerprint, KeyRound, Loader2, Lock, Network, Pencil, Plus, Trash2 } from 'lucide-react'
 import { HexColorPicker } from 'react-colorful'
 import toast from 'react-hot-toast'
 import { isNil, isNotNil } from 'es-toolkit/predicate'
@@ -28,9 +28,11 @@ import {
   DEFAULT_BOOK_AVATAR_RADIUS,
   DEFAULT_WECHAT_BOOK_PRESETS,
   resolveWechatBookAppearance,
+  resolveWechatBookCoverName,
   wechatApiAccountsAtom,
   type I_WechatAccountBookPreset,
   type I_WechatApiAccount,
+  type T_WechatBookCoverTitleMode,
 } from './store/configStore'
 import { WechatDevPlatformIcon, WechatSettingsIcon } from './icon'
 
@@ -407,6 +409,8 @@ const WechatSettings = () => {
   const [coverStart, setCoverStart] = useState(DEFAULT_WECHAT_BOOK_PRESETS[0].cover[0])
   const [coverEnd, setCoverEnd] = useState(DEFAULT_WECHAT_BOOK_PRESETS[0].cover[1])
   const [bookTextColor, setBookTextColor] = useState<string | undefined>(void 0)
+  const [coverTitleMode, setCoverTitleMode] = useState<T_WechatBookCoverTitleMode>('auto')
+  const [coverTitle, setCoverTitle] = useState('')
   const [avatarRadiusPx, setAvatarRadiusPx] = useState(() => parseAvatarRadiusPx(DEFAULT_BOOK_AVATAR_RADIUS))
   const [isShowSecret, setIsShowSecret] = useState(false)
   const [isVerifying, setIsVerifying] = useState(false)
@@ -430,6 +434,12 @@ const WechatSettings = () => {
   const previewName = name.trim() !== '' ? name.trim() : '公众号名称'
   const previewInitial = defaultTo(previewName[0], '微')
   const previewAvatar = avatarUrl.trim() !== '' && isWebImageUrl(avatarUrl.trim()) ? avatarUrl.trim() : void 0
+  const isPreviewHideCoverTitle = coverTitleMode === 'hidden'
+  const previewCoverName = resolveWechatBookCoverName({
+    mode: coverTitleMode,
+    customTitle: coverTitle,
+    fallbackName: previewName,
+  })
 
   const applyPreset = (preset: I_WechatAccountBookPreset) => {
     setSpineTop(preset.spine[0])
@@ -453,6 +463,8 @@ const WechatSettings = () => {
     setCoverStart(initialAppearance.cover[0])
     setCoverEnd(initialAppearance.cover[1])
     setBookTextColor(initialAppearance.textColor)
+    setCoverTitleMode(initialAppearance.coverTitleMode)
+    setCoverTitle(initialAppearance.coverTitle)
     setAvatarRadiusPx(parseAvatarRadiusPx(initialAppearance.avatarRadius))
     setIsShowSecret(false)
     setVerifyError(null)
@@ -473,6 +485,8 @@ const WechatSettings = () => {
     setCoverStart(appearance.cover[0])
     setCoverEnd(appearance.cover[1])
     setBookTextColor(appearance.textColor)
+    setCoverTitleMode(appearance.coverTitleMode)
+    setCoverTitle(appearance.coverTitle)
     setAvatarRadiusPx(parseAvatarRadiusPx(appearance.avatarRadius))
     setIsShowSecret(false)
     setVerifyError(null)
@@ -497,10 +511,13 @@ const WechatSettings = () => {
     const trimmedSecret = appSecret.trim()
     const effectiveSecret =
       isNotNil(existing) && trimmedSecret === '' ? existing.appSecret : trimmedSecret
+    const trimmedCoverTitle = coverTitle.trim()
     const bookTheme = {
       spine: resolvedSpine,
       cover: resolvedCover,
       ...(isNotNil(bookTextColor) ? { textColor: bookTextColor } : {}),
+      coverTitleMode,
+      ...(coverTitleMode === 'custom' && trimmedCoverTitle !== '' ? { coverTitle: trimmedCoverTitle } : {}),
     }
     const next = {
       name: name.trim(),
@@ -756,38 +773,101 @@ const WechatSettings = () => {
             </TabsContent>
 
             <TabsContent value="appearance" className="mt-4 space-y-5">
-              {/* 顶部居中实时书本预览舞台 */}
-              <div className="flex items-center justify-center rounded-xl border border-border/70 bg-muted/30 py-5">
+              {/* 顶部居中实时书本预览舞台（含底部胶囊，所见即所得） */}
+              <div className="flex items-center justify-center rounded-xl border border-border/70 bg-muted/30 pt-5 pb-12">
                 <BookCard
                   onClick={() => {}}
                   initial={previewInitial}
-                  name={previewName}
+                  name={previewCoverName}
                   avatar={previewAvatar}
                   avatarRadius={resolvedAvatarRadius}
                   spineColors={resolvedSpine}
                   coverColors={resolvedCover}
                   textColor={bookTextColor}
-                  badge={<></>}
+                  isHideCoverTitle={isPreviewHideCoverTitle}
+                  badge={
+                    isPreviewHideCoverTitle ? (
+                      <span className="inline-flex max-w-[136px] items-center rounded-full bg-slate-200 dark:bg-slate-700 px-2.5 py-0.5 text-[11px] font-medium text-slate-700 dark:text-slate-200">
+                        <span className="truncate">{previewName}</span>
+                      </span>
+                    ) : (
+                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-slate-200 dark:bg-slate-700 text-[11px] text-slate-600 dark:text-slate-300">
+                        <FileStack className="size-2.5" />
+                        <span>草稿箱</span>
+                      </span>
+                    )
+                  }
                 />
+              </div>
+
+              {/* 封面文字显示方式：跟随账号名 / 自定义两行 / 隐藏（名字移至书底胶囊） */}
+              <div className="space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <Label className="text-xs text-muted-foreground">封面文字</Label>
+                  <Tabs
+                    value={coverTitleMode}
+                    onValueChange={(value) => {
+                      const nextMode: T_WechatBookCoverTitleMode =
+                        value === 'custom' || value === 'hidden' ? value : 'auto'
+                      if (nextMode === 'custom' && coverTitle.trim() === '' && name.trim() !== '') {
+                        setCoverTitle(name.trim())
+                      }
+                      setCoverTitleMode(nextMode)
+                    }}
+                  >
+                    <TabsList className="h-7 p-0.5">
+                      <TabsTrigger value="auto" className="h-6 px-2 text-[11px]">
+                        跟随账号名
+                      </TabsTrigger>
+                      <TabsTrigger value="custom" className="h-6 px-2 text-[11px]">
+                        自定义
+                      </TabsTrigger>
+                      <TabsTrigger value="hidden" className="h-6 px-2 text-[11px]">
+                        隐藏
+                      </TabsTrigger>
+                    </TabsList>
+                  </Tabs>
+                </div>
+                {coverTitleMode === 'custom' && (
+                  <div className="space-y-1">
+                    <Textarea
+                      value={coverTitle}
+                      onChange={(event) => setCoverTitle(event.target.value)}
+                      placeholder={'第一行\n第二行（按回车换行，最多两行）'}
+                      rows={2}
+                      className="min-h-14 resize-none text-sm leading-snug"
+                    />
+                    <p className="text-[11px] text-muted-foreground">
+                      按回车分成两行；留空时自动回落为账号名称
+                    </p>
+                  </div>
+                )}
+                {coverTitleMode === 'hidden' && (
+                  <p className="text-[11px] text-muted-foreground">
+                    封面仅保留居中头像，账号名称改在书本底部胶囊展示
+                  </p>
+                )}
               </div>
 
               {/* 配色预设：6 套干净双色小书色块 */}
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
                   <Label className="text-xs text-muted-foreground">快捷配色</Label>
-                  <Tabs
-                    value={isNotNil(bookTextColor) ? 'light' : 'dark'}
-                    onValueChange={(value) => setBookTextColor(value === 'light' ? LIGHT_BOOK_TEXT_COLOR : void 0)}
-                  >
-                    <TabsList className="h-7 p-0.5">
-                      <TabsTrigger value="dark" className="h-6 px-2.5 text-[11px]">
-                        深色字
-                      </TabsTrigger>
-                      <TabsTrigger value="light" className="h-6 px-2.5 text-[11px]">
-                        浅色字
-                      </TabsTrigger>
-                    </TabsList>
-                  </Tabs>
+                  {!isPreviewHideCoverTitle && (
+                    <Tabs
+                      value={isNotNil(bookTextColor) ? 'light' : 'dark'}
+                      onValueChange={(value) => setBookTextColor(value === 'light' ? LIGHT_BOOK_TEXT_COLOR : void 0)}
+                    >
+                      <TabsList className="h-7 p-0.5">
+                        <TabsTrigger value="dark" className="h-6 px-2.5 text-[11px]">
+                          深色字
+                        </TabsTrigger>
+                        <TabsTrigger value="light" className="h-6 px-2.5 text-[11px]">
+                          浅色字
+                        </TabsTrigger>
+                      </TabsList>
+                    </Tabs>
+                  )}
                 </div>
                 <div className="grid grid-cols-6 gap-2.5 pt-0.5">
                   {DEFAULT_WECHAT_BOOK_PRESETS.map((preset) => {
