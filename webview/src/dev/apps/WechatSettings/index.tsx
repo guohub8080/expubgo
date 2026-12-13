@@ -9,12 +9,16 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { useAtomValue, useSetAtom } from 'jotai'
 import { AlertCircle, ArrowUpRight, CheckCircle2, Copy, Eye, EyeOff, Fingerprint, KeyRound, Loader2, Network, Pencil, Plus, Trash2 } from 'lucide-react'
+import { HexColorPicker } from 'react-colorful'
 import toast from 'react-hot-toast'
 import { isNil, isNotNil } from 'es-toolkit/predicate'
-import { defaultTo } from 'es-toolkit/compat'
+import { clamp, defaultTo, isFinite } from 'es-toolkit/compat'
 import { Button } from '@shadcn/components/ui/button.tsx'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@shadcn/components/ui/dialog.tsx'
 import { Input } from '@shadcn/components/ui/input.tsx'
+import { Popover, PopoverContent, PopoverTrigger } from '@shadcn/components/ui/popover.tsx'
+import { Slider } from '@shadcn/components/ui/slider.tsx'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@shadcn/components/ui/tabs.tsx'
 import { Textarea } from '@shadcn/components/ui/textarea.tsx'
 import { Label } from '@shadcn/components/ui/label.tsx'
 import { fetchHttpTextDesktop } from '@dev/desktop'
@@ -131,72 +135,100 @@ function CredentialTile({ label, value, isMaskable }: { label: string; value: st
   )
 }
 
-/** 首页书本头像圆角快捷档 */
-const AVATAR_RADIUS_OPTIONS = [
-  { label: '直角', value: '0px' },
-  { label: '微圆', value: '8px' },
-  { label: '标准', value: '12px' },
-  { label: '大圆角', value: '20px' },
-  { label: '圆形', value: '50%' },
-]
+/** 书本封面头像是 64×64，圆角 32px 即正圆（50%） */
+const MAX_AVATAR_RADIUS_PX = 32
 
 /** 深色封面配套的浅色标题字色 */
-const LIGHT_BOOK_TEXT_COLOR = '#f8fafc'
+const LIGHT_BOOK_TEXT_COLOR = '#F8FAFC'
 
 const HEX6_RE = /^#[0-9a-f]{6}$/i
 const HEX3_RE = /^#([0-9a-f])([0-9a-f])([0-9a-f])$/i
 
-/** 原生 <input type="color"> 严格要求 6 位 #rrggbb；用户输入半截时回落到上一个合法色 */
-function toColorPickerHex({ value, fallback }: { value: string; fallback: string }): string {
+/** 规整为合法 6 位大写 #RRGGBB；输入不完整时回落到上一个合法色 */
+function toValidHex({ value, fallback }: { value: string; fallback: string }): string {
   const trimmed = value.trim()
-  if (HEX6_RE.test(trimmed)) return trimmed
+  if (HEX6_RE.test(trimmed)) return trimmed.toUpperCase()
   const shortMatch = HEX3_RE.exec(trimmed)
   if (isNotNil(shortMatch)) {
-    return `#${shortMatch[1]}${shortMatch[1]}${shortMatch[2]}${shortMatch[2]}${shortMatch[3]}${shortMatch[3]}`
+    return `#${shortMatch[1]}${shortMatch[1]}${shortMatch[2]}${shortMatch[2]}${shortMatch[3]}${shortMatch[3]}`.toUpperCase()
   }
-  return fallback
+  return fallback.toUpperCase()
 }
 
-/** 单个书本颜色输入项：色块取色器 + 十六进制手动输入 */
-function BookColorField({
-  id,
+/** 将存储的 avatarRadius（'0px' / '12px' / '50%'）映射为滑块数值 0..32 */
+function parseAvatarRadiusPx(raw: string): number {
+  const trimmed = raw.trim()
+  if (trimmed.endsWith('%')) {
+    const pct = Number.parseFloat(trimmed)
+    return isFinite(pct) ? clamp(Math.round((pct / 50) * MAX_AVATAR_RADIUS_PX), 0, MAX_AVATAR_RADIUS_PX) : 12
+  }
+  const px = Number.parseFloat(trimmed)
+  return isFinite(px) ? clamp(Math.round(px), 0, MAX_AVATAR_RADIUS_PX) : 12
+}
+
+/** 滑块数值 0..32 转为 CSS 圆角值（到顶 32 输出 '50%'） */
+function formatAvatarRadiusValue(px: number): string {
+  if (px >= MAX_AVATAR_RADIUS_PX) return '50%'
+  return `${clamp(Math.round(px), 0, MAX_AVATAR_RADIUS_PX)}px`
+}
+
+/** shadcn Popover + HexColorPicker 取色器按钮，与 ActionPanel 视觉体系保持一致 */
+function BookColorPicker({
   label,
   value,
   fallback,
   onChange,
 }: {
-  id: string
   label: string
   value: string
   fallback: string
   onChange: (next: string) => void
 }) {
-  const pickerValue = toColorPickerHex({ value, fallback })
+  const validHex = toValidHex({ value, fallback })
   return (
-    <div className="space-y-1">
-      <label htmlFor={id} className="block text-[11px] text-muted-foreground select-none">
-        {label}
-      </label>
-      <div className="flex items-center gap-1.5 rounded-md border border-input bg-background px-2 py-1 focus-within:ring-1 focus-within:ring-ring">
-        <input
-          type="color"
-          value={pickerValue}
-          onChange={(event) => onChange(event.target.value)}
-          aria-label={`选择${label}`}
-          className="size-5 shrink-0 cursor-pointer rounded border border-border/60 bg-transparent p-0"
-        />
-        <input
-          id={id}
-          type="text"
-          value={value}
-          onChange={(event) => onChange(event.target.value.replace(/\s+/g, ''))}
-          spellCheck={false}
-          autoComplete="off"
-          maxLength={9}
-          className="w-full min-w-0 bg-transparent font-mono text-xs text-foreground outline-none"
-        />
-      </div>
-    </div>
+    <Popover modal>
+      <PopoverTrigger asChild>
+        <Button
+          type="button"
+          variant="outline"
+          className="h-9 w-full justify-between gap-2 px-2.5 font-normal"
+        >
+          <span className="flex min-w-0 items-center gap-2">
+            <span
+              className="size-4 shrink-0 rounded border border-black/15 shadow-xs"
+              style={{ backgroundColor: validHex }}
+            />
+            <span className="truncate text-xs text-muted-foreground">{label}</span>
+          </span>
+          <span className="shrink-0 font-mono text-[11px] text-foreground/80">{validHex}</span>
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent className="z-[60] w-auto p-4 pointer-events-auto" align="center" sideOffset={8}>
+        <div className="flex flex-col items-center space-y-3">
+          <HexColorPicker
+            color={validHex}
+            onChange={(color) => onChange(color.toUpperCase())}
+            style={{ width: '220px', height: '164px' }}
+          />
+          <div className="flex items-center gap-2" style={{ width: '220px' }}>
+            <div
+              className="size-9 shrink-0 rounded-md border border-border"
+              style={{ backgroundColor: validHex }}
+            />
+            <Input
+              type="text"
+              value={value.toUpperCase()}
+              onChange={(event) => onChange(event.target.value.replace(/\s+/g, '').toUpperCase())}
+              spellCheck={false}
+              autoComplete="off"
+              maxLength={7}
+              placeholder={fallback}
+              className="h-9 flex-1 font-mono text-xs"
+            />
+          </div>
+        </div>
+      </PopoverContent>
+    </Popover>
   )
 }
 
@@ -236,11 +268,13 @@ function AccountCard({
   account,
   index,
   onEdit,
+  onEditAppearance,
   onRemove,
 }: {
   account: I_WechatApiAccount
   index: number
   onEdit: () => void
+  onEditAppearance: () => void
   onRemove: () => void
 }) {
   const appearance = resolveWechatBookAppearance({ account, fallbackIndex: index })
@@ -249,10 +283,12 @@ function AccountCard({
       <div className="flex items-center gap-2">
         <AvatarView url={defaultTo(account.avatarUrl, '')} className="size-9 rounded-lg" />
         <p className="min-w-0 flex-1 truncate text-sm font-semibold">{account.name}</p>
-        <span
-          className="hidden h-5 w-4 shrink-0 overflow-hidden rounded-[3px] border border-border/80 min-[420px]:inline-flex"
-          title={`首页书本外观（圆角 ${appearance.avatarRadius}）`}
-          aria-hidden
+        <button
+          type="button"
+          onClick={onEditAppearance}
+          className="hidden h-5 w-4 shrink-0 cursor-pointer overflow-hidden rounded-[3px] border border-border/80 transition-transform hover:scale-110 min-[420px]:inline-flex"
+          title="调整首页书本外观"
+          aria-label={`调整「${account.name}」的首页书本外观`}
         >
           <span
             className="h-full w-1.5"
@@ -262,7 +298,7 @@ function AccountCard({
             className="h-full flex-1"
             style={{ background: `linear-gradient(to bottom right, ${appearance.cover[0]}, ${appearance.cover[1]})` }}
           />
-        </span>
+        </button>
         <span className="inline-flex shrink-0 items-center gap-0.5 rounded-full bg-emerald-500/10 px-1 py-px text-[10px] font-normal text-emerald-600 min-[360px]:pl-1.5">
           <CheckCircle2 className="size-2.5" />
           <span className="hidden min-[360px]:inline">已验证</span>
@@ -356,6 +392,7 @@ const WechatSettings = () => {
   const [isAddOpen, setIsAddOpen] = useState(false)
   /** 编辑中的账号 id：非空 = 对话框是「修改」形态 */
   const [editingId, setEditingId] = useState<string | null>(null)
+  const [dialogTab, setDialogTab] = useState<'basic' | 'appearance'>('basic')
   const [name, setName] = useState('')
   const [appId, setAppId] = useState('')
   const [appSecret, setAppSecret] = useState('')
@@ -365,7 +402,7 @@ const WechatSettings = () => {
   const [coverStart, setCoverStart] = useState(DEFAULT_WECHAT_BOOK_PRESETS[0].cover[0])
   const [coverEnd, setCoverEnd] = useState(DEFAULT_WECHAT_BOOK_PRESETS[0].cover[1])
   const [bookTextColor, setBookTextColor] = useState<string | undefined>(void 0)
-  const [avatarRadius, setAvatarRadius] = useState(DEFAULT_BOOK_AVATAR_RADIUS)
+  const [avatarRadiusPx, setAvatarRadiusPx] = useState(() => parseAvatarRadiusPx(DEFAULT_BOOK_AVATAR_RADIUS))
   const [isShowSecret, setIsShowSecret] = useState(false)
   const [isVerifying, setIsVerifying] = useState(false)
   const [verifyError, setVerifyError] = useState<I_VerifyFailure | null>(null)
@@ -376,14 +413,14 @@ const WechatSettings = () => {
   const isEditing = isNotNil(editingId)
   const fallbackAppearance = resolveWechatBookAppearance({ fallbackIndex: accounts.length })
   const resolvedSpine: [string, string] = [
-    toColorPickerHex({ value: spineTop, fallback: fallbackAppearance.spine[0] }),
-    toColorPickerHex({ value: spineBottom, fallback: fallbackAppearance.spine[1] }),
+    toValidHex({ value: spineTop, fallback: fallbackAppearance.spine[0] }),
+    toValidHex({ value: spineBottom, fallback: fallbackAppearance.spine[1] }),
   ]
   const resolvedCover: [string, string] = [
-    toColorPickerHex({ value: coverStart, fallback: fallbackAppearance.cover[0] }),
-    toColorPickerHex({ value: coverEnd, fallback: fallbackAppearance.cover[1] }),
+    toValidHex({ value: coverStart, fallback: fallbackAppearance.cover[0] }),
+    toValidHex({ value: coverEnd, fallback: fallbackAppearance.cover[1] }),
   ]
-  const resolvedAvatarRadius = avatarRadius.trim() !== '' ? avatarRadius.trim() : DEFAULT_BOOK_AVATAR_RADIUS
+  const resolvedAvatarRadius = formatAvatarRadiusValue(avatarRadiusPx)
   const previewName = name.trim() !== '' ? name.trim() : '公众号名称'
   const previewInitial = defaultTo(previewName[0], '微')
   const previewAvatar = avatarUrl.trim() !== '' && isWebImageUrl(avatarUrl.trim()) ? avatarUrl.trim() : void 0
@@ -400,6 +437,7 @@ const WechatSettings = () => {
   const openAdd = () => {
     const initialAppearance = resolveWechatBookAppearance({ fallbackIndex: accounts.length })
     setEditingId(null)
+    setDialogTab('basic')
     setName('')
     setAppId('')
     setAppSecret('')
@@ -409,16 +447,17 @@ const WechatSettings = () => {
     setCoverStart(initialAppearance.cover[0])
     setCoverEnd(initialAppearance.cover[1])
     setBookTextColor(initialAppearance.textColor)
-    setAvatarRadius(initialAppearance.avatarRadius)
+    setAvatarRadiusPx(parseAvatarRadiusPx(initialAppearance.avatarRadius))
     setIsShowSecret(false)
     setVerifyError(null)
     setIsAddOpen(true)
   }
 
   /** 打开修改对话框：表单预填该账号现值；只改名称/头像/外观不重新验证，改凭据则先验证 */
-  const openEdit = (account: I_WechatApiAccount, index: number) => {
+  const openEdit = (account: I_WechatApiAccount, index: number, initialTab: 'basic' | 'appearance' = 'basic') => {
     const appearance = resolveWechatBookAppearance({ account, fallbackIndex: index })
     setEditingId(account.id)
+    setDialogTab(initialTab)
     setName(account.name)
     setAppId(account.appId)
     setAppSecret(account.appSecret)
@@ -428,7 +467,7 @@ const WechatSettings = () => {
     setCoverStart(appearance.cover[0])
     setCoverEnd(appearance.cover[1])
     setBookTextColor(appearance.textColor)
-    setAvatarRadius(appearance.avatarRadius)
+    setAvatarRadiusPx(parseAvatarRadiusPx(appearance.avatarRadius))
     setIsShowSecret(false)
     setVerifyError(null)
     setIsAddOpen(true)
@@ -583,7 +622,8 @@ const WechatSettings = () => {
                   key={account.id}
                   account={account}
                   index={index}
-                  onEdit={() => openEdit(account, index)}
+                  onEdit={() => openEdit(account, index, 'basic')}
+                  onEditAppearance={() => openEdit(account, index, 'appearance')}
                   onRemove={() => remove(account)}
                 />
               ))}
@@ -593,35 +633,36 @@ const WechatSettings = () => {
         </div>
       </div>
 
-      {/* 添加 / 修改账号：点按钮弹出的对话框（错误就地展示，成功自动关闭） */}
+      {/* 添加 / 修改账号：基础凭据与书本外观分 Tabs，避免单屏拥挤 */}
       <Dialog open={isAddOpen} onOpenChange={setIsAddOpen}>
         <DialogContent
           aria-describedby={void 0}
-          className="flex max-h-[90vh] max-w-xl flex-col overflow-y-auto rounded-lg max-[540px]:max-w-[calc(100vw-2rem)]"
+          className="flex max-h-[90vh] max-w-md flex-col overflow-y-auto rounded-lg max-[480px]:max-w-[calc(100vw-2rem)]"
         >
           <DialogHeader>
             <DialogTitle>{isEditing ? '修改账号' : '添加账号'}</DialogTitle>
             <DialogDescription>
               {isEditing
-                ? '只改名称、头像或书本外观会直接保存；凭据有改动才重新验证'
+                ? '只改名称、头像或书本外观直接保存；凭据变动才重新验证'
                 : '先调官方接口验证凭据，通过才添加'}
             </DialogDescription>
           </DialogHeader>
-          <div className="space-y-4">
-            <div className="grid grid-cols-1 gap-4 min-[520px]:grid-cols-2">
-              <div className="space-y-1.5">
-                <Label htmlFor="wechat-account-name">账号名称</Label>
-                <Input
-                  id="wechat-account-name"
-                  value={name}
-                  onChange={(event) => setName(event.target.value)}
-                  placeholder="自定义备注，如「主号」「活动号」"
-                />
-              </div>
+
+          <Tabs
+            value={dialogTab}
+            onValueChange={(value) => setDialogTab(value === 'appearance' ? 'appearance' : 'basic')}
+            className="w-full"
+          >
+            <TabsList className="grid w-full grid-cols-2">
+              <TabsTrigger value="basic">基础与凭据</TabsTrigger>
+              <TabsTrigger value="appearance">书本外观</TabsTrigger>
+            </TabsList>
+
+            <TabsContent value="basic" className="mt-4 space-y-4">
               <div className="space-y-1.5">
                 <Label htmlFor="wechat-account-avatar">头像（网页链接，可选）</Label>
-                <div className="flex items-start gap-2">
-                  <AvatarView url={avatarUrl.trim()} className="size-9 rounded-lg" />
+                <div className="flex items-start gap-2.5">
+                  <AvatarView url={avatarUrl.trim()} className="size-10 rounded-lg" />
                   {/* 链接往往很长：多行文本域自动折行、随内容长高；粘贴夹带的换行与空格直接去掉 */}
                   <Textarea
                     id="wechat-account-avatar"
@@ -631,14 +672,20 @@ const WechatSettings = () => {
                     spellCheck={false}
                     autoComplete="off"
                     rows={1}
-                    className="min-h-9 flex-1 py-[7px] font-mono text-sm"
+                    className="min-h-10 flex-1 py-2 font-mono text-sm"
                   />
                 </div>
                 {isAvatarInvalid && <p className="text-xs text-destructive">仅支持 http/https 网页链接</p>}
               </div>
-            </div>
-
-            <div className="grid grid-cols-1 gap-4 min-[520px]:grid-cols-2">
+              <div className="space-y-1.5">
+                <Label htmlFor="wechat-account-name">账号名称</Label>
+                <Input
+                  id="wechat-account-name"
+                  value={name}
+                  onChange={(event) => setName(event.target.value)}
+                  placeholder="自定义备注，如「主号」「活动号」"
+                />
+              </div>
               <div className="space-y-1.5">
                 <Label htmlFor="wechat-appid">AppID（开发者 ID）</Label>
                 <Input
@@ -659,7 +706,7 @@ const WechatSettings = () => {
                     type={isShowSecret ? 'text' : 'password'}
                     value={appSecret}
                     onChange={(event) => setAppSecret(event.target.value)}
-                    placeholder="32 位密钥，仅在开发者平台可见"
+                    placeholder="32 位密钥，仅在微信开发者平台可见"
                     spellCheck={false}
                     autoComplete="off"
                     className="pr-10 font-mono text-sm"
@@ -674,163 +721,162 @@ const WechatSettings = () => {
                   </button>
                 </div>
               </div>
-            </div>
+            </TabsContent>
 
-            {/* 首页书本外观：实时 BookCard 预览 + 预设色板 + 书脊/封面 4 色 + 头像圆角 + 字色 */}
-            <div className="space-y-3 rounded-xl border border-border/80 bg-muted/25 p-3.5">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="text-xs font-semibold text-foreground select-none">首页书本外观</span>
-                <div className="inline-flex items-center rounded-md border border-border/80 bg-background p-0.5 text-[11px]">
-                  <button
-                    type="button"
-                    onClick={() => setBookTextColor(void 0)}
-                    className={`rounded px-2 py-0.5 transition-colors cursor-pointer ${
-                      isNil(bookTextColor)
-                        ? 'bg-primary text-primary-foreground font-medium'
-                        : 'text-muted-foreground hover:text-foreground'
-                    }`}
+            <TabsContent value="appearance" className="mt-4 space-y-5">
+              {/* 顶部居中实时书本预览舞台 */}
+              <div className="flex items-center justify-center rounded-xl border border-border/70 bg-muted/30 py-5">
+                <BookCard
+                  onClick={() => {}}
+                  initial={previewInitial}
+                  name={previewName}
+                  avatar={previewAvatar}
+                  avatarRadius={resolvedAvatarRadius}
+                  spineColors={resolvedSpine}
+                  coverColors={resolvedCover}
+                  textColor={bookTextColor}
+                  badge={<></>}
+                />
+              </div>
+
+              {/* 配色预设：6 套干净双色小书色块 */}
+              <div className="space-y-2">
+                <div className="flex items-center justify-between">
+                  <Label className="text-xs text-muted-foreground">快捷配色</Label>
+                  <Tabs
+                    value={isNotNil(bookTextColor) ? 'light' : 'dark'}
+                    onValueChange={(value) => setBookTextColor(value === 'light' ? LIGHT_BOOK_TEXT_COLOR : void 0)}
                   >
-                    深色字
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setBookTextColor(LIGHT_BOOK_TEXT_COLOR)}
-                    className={`rounded px-2 py-0.5 transition-colors cursor-pointer ${
-                      isNotNil(bookTextColor)
-                        ? 'bg-primary text-primary-foreground font-medium'
-                        : 'text-muted-foreground hover:text-foreground'
-                    }`}
-                  >
-                    浅色字
-                  </button>
+                    <TabsList className="h-7 p-0.5">
+                      <TabsTrigger value="dark" className="h-6 px-2.5 text-[11px]">
+                        深色字
+                      </TabsTrigger>
+                      <TabsTrigger value="light" className="h-6 px-2.5 text-[11px]">
+                        浅色字
+                      </TabsTrigger>
+                    </TabsList>
+                  </Tabs>
+                </div>
+                <div className="grid grid-cols-6 gap-2">
+                  {DEFAULT_WECHAT_BOOK_PRESETS.map((preset) => {
+                    const isActive =
+                      resolvedSpine[0] === preset.spine[0].toUpperCase() &&
+                      resolvedSpine[1] === preset.spine[1].toUpperCase() &&
+                      resolvedCover[0] === preset.cover[0].toUpperCase() &&
+                      resolvedCover[1] === preset.cover[1].toUpperCase()
+                    return (
+                      <button
+                        key={preset.id}
+                        type="button"
+                        onClick={() => applyPreset(preset)}
+                        title={preset.label}
+                        className={`group flex flex-col items-center gap-1 rounded-lg p-1.5 transition-colors cursor-pointer ${
+                          isActive
+                            ? 'bg-primary/10 ring-1 ring-primary'
+                            : 'hover:bg-accent/60'
+                        }`}
+                      >
+                        <span className="flex h-7 w-full overflow-hidden rounded-md border border-black/10 shadow-xs transition-transform group-hover:scale-105">
+                          <span
+                            className="h-full w-2.5 shrink-0"
+                            style={{ background: `linear-gradient(to bottom, ${preset.spine[0]}, ${preset.spine[1]})` }}
+                          />
+                          <span
+                            className="h-full flex-1"
+                            style={{ background: `linear-gradient(to bottom right, ${preset.cover[0]}, ${preset.cover[1]})` }}
+                          />
+                        </span>
+                        <span className="text-[10px] leading-none text-muted-foreground">{preset.label}</span>
+                      </button>
+                    )
+                  })}
                 </div>
               </div>
 
-              <div className="flex flex-col items-center gap-4 min-[520px]:flex-row min-[520px]:items-start">
-                {/* 左侧实时书本预览 */}
-                <div className="flex shrink-0 flex-col items-center justify-center rounded-lg border border-border/60 bg-background/80 px-5 py-4">
-                  <BookCard
-                    onClick={() => {}}
-                    initial={previewInitial}
-                    name={previewName}
-                    avatar={previewAvatar}
-                    avatarRadius={resolvedAvatarRadius}
-                    spineColors={resolvedSpine}
-                    coverColors={resolvedCover}
-                    textColor={bookTextColor}
-                    badge={<></>}
-                  />
-                </div>
-
-                {/* 右侧配色预设 + 4 色 + 圆角 */}
-                <div className="w-full min-w-0 flex-1 space-y-3">
-                  {/* 一键配色预设 */}
-                  <div className="flex flex-wrap gap-1.5">
-                    {DEFAULT_WECHAT_BOOK_PRESETS.map((preset) => {
-                      const isActive =
-                        resolvedSpine[0].toLowerCase() === preset.spine[0].toLowerCase() &&
-                        resolvedSpine[1].toLowerCase() === preset.spine[1].toLowerCase() &&
-                        resolvedCover[0].toLowerCase() === preset.cover[0].toLowerCase() &&
-                        resolvedCover[1].toLowerCase() === preset.cover[1].toLowerCase()
-                      return (
-                        <button
-                          key={preset.id}
-                          type="button"
-                          onClick={() => applyPreset(preset)}
-                          className={`inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-[11px] transition-colors cursor-pointer ${
-                            isActive
-                              ? 'border-primary bg-primary/10 text-primary font-medium'
-                              : 'border-border/80 bg-background text-muted-foreground hover:border-primary/40 hover:text-foreground'
-                          }`}
-                        >
-                          <span className="inline-flex h-3 w-3 overflow-hidden rounded-full border border-black/10">
-                            <span
-                              className="h-full w-1/2"
-                              style={{ background: preset.spine[0] }}
-                            />
-                            <span
-                              className="h-full w-1/2"
-                              style={{ background: preset.cover[0] }}
-                            />
-                          </span>
-                          <span>{preset.label}</span>
-                        </button>
-                      )
-                    })}
+              {/* 4 个自定义颜色：shadcn Popover + HexColorPicker */}
+              <div className="space-y-2.5">
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between">
+                    <Label className="text-xs text-muted-foreground">书脊渐变</Label>
+                    <span
+                      className="h-2 w-14 rounded-full border border-black/10"
+                      style={{ background: `linear-gradient(to right, ${resolvedSpine[0]}, ${resolvedSpine[1]})` }}
+                    />
                   </div>
-
-                  {/* 4 个核心颜色：书脊上/下 + 封面左上/右下 */}
                   <div className="grid grid-cols-2 gap-2">
-                    <BookColorField
-                      id="wechat-book-spine-top"
-                      label="书脊上色"
+                    <BookColorPicker
+                      label="上色"
                       value={spineTop}
                       fallback={fallbackAppearance.spine[0]}
                       onChange={setSpineTop}
                     />
-                    <BookColorField
-                      id="wechat-book-spine-bottom"
-                      label="书脊下色"
+                    <BookColorPicker
+                      label="下色"
                       value={spineBottom}
                       fallback={fallbackAppearance.spine[1]}
                       onChange={setSpineBottom}
                     />
-                    <BookColorField
-                      id="wechat-book-cover-start"
-                      label="封面左上色"
+                  </div>
+                </div>
+
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between">
+                    <Label className="text-xs text-muted-foreground">封面渐变</Label>
+                    <span
+                      className="h-2 w-14 rounded-full border border-black/10"
+                      style={{ background: `linear-gradient(to right, ${resolvedCover[0]}, ${resolvedCover[1]})` }}
+                    />
+                  </div>
+                  <div className="grid grid-cols-2 gap-2">
+                    <BookColorPicker
+                      label="左上"
                       value={coverStart}
                       fallback={fallbackAppearance.cover[0]}
                       onChange={setCoverStart}
                     />
-                    <BookColorField
-                      id="wechat-book-cover-end"
-                      label="封面右下色"
+                    <BookColorPicker
+                      label="右下"
                       value={coverEnd}
                       fallback={fallbackAppearance.cover[1]}
                       onChange={setCoverEnd}
                     />
                   </div>
-
-                  {/* 封面头像圆角 */}
-                  <div className="space-y-1.5">
-                    <label htmlFor="wechat-book-avatar-radius" className="block text-[11px] text-muted-foreground select-none">
-                      封面头像圆角
-                    </label>
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      {AVATAR_RADIUS_OPTIONS.map((option) => {
-                        const isSelected = resolvedAvatarRadius === option.value
-                        return (
-                          <button
-                            key={option.value}
-                            type="button"
-                            onClick={() => setAvatarRadius(option.value)}
-                            className={`rounded-md border px-2 py-1 text-[11px] transition-colors cursor-pointer ${
-                              isSelected
-                                ? 'border-primary bg-primary/10 text-primary font-medium'
-                                : 'border-border/80 bg-background text-muted-foreground hover:border-primary/40 hover:text-foreground'
-                            }`}
-                          >
-                            {option.label}
-                          </button>
-                        )
-                      })}
-                      <Input
-                        id="wechat-book-avatar-radius"
-                        value={avatarRadius}
-                        onChange={(event) => setAvatarRadius(event.target.value.replace(/\s+/g, ''))}
-                        placeholder="12px"
-                        spellCheck={false}
-                        autoComplete="off"
-                        className="h-7 w-20 px-2 font-mono text-xs"
-                      />
-                    </div>
-                  </div>
                 </div>
               </div>
-            </div>
 
-            {isNotNil(verifyError) && <VerifyErrorCard failure={verifyError} />}
-          </div>
+              {/* 封面头像圆角：shadcn Slider + 实时刻度 */}
+              <div className="space-y-2.5">
+                <div className="flex items-center justify-between">
+                  <Label className="text-xs text-muted-foreground">封面头像圆角</Label>
+                  <div className="flex items-center gap-1.5">
+                    <span className="font-mono text-xs text-foreground">
+                      {avatarRadiusPx >= MAX_AVATAR_RADIUS_PX ? '圆形 (50%)' : `${avatarRadiusPx}px`}
+                    </span>
+                  </div>
+                </div>
+                <Slider
+                  value={[avatarRadiusPx]}
+                  onValueChange={(values: number[]) => setAvatarRadiusPx(defaultTo(values[0], 12))}
+                  min={0}
+                  max={MAX_AVATAR_RADIUS_PX}
+                  step={2}
+                />
+                <div className="flex items-center justify-between text-[10px] text-muted-foreground/80 select-none">
+                  <button type="button" onClick={() => setAvatarRadiusPx(0)} className="cursor-pointer hover:text-foreground">
+                    直角
+                  </button>
+                  <button type="button" onClick={() => setAvatarRadiusPx(12)} className="cursor-pointer hover:text-foreground">
+                    标准
+                  </button>
+                  <button type="button" onClick={() => setAvatarRadiusPx(MAX_AVATAR_RADIUS_PX)} className="cursor-pointer hover:text-foreground">
+                    圆形
+                  </button>
+                </div>
+              </div>
+            </TabsContent>
+          </Tabs>
+
+          {isNotNil(verifyError) && <VerifyErrorCard failure={verifyError} />}
           <DialogFooter>
             <Button variant="outline" onClick={() => setIsAddOpen(false)}>
               取消

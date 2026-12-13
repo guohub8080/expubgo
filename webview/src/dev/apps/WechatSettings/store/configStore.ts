@@ -18,12 +18,12 @@ export const DEFAULT_BOOK_AVATAR_RADIUS = '12px'
 
 /** 内置书本外观预设（前 5 套为默认轮换浅色系，第 6 套为深色系） */
 export const DEFAULT_WECHAT_BOOK_PRESETS: I_WechatAccountBookPreset[] = [
-  { id: 'jade', label: '青翠', spine: ['#6a9e8a', '#7ab09a'], cover: ['#ecfdf5', '#f0fdfa'] },
-  { id: 'ocean', label: '海蓝', spine: ['#6a96b0', '#7aa8c0'], cover: ['#ecfeff', '#f0f9ff'] },
-  { id: 'iris', label: '暮紫', spine: ['#8e7aab', '#a08ab8'], cover: ['#f5f3ff', '#faf5ff'] },
-  { id: 'amber', label: '暖金', spine: ['#b0a070', '#c4b480'], cover: ['#fffbeb', '#fefce8'] },
-  { id: 'coral', label: '珊瑚', spine: ['#b07a7a', '#c49272'], cover: ['#fff5f5', '#fff7ed'] },
-  { id: 'obsidian', label: '墨夜', spine: ['#1e293b', '#334155'], cover: ['#0f172a', '#1e293b'], textColor: '#f8fafc' },
+  { id: 'wechat', label: '微信翠', spine: ['#07C160', '#059669'], cover: ['#F0FDF4', '#DCFCE7'] },
+  { id: 'sky', label: '晴空蓝', spine: ['#3B82F6', '#2563EB'], cover: ['#EFF6FF', '#DBEAFE'] },
+  { id: 'iris', label: '鸢尾紫', spine: ['#8B5CF6', '#6D28D9'], cover: ['#F5F3FF', '#EDE9FE'] },
+  { id: 'sunset', label: '日落橙', spine: ['#F97316', '#EA580C'], cover: ['#FFF7ED', '#FFEDD5'] },
+  { id: 'slate', label: '素宣灰', spine: ['#64748B', '#475569'], cover: ['#F8FAFC', '#E2E8F0'] },
+  { id: 'obsidian', label: '墨夜黑', spine: ['#334155', '#0F172A'], cover: ['#1E293B', '#0F172A'], textColor: '#F8FAFC' },
 ]
 
 /** 自动分配新账号书本色时使用的浅色预设数量 */
