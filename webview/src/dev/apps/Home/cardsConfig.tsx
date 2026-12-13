@@ -86,8 +86,8 @@ export const wechatManageCards: CardData[] = [
   {
     id: 'wechat-material',
     column: 'wechat',
-    title: '微信素材库',
-    description: '公众号永久素材管理',
+    title: '微信云端素材库',
+    description: '管理远程图片声音视频等素材',
     icon: <WechatMaterialIcon className="w-9 h-9" />,
     href: routerPaths.wechatMaterial,
     color: '#239AFF'
@@ -95,8 +95,8 @@ export const wechatManageCards: CardData[] = [
   {
     id: 'wechat-draft',
     column: 'wechat',
-    title: '微信草稿箱',
-    description: '公众号草稿列表与预览',
+    title: '微信云端草稿箱',
+    description: '管理远程推送草稿',
     icon: <WechatDraftIcon className="w-9 h-9" />,
     href: routerPaths.wechatDraft,
     color: '#FFCA28'
