@@ -141,8 +141,8 @@ function SealedSecretTile({ label }: { label: string }) {
   )
 }
 
-/** 书本封面头像是 76×76，圆角 38px 即正圆（50%） */
-const MAX_AVATAR_RADIUS_PX = 38
+/** 书本封面头像是 70×70，圆角 35px 即正圆（50%） */
+const MAX_AVATAR_RADIUS_PX = 35
 
 const HEX6_RE = /^#[0-9a-f]{6}$/i
 const HEX3_RE = /^#([0-9a-f])([0-9a-f])([0-9a-f])$/i
@@ -879,7 +879,7 @@ const WechatSettings = () => {
                   onValueChange={(values: number[]) => setAvatarRadiusPx(defaultTo(values[0], 12))}
                   min={0}
                   max={MAX_AVATAR_RADIUS_PX}
-                  step={2}
+                  step={1}
                 />
                 <div className="flex items-center justify-between text-[10px] text-muted-foreground/80 select-none">
                   <button type="button" onClick={() => setAvatarRadiusPx(0)} className="cursor-pointer hover:text-foreground">

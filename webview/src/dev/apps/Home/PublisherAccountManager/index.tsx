@@ -212,7 +212,7 @@ export function BookCard({
   const isAccount = variant === 'account'
   const isStringAvatarUsable = isString(avatar) && avatar !== '' && !isAvatarBroken
   const resolvedCount = defaultTo(articleCount, 0)
-  const avatarSizeClass = isAccount ? 'w-[76px] h-[76px]' : 'w-[64px] h-[64px]'
+  const avatarSizeClass = isAccount ? 'w-[70px] h-[70px]' : 'w-[64px] h-[64px]'
   const isDarkCover = isDarkHexColor(coverColors[1])
   const formattedCoverCount = isNil(coverCount)
     ? '--'
@@ -331,7 +331,7 @@ export function BookCard({
         <div
           className={cn(
             'flex flex-col items-center relative z-10 pl-[8px]',
-            isAccount ? 'pt-[18px]' : 'h-[88px] justify-end pb-1',
+            isAccount ? 'pt-[20px]' : 'h-[88px] justify-end pb-1',
           )}
         >
           {isStringAvatarUsable ? (
