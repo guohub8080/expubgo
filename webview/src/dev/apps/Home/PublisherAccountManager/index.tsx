@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router'
 import { useAtomValue, useSetAtom } from 'jotai'
-import { FileStack, Plus } from 'lucide-react'
+import { Plus } from 'lucide-react'
 import { defaultTo, has } from 'es-toolkit/compat'
 import { isNil, isNotNil, isString } from 'es-toolkit/predicate'
 import { cn } from '@shadcn/lib/utils'
@@ -359,9 +359,9 @@ export function BookCard({
             </div>
           )}
         </div>
-        {/* 封面下半区：account 形态放小的篇数数字；classic 形态继续显示发布者名称 */}
+        {/* 封面下半区：account 形态靠下放草稿箱图标与篇数数字；classic 形态继续显示发布者名称 */}
         {isAccount ? (
-          <div className="flex-1 flex items-center justify-center relative z-10 pl-[8px] pb-1">
+          <div className="flex-1 flex items-end justify-center relative z-10 pl-[8px] pb-3">
             <span
               className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium tabular-nums"
               style={{
@@ -369,7 +369,16 @@ export function BookCard({
                 backgroundColor: isDarkCover ? 'rgba(255, 255, 255, 0.14)' : 'rgba(15, 23, 42, 0.06)',
               }}
             >
-              <FileStack className="size-2.5 opacity-75" />
+              <svg
+                className="size-3 shrink-0 opacity-80"
+                viewBox="0 0 1024 1024"
+                fill="currentColor"
+                xmlns="http://www.w3.org/2000/svg"
+                aria-hidden
+              >
+                <path d="M833.5 608V65H191.9v543H64.3v351.7h896V608H833.5zM255.9 129h513.6v479H657.4l-68.9 127.8h-152l-67-127.8H255.9V129z m640.4 766.7h-768V672h202.5l66.9 127.8h228.9l69-127.8h200.8v223.7z" />
+                <path d="M355 228.7h319.2v64H355zM355 416.2h253.6v64H355z" />
+              </svg>
               <span>{formattedCoverCount}</span>
             </span>
           </div>
