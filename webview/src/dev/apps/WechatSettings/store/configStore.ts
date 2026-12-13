@@ -16,18 +16,18 @@ export interface I_WechatAccountBookPreset extends I_WechatAccountBookTheme {
 
 export const DEFAULT_BOOK_AVATAR_RADIUS = '12px'
 
-/** 内置书本外观预设（前 5 套为默认轮换浅色系，第 6 套为深色系） */
+/** 内置书本外观预设：柔和书脊上浅下深 + 纸感淡色封面 */
 export const DEFAULT_WECHAT_BOOK_PRESETS: I_WechatAccountBookPreset[] = [
-  { id: 'wechat', label: '微信翠', spine: ['#07C160', '#059669'], cover: ['#F0FDF4', '#DCFCE7'] },
-  { id: 'sky', label: '晴空蓝', spine: ['#3B82F6', '#2563EB'], cover: ['#EFF6FF', '#DBEAFE'] },
-  { id: 'iris', label: '鸢尾紫', spine: ['#8B5CF6', '#6D28D9'], cover: ['#F5F3FF', '#EDE9FE'] },
-  { id: 'sunset', label: '日落橙', spine: ['#F97316', '#EA580C'], cover: ['#FFF7ED', '#FFEDD5'] },
-  { id: 'slate', label: '素宣灰', spine: ['#64748B', '#475569'], cover: ['#F8FAFC', '#E2E8F0'] },
-  { id: 'obsidian', label: '墨夜黑', spine: ['#334155', '#0F172A'], cover: ['#1E293B', '#0F172A'], textColor: '#F8FAFC' },
+  { id: 'celadon', label: '青瓷', spine: ['#67C5D6', '#4BA8C3'], cover: ['#F4FAFB', '#E8F4F5'] },
+  { id: 'indigo', label: '靛蓝', spine: ['#3B5FA8', '#2C4A8A'], cover: ['#F3F7FB', '#E8EEF5'] },
+  { id: 'azure', label: '晴蓝', spine: ['#60A5FA', '#3B82F6'], cover: ['#EFF6FF', '#DBEAFE'] },
+  { id: 'pine', label: '松绿', spine: ['#52A885', '#3B8669'], cover: ['#F3FAF7', '#E6F2EC'] },
+  { id: 'linen', label: '燕麦', spine: ['#C29B70', '#A37B51'], cover: ['#FAF7F2', '#F0EAE0'] },
+  { id: 'slate', label: '素灰', spine: ['#A8B8CA', '#64748B'], cover: ['#F1F5F9', '#E2E8F0'] },
 ]
 
-/** 自动分配新账号书本色时使用的浅色预设数量 */
-const AUTO_ROTATE_PRESET_COUNT = 5
+/** 自动分配新账号书本色时轮换的预设数量 */
+const AUTO_ROTATE_PRESET_COUNT = DEFAULT_WECHAT_BOOK_PRESETS.length
 
 /**
  * 公众号官方接口凭据，支持多个账号（官方服务端 API 的 appid / secret 参数）。

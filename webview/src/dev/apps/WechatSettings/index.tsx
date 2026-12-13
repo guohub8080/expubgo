@@ -661,20 +661,19 @@ const WechatSettings = () => {
             <TabsContent value="basic" className="mt-4 space-y-4">
               <div className="space-y-1.5">
                 <Label htmlFor="wechat-account-avatar">头像（网页链接，可选）</Label>
-                <div className="flex items-start gap-2.5">
-                  <AvatarView url={avatarUrl.trim()} className="size-10 rounded-lg" />
-                  {/* 链接往往很长：多行文本域自动折行、随内容长高；粘贴夹带的换行与空格直接去掉 */}
-                  <Textarea
-                    id="wechat-account-avatar"
-                    value={avatarUrl}
-                    onChange={(event) => setAvatarUrl(event.target.value.replace(/\s+/g, ''))}
-                    placeholder="https://… 图片地址"
-                    spellCheck={false}
-                    autoComplete="off"
-                    rows={1}
-                    className="min-h-10 flex-1 py-2 font-mono text-sm"
-                  />
-                </div>
+                <AvatarView url={avatarUrl.trim()} className="size-20 rounded-lg" />
+                {/* 链接往往很长：多行文本域自动折行、随内容长高（默认一行高，与普通输入框等高）；
+                    网址里不该有空白，粘贴夹带的换行与空格直接去掉 */}
+                <Textarea
+                  id="wechat-account-avatar"
+                  value={avatarUrl}
+                  onChange={(event) => setAvatarUrl(event.target.value.replace(/\s+/g, ''))}
+                  placeholder="https://… 图片地址"
+                  spellCheck={false}
+                  autoComplete="off"
+                  rows={1}
+                  className="min-h-9 py-[7px] font-mono text-sm"
+                />
                 {isAvatarInvalid && <p className="text-xs text-destructive">仅支持 http/https 网页链接</p>}
               </div>
               <div className="space-y-1.5">
@@ -757,7 +756,7 @@ const WechatSettings = () => {
                     </TabsList>
                   </Tabs>
                 </div>
-                <div className="grid grid-cols-6 gap-2">
+                <div className="grid grid-cols-6 gap-2.5 pt-0.5">
                   {DEFAULT_WECHAT_BOOK_PRESETS.map((preset) => {
                     const isActive =
                       resolvedSpine[0] === preset.spine[0].toUpperCase() &&
@@ -770,15 +769,15 @@ const WechatSettings = () => {
                         type="button"
                         onClick={() => applyPreset(preset)}
                         title={preset.label}
-                        className={`group flex flex-col items-center gap-1 rounded-lg p-1.5 transition-colors cursor-pointer ${
-                          isActive
-                            ? 'bg-primary/10 ring-1 ring-primary'
-                            : 'hover:bg-accent/60'
-                        }`}
+                        className="group flex flex-col items-center gap-1.5 cursor-pointer outline-none"
                       >
-                        <span className="flex h-7 w-full overflow-hidden rounded-md border border-black/10 shadow-xs transition-transform group-hover:scale-105">
+                        <span
+                          className={`flex h-10 w-8 overflow-hidden rounded-[5px] border border-black/10 shadow-xs transition-all duration-200 group-hover:-translate-y-0.5 group-hover:shadow-sm ${
+                            isActive ? 'ring-2 ring-primary ring-offset-2 ring-offset-background' : ''
+                          }`}
+                        >
                           <span
-                            className="h-full w-2.5 shrink-0"
+                            className="h-full w-2 shrink-0"
                             style={{ background: `linear-gradient(to bottom, ${preset.spine[0]}, ${preset.spine[1]})` }}
                           />
                           <span
@@ -786,7 +785,13 @@ const WechatSettings = () => {
                             style={{ background: `linear-gradient(to bottom right, ${preset.cover[0]}, ${preset.cover[1]})` }}
                           />
                         </span>
-                        <span className="text-[10px] leading-none text-muted-foreground">{preset.label}</span>
+                        <span
+                          className={`text-[11px] leading-none transition-colors ${
+                            isActive ? 'font-medium text-foreground' : 'text-muted-foreground group-hover:text-foreground'
+                          }`}
+                        >
+                          {preset.label}
+                        </span>
                       </button>
                     )
                   })}
