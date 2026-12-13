@@ -1,0 +1,70 @@
+export const title = 'PivotGroup 与单标签 transformScale'
+export const description = '正交三层锚点容器 <PivotGroup> 与支持非等比/镜像缩放的 transformScale'
+
+import { PivotAndScaleDemo } from '@book-svg-tool/data/demos/PivotAndScaleDemo'
+
+# PivotGroup 与单标签 transformScale
+
+SVG 的 `scale`、`skewX`、`skewY` 变换默认均以画布原点 `(0, 0)` 为锚点，原生语法不带锚点坐标参数。
+
+v0.4.0 采用**完全正交的两件套设计**：
+- **`transformScale`**：永远只生成 **1 个** `<animateTransform type="scale">`，原生支持等比标量 `number` 与非等比/镜像元组 `[sx, sy]`（如翻牌 `[-1, 1]`）。
+- **`<PivotGroup>`**：正交三层 `<g>` 锚点容器，实现精确仿射共轭 `translate(cx, cy) · T · translate(-cx, -cy)`，外层、动画层、内容层彼此隔离、互不干扰。
+
+## 实时交互演示
+
+<PivotAndScaleDemo />
+
+## `<PivotGroup>` 渲染结构
+
+```tsx
+<PivotGroup
+  pivot={[90, 70]}
+  animation={transformScale({
+    from: 1,
+    segments: [
+      { dur: 0.9, to: 0.45, keySplines: KEY_SPLINES_PRESETS.STANDARD_IN_OUT },
+      { dur: 0.9, to: 1, keySplines: KEY_SPLINES_PRESETS.STANDARD_IN_OUT },
+    ],
+    repeatCount: 'indefinite',
+  })}
+>
+  <rect x={50} y={35} width={80} height={70} rx={8} fill="#3b82f6" />
+</PivotGroup>
+```
+
+精确编译为标准三层 `<g>`（外层不干扰父变换、中层仅承载单个 `<animateTransform>`、内层将子内容坐标复位）：
+
+```xml
+<g transform="translate(90 70)">
+  <g>
+    <animateTransform attributeName="transform" type="scale" ... />
+    <g transform="translate(-90 -70)">
+      <rect x="50" y="35" width="80" height="70" rx="8" fill="#3b82f6" />
+    </g>
+  </g>
+</g>
+```
+
+## 非等比与镜像翻转（`T_ScaleValue`）
+
+`T_ScaleValue = number | readonly [number, number]`：传入单个数字如 `1.4` 序列化为 `"1.4 1.4"`，传入二元组 `[-1, 1]` 序列化为 `"-1 1"`，混写也绝无插值二义性。
+
+```tsx
+<PivotGroup
+  pivot={[285, 70]}
+  animation={transformScale({
+    dur: 2.2,
+    keyframes: [
+      { at: 0, value: [1, 1] },
+      { at: 0.45, value: [-1, 1] },
+      { at: 0.55, value: [-1, 1] },
+      { at: 1, value: [1, 1] },
+    ],
+    keySplines: KEY_SPLINES_PRESETS.CUBIC_IN_OUT,
+    repeatCount: 'indefinite',
+  })}
+>
+  <rect x={245} y={35} width={80} height={70} rx={8} fill="#8b5cf6" />
+</PivotGroup>
+```

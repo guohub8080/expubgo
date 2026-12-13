@@ -1,0 +1,91 @@
+export const title = 'W3C 时序属性与 5 种值模式'
+export const description = '共享时序接口 I_SmilTimingProps 与互斥判别联合 T_ValueSpec 详解'
+
+import { FiveModesDemo } from '@book-svg-tool/data/demos/FiveModesDemo'
+
+# W3C 时序属性与 5 种值模式
+
+`@guohub8080/expub-tool/smil` 的全部动画生成器共享同一套时间类型、同一套时序属性与同 5 种互斥值模式，学会一套即可通用于全部标签。
+
+## 统一基础类型
+
+| 类型 | 定义 | 说明 |
+|---|---|---|
+| `T_SmilTime` | `number \| string` | 数字按秒安全格式化（支持负偏移如 `-2` → `"-2s"`，禁科学计数法）；字符串原样透传（如 `'click+0.5s'`、`'1ms'`、`'indefinite'`） |
+| `T_SmilTimeList` | `T_SmilTime \| readonly T_SmilTime[]` | 单值或数组（数组自动以 `;` 连接，如 `['click', 'touchstart']` → `"click;touchstart"`） |
+| `T_SmilLength` | `number \| string` | 数值或带单位字符串（如 `100`、`'100%'`、`'0%'`） |
+| `T_ScaleValue` | `number \| readonly [number, number]` | 等比标量或非等比/镜像元组 `[sx, sy]`（如 `[-1, 1]`） |
+| `T_Pivot` | `readonly [number, number]` | 变换锚点 `[cx, cy]` |
+
+## 共享时序与合成属性 `I_SmilTimingProps`
+
+所有参数均严格遵循 W3C 默认行为：未传入的属性不会输出冗余默认值，也不会反转 W3C 语义。
+
+| 参数 | 类型 | 默认行为 | 说明 |
+|---|---|---|---|
+| `begin` | `T_SmilTimeList` | — | 启动时机：支持数字秒（含负数）、事件偏移字符串、多事件数组 |
+| `end` | `T_SmilTimeList` | — | 结束时机 |
+| `repeatCount` | `number \| 'indefinite'` | 省略（W3C 默认 1） | 正有限数或 `'indefinite'` |
+| `repeatDur` | `T_SmilTime` | — | 重复总时长 |
+| `fill` | `'freeze' \| 'remove'` | 省略（W3C 默认 `remove`） | 结束后是否冻结在终态 |
+| `calcMode` | `'spline' \| 'linear' \| 'discrete' \| 'paced'` | 含 `keySplines` 自动 `'spline'` | 插值模式 |
+| `restart` | `'always' \| 'whenNotActive' \| 'never'` | — | 重复触发时的重启策略 |
+| `additive` | `'replace' \| 'sum'` | 省略（W3C 默认 `replace`） | 叠加模式 |
+| `accumulate` | `'none' \| 'sum'` | 省略（W3C 默认 `none`） | 循环累积模式 |
+| `native` | 原生 JSX 属性 | — | 透传/覆盖底层标签属性 |
+
+## 5 种互斥值模式（`T_ValueSpec<T>`）
+
+TypeScript 类型系统保证以下 5 种模式严格互斥，非法混用会在编译期直接报错：
+
+1. **段长序列（`segments`）**：`{ from, segments: [{ dur, to?, keySplines? }] }` — 顺向创作主力；省略 `to` 即保持上一帧，`dur: 0` 产出相邻重复 `keyTime`。
+2. **比例关键帧（`keyframes`）**：`{ dur, keyframes: [{ at, value, keySplines? }], keySplines? }` — 逆向 1:1 对拍主力；`at ∈ [0, 1]` 单调非减，支持重复点瞬跳，顶层 `keySplines` 字符串自动广播。
+3. **单值冻结（`value` + `dur`）**：`{ value, dur }` — 生成单值 `values="..."`（无 `keyTimes`），常见于点击后瞬间定位/离屏冻结。
+4. **两点 / 单目标过渡（`from?` + `to` + `dur`）**：同时支持 `from + to` 与 `to`-only（从当前渲染态过渡到 `to`；快捷函数绝不会在 `to`-only 下偷偷补默认 `from`）。
+5. **相对增量过渡（`from?` + `by` + `dur`）**：原生支持 `by` + `additive="sum"` + `accumulate="sum"` 步进累加。
+
+## 交互式实时对比
+
+<FiveModesDemo />
+
+```tsx
+// 1. 段长序列
+animateX({
+  from: 24,
+  segments: [
+    { dur: 0.9, to: 304, keySplines: KEY_SPLINES_PRESETS.CUBIC_OUT },
+    hold(0.5),
+    { dur: 0.9, to: 24, keySplines: KEY_SPLINES_PRESETS.STANDARD_IN_OUT },
+  ],
+  repeatCount: 'indefinite',
+})
+
+// 2. 比例关键帧
+animateX({
+  dur: 2.4,
+  keyframes: [
+    { at: 0, value: 24 },
+    { at: 0.35, value: 304 },
+    { at: 0.65, value: 304 },
+    { at: 1, value: 24 },
+  ],
+  keySplines: KEY_SPLINES_PRESETS.STANDARD_IN_OUT,
+  repeatCount: 'indefinite',
+})
+
+// 3. 单值冻结
+animateX({ value: 280, dur: 0.001, begin: 'click', fill: 'freeze' })
+
+// 4. to-only（从当前渲染态淡出，绝不注入默认 from）
+animateOpacity({ to: 0, dur: 0.4, begin: 'click', fill: 'freeze' })
+
+// 5. by + accumulate 步进
+transformTranslate({
+  by: { x: 70, y: 0 },
+  dur: 0.7,
+  additive: 'sum',
+  accumulate: 'sum',
+  repeatCount: 4,
+  fill: 'freeze',
+})
+```

@@ -1,0 +1,52 @@
+export const title = '总览与模块地图'
+export const description = '@guohub8080/expub-tool v0.4.0 的定位、子路径入口与分层边界'
+
+# 总览与模块地图
+
+`@guohub8080/expub-tool` 是 ExPub 系列的**开源标准工具底座**，提供纯 W3C SMIL 动画原语与时间轴编译器、HTML 排版基础件、CSS 工具、静态 HTML 节点树协议，以及文章交换/调参协议。
+
+## 分层边界
+
+| 仓库 | 定位 | 内容范围 |
+|---|---|---|
+| `@guohub8080/expub-tool`（本手册） | 开源标准层 | 纯 W3C SMIL 动画原语、纯数学时间轴编译与缓动、`Ex` 基础组件、CSS 工具、`staticHtml` / `protocol` / `xray` |
+| `@guohub8080/expub-svg` | 私有配方层 | 微信交互成品组件、触摸状态机、热区飞走模式与逆向配方，单向依赖 `expub-tool` |
+| `@guohub8080/expub-suitekit` / `expub-book` | 站点 UI 与书页底座 | 8 套主题、路由无关导航壳、本地与远端双模式书页阅读器 |
+
+## 子路径入口总览
+
+本包采用纯 ESM + `preserveModules` 树摇打包，全部导出按子路径精准隔离（无 React 依赖的子路径可在 Node / Worker / CLI 直接消费）：
+
+| 子路径 | 是否依赖 React | 核心导出 |
+|---|---|---|
+| `@guohub8080/expub-tool` | 可选 | `spacing`、`SPACING_ZERO`、`px/py/mx/my`、`ExPubGoProvider`、`ExPubGoConfig` |
+| `@guohub8080/expub-tool/smil` | 仅标签生成器 | `compileSegments`、`compileKeyframes`、`hold`、`padSegments`、`simBack/Bounce/Elastic`、`animate`、`animateTransform`、`animateMotion`、`set`、`PivotGroup`、`transform*`、`animate*`、`set*`、`KEY_SPLINES_PRESETS` |
+| `@guohub8080/expub-tool/html` | 是 | `SectionEx`、`SpanEx`、`ImgEx`、`SvgEx`、`HiddenText`、`NoWrapText`、`TextSpace`、`defineStaticArticle`、`toStaticArticle` |
+| `@guohub8080/expub-tool/css` | 否 | `spacing`、`border`、`googleColors`、`tailwindColors`、`cssPresets` |
+| `@guohub8080/expub-tool/utils` | Hooks 需 React | `svgURL`、`useImgSize`、`useImportant`、`getImgSizeAsync`、`hasKey`、`assertNonEmptyArray`、`resolveWatermark` |
+| `@guohub8080/expub-tool/static-html` | 否 | `toStaticHtmlNodes`、`parseStaticHtml`、`serializeStaticHtml` |
+| `@guohub8080/expub-tool/protocol` | 否 | `PROTOCOL_VERSION`、微信文章对象校验与序列化、时钟引擎、通信消息词汇 |
+| `@guohub8080/expub-tool/protocol-hook` | 是 | 宿主上报订阅 Hooks（`useExPubHeight` 等） |
+| `@guohub8080/expub-tool/xray` | 是 | `xrayStore`、`useXRay`、`useXrayEntries`、`resolvePivot`、`resolveKeySplines` |
+
+## 安装与基础引入
+
+```bash
+pnpm add @guohub8080/expub-tool
+```
+
+```tsx
+import {
+  PivotGroup,
+  transformScale,
+  animateOpacity,
+  hold,
+  KEY_SPLINES_PRESETS,
+} from '@guohub8080/expub-tool/smil'
+```
+
+## v0.4.0 核心原则
+
+1. **全面对齐 W3C SMIL 原生词表**：`to` / `by`、`repeatCount: number | 'indefinite'`、`fill: 'freeze' | 'remove'`、`additive: 'replace' | 'sum'` 默认不输出（严格遵循 W3C `'replace'`，不再反转）。
+2. **1 函数 = 1 标签**：所有 `animate*` / `transform*` / `animateMotion` / `set*` 严格输出单个标准 SVG 标签；绕锚点缩放/斜切通过正交三层容器 `<PivotGroup>` 显式表达。
+3. **顺向创作与逆向对拍双入口**：顺向写动画用 `segments`（段长 + `hold` + `padSegments`），逆向还原现成 SVG 用 `keyframes`（归一化比例点 `at` 直接映射 `keyTimes`），外加单值 `value`、`from/to`、`by` 共 5 种互斥值模式。

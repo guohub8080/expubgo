@@ -1,0 +1,62 @@
+export const title = 'animate 与高频属性快捷函数'
+export const description = '通用 animate 原语与 13 个高频属性快捷函数（含百分比长度、points、描边生长）'
+
+import { AnimateShortcutsDemo } from '@book-svg-tool/data/demos/AnimateMotionSetDemo'
+
+# animate 与高频属性快捷函数
+
+所有 `<animate>` 生成器统一收口到底层原语 `animate({ attributeName, ...valueSpec, ...timing })`。高频 SVG 动画属性提供类型化快捷函数，其余冷门属性（如 `cx` / `rx` / `viewBox` 等）直接调用通用 `animate` 即可。
+
+## 实时演示
+
+<AnimateShortcutsDemo />
+
+## 高频属性快捷函数清单
+
+| 函数 | `attributeName` | 值类型 | `segments` 缺省 `from` | 备注 |
+|---|---|---|---|---|
+| `animateOpacity` | `opacity` | `number` | `1` | `to`-only 模式不注入默认 `from` |
+| `animateVisibility` | `visibility` | `'visible' \| 'hidden' \| 'collapse'` | `'hidden'` | 缺省 `calcMode: 'discrete'` |
+| `animateX` / `animateY` | `x` / `y` | `T_SmilLength` | — | 支持数字与 `'100%'` / `'0%'` |
+| `animateWidth` / `animateHeight` | `width` / `height` | `T_SmilLength` | — | 支持数字与百分比 |
+| `animateR` | `r` | `T_SmilLength` | — | 圆半径 |
+| `animateD` | `d` | `string` | — | 路径形变 |
+| `animatePoints` | `points` | `string` | — | 多边形 / 折线顶点形变 |
+| `animateFill` / `animateStroke` | `fill` / `stroke` | `string` | — | 颜色动画 |
+| `animateStrokeWidth` | `stroke-width` | `T_SmilLength` | — | 描边宽度 |
+| `animatePathStroke` | `stroke-dashoffset` | `number` | `pathLength` | 描边生长（必填 `pathLength`） |
+
+## 典型写法
+
+```tsx
+// 百分比宽度离散坍塌（keyframes 模式 1:1 还原）
+animateWidth({
+  dur: 100,
+  calcMode: 'discrete',
+  keyframes: [
+    { at: 0, value: '100%' },
+    { at: 0.00001, value: '0%' },
+    { at: 1, value: '0%' },
+  ],
+  begin: 'click',
+  fill: 'freeze',
+})
+
+// 描边生长
+<path d="M10 30 Q60 0 110 30" strokeDasharray={180} fill="none" stroke="#14b8a6">
+  {animatePathStroke({
+    pathLength: 180,
+    segments: [{ dur: 1.4, to: 0, keySplines: KEY_SPLINES_PRESETS.CUBIC_OUT }],
+    fill: 'freeze',
+  })}
+</path>
+
+// 任意 W3C 属性直接用通用 animate
+animate({
+  attributeName: 'stroke-opacity',
+  from: 1,
+  to: 0.2,
+  dur: 1,
+  repeatCount: 'indefinite',
+})
+```

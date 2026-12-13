@@ -1,0 +1,54 @@
+export const title = 'HTML、CSS 与 Utils 子路径'
+export const description = 'Ex 组件、defineStaticArticle、spacing、色板与工具函数速查'
+
+# HTML、CSS 与 Utils 子路径
+
+除 `./smil` 外，`@guohub8080/expub-tool` 还将排版基础组件、CSS 工具与常用 DOM/图片工具按子路径拆分，消费端可按需精确引入。
+
+## `@guohub8080/expub-tool/html`
+
+### Ex 基础增强组件（`!important` 样式注入）
+
+React 的内联 `style` 对象会静默丢弃 `!important`，而公众号排版常需要用 `!important` 锁死尺寸或防止宿主流样式覆盖。四个 Ex 组件通过 `important` 属性在挂载后经 `style.setProperty(k, v, 'important')` 写入真实 DOM：
+
+- `SectionEx`、`SpanEx`、`ImgEx`、`SvgEx`
+- 支持 `isNoWatermark` 禁用开发态水印标注。
+
+```tsx
+import { SectionEx, SvgEx } from '@guohub8080/expub-tool/html'
+
+<SectionEx
+  style={{ display: 'block', width: '100%' }}
+  important={[['max-width', 'none'], ['margin-top', '-1px']]}
+>
+  <SvgEx viewBox="0 0 375 200" style={{ display: 'block', width: '100%' }} />
+</SectionEx>
+```
+
+### 文本排版辅助组件
+
+- `HiddenText`：视觉隐藏但保留辅助语义的文本容器。
+- `NoWrapText`：不换行文本包裹。
+- `TextSpace`：精确空格占位。
+
+### 静态文章书写侧（`defineStaticArticle` / `toStaticArticle`）
+
+- `defineStaticArticle({ title, cover, jsx, ... })`：作者侧声明式编写文章（支持任意 React 组件与 `useEffect` 尺寸测量）。
+- `toStaticArticle({ source })`：在真实浏览器渲染并等待全部图片/`fetch`/XHR 加载到位后，将结果拍平进静态节点树 `jsx`（生成端不拦内容，校验交由消费侧协议层）。
+
+## `@guohub8080/expub-tool/css` 与根入口
+
+- `spacing({ mt?, mb?, ml?, mr?, pt?, pb?, pl?, pr? })`：只产出显式声明的间距样式键，展开时不会以 `undefined` 覆盖已有样式；另提供 `SPACING_ZERO` 与 `px / py / mx / my`。
+- `googleColors` / `tailwindColors`：经过 6 位十六进制完整性校验的标准色板。
+- `border` / `cssPresets`：常用边框与布局样式预设。
+
+## `@guohub8080/expub-tool/utils`
+
+| 导出 | 说明 |
+|---|---|
+| `svgURL(url)` | 将图片 URL 安全包裹为 `url("...")` 供 SVG `backgroundImage` 使用 |
+| `useImgSize({ url, w?, h? })` | React Hook：异步读取图片自然宽高，返回 `{ width, height, isLoading, isError }` |
+| `getImgSizeAsync(url)` | 纯异步 Promise 版图片尺寸探测 |
+| `useImportant` | 底层 `!important` 样式注入 Hook |
+| `hasKey(value, key)` / `assertNonEmptyArray(value, name)` | 类型守卫与断言工具 |
+| `ExPubGoProvider` / `ExPubGoConfig` | 运行模式上下文（`development` / `production`） |

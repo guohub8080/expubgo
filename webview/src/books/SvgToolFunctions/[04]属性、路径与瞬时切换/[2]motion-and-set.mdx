@@ -1,0 +1,56 @@
+export const title = 'animateMotion 与 set 瞬时切换'
+export const description = '沿路径运动（支持 segments/keyframes 编译 keyPoints）与 <set> 瞬时状态切换'
+
+import { MotionAndSetDemo } from '@book-svg-tool/data/demos/AnimateMotionSetDemo'
+
+# animateMotion 与 set 瞬时切换
+
+## 实时演示
+
+<MotionAndSetDemo />
+
+## `animateMotion`（路径运动）
+
+支持三种互斥写法，均 1:1 生成单个 `<animateMotion>`，且严格遵循 W3C 默认 `repeatCount = 1`（不再偷偷无限循环）：
+
+1. **简单模式**：`{ path, dur, rotate?, keySplines?, keyTimes?, keyPoints? }`
+   - 仅传 `keySplines` 时自动补齐 `calcMode="spline"`、`keyTimes="0;1"` 与 `keyPoints="0;1"`，避免多段路径下 SMIL 将 `keyTimes` 与路径顶点强制对齐而失效。
+2. **段长进度模式（`segments`）**：`{ path, from?, segments, rotate? }`
+   - `from`（默认 `0`）与每段 `to` 为 `[0, 1]` 路径进度，自动编译为 `keyPoints / keyTimes / keySplines / dur`，支持中途 `hold(dur)` 悬停或往返倒退。
+3. **比例关键帧进度模式（`keyframes`）**：`{ path, dur, keyframes, keySplines?, rotate? }`
+   - 直接按 `[0, 1]` 时刻与 `[0, 1]` 路径进度编译。
+
+```tsx
+animateMotion({
+  path: 'M26 54 Q96 8 166 54 T306 54',
+  rotate: 'auto',
+  segments: [
+    { dur: 1.1, to: 0.5, keySplines: KEY_SPLINES_PRESETS.CUBIC_OUT },
+    hold(0.4),
+    { dur: 1.1, to: 1, keySplines: KEY_SPLINES_PRESETS.STANDARD_IN_OUT },
+    { dur: 1.2, to: 0, keySplines: KEY_SPLINES_PRESETS.STANDARD_IN_OUT },
+  ],
+  repeatCount: 'indefinite',
+})
+```
+
+## `set` 与高频 `set*` 快捷函数
+
+`set` 1:1 生成 `<set>` 元素，用于无插值的瞬时状态切换（支持 `begin` / `end` 数组与 `T_SmilTime` 数字秒）：
+
+- **通用原语**：`set({ attributeName, to, begin?, dur?, end?, repeatCount?, repeatDur?, fill?, restart?, native? })`
+- **高频快捷函数**：`setVisibility`、`setOpacity`、`setX`、`setY`、`setWidth`、`setHeight`、`setFill`、`setStroke`。
+
+```tsx
+// 0.01s 后显形并保持
+setVisibility({ to: 'visible', begin: 0.01, fill: 'freeze' })
+
+// 点击或触摸后瞬时隐藏 1ms 并冻结，禁止重启
+setVisibility({
+  to: 'hidden',
+  begin: ['click', 'touchstart'],
+  dur: '1ms',
+  fill: 'freeze',
+  restart: 'never',
+})
+```

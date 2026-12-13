@@ -1,0 +1,52 @@
+export const title = '过冲族多段合规模拟'
+export const description = 'simBack、simBounce（精确抛物线）与 simElastic 的数学模型与实时对比'
+
+import { OvershootSimDemo } from '@book-svg-tool/data/demos/OvershootSimDemo'
+
+# 过冲族多段合规模拟
+
+W3C SMIL 规范要求 `keySplines` 的四个控制点坐标全部落在 `[0, 1]` 闭区间内，因此单段三次贝塞尔无法表达“冲过头再回弹 / 落地多次反弹 / 弹簧衰减振荡”。
+
+`simBack`、`simBounce`、`simElastic` 将过冲结构编译进 `values` 关键帧极值点，**同时保证每一段的 `keySplines` 严格落在 `[0, 1]` 内**，在严格遵循 SMIL 规范的环境（含移动端 WebView）下稳定生效；且各段 `dur` 之和严格等于传入的总时长（零舍入漂移）。
+
+## 实时效果对比
+
+<OvershootSimDemo />
+
+## 三个函数说明
+
+### `simBack({ from, to, dur?, direction?, overshoot? })`
+
+- 默认 `dur = 0.65`、`direction = 'out'`。
+- 解析求得 Penner 后退曲线峰值时刻 `t ≈ 0.5801`、默认过冲比例 `≈ 10.03%`（可通过 `overshoot` 覆盖）。
+- `direction: 'out'` 先高速冲过目标再平滑回落；`direction: 'in'` 通过精确贝塞尔闭式反演 `(1 - x2, 1 - y2, 1 - x1, 1 - y1)` 实现反向蓄力后加速冲刺。
+
+### `simBounce({ from, to, dur?, direction? })`
+
+- 默认 `dur = 1.2`、`direction = 'out'`。
+- 7 段二次抛物线全部采用**数学零误差的精确三次贝塞尔解**：
+  - 下落加速段（`t²`）：`'0.3333 0 0.6667 0.3333'`
+  - 撞地弹起减速段（`2t - t²`）：`'0.3333 0.6667 0.6667 1'`
+- 完整保留触地瞬间的锐利速度折点，而非失真的平滑悬停。
+
+### `simElastic({ from, to, dur?, direction? })`
+
+- 默认 `dur = 1`、`direction = 'out'`。
+- 按阻尼正弦解析极值 `t = 0.15 × (k + 1)` 追踪至振幅 `0.005`（5 个半周期极值 + 25% 自然收尾段），避免尾段占比过长导致的停滞感。
+
+## 与 `mapSegments` 配合驱动二维位移
+
+```tsx
+import { mapSegments, simBounce, transformTranslate } from '@guohub8080/expub-tool/smil'
+
+<g>
+  {transformTranslate({
+    from: { x: 0, y: -120 },
+    segments: mapSegments({
+      segments: simBounce({ from: -120, to: 0, dur: 1.4 }),
+      map: (y) => ({ x: 0, y }),
+    }),
+    fill: 'freeze',
+  })}
+</g>
+```

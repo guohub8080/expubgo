@@ -1,0 +1,76 @@
+export const title = 'Translate、Rotate 与 Skew'
+export const description = 'transformTranslate、transformRotate、transformSkewX/Y 与通用 animateTransform'
+
+import { TransformDemos } from '@book-svg-tool/data/demos/TransformDemos'
+
+# Translate、Rotate 与 Skew
+
+Transform 五件套全部建立在统一的底层原语 `animateTransform` 之上：每个函数严格输出 **1 个 `<animateTransform>`**，默认不输出 `additive`（遵循 W3C 原生 `'replace'`；需要叠加时显式传 `additive: 'sum'`），并完整支持 5 种值模式。
+
+## 同屏实时预览
+
+<TransformDemos />
+
+## `transformTranslate`
+
+- 值类型：`Partial<{ x: number; y: number }>`，`segments` 模式缺省 `from: { x: 0, y: 0 }`。
+- `segments` 内既可写 `to`（绝对坐标，未写的轴延续上一帧），也可写 `by`（相对位移增量），省略 `to` / `by` 或调用 `hold(dur)` 即保持原位。
+
+```tsx
+transformTranslate({
+  from: { x: 0, y: 0 },
+  segments: [
+    { dur: 0.9, by: { x: 76 }, keySplines: KEY_SPLINES_PRESETS.STANDARD_OUT },
+    hold(0.4),
+    { dur: 0.9, to: { x: 0, y: 0 }, keySplines: KEY_SPLINES_PRESETS.STANDARD_IN_OUT },
+  ],
+  repeatCount: 'indefinite',
+})
+```
+
+## `transformRotate`
+
+SVG 原生 `rotate` 支持三段值 `"angle cx cy"`，因此旋转无需额外容器即可直接指定锚点：
+
+- **省略 `pivot` 与 `pivots`**：输出纯角度（如 `values="0;360"`），不再硬塞 `0 0`；
+- **传入常量 `pivot: [cx, cy]`**：每帧输出 `"angle cx cy"`；
+- **传入逐帧 `pivots: readonly [number, number][]`**：`segments` 与 `keyframes` 模式均支持逐帧切换旋转中心（适合多角色轮播中同一元素在不同阶段绕不同点旋转）。
+
+```tsx
+// 常量圆心自转
+transformRotate({
+  pivot: [210, 54],
+  segments: [{ dur: 2, by: 360 }],
+  repeatCount: 'indefinite',
+})
+
+// 逐帧切换圆心
+transformRotate({
+  pivots: [[50, 50], [120, 80], [120, 80]],
+  segments: [
+    { dur: 1, to: 45 },
+    { dur: 1, to: 90 },
+  ],
+  fill: 'freeze',
+})
+```
+
+## `transformSkewX` / `transformSkewY`
+
+与 `transformScale` 一样，斜切默认以原点为锚点；需要绕元素底边或中心斜切时，直接套一层 `<PivotGroup>` 即可保持完全正交。
+
+```tsx
+<PivotGroup
+  pivot={[348, 76]}
+  animation={transformSkewX({
+    segments: [
+      { dur: 0.8, to: 18, keySplines: KEY_SPLINES_PRESETS.SINE_IN_OUT },
+      { dur: 0.8, to: -18, keySplines: KEY_SPLINES_PRESETS.SINE_IN_OUT },
+      { dur: 0.8, to: 0, keySplines: KEY_SPLINES_PRESETS.SINE_IN_OUT },
+    ],
+    repeatCount: 'indefinite',
+  })}
+>
+  <rect x={324} y={32} width={48} height={44} rx={6} fill="#f59e0b" />
+</PivotGroup>
+```

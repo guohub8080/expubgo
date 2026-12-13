@@ -1,0 +1,78 @@
+export const title = '双时间轴编译器与组合子'
+export const description = 'compileSegments、compileKeyframes、hold、padSegments 与 mapSegments 纯数学接口'
+
+import { TimelineMathDemo } from '@book-svg-tool/data/demos/TimelineMathDemo'
+
+# 双时间轴编译器与组合子
+
+时间轴编译层完全不依赖 React 与 DOM，既可直接服务于组件内 SMIL 标签，也能在纯 TS 脚本、CLI 或编辑器面板中独立调用。
+
+## `compileSegments`（段长驱动）
+
+将 `{ from, segments, serializer? }` 编译为 `{ values, keyTimes, keySplines, dur, totalDuration, isHasKeySplines }`：
+
+- `segments` 中任意段省略 `to` 自动延续上一帧数值；
+- `dur: 0` 段生成相邻重复 `keyTime`（如 `0;0.6;0.6;1`），精准表达瞬跳；
+- 自动消除 `0.1 + 0.2` 浮点尾数，保护极短正时长不被四舍五入吞成 `0`，且绝不输出科学计数法（如 `1e-7s`）。
+
+```ts
+import { compileSegments, hold, KEY_SPLINES_PRESETS } from '@guohub8080/expub-tool/smil'
+
+const compiled = compileSegments({
+  from: 0,
+  segments: [
+    { dur: 0.8, to: 100, keySplines: KEY_SPLINES_PRESETS.CUBIC_OUT },
+    hold(0.6),
+    { dur: 0.6, to: 0, keySplines: KEY_SPLINES_PRESETS.STANDARD_IN },
+  ],
+})
+// compiled.values        === "0;100;100;0"
+// compiled.keyTimes      === "0;0.4;0.7;1"
+// compiled.dur           === "2s"
+// compiled.totalDuration === 2
+```
+
+## `compileKeyframes`（比例关键帧驱动）
+
+逆向现成 SVG 动画时，源码往往直接给出归一化 `keyTimes`（例如 `0;0.25;0.3333;1`）。使用 `compileKeyframes` 可 1:1 无损照搬，无需倒减 `duration`：
+
+- `keyframes[0].at` 必须为 `0`，各帧 `at ∈ [0, 1]` 单调非减；
+- 非 `discrete` / `paced` 模式下末帧 `at` 必须为 `1`；`discrete` 模式允许末帧 `< 1`（例如经典二态闪烁 `0;0.5`）；
+- 缓动支持 3 种写法：顶层 `keySplines: string`（自动广播到全部 `N - 1` 段）、顶层 `keySplines: string[]`（长度须等于 `N - 1`），或写在 `keyframes[i].keySplines`（作用于 `i → i+1`，末帧禁止指定以防 off-by-one 误写）。
+
+```ts
+import { compileKeyframes, KEY_SPLINES_PRESETS } from '@guohub8080/expub-tool/smil'
+
+const compiled = compileKeyframes({
+  dur: 9,
+  keyframes: [
+    { at: 0, value: 1 },
+    { at: 0.25, value: 1 },
+    { at: 0.3333, value: 0 },
+    { at: 1, value: 1 },
+  ],
+  keySplines: KEY_SPLINES_PRESETS.STANDARD_IN_OUT,
+})
+```
+
+## 组合子：`hold` / `padSegments` / `mapSegments`
+
+- **`hold(dur)`**：语义化静止段，等价于 `{ dur }`。
+- **`padSegments({ segments, totalDur, holdValue?, keySplines? })`**：多属性同步循环的核心工具——校验已有段总时长不超过 `totalDur` 并自动补齐尾段静止时长，杜绝不同属性轨道因 1ms 误差在循环数轮后发生漂移。
+- **`mapSegments({ segments, map })`**：把标量段（如 `simBack` / `simBounce`）直接映射为二维坐标 `{ x, y }` 或缩放元组 `[sx, sy]`。
+
+```ts
+import { mapSegments, padSegments, simBounce } from '@guohub8080/expub-tool/smil'
+
+const yBounce = padSegments({
+  segments: mapSegments({
+    segments: simBounce({ from: -120, to: 0, dur: 1.2 }),
+    map: (y) => ({ x: 0, y }),
+  }),
+  totalDur: 3,
+})
+```
+
+## 实时计算预览
+
+<TimelineMathDemo />

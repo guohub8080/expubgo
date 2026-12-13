@@ -1,0 +1,40 @@
+export const title = 'keySplines 缓动预设表'
+export const description = '26 条 [0, 1] 规范安全缓动预设与实时运动对比'
+
+import { EasingPresetsDemo } from '@book-svg-tool/data/demos/EasingPresetsDemo'
+
+# keySplines 缓动预设表
+
+所有固定曲线统一收在只读常量表 `KEY_SPLINES_PRESETS`（共 26 条，全部严格位于 `[0, 1]` 闭区间内），键列表导出为 `KEY_SPLINES_PRESET_NAMES`。
+
+## 交互式实时赛跑
+
+<EasingPresetsDemo />
+
+## 完整预设速查
+
+| 曲线族 | 常量键（`KEY_SPLINES_PRESETS.`） | 说明 |
+|---|---|---|
+| Linear | `LINEAR` | 线性 `'0 0 1 1'`（同 `LINEAR_KEY_SPLINE`） |
+| Standard | `STANDARD` / `STANDARD_IN` / `STANDARD_OUT` / `STANDARD_IN_OUT` | 对应 CSS `ease` / `ease-in` / `ease-out` / `ease-in-out` |
+| Quad | `QUAD_IN` / `QUAD_OUT` / `QUAD_IN_OUT` | 二次方缓动 |
+| Cubic | `CUBIC_IN` / `CUBIC_OUT` / `CUBIC_IN_OUT` | 三次方缓动 |
+| Quart | `QUART_IN` / `QUART_OUT` / `QUART_IN_OUT` | 四次方缓动 |
+| Quint | `QUINT_IN` / `QUINT_OUT` / `QUINT_IN_OUT` | 五次方缓动 |
+| Sine | `SINE_IN` / `SINE_OUT` / `SINE_IN_OUT` | 正弦缓动 |
+| Expo | `EXPO_IN` / `EXPO_OUT` / `EXPO_IN_OUT` | 指数缓动 |
+| Circ | `CIRC_IN` / `CIRC_OUT` / `CIRC_IN_OUT` | 圆形缓动 |
+
+```tsx
+import { animateOpacity, KEY_SPLINES_PRESETS } from '@guohub8080/expub-tool/smil'
+
+animateOpacity({
+  from: 0,
+  to: 1,
+  dur: 0.6,
+  keySplines: KEY_SPLINES_PRESETS.CUBIC_OUT,
+  fill: 'freeze',
+})
+```
+
+> **提示**：另导出参数化越界族 `getBackOverflowKeySplines` / `getElasticOverflowKeySplines` / `getBounceOverflowKeySplines`，仅适用于宽容 `y ∉ [0, 1]` 的桌面预览环境；在严格遵循 W3C SMIL 规范的环境请始终优先使用 `simBack` / `simBounce` / `simElastic`。

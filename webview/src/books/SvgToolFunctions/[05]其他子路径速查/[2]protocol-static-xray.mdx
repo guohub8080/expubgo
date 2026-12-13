@@ -1,0 +1,35 @@
+export const title = 'Protocol、StaticHtml 与 XRay'
+export const description = '文章交换协议、静态 HTML 节点树与调参透视通道速查'
+
+# Protocol、StaticHtml 与 XRay
+
+这组子路径支撑 ExPubGo 壳子、浏览器扩展与外部内容源之间的解耦协作，零 React 的纯协议层与带 React 的 Hook/透视层严格分离。
+
+## `@guohub8080/expub-tool/static-html`（零 React）
+
+负责 HTML DOM 与纯 JSON 静态节点树之间的无损双向转换（只校验树形结构合法性，不夹带业务内容审查）：
+
+- `toStaticHtmlNodes(container)`：在浏览器中将已渲染 DOM 拍平为 JSON 节点树（保留 SVG / `foreignObject` 命名空间与 `!important` 内联样式）。
+- `parseStaticHtml(raw)`：校验 JSON 节点树形状合法性。
+- `serializeStaticHtml(nodes)`：将节点树确定性序列化为 HTML 字符串（支持 Node SSR 与浏览器双环境）。
+
+## `@guohub8080/expub-tool/protocol`（零 React）
+
+ExPubGo 与浏览器插件共享的单一协议事实源：
+
+- `PROTOCOL_VERSION` 与全部 `postMessage` 消息词汇类型。
+- **微信文章对象（`I_WechatArticle`）**：`validateWechatArticle`（强制微信规则：禁用标签、`on*` 事件、脚本地址、512 层嵌套上限、双比例封面裁剪一致性）、`serializeWechatArticleJsx`。
+- **时钟引擎**：用于预览与录制侧的统一时间驱动。
+- **扩展通信**：`probeExPubExtension`、`sendExPub*`、`requestExPubHtml`、`waitForMessage`、`fetchExPubManifest`（全部采用对象参数，布尔结果统一以 `is` 开头，如 `isOk`、`isPresent`、`isEnabled`、`isApplied`）。
+
+## `@guohub8080/expub-tool/protocol-hook`（React）
+
+宿主壳子的订阅 Hooks（统一 `{ handler, options?: { isEnabled? } }` 对象参数）：`useExPubHeight` 等上报通道绑定。
+
+## `@guohub8080/expub-tool/xray`（React）
+
+三层解耦的实时调参透视通道：
+
+1. **纯数据面**：`xrayStore`（`seed` / `setNode` / `patchProperties` / `subscribeEntry`，统一对象参数）。
+2. **词汇解值器（纯函数）**：`resolvePivot({ field, elementWidth, elementHeight })`、`resolveKeySplines`、`resolveScaleTransform`、`resolveRotateTransform`、`getKeySplinesPresetPoint`。
+3. **React 绑定**：`useXRay({ properties, options? })` 与 `useXrayEntries()`，随组件挂载自动架设调参桥，面板 UI 完全由宿主站点自由实现。
