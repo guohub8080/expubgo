@@ -9,24 +9,11 @@ import NetworkStatusCard from '@dev/apps/Home/NetworkStatusCard'
 import { WechatMpIcon } from '@apps/WechatSettings/icon'
 import {
   activeWechatAccountIdAtom,
+  resolveWechatBookAppearance,
   wechatApiAccountsAtom,
 } from '@apps/WechatSettings/store/configStore'
 import routerPaths from '@dev/router/paths'
 import googleColors from '@dev/styles/static/googleColors.ts'
-
-interface I_AccountCardTheme {
-  spine: [string, string]
-  cover: [string, string]
-  textColor?: string
-}
-
-const DEFAULT_BOOK_THEMES: I_AccountCardTheme[] = [
-  { spine: ['#6a9e8a', '#7ab09a'], cover: ['#ecfdf5', '#f0fdfa'] },
-  { spine: ['#6a96b0', '#7aa8c0'], cover: ['#ecfeff', '#f0f9ff'] },
-  { spine: ['#8e7aab', '#a08ab8'], cover: ['#f5f3ff', '#faf5ff'] },
-  { spine: ['#b0a070', '#c4b480'], cover: ['#fffbeb', '#fefce8'] },
-  { spine: ['#b07a7a', '#c49272'], cover: ['#fff5f5', '#fff7ed'] },
-]
 
 const isWebImageUrl = (value: string): boolean => /^https?:\/\//i.test(value)
 
@@ -56,7 +43,7 @@ export default function PublisherAccountManager() {
       {/* 微信账号书本风格卡片：点按直接切换该账号并进入对应微信草稿箱；末尾常驻纯虚线卡用于添加/管理 */}
       <div className="flex flex-wrap justify-center gap-x-12 gap-y-16 pb-8">
         {accounts.map((account, index) => {
-          const theme = DEFAULT_BOOK_THEMES[index % DEFAULT_BOOK_THEMES.length]
+          const appearance = resolveWechatBookAppearance({ account, fallbackIndex: index })
           const avatarUrl = defaultTo(account.avatarUrl, '').trim()
           const usableAvatar = avatarUrl !== '' && isWebImageUrl(avatarUrl) ? avatarUrl : void 0
           const displayName = account.name.trim() !== '' ? account.name : account.appId
@@ -69,10 +56,10 @@ export default function PublisherAccountManager() {
               initial={initial}
               name={displayName}
               avatar={usableAvatar}
-              avatarRadius="12px"
-              spineColors={theme.spine}
-              coverColors={theme.cover}
-              textColor={theme.textColor}
+              avatarRadius={appearance.avatarRadius}
+              spineColors={appearance.spine}
+              coverColors={appearance.cover}
+              textColor={appearance.textColor}
               badge={
                 <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-slate-200 dark:bg-slate-700 text-[11px] text-slate-600 dark:text-slate-300">
                   <FileStack className="size-2.5" />

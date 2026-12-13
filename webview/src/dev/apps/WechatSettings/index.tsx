@@ -19,7 +19,15 @@ import { Textarea } from '@shadcn/components/ui/textarea.tsx'
 import { Label } from '@shadcn/components/ui/label.tsx'
 import { fetchHttpTextDesktop } from '@dev/desktop'
 import googleColors from '@assets/colors/googleColors.ts'
-import { wechatApiAccountsAtom, type I_WechatApiAccount } from './store/configStore'
+import { BookCard } from '@apps/Home/PublisherAccountManager'
+import {
+  DEFAULT_BOOK_AVATAR_RADIUS,
+  DEFAULT_WECHAT_BOOK_PRESETS,
+  resolveWechatBookAppearance,
+  wechatApiAccountsAtom,
+  type I_WechatAccountBookPreset,
+  type I_WechatApiAccount,
+} from './store/configStore'
 import { WechatDevPlatformIcon, WechatSettingsIcon } from './icon'
 
 /** 微信开发者平台：AppSecret 查看与重置、IP 白名单都在这里管理 */
@@ -123,6 +131,75 @@ function CredentialTile({ label, value, isMaskable }: { label: string; value: st
   )
 }
 
+/** 首页书本头像圆角快捷档 */
+const AVATAR_RADIUS_OPTIONS = [
+  { label: '直角', value: '0px' },
+  { label: '微圆', value: '8px' },
+  { label: '标准', value: '12px' },
+  { label: '大圆角', value: '20px' },
+  { label: '圆形', value: '50%' },
+]
+
+/** 深色封面配套的浅色标题字色 */
+const LIGHT_BOOK_TEXT_COLOR = '#f8fafc'
+
+const HEX6_RE = /^#[0-9a-f]{6}$/i
+const HEX3_RE = /^#([0-9a-f])([0-9a-f])([0-9a-f])$/i
+
+/** 原生 <input type="color"> 严格要求 6 位 #rrggbb；用户输入半截时回落到上一个合法色 */
+function toColorPickerHex({ value, fallback }: { value: string; fallback: string }): string {
+  const trimmed = value.trim()
+  if (HEX6_RE.test(trimmed)) return trimmed
+  const shortMatch = HEX3_RE.exec(trimmed)
+  if (isNotNil(shortMatch)) {
+    return `#${shortMatch[1]}${shortMatch[1]}${shortMatch[2]}${shortMatch[2]}${shortMatch[3]}${shortMatch[3]}`
+  }
+  return fallback
+}
+
+/** 单个书本颜色输入项：色块取色器 + 十六进制手动输入 */
+function BookColorField({
+  id,
+  label,
+  value,
+  fallback,
+  onChange,
+}: {
+  id: string
+  label: string
+  value: string
+  fallback: string
+  onChange: (next: string) => void
+}) {
+  const pickerValue = toColorPickerHex({ value, fallback })
+  return (
+    <div className="space-y-1">
+      <label htmlFor={id} className="block text-[11px] text-muted-foreground select-none">
+        {label}
+      </label>
+      <div className="flex items-center gap-1.5 rounded-md border border-input bg-background px-2 py-1 focus-within:ring-1 focus-within:ring-ring">
+        <input
+          type="color"
+          value={pickerValue}
+          onChange={(event) => onChange(event.target.value)}
+          aria-label={`选择${label}`}
+          className="size-5 shrink-0 cursor-pointer rounded border border-border/60 bg-transparent p-0"
+        />
+        <input
+          id={id}
+          type="text"
+          value={value}
+          onChange={(event) => onChange(event.target.value.replace(/\s+/g, ''))}
+          spellCheck={false}
+          autoComplete="off"
+          maxLength={9}
+          className="w-full min-w-0 bg-transparent font-mono text-xs text-foreground outline-none"
+        />
+      </div>
+    </div>
+  )
+}
+
 /** 判断一个字符串是不是可用的网页图片链接（仅 http/https；官方接口给不了公众号头像，由用户自填） */
 const isWebImageUrl = (value: string): boolean => /^https?:\/\//i.test(value)
 
@@ -155,12 +232,37 @@ export function AvatarView({ url, className, children }: { url: string; classNam
  * 已添加账号的一张卡：名称/头像/已验证徽章/编辑移除，下面 AppID 与 AppSecret 两块凭据。
  * 窄窗口下徽章文字收起、两块凭据上下排
  */
-function AccountCard({ account, onEdit, onRemove }: { account: I_WechatApiAccount; onEdit: () => void; onRemove: () => void }) {
+function AccountCard({
+  account,
+  index,
+  onEdit,
+  onRemove,
+}: {
+  account: I_WechatApiAccount
+  index: number
+  onEdit: () => void
+  onRemove: () => void
+}) {
+  const appearance = resolveWechatBookAppearance({ account, fallbackIndex: index })
   return (
     <div className="rounded-xl border bg-card p-3 min-[480px]:p-4">
       <div className="flex items-center gap-2">
         <AvatarView url={defaultTo(account.avatarUrl, '')} className="size-9 rounded-lg" />
         <p className="min-w-0 flex-1 truncate text-sm font-semibold">{account.name}</p>
+        <span
+          className="hidden h-5 w-4 shrink-0 overflow-hidden rounded-[3px] border border-border/80 min-[420px]:inline-flex"
+          title={`首页书本外观（圆角 ${appearance.avatarRadius}）`}
+          aria-hidden
+        >
+          <span
+            className="h-full w-1.5"
+            style={{ background: `linear-gradient(to bottom, ${appearance.spine[0]}, ${appearance.spine[1]})` }}
+          />
+          <span
+            className="h-full flex-1"
+            style={{ background: `linear-gradient(to bottom right, ${appearance.cover[0]}, ${appearance.cover[1]})` }}
+          />
+        </span>
         <span className="inline-flex shrink-0 items-center gap-0.5 rounded-full bg-emerald-500/10 px-1 py-px text-[10px] font-normal text-emerald-600 min-[360px]:pl-1.5">
           <CheckCircle2 className="size-2.5" />
           <span className="hidden min-[360px]:inline">已验证</span>
@@ -258,6 +360,12 @@ const WechatSettings = () => {
   const [appId, setAppId] = useState('')
   const [appSecret, setAppSecret] = useState('')
   const [avatarUrl, setAvatarUrl] = useState('')
+  const [spineTop, setSpineTop] = useState(DEFAULT_WECHAT_BOOK_PRESETS[0].spine[0])
+  const [spineBottom, setSpineBottom] = useState(DEFAULT_WECHAT_BOOK_PRESETS[0].spine[1])
+  const [coverStart, setCoverStart] = useState(DEFAULT_WECHAT_BOOK_PRESETS[0].cover[0])
+  const [coverEnd, setCoverEnd] = useState(DEFAULT_WECHAT_BOOK_PRESETS[0].cover[1])
+  const [bookTextColor, setBookTextColor] = useState<string | undefined>(void 0)
+  const [avatarRadius, setAvatarRadius] = useState(DEFAULT_BOOK_AVATAR_RADIUS)
   const [isShowSecret, setIsShowSecret] = useState(false)
   const [isVerifying, setIsVerifying] = useState(false)
   const [verifyError, setVerifyError] = useState<I_VerifyFailure | null>(null)
@@ -266,26 +374,61 @@ const WechatSettings = () => {
   /** 头像填了但不是网页链接：拦下提交，一行提示 */
   const isAvatarInvalid = avatarUrl.trim() !== '' && !isWebImageUrl(avatarUrl.trim())
   const isEditing = isNotNil(editingId)
+  const fallbackAppearance = resolveWechatBookAppearance({ fallbackIndex: accounts.length })
+  const resolvedSpine: [string, string] = [
+    toColorPickerHex({ value: spineTop, fallback: fallbackAppearance.spine[0] }),
+    toColorPickerHex({ value: spineBottom, fallback: fallbackAppearance.spine[1] }),
+  ]
+  const resolvedCover: [string, string] = [
+    toColorPickerHex({ value: coverStart, fallback: fallbackAppearance.cover[0] }),
+    toColorPickerHex({ value: coverEnd, fallback: fallbackAppearance.cover[1] }),
+  ]
+  const resolvedAvatarRadius = avatarRadius.trim() !== '' ? avatarRadius.trim() : DEFAULT_BOOK_AVATAR_RADIUS
+  const previewName = name.trim() !== '' ? name.trim() : '公众号名称'
+  const previewInitial = defaultTo(previewName[0], '微')
+  const previewAvatar = avatarUrl.trim() !== '' && isWebImageUrl(avatarUrl.trim()) ? avatarUrl.trim() : void 0
 
-  /** 打开添加对话框：干净表单（无上次残留的输入与报错） */
+  const applyPreset = (preset: I_WechatAccountBookPreset) => {
+    setSpineTop(preset.spine[0])
+    setSpineBottom(preset.spine[1])
+    setCoverStart(preset.cover[0])
+    setCoverEnd(preset.cover[1])
+    setBookTextColor(preset.textColor)
+  }
+
+  /** 打开添加对话框：干净表单（无上次残留的输入与报错，默认轮换一套浅色书本配色） */
   const openAdd = () => {
+    const initialAppearance = resolveWechatBookAppearance({ fallbackIndex: accounts.length })
     setEditingId(null)
     setName('')
     setAppId('')
     setAppSecret('')
     setAvatarUrl('')
+    setSpineTop(initialAppearance.spine[0])
+    setSpineBottom(initialAppearance.spine[1])
+    setCoverStart(initialAppearance.cover[0])
+    setCoverEnd(initialAppearance.cover[1])
+    setBookTextColor(initialAppearance.textColor)
+    setAvatarRadius(initialAppearance.avatarRadius)
     setIsShowSecret(false)
     setVerifyError(null)
     setIsAddOpen(true)
   }
 
-  /** 打开修改对话框：表单预填该账号现值；只改名称/头像不重新验证，改凭据则先验证 */
-  const openEdit = (account: I_WechatApiAccount) => {
+  /** 打开修改对话框：表单预填该账号现值；只改名称/头像/外观不重新验证，改凭据则先验证 */
+  const openEdit = (account: I_WechatApiAccount, index: number) => {
+    const appearance = resolveWechatBookAppearance({ account, fallbackIndex: index })
     setEditingId(account.id)
     setName(account.name)
     setAppId(account.appId)
     setAppSecret(account.appSecret)
     setAvatarUrl(defaultTo(account.avatarUrl, ''))
+    setSpineTop(appearance.spine[0])
+    setSpineBottom(appearance.spine[1])
+    setCoverStart(appearance.cover[0])
+    setCoverEnd(appearance.cover[1])
+    setBookTextColor(appearance.textColor)
+    setAvatarRadius(appearance.avatarRadius)
     setIsShowSecret(false)
     setVerifyError(null)
     setIsAddOpen(true)
@@ -295,11 +438,35 @@ const WechatSettings = () => {
   const submit = async () => {
     if (!isFormReady || isAvatarInvalid || isVerifying) return
     const avatar = avatarUrl.trim()
-    const next = { name: name.trim(), appId: appId.trim(), appSecret: appSecret.trim(), avatarUrl: avatar === '' ? undefined : avatar }
-    const existing = isNotNil(editingId) ? accounts.find((account) => account.id === editingId) : undefined
+    const bookTheme = {
+      spine: resolvedSpine,
+      cover: resolvedCover,
+      ...(isNotNil(bookTextColor) ? { textColor: bookTextColor } : {}),
+    }
+    const next = {
+      name: name.trim(),
+      appId: appId.trim(),
+      appSecret: appSecret.trim(),
+      avatarUrl: avatar === '' ? void 0 : avatar,
+      bookTheme,
+      avatarRadius: resolvedAvatarRadius,
+    }
+    const existing = isNotNil(editingId) ? accounts.find((account) => account.id === editingId) : void 0
     const credentialsChanged = isNil(existing) || existing.appId !== next.appId || existing.appSecret !== next.appSecret
     if (isNotNil(existing) && !credentialsChanged) {
-      setAccounts(accounts.map((account) => (account.id === editingId ? { ...account, name: next.name, avatarUrl: next.avatarUrl } : account)))
+      setAccounts(
+        accounts.map((account) =>
+          account.id === editingId
+            ? {
+                ...account,
+                name: next.name,
+                avatarUrl: next.avatarUrl,
+                bookTheme: next.bookTheme,
+                avatarRadius: next.avatarRadius,
+              }
+            : account,
+        ),
+      )
       setIsAddOpen(false)
       toast.success(`已修改「${next.name}」`)
       return
@@ -411,11 +578,12 @@ const WechatSettings = () => {
             </div>
           ) : (
             <div className="space-y-2">
-              {accounts.map((account) => (
+              {accounts.map((account, index) => (
                 <AccountCard
                   key={account.id}
                   account={account}
-                  onEdit={() => openEdit(account)}
+                  index={index}
+                  onEdit={() => openEdit(account, index)}
                   onRemove={() => remove(account)}
                 />
               ))}
@@ -427,77 +595,240 @@ const WechatSettings = () => {
 
       {/* 添加 / 修改账号：点按钮弹出的对话框（错误就地展示，成功自动关闭） */}
       <Dialog open={isAddOpen} onOpenChange={setIsAddOpen}>
-        <DialogContent aria-describedby={undefined} className="flex max-w-md flex-col rounded-lg max-[480px]:max-w-[calc(100vw-2rem)]">
+        <DialogContent
+          aria-describedby={void 0}
+          className="flex max-h-[90vh] max-w-xl flex-col overflow-y-auto rounded-lg max-[540px]:max-w-[calc(100vw-2rem)]"
+        >
           <DialogHeader>
             <DialogTitle>{isEditing ? '修改账号' : '添加账号'}</DialogTitle>
             <DialogDescription>
               {isEditing
-                ? '凭据有改动才重新验证'
+                ? '只改名称、头像或书本外观会直接保存；凭据有改动才重新验证'
                 : '先调官方接口验证凭据，通过才添加'}
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-4">
-            <div className="space-y-1.5">
-              <Label htmlFor="wechat-account-avatar">头像（网页链接，可选）</Label>
-              <AvatarView url={avatarUrl.trim()} className="size-20 rounded-lg" />
-              {/* 链接往往很长：多行文本域自动折行、随内容长高（默认一行高，与普通输入框等高）；
-                  网址里不该有空白，粘贴夹带的换行与空格直接去掉 */}
-              <Textarea
-                id="wechat-account-avatar"
-                value={avatarUrl}
-                onChange={(event) => setAvatarUrl(event.target.value.replace(/\s+/g, ''))}
-                placeholder="https://… 图片地址"
-                spellCheck={false}
-                autoComplete="off"
-                rows={1}
-                className="min-h-9 py-[7px] font-mono text-sm"
-              />
-              {isAvatarInvalid && <p className="text-xs text-destructive">仅支持 http/https 网页链接</p>}
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="wechat-account-name">账号名称</Label>
-              <Input
-                id="wechat-account-name"
-                value={name}
-                onChange={(event) => setName(event.target.value)}
-                placeholder="自定义备注，如「主号」「活动号」"
-              />
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="wechat-appid">AppID（开发者 ID）</Label>
-              <Input
-                id="wechat-appid"
-                value={appId}
-                onChange={(event) => setAppId(event.target.value)}
-                placeholder="wx 开头的 AppID"
-                spellCheck={false}
-                autoComplete="off"
-                className="font-mono text-sm"
-              />
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="wechat-secret">AppSecret（应用密钥）</Label>
-              <div className="relative">
+            <div className="grid grid-cols-1 gap-4 min-[520px]:grid-cols-2">
+              <div className="space-y-1.5">
+                <Label htmlFor="wechat-account-name">账号名称</Label>
                 <Input
-                  id="wechat-secret"
-                  type={isShowSecret ? 'text' : 'password'}
-                  value={appSecret}
-                  onChange={(event) => setAppSecret(event.target.value)}
-                  placeholder="32 位密钥，仅在微信开发者平台可见"
-                  spellCheck={false}
-                  autoComplete="off"
-                  className="pr-10 font-mono text-sm"
+                  id="wechat-account-name"
+                  value={name}
+                  onChange={(event) => setName(event.target.value)}
+                  placeholder="自定义备注，如「主号」「活动号」"
                 />
-                <button
-                  type="button"
-                  onClick={() => setIsShowSecret(!isShowSecret)}
-                  aria-label={isShowSecret ? '隐藏密钥' : '显示密钥'}
-                  className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground transition-colors hover:text-foreground"
-                >
-                  {isShowSecret ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
-                </button>
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="wechat-account-avatar">头像（网页链接，可选）</Label>
+                <div className="flex items-start gap-2">
+                  <AvatarView url={avatarUrl.trim()} className="size-9 rounded-lg" />
+                  {/* 链接往往很长：多行文本域自动折行、随内容长高；粘贴夹带的换行与空格直接去掉 */}
+                  <Textarea
+                    id="wechat-account-avatar"
+                    value={avatarUrl}
+                    onChange={(event) => setAvatarUrl(event.target.value.replace(/\s+/g, ''))}
+                    placeholder="https://… 图片地址"
+                    spellCheck={false}
+                    autoComplete="off"
+                    rows={1}
+                    className="min-h-9 flex-1 py-[7px] font-mono text-sm"
+                  />
+                </div>
+                {isAvatarInvalid && <p className="text-xs text-destructive">仅支持 http/https 网页链接</p>}
               </div>
             </div>
+
+            <div className="grid grid-cols-1 gap-4 min-[520px]:grid-cols-2">
+              <div className="space-y-1.5">
+                <Label htmlFor="wechat-appid">AppID（开发者 ID）</Label>
+                <Input
+                  id="wechat-appid"
+                  value={appId}
+                  onChange={(event) => setAppId(event.target.value)}
+                  placeholder="wx 开头的 AppID"
+                  spellCheck={false}
+                  autoComplete="off"
+                  className="font-mono text-sm"
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="wechat-secret">AppSecret（应用密钥）</Label>
+                <div className="relative">
+                  <Input
+                    id="wechat-secret"
+                    type={isShowSecret ? 'text' : 'password'}
+                    value={appSecret}
+                    onChange={(event) => setAppSecret(event.target.value)}
+                    placeholder="32 位密钥，仅在开发者平台可见"
+                    spellCheck={false}
+                    autoComplete="off"
+                    className="pr-10 font-mono text-sm"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setIsShowSecret(!isShowSecret)}
+                    aria-label={isShowSecret ? '隐藏密钥' : '显示密钥'}
+                    className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground transition-colors hover:text-foreground"
+                  >
+                    {isShowSecret ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            {/* 首页书本外观：实时 BookCard 预览 + 预设色板 + 书脊/封面 4 色 + 头像圆角 + 字色 */}
+            <div className="space-y-3 rounded-xl border border-border/80 bg-muted/25 p-3.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-xs font-semibold text-foreground select-none">首页书本外观</span>
+                <div className="inline-flex items-center rounded-md border border-border/80 bg-background p-0.5 text-[11px]">
+                  <button
+                    type="button"
+                    onClick={() => setBookTextColor(void 0)}
+                    className={`rounded px-2 py-0.5 transition-colors cursor-pointer ${
+                      isNil(bookTextColor)
+                        ? 'bg-primary text-primary-foreground font-medium'
+                        : 'text-muted-foreground hover:text-foreground'
+                    }`}
+                  >
+                    深色字
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setBookTextColor(LIGHT_BOOK_TEXT_COLOR)}
+                    className={`rounded px-2 py-0.5 transition-colors cursor-pointer ${
+                      isNotNil(bookTextColor)
+                        ? 'bg-primary text-primary-foreground font-medium'
+                        : 'text-muted-foreground hover:text-foreground'
+                    }`}
+                  >
+                    浅色字
+                  </button>
+                </div>
+              </div>
+
+              <div className="flex flex-col items-center gap-4 min-[520px]:flex-row min-[520px]:items-start">
+                {/* 左侧实时书本预览 */}
+                <div className="flex shrink-0 flex-col items-center justify-center rounded-lg border border-border/60 bg-background/80 px-5 py-4">
+                  <BookCard
+                    onClick={() => {}}
+                    initial={previewInitial}
+                    name={previewName}
+                    avatar={previewAvatar}
+                    avatarRadius={resolvedAvatarRadius}
+                    spineColors={resolvedSpine}
+                    coverColors={resolvedCover}
+                    textColor={bookTextColor}
+                    badge={<></>}
+                  />
+                </div>
+
+                {/* 右侧配色预设 + 4 色 + 圆角 */}
+                <div className="w-full min-w-0 flex-1 space-y-3">
+                  {/* 一键配色预设 */}
+                  <div className="flex flex-wrap gap-1.5">
+                    {DEFAULT_WECHAT_BOOK_PRESETS.map((preset) => {
+                      const isActive =
+                        resolvedSpine[0].toLowerCase() === preset.spine[0].toLowerCase() &&
+                        resolvedSpine[1].toLowerCase() === preset.spine[1].toLowerCase() &&
+                        resolvedCover[0].toLowerCase() === preset.cover[0].toLowerCase() &&
+                        resolvedCover[1].toLowerCase() === preset.cover[1].toLowerCase()
+                      return (
+                        <button
+                          key={preset.id}
+                          type="button"
+                          onClick={() => applyPreset(preset)}
+                          className={`inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-[11px] transition-colors cursor-pointer ${
+                            isActive
+                              ? 'border-primary bg-primary/10 text-primary font-medium'
+                              : 'border-border/80 bg-background text-muted-foreground hover:border-primary/40 hover:text-foreground'
+                          }`}
+                        >
+                          <span className="inline-flex h-3 w-3 overflow-hidden rounded-full border border-black/10">
+                            <span
+                              className="h-full w-1/2"
+                              style={{ background: preset.spine[0] }}
+                            />
+                            <span
+                              className="h-full w-1/2"
+                              style={{ background: preset.cover[0] }}
+                            />
+                          </span>
+                          <span>{preset.label}</span>
+                        </button>
+                      )
+                    })}
+                  </div>
+
+                  {/* 4 个核心颜色：书脊上/下 + 封面左上/右下 */}
+                  <div className="grid grid-cols-2 gap-2">
+                    <BookColorField
+                      id="wechat-book-spine-top"
+                      label="书脊上色"
+                      value={spineTop}
+                      fallback={fallbackAppearance.spine[0]}
+                      onChange={setSpineTop}
+                    />
+                    <BookColorField
+                      id="wechat-book-spine-bottom"
+                      label="书脊下色"
+                      value={spineBottom}
+                      fallback={fallbackAppearance.spine[1]}
+                      onChange={setSpineBottom}
+                    />
+                    <BookColorField
+                      id="wechat-book-cover-start"
+                      label="封面左上色"
+                      value={coverStart}
+                      fallback={fallbackAppearance.cover[0]}
+                      onChange={setCoverStart}
+                    />
+                    <BookColorField
+                      id="wechat-book-cover-end"
+                      label="封面右下色"
+                      value={coverEnd}
+                      fallback={fallbackAppearance.cover[1]}
+                      onChange={setCoverEnd}
+                    />
+                  </div>
+
+                  {/* 封面头像圆角 */}
+                  <div className="space-y-1.5">
+                    <label htmlFor="wechat-book-avatar-radius" className="block text-[11px] text-muted-foreground select-none">
+                      封面头像圆角
+                    </label>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      {AVATAR_RADIUS_OPTIONS.map((option) => {
+                        const isSelected = resolvedAvatarRadius === option.value
+                        return (
+                          <button
+                            key={option.value}
+                            type="button"
+                            onClick={() => setAvatarRadius(option.value)}
+                            className={`rounded-md border px-2 py-1 text-[11px] transition-colors cursor-pointer ${
+                              isSelected
+                                ? 'border-primary bg-primary/10 text-primary font-medium'
+                                : 'border-border/80 bg-background text-muted-foreground hover:border-primary/40 hover:text-foreground'
+                            }`}
+                          >
+                            {option.label}
+                          </button>
+                        )
+                      })}
+                      <Input
+                        id="wechat-book-avatar-radius"
+                        value={avatarRadius}
+                        onChange={(event) => setAvatarRadius(event.target.value.replace(/\s+/g, ''))}
+                        placeholder="12px"
+                        spellCheck={false}
+                        autoComplete="off"
+                        className="h-7 w-20 px-2 font-mono text-xs"
+                      />
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
             {isNotNil(verifyError) && <VerifyErrorCard failure={verifyError} />}
           </div>
           <DialogFooter>
