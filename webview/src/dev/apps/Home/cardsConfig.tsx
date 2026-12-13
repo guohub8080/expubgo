@@ -77,8 +77,8 @@ export const wechatManageCards: CardData[] = [
   {
     id: 'wechat-settings',
     column: 'wechat',
-    title: '微信配置',
-    description: '公众号接口密钥配置',
+    title: '微信公众号配置',
+    description: '添加管理或修改微信公众号配置',
     icon: <WechatSettingsIcon className="w-9 h-9" />,
     href: routerPaths.wechatSettings,
     color: '#07C160'
