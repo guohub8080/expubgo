@@ -101,6 +101,15 @@ export const wechatManageCards: CardData[] = [
     href: routerPaths.wechatDraft,
     color: '#FFCA28'
   },
+  {
+    id: 'wechat-cover-maker',
+    column: 'wechat',
+    title: '微信封面制作',
+    description: '公众号封面图制作工具',
+    icon: <WechatCoverIcon className="w-9 h-9" />,
+    href: routerPaths.wechatCoverMaker,
+    color: '#639B77'
+  },
 ];
 
 // 定义所有工具与手册卡片数据（仅首页「工具和手册」区域显示）
@@ -118,15 +127,6 @@ export const initialCards: CardData[] = [
     ),
     href: routerPaths.userDoc,
     color: '#4585F5'
-  },
-  {
-    id: 'wechat-cover-maker',
-    column: 'tools',
-    title: '微信封面制作',
-    description: '公众号封面图制作工具',
-    icon: <WechatCoverIcon className="w-9 h-9" />,
-    href: routerPaths.wechatCoverMaker,
-    color: '#639B77'
   },
   {
     id: 'color',
