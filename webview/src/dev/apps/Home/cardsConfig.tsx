@@ -72,7 +72,7 @@ export const systemPages: CardData[] = [
   },
 ];
 
-// 微信公众号管理模块卡片（显示在首页「微信公众号管理」书架下方）
+// 微信公众号专区模块卡片（显示在首页「微信公众号专区」书架下方）
 export const wechatManageCards: CardData[] = [
   {
     id: 'wechat-settings',

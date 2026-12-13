@@ -36,7 +36,7 @@ export default function Home() {
 
         <Hero />
 
-        {/* 微信公众号管理 */}
+        {/* 微信公众号专区 */}
         <div className="mt-6">
           <PublisherAccountManager />
         </div>

@@ -32,11 +32,11 @@ export default function PublisherAccountManager() {
 
   return (
     <div className="flex flex-col items-center gap-8 mt-8">
-      {/* 微信公众号管理提示胶囊 + 未连接内容源胶囊 */}
+      {/* 微信公众号专区提示胶囊 + 未连接内容源胶囊 */}
       <div className="flex items-center justify-center gap-2 flex-wrap">
         <div className="flex items-center gap-2 px-4 py-1.5 rounded-full bg-primary/10 border border-primary/20 text-primary">
           <WechatMpIcon className="w-3.5 h-3.5" />
-          <span className="text-xs font-medium">微信公众号管理</span>
+          <span className="text-xs font-medium">微信公众号专区</span>
         </div>
         <NetworkStatusCard />
       </div>
