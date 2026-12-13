@@ -138,7 +138,7 @@ export default function PublisherAccountManager() {
         )}
       </div>
 
-      {/* 微信公众号专区核心入口：公众号配置、素材库、草稿箱、封面制作（与下方工具卡片同宽同韵律） */}
+      {/* 微信公众号专区核心入口：公众号配置、云端素材库、云端/本地草稿箱、封面制作（与下方工具卡片同宽同韵律） */}
       <div className="flex flex-wrap justify-center gap-3 w-full max-w-5xl">
         {wechatManageCards.map((card) => (
           <button
