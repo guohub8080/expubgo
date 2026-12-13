@@ -6,7 +6,7 @@ import { defaultTo } from 'es-toolkit/compat'
 import { isNotNil, isString } from 'es-toolkit/predicate'
 import { cn } from '@shadcn/lib/utils'
 import NetworkStatusCard from '@dev/apps/Home/NetworkStatusCard'
-import { WechatSettingsIcon } from '@apps/WechatSettings/icon'
+import { WechatMpIcon } from '@apps/WechatSettings/icon'
 import {
   activeWechatAccountIdAtom,
   wechatApiAccountsAtom,
@@ -42,11 +42,11 @@ export default function PublisherAccountManager() {
 
   return (
     <div className="flex flex-col items-center gap-8 mt-8">
-      {/* 微信账号提示胶囊 + 管理入口 + 未连接内容源胶囊 */}
+      {/* 微信公众号管理提示胶囊 + 管理入口 + 未连接内容源胶囊 */}
       <div className="flex items-center justify-center gap-2 flex-wrap">
         <div className="flex items-center gap-2 px-4 py-1.5 rounded-full bg-primary/10 border border-primary/20 text-primary">
-          <WechatSettingsIcon className="w-3.5 h-3.5" />
-          <span className="text-xs font-medium">微信账号</span>
+          <WechatMpIcon className="w-3.5 h-3.5" />
+          <span className="text-xs font-medium">微信公众号管理</span>
         </div>
         {accounts.length > 0 && (
           <button
