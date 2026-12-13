@@ -409,18 +409,13 @@ export function BookCard({
         )}
       </div>
 
-      {/* 书本外底部区：account 形态放带书脊色点的轻质展台铭牌；classic 形态继续放底部角标/文章数 */}
+      {/* 书本外底部区：account 形态放轻质展台铭牌；classic 形态继续放底部角标/文章数 */}
       <div className={cn('absolute left-0 right-0 flex justify-center', isAccount ? 'top-[166px]' : '-bottom-8')}>
         {isAccount ? (
           <span
-            className="inline-flex max-w-[144px] items-center gap-1.5 rounded-full border border-border/75 bg-card/90 px-2.5 py-0.5 text-[12px] font-medium text-foreground/90 shadow-2xs backdrop-blur-xs transition-all duration-300 group-hover:border-primary/45 group-hover:text-foreground group-hover:shadow-sm"
+            className="inline-flex max-w-[144px] items-center rounded-full border border-border/75 bg-card/90 px-3 py-0.5 text-[12px] font-medium text-foreground/90 shadow-2xs backdrop-blur-xs transition-all duration-300 group-hover:border-primary/45 group-hover:text-foreground group-hover:shadow-sm"
             title={defaultTo(bottomLabel, isString(name) ? name : name.join(''))}
           >
-            <span
-              className="size-1.5 shrink-0 rounded-full"
-              style={{ background: spineGrad }}
-              aria-hidden
-            />
             <span className="truncate leading-5">
               {defaultTo(bottomLabel, isString(name) ? name : name.join(''))}
             </span>
