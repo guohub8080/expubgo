@@ -752,8 +752,8 @@ const WechatSettings = () => {
             </TabsContent>
 
             <TabsContent value="appearance" className="mt-4 space-y-5">
-              {/* 顶部居中实时书本预览舞台（125×155 竖版比例：上头像 + 封面下小篇数 + 书底账号名） */}
-              <div className="flex items-center justify-center rounded-xl border border-border/70 bg-muted/30 pt-5 pb-11">
+              {/* 顶部居中实时书本预览舞台（125×155 竖版比例：上头像 + 封面下小篇数 + 书底展台铭牌） */}
+              <div className="flex items-center justify-center rounded-xl border border-border/70 bg-muted/30 pt-5 pb-12">
                 <BookCard
                   variant="account"
                   onClick={() => {}}

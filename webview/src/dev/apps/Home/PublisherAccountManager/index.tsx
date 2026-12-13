@@ -87,11 +87,11 @@ export default function PublisherAccountManager() {
         <NetworkStatusCard />
       </div>
 
-      {/* 微信账号书本卡片（恢复 125×155 竖版比例）：封面内上方头像 + 下方小篇数，书底展示账号名称；0 账号时显示纯虚线引导卡 */}
+      {/* 微信账号书本卡片（恢复 125×155 竖版比例）：封面内上方头像 + 下方小篇数，书底展台铭牌展示账号名称；0 账号时显示纯虚线引导卡 */}
       <div
         className={cn(
           'flex flex-wrap justify-center gap-x-12 gap-y-16',
-          !isEmpty && 'pb-8',
+          !isEmpty && 'pb-10',
         )}
       >
         {isEmpty ? (
@@ -409,14 +409,21 @@ export function BookCard({
         )}
       </div>
 
-      {/* 书本外底部区：account 形态放公众号名称；classic 形态继续放底部角标/文章数 */}
-      <div className={cn('absolute left-0 right-0 flex justify-center', isAccount ? '-bottom-7' : '-bottom-8')}>
+      {/* 书本外底部区：account 形态放带书脊色点的轻质展台铭牌；classic 形态继续放底部角标/文章数 */}
+      <div className={cn('absolute left-0 right-0 flex justify-center', isAccount ? 'top-[166px]' : '-bottom-8')}>
         {isAccount ? (
           <span
-            className="max-w-[140px] truncate text-xs font-medium text-foreground/85"
+            className="inline-flex max-w-[144px] items-center gap-1.5 rounded-full border border-border/75 bg-card/90 px-2.5 py-0.5 text-[12px] font-medium text-foreground/90 shadow-2xs backdrop-blur-xs transition-all duration-300 group-hover:border-primary/45 group-hover:text-foreground group-hover:shadow-sm"
             title={defaultTo(bottomLabel, isString(name) ? name : name.join(''))}
           >
-            {defaultTo(bottomLabel, isString(name) ? name : name.join(''))}
+            <span
+              className="size-1.5 shrink-0 rounded-full"
+              style={{ background: spineGrad }}
+              aria-hidden
+            />
+            <span className="truncate leading-5">
+              {defaultTo(bottomLabel, isString(name) ? name : name.join(''))}
+            </span>
           </span>
         ) : isNotNil(badge) ? (
           badge
