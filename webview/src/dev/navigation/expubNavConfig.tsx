@@ -131,7 +131,7 @@ const toolsGroup: ExPubNavGroup = {
     {
       id: 'wechat-settings',
       title: '微信公众号配置',
-      description: '添加管理或修改微信公众号配置',
+      description: '添加或管理微信公众号',
       href: `/${routerPaths.wechatSettings}`,
       icon: <WechatSettingsIcon className="w-full h-full" />,
       color: '#07C160',
