@@ -212,6 +212,7 @@ export function BookCard({
   const isAccount = variant === 'account'
   const isStringAvatarUsable = isString(avatar) && avatar !== '' && !isAvatarBroken
   const resolvedCount = defaultTo(articleCount, 0)
+  const avatarSizeClass = isAccount ? 'w-[76px] h-[76px]' : 'w-[64px] h-[64px]'
   const isDarkCover = isDarkHexColor(coverColors[1])
   const formattedCoverCount = isNil(coverCount)
     ? '--'
@@ -330,14 +331,14 @@ export function BookCard({
         <div
           className={cn(
             'flex flex-col items-center relative z-10 pl-[8px]',
-            isAccount ? 'pt-[22px]' : 'h-[88px] justify-end pb-1',
+            isAccount ? 'pt-[18px]' : 'h-[88px] justify-end pb-1',
           )}
         >
           {isStringAvatarUsable ? (
             <img
               src={avatar}
               alt={isString(name) ? name : name.join('')}
-              className="w-[64px] h-[64px] object-cover group-hover:scale-105 transition-transform duration-300"
+              className={cn(avatarSizeClass, 'object-cover group-hover:scale-105 transition-transform duration-300')}
               style={{ borderRadius: defaultTo(avatarRadius, 0) }}
               referrerPolicy="no-referrer"
               draggable={false}
@@ -345,14 +346,17 @@ export function BookCard({
             />
           ) : isNotNil(avatar) && !isString(avatar) ? (
             <div
-              className="w-[64px] h-[64px] group-hover:scale-105 transition-transform duration-300"
+              className={cn(avatarSizeClass, 'group-hover:scale-105 transition-transform duration-300')}
               style={{ borderRadius: defaultTo(avatarRadius, 0) }}
             >
               {avatar}
             </div>
           ) : (
             <div
-              className="w-[64px] h-[64px] flex items-center justify-center text-white text-xl font-medium group-hover:scale-105 transition-transform duration-300"
+              className={cn(
+                avatarSizeClass,
+                'flex items-center justify-center text-white text-2xl font-medium group-hover:scale-105 transition-transform duration-300',
+              )}
               style={{ background: spineGrad, borderRadius: defaultTo(avatarRadius, 0) }}
             >
               {initial}

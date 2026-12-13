@@ -141,8 +141,8 @@ function SealedSecretTile({ label }: { label: string }) {
   )
 }
 
-/** 书本封面头像是 64×64，圆角 32px 即正圆（50%） */
-const MAX_AVATAR_RADIUS_PX = 32
+/** 书本封面头像是 76×76，圆角 38px 即正圆（50%） */
+const MAX_AVATAR_RADIUS_PX = 38
 
 const HEX6_RE = /^#[0-9a-f]{6}$/i
 const HEX3_RE = /^#([0-9a-f])([0-9a-f])([0-9a-f])$/i
