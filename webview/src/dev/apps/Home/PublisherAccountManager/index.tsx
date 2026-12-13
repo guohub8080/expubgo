@@ -14,6 +14,7 @@ import {
 } from '@apps/WechatSettings/store/configStore'
 import routerPaths from '@dev/router/paths'
 import googleColors from '@dev/styles/static/googleColors.ts'
+import { wechatManageCards } from '../cardsConfig'
 
 const isWebImageUrl = (value: string): boolean => /^https?:\/\//i.test(value)
 
@@ -41,7 +42,12 @@ export default function PublisherAccountManager() {
       </div>
 
       {/* 微信账号书本风格卡片：点按直接切换该账号并进入对应微信草稿箱；末尾常驻纯虚线卡用于添加/管理 */}
-      <div className="flex flex-wrap justify-center gap-x-12 gap-y-16 pb-8">
+      <div
+        className={cn(
+          'flex flex-wrap justify-center gap-x-12 gap-y-16',
+          !isEmpty && 'pb-8',
+        )}
+      >
         {accounts.map((account, index) => {
           const appearance = resolveWechatBookAppearance({ account, fallbackIndex: index })
           const avatarUrl = defaultTo(account.avatarUrl, '').trim()
@@ -88,6 +94,31 @@ export default function PublisherAccountManager() {
             {isEmpty ? '配置后直达草稿箱' : '公众号配置'}
           </span>
         </button>
+      </div>
+
+      {/* 微信公众号核心管理入口：微信配置、素材库、草稿箱（与下方工具卡片同宽同韵律） */}
+      <div className="flex flex-wrap justify-center gap-3 w-full max-w-5xl">
+        {wechatManageCards.map((card) => (
+          <button
+            key={card.id}
+            type="button"
+            onClick={() => navigate(`/${card.href.replace(/^#?\/?/, '')}`)}
+            className="group w-[280px] rounded-lg border border-border bg-card backdrop-blur-sm p-4 text-left shadow-sm transition-all duration-300 hover:border-border/80 hover:shadow-xl hover:scale-[1.02] cursor-pointer"
+          >
+            <div className="flex items-center gap-3 h-full">
+              <div
+                className="shrink-0 w-10 h-10 flex items-center justify-center transition-transform duration-300 group-hover:scale-110"
+                style={{ color: card.color }}
+              >
+                {card.icon}
+              </div>
+              <div className="flex flex-col gap-1 flex-1 justify-center">
+                <p className="m-0 font-normal text-base text-foreground">{card.title}</p>
+                <p className="m-0 text-muted-foreground text-sm">{card.description}</p>
+              </div>
+            </div>
+          </button>
+        ))}
       </div>
     </div>
   )

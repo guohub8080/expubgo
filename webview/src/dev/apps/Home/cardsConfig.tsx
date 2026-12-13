@@ -3,7 +3,6 @@
  * Home 页面卡片配置
  */
 import React from "react"
-import { IoLogoGithub } from "react-icons/io5"
 import { WechatDraftIcon } from "@apps/WechatDraft/icon"
 import { userDocumentConfig } from "@books/UserDocument/data/info.tsx"
 import { svgComponentsDocConfig } from "@books/SvgComponentsDoc/data/info.tsx"
@@ -73,7 +72,38 @@ export const systemPages: CardData[] = [
   },
 ];
 
-// 定义所有卡片数据（仅首页显示）
+// 微信公众号管理模块卡片（显示在首页「微信公众号管理」书架下方）
+export const wechatManageCards: CardData[] = [
+  {
+    id: 'wechat-settings',
+    column: 'wechat',
+    title: '微信配置',
+    description: '公众号接口密钥配置',
+    icon: <WechatSettingsIcon className="w-9 h-9" />,
+    href: routerPaths.wechatSettings,
+    color: '#07C160'
+  },
+  {
+    id: 'wechat-material',
+    column: 'wechat',
+    title: '微信素材库',
+    description: '公众号永久素材管理',
+    icon: <WechatMaterialIcon className="w-9 h-9" />,
+    href: routerPaths.wechatMaterial,
+    color: '#239AFF'
+  },
+  {
+    id: 'wechat-draft',
+    column: 'wechat',
+    title: '微信草稿箱',
+    description: '公众号草稿列表与预览',
+    icon: <WechatDraftIcon className="w-9 h-9" />,
+    href: routerPaths.wechatDraft,
+    color: '#FFCA28'
+  },
+];
+
+// 定义所有工具与手册卡片数据（仅首页「工具和手册」区域显示）
 export const initialCards: CardData[] = [
   // 前端文档分组
   {
@@ -97,33 +127,6 @@ export const initialCards: CardData[] = [
     icon: <WechatCoverIcon className="w-9 h-9" />,
     href: routerPaths.wechatCoverMaker,
     color: '#639B77'
-  },
-  {
-    id: 'wechat-settings',
-    column: 'tools',
-    title: '微信配置',
-    description: '公众号接口密钥配置',
-    icon: <WechatSettingsIcon className="w-9 h-9" />,
-    href: routerPaths.wechatSettings,
-    color: '#07C160'
-  },
-  {
-    id: 'wechat-draft',
-    column: 'tools',
-    title: '微信草稿箱',
-    description: '公众号草稿列表与预览',
-    icon: <WechatDraftIcon className="w-9 h-9" />,
-    href: routerPaths.wechatDraft,
-    color: '#FFCA28'
-  },
-  {
-    id: 'wechat-material',
-    column: 'tools',
-    title: '微信素材库',
-    description: '公众号永久素材管理',
-    icon: <WechatMaterialIcon className="w-9 h-9" />,
-    href: routerPaths.wechatMaterial,
-    color: '#239AFF'
   },
   {
     id: 'color',
@@ -272,4 +275,4 @@ export const initialCards: CardData[] = [
 ];
 
 // 所有卡片配置（首页显示 + 系统页面）- 用于Navigation组件
-export const allCards = [...initialCards, ...systemPages];
+export const allCards = [...wechatManageCards, ...initialCards, ...systemPages];
