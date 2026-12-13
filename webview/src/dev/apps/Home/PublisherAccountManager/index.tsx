@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router'
 import { useAtomValue, useSetAtom } from 'jotai'
-import { FileStack, Plus } from 'lucide-react'
+import { ChevronRight, FileStack, Plus } from 'lucide-react'
 import { defaultTo } from 'es-toolkit/compat'
 import { isNotNil, isString } from 'es-toolkit/predicate'
 import { cn } from '@shadcn/lib/utils'
@@ -14,21 +14,75 @@ import {
 import routerPaths from '@dev/router/paths'
 import googleColors from '@dev/styles/static/googleColors.ts'
 
-interface I_AccountCardTheme {
-  spine: [string, string]
-  cover: [string, string]
-  textColor?: string
-}
-
-const DEFAULT_BOOK_THEMES: I_AccountCardTheme[] = [
-  { spine: ['#6a9e8a', '#7ab09a'], cover: ['#ecfdf5', '#f0fdfa'] },
-  { spine: ['#6a96b0', '#7aa8c0'], cover: ['#ecfeff', '#f0f9ff'] },
-  { spine: ['#8e7aab', '#a08ab8'], cover: ['#f5f3ff', '#faf5ff'] },
-  { spine: ['#b0a070', '#c4b480'], cover: ['#fffbeb', '#fefce8'] },
-  { spine: ['#b07a7a', '#c49272'], cover: ['#fff5f5', '#fff7ed'] },
+const AVATAR_FALLBACK_GRADIENTS: [string, string][] = [
+  ['#16a34a', '#059669'],
+  ['#0284c7', '#2563eb'],
+  ['#7c3aed', '#6366f1'],
+  ['#d97706', '#ea580c'],
+  ['#db2777', '#e11d48'],
 ]
 
 const isWebImageUrl = (value: string): boolean => /^https?:\/\//i.test(value)
+
+function WechatAccountCard({
+  name,
+  initial,
+  avatarUrl,
+  fallbackGradient,
+  onClick,
+}: {
+  name: string
+  initial: string
+  avatarUrl?: string
+  fallbackGradient: [string, string]
+  onClick: () => void
+}) {
+  const [isAvatarBroken, setIsAvatarBroken] = useState(false)
+
+  useEffect(() => {
+    setIsAvatarBroken(false)
+  }, [avatarUrl])
+
+  const isAvatarUsable = isString(avatarUrl) && avatarUrl !== '' && !isAvatarBroken
+
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="group flex items-center gap-3.5 w-[280px] rounded-xl border border-border bg-card backdrop-blur-sm px-4 py-3.5 text-left shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-md cursor-pointer"
+    >
+      {isAvatarUsable ? (
+        <img
+          src={avatarUrl}
+          alt={name}
+          className="size-11 shrink-0 rounded-xl object-cover ring-1 ring-border/60 transition-transform duration-200 group-hover:scale-105"
+          referrerPolicy="no-referrer"
+          draggable={false}
+          onError={() => setIsAvatarBroken(true)}
+        />
+      ) : (
+        <span
+          className="flex size-11 shrink-0 items-center justify-center rounded-xl text-base font-semibold text-white transition-transform duration-200 group-hover:scale-105"
+          style={{
+            background: `linear-gradient(135deg, ${fallbackGradient[0]}, ${fallbackGradient[1]})`,
+          }}
+        >
+          {initial}
+        </span>
+      )}
+
+      <div className="min-w-0 flex-1 flex flex-col gap-0.5">
+        <span className="text-[15px] font-medium text-foreground truncate">{name}</span>
+        <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
+          <FileStack className="size-3 shrink-0" />
+          <span>进入草稿箱</span>
+        </span>
+      </div>
+
+      <ChevronRight className="size-4 shrink-0 text-muted-foreground/45 transition-all duration-200 group-hover:translate-x-0.5 group-hover:text-primary" />
+    </button>
+  )
+}
 
 export default function PublisherAccountManager() {
   const navigate = useNavigate()
@@ -43,7 +97,7 @@ export default function PublisherAccountManager() {
   const isEmpty = accounts.length === 0
 
   return (
-    <div className="flex flex-col items-center gap-8 mt-8">
+    <div className="flex flex-col items-center gap-6 mt-6">
       {/* 微信公众号管理提示胶囊 + 未连接内容源胶囊 */}
       <div className="flex items-center justify-center gap-2 flex-wrap">
         <div className="flex items-center gap-2 px-4 py-1.5 rounded-full bg-primary/10 border border-primary/20 text-primary">
@@ -53,68 +107,47 @@ export default function PublisherAccountManager() {
         <NetworkStatusCard />
       </div>
 
-      {/* 微信账号书本风格卡片：点按直接切换该账号并进入对应微信草稿箱；末尾常驻一本空白书用于添加/管理 */}
-      <div className="flex flex-wrap justify-center gap-x-12 gap-y-16 pb-8">
+      {/* 公众号卡片列表：与下方工具卡片统一 280px 宽与间距；点击账号直达对应微信草稿箱 */}
+      <div className="flex flex-wrap justify-center gap-3 w-full max-w-5xl">
         {accounts.map((account, index) => {
-          const theme = DEFAULT_BOOK_THEMES[index % DEFAULT_BOOK_THEMES.length]
+          const fallbackGradient =
+            AVATAR_FALLBACK_GRADIENTS[index % AVATAR_FALLBACK_GRADIENTS.length]
           const avatarUrl = defaultTo(account.avatarUrl, '').trim()
           const usableAvatar = avatarUrl !== '' && isWebImageUrl(avatarUrl) ? avatarUrl : void 0
           const displayName = account.name.trim() !== '' ? account.name : account.appId
           const initial = defaultTo(displayName[0], '微')
 
           return (
-            <BookCard
+            <WechatAccountCard
               key={account.id}
-              onClick={() => handleOpenAccountDraft(account.id)}
-              initial={initial}
               name={displayName}
-              avatar={usableAvatar}
-              avatarRadius="12px"
-              spineColors={theme.spine}
-              coverColors={theme.cover}
-              textColor={theme.textColor}
-              badge={
-                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-slate-200 dark:bg-slate-700 text-[11px] text-slate-600 dark:text-slate-300">
-                  <FileStack className="size-2.5" />
-                  <span>草稿箱</span>
-                </span>
-              }
+              initial={initial}
+              avatarUrl={usableAvatar}
+              fallbackGradient={fallbackGradient}
+              onClick={() => handleOpenAccountDraft(account.id)}
             />
           )
         })}
 
-        {/* 空白书卡片：0 账号与多账号共用同一个添加/管理入口 */}
+        {/* 末尾常驻虚线卡片：0 账号与多账号共用同一个添加/管理入口 */}
         <button
           type="button"
           onClick={() => navigate(`/${routerPaths.wechatSettings}`)}
           title="前往微信配置添加或管理公众号账号"
-          className="group relative flex flex-col items-center justify-center rounded-xl overflow-hidden border-2 border-dashed border-border/80 bg-card/55 text-muted-foreground transition-all duration-300 hover:-translate-y-0.5 hover:border-primary/50 hover:bg-accent/45 hover:text-foreground hover:shadow-sm cursor-pointer"
-          style={{ width: 125, height: 155 }}
+          className="group flex items-center gap-3.5 w-[280px] rounded-xl border border-dashed border-border bg-card/50 backdrop-blur-sm px-4 py-3.5 text-left text-muted-foreground transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/50 hover:bg-accent/50 hover:text-foreground cursor-pointer"
         >
-          {/* 空白书脊 */}
-          <div className="absolute left-0 top-0 bottom-0 w-[8px] bg-muted/75 transition-colors duration-300 group-hover:bg-primary/15">
-            <div className="absolute top-[20%] left-1.5 right-1 h-px bg-border/70" />
-            <div className="absolute top-[50%] left-1.5 right-1 h-px bg-border/70" />
-            <div className="absolute top-[80%] left-1.5 right-1 h-px bg-border/70" />
-          </div>
-          {/* 书脊分界线 */}
-          <div className="absolute left-[8px] top-0 bottom-0 w-px bg-border/60" />
-          {/* 封面内虚线 */}
-          <div
-            className="absolute top-2 bottom-2 left-[12px] w-[2px] pointer-events-none opacity-60"
-            style={{ background: 'repeating-linear-gradient(to bottom, rgba(120,120,120,0.22) 0px, rgba(120,120,120,0.22) 5px, transparent 5px, transparent 10px)' }}
-          />
-          <div className="flex flex-col items-center justify-center gap-2 pl-[8px] px-2 text-center">
-            <span className="flex size-9 items-center justify-center rounded-full bg-primary/10 text-primary transition-transform duration-300 group-hover:scale-110">
-              <Plus className="size-4" />
+          <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary transition-transform duration-200 group-hover:scale-105">
+            <Plus className="size-5" />
+          </span>
+          <div className="min-w-0 flex-1 flex flex-col gap-0.5">
+            <span className="text-[15px] font-medium text-foreground/90 truncate">
+              {isEmpty ? '添加公众号' : '添加或管理公众号'}
             </span>
-            <span className="text-xs font-medium leading-tight">
-              {isEmpty ? '添加公众号' : '添加或管理'}
-            </span>
-            <span className="text-[11px] text-muted-foreground/80 leading-tight">
-              {isEmpty ? '配置后直达草稿箱' : '公众号配置'}
+            <span className="text-xs text-muted-foreground truncate">
+              {isEmpty ? '配置后点击直达草稿箱' : '前往微信配置管理账号'}
             </span>
           </div>
+          <ChevronRight className="size-4 shrink-0 text-muted-foreground/40 transition-all duration-200 group-hover:translate-x-0.5 group-hover:text-primary" />
         </button>
       </div>
     </div>
