@@ -229,8 +229,6 @@ export function BookCard({
         </div>
         {/* 书脊分界线 */}
         <div className="absolute left-[8px] top-0 bottom-0 w-px bg-black/8 dark:bg-white/10 z-[2]" />
-        {/* 封面光泽 */}
-        <div className="absolute top-0 right-0 w-1/2 h-1/2 bg-gradient-to-bl from-white/20 to-transparent rounded-tr-xl z-[1]" />
         {/* 封面内虚线 */}
         <div
           className="absolute top-2 bottom-2 left-[12px] w-[2px] pointer-events-none z-[3]"
