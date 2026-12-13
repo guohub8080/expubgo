@@ -27,7 +27,6 @@ import type {
 import { defaultTo } from 'es-toolkit/compat'
 import { isString } from 'es-toolkit/predicate'
 import { userDocumentConfig } from '@books/UserDocument/data/info.tsx'
-import { svgToolFunctionsConfig } from '@book-svg-tool/data/info.tsx'
 import { svgComponentsDocConfig } from '@books/SvgComponentsDoc/data/info.tsx'
 import { WechatCoverIcon } from '@apps/WechatCoverMaker/icon'
 import { WechatSettingsIcon } from '@apps/WechatSettings/icon'
@@ -103,14 +102,6 @@ const contentGroup: ExPubNavGroup = {
       href: `/${routerPaths.userDoc}`,
       icon: userDocumentConfig.icon,
       color: '#4585F5',
-    },
-    {
-      id: 'svg-docs',
-      title: svgToolFunctionsConfig.title,
-      description: '动画效果、组件使用',
-      href: `/${routerPaths.svgToolFunctions}`,
-      icon: svgToolFunctionsConfig.icon,
-      color: '#3b82f6',
     },
     {
       id: 'svg-components-doc',

@@ -5,7 +5,6 @@
 import React from "react"
 import { IoLogoGithub } from "react-icons/io5"
 import { WechatDraftIcon } from "@apps/WechatDraft/icon"
-import { svgToolFunctionsConfig } from "@book-svg-tool/data/info.tsx"
 import { userDocumentConfig } from "@books/UserDocument/data/info.tsx"
 import { svgComponentsDocConfig } from "@books/SvgComponentsDoc/data/info.tsx"
 import { WechatCoverIcon } from "@apps/WechatCoverMaker/icon"
@@ -89,19 +88,6 @@ export const initialCards: CardData[] = [
     ),
     href: routerPaths.userDoc,
     color: '#4585F5'
-  },
-  {
-    id: 'svg-docs',
-    column: 'tools',
-    title: svgToolFunctionsConfig.title,
-    description: '动画效果、组件使用',
-    icon: (
-      <div className="w-9 h-9">
-        {svgToolFunctionsConfig.icon}
-      </div>
-    ),
-    href: routerPaths.svgToolFunctions,
-    color: '#3b82f6'
   },
   {
     id: 'wechat-cover-maker',

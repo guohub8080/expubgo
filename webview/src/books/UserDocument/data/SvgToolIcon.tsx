@@ -1,15 +1,19 @@
 /**
- * ExPub Tool 手册全局配置（同时供导航与首页卡片读取）
+ * 原 SVG 工具函数卡片图标（保留复用，同时用于用户手册 ExPub Tool 章节图标）
  */
-import routerPaths from '@dev/router/paths'
+import { defaultTo } from 'es-toolkit/compat'
 
-export const svgToolFunctionsConfig = {
-  title: 'ExPub Tool 手册',
-  slug: routerPaths.svgToolFunctions,
-  description: 'W3C SMIL 动画原语、双时间轴编译器与工具库 v0.4.0 实时交互手册',
-  icon: (
-    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" className="w-full h-full" preserveAspectRatio="xMidYMid meet" aria-hidden>
-      <title>expub_tool</title>
+export function SvgToolIcon(props: { className?: string }) {
+  const className = defaultTo(props.className, 'w-full h-full')
+  return (
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      viewBox="0 0 32 32"
+      className={className}
+      preserveAspectRatio="xMidYMid meet"
+      aria-hidden
+    >
+      <title>file_type_svg</title>
       <path d="M7.674,14.488a2.218,2.218,0,1,0,0,3.137H24.326a2.218,2.218,0,1,0,0-3.137Z" style={{ fill: '#ffb13b', stroke: '#000', strokeWidth: '3.73px' }} />
       <path d="M11.222,9.06A2.218,2.218,0,1,0,9,11.278L20.778,23.052A2.218,2.218,0,1,0,23,20.834Z" style={{ fill: '#ffb13b', stroke: '#000', strokeWidth: '3.73px' }} />
       <path d="M17.568,7.73a2.218,2.218,0,1,0-3.137,0V24.382a2.218,2.218,0,1,0,3.137,0Z" style={{ fill: '#ffb13b', stroke: '#000', strokeWidth: '3.73px' }} />
@@ -23,5 +27,5 @@ export const svgToolFunctionsConfig = {
       <path d="M19.651,16.852,17.085,29.24H14.96L12.4,16.852H14.52l1.5,7.255,1.5-7.255Z" style={{ fill: '#fff' }} />
       <path d="M23.28,21.983h3.628v3.628h0a3.628,3.628,0,1,1-7.257,0h0V20.48h0a3.628,3.628,0,0,1,7.257,0H24.783a1.5,1.5,0,1,0-3.005,0v5.13h0a1.5,1.5,0,0,0,3.005,0h0v-1.5h-1.5V21.983Z" style={{ fill: '#fff' }} />
     </svg>
-  ),
+  )
 }

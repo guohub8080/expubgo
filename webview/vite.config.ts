@@ -319,7 +319,7 @@ function generateContentAliases(): Record<string, string> {
     '@', '@dev', '@comps', '@apps', '@styles', '@assets',
     '@utils', '@vite-dev', '@api', '@pub-html',
     '@sns', '@pub-utils', '@svg-anim', '@svg-set',
-    '@book-svg-tool', '@shadcn', '@books', '@articles',
+    '@shadcn', '@books', '@articles',
     '@publishers', '@mdx', '@book-comps',
   ])
   const usedBy = new Map<string, string>()
@@ -438,7 +438,6 @@ export const resolveAliasMap: Record<string, string> = {
   "@pub-utils": path.resolve(import.meta.dirname, "./src/dev/pubUtils"),
   "@svg-anim": path.resolve(import.meta.dirname, "./src/dev/pubUtils/genSvgAnimate"),
   "@svg-set": path.resolve(import.meta.dirname, "./src/dev/pubUtils/genSvgAnimate/set"),
-  "@book-svg-tool": path.resolve(import.meta.dirname, "./src/books/SvgToolFunctions"),
   "@shadcn": path.resolve(import.meta.dirname, "./src/dev/shadcn"),
   "@books": path.resolve(import.meta.dirname, "./src/books"),
   "@articles": path.resolve(import.meta.dirname, "./src/articles"),
@@ -467,7 +466,6 @@ export const assetFileNames = "assets/[ext]/[name]-[hash][extname]"
 export const suiteContentPlugins: Plugin[] = expubBookLocal({
   books: [
     'src/books/UserDocument',
-    'src/books/SvgToolFunctions',
     'src/books/SvgComponentsDoc',
   ],
 })

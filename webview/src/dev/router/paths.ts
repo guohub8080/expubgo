@@ -9,9 +9,8 @@ const routerPaths = {
   // 设置页面
   settings: "settings",
 
-  // SVG 文档
+  // 文档
   userDoc: "user_doc",
-  svgToolFunctions: "svg-tool-functions",
 
   // SVG组件文档
   svgComponentsDoc: "svg_components_doc",

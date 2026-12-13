@@ -1,9 +1,8 @@
 /**
  * 本地书页路由表与预渲染路径枚举。
  *
- * 每本书按其 manifest.slug 挂载到顶层路径（保留 /user_doc、/svg-tool-functions、
- * /svg_components_doc 的既定地址，不向外部暴露额外前缀），并把具体文章叶子路径
- * 暴露给 scripts/prerender.mjs 进行构建期预渲染。
+ * 每本书按其 manifest.slug 挂载到顶层路径（保留 /user_doc、/svg_components_doc 的既定地址，
+ * 不向外部暴露额外前缀），并把具体文章叶子路径暴露给 scripts/prerender.mjs 进行构建期预渲染。
  */
 import type { RouteObject } from 'react-router'
 import { isNotNil } from 'es-toolkit/predicate'

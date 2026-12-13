@@ -34,7 +34,6 @@ const STATIC_PATHS = {
   "@svg-anim": ["src/dev/pubUtils/genSvgAnimate"],
   "@svg-anim/*": ["src/dev/pubUtils/genSvgAnimate/*"],
   "@svg-set/*": ["src/dev/pubUtils/genSvgAnimate/set/*"],
-  "@book-svg-tool/*": ["./src/books/SvgToolFunctions/*"],
   "@book-comps": ["./src/dev/components/bookComponents"],
   "@book-comps/*": ["./src/dev/components/bookComponents/*"],
   "@shadcn/*": ["./src/dev/shadcn/*"],

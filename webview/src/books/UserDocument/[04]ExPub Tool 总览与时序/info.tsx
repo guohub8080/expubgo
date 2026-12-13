@@ -1,9 +1,9 @@
-import { BookOpen } from 'lucide-react'
 import type { ExPubBookChapterInfo } from '@guohub8080/expub-book'
+import { SvgToolIcon } from '../data/SvgToolIcon'
 
 const chapterInfo: ExPubBookChapterInfo = {
-  icon: BookOpen,
-  slug: 'getting-started',
+  icon: SvgToolIcon,
+  slug: 'expub-tool-overview',
 }
 
 export default chapterInfo
