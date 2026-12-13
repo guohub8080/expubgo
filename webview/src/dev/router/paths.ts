@@ -26,8 +26,8 @@ const routerPaths = {
   wechatArticleViewer: "wechat",
   // 微信草稿箱
   wechatDraft: "wechat-draft",
-  // 本地草稿箱
-  localDraft: "local-draft",
+  // 微信本地草稿箱
+  wechatLocalDraft: "wechat-local-draft",
   // 微信素材库
   wechatMaterial: "wechat-material",
   color: "color",

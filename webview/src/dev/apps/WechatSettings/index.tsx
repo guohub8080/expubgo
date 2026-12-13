@@ -7,8 +7,9 @@
  * 布局：单列居中（最宽 672），任何窗口宽度下比例一致；开发者平台入口在最上面。
  */
 import { useEffect, useState, type ReactNode } from 'react'
+import { useSearchParams } from 'react-router'
 import { useAtomValue, useSetAtom } from 'jotai'
-import { AlertCircle, ArrowUpRight, CheckCircle2, Copy, Eye, EyeOff, Fingerprint, KeyRound, Loader2, Lock, Network, Pencil, Plus, Trash2 } from 'lucide-react'
+import { AlertCircle, ArrowUpRight, CheckCircle2, Cloud, Copy, Eye, EyeOff, Fingerprint, FolderKanban, KeyRound, Loader2, Lock, Network, Pencil, Plus, Trash2 } from 'lucide-react'
 import { HexColorPicker } from 'react-colorful'
 import toast from 'react-hot-toast'
 import { isNil, isNotNil } from 'es-toolkit/predicate'
@@ -34,6 +35,7 @@ import {
   type I_WechatApiAccount,
 } from './store/configStore'
 import { WechatDevPlatformIcon, WechatSettingsIcon } from './icon'
+import { LocalGroupsTab } from './LocalGroupsTab'
 
 /** 微信开发者平台：AppSecret 查看与重置、IP 白名单都在这里管理 */
 const DEVELOPER_PLATFORM_URL = 'https://developers.weixin.qq.com/platform/'
@@ -569,9 +571,32 @@ const WechatSettings = () => {
     toast.success(`已移除「${account.name}」`)
   }
 
+  const [searchParams, setSearchParams] = useSearchParams()
+  const activeSettingsTab = searchParams.get('tab') === 'local-groups' ? 'local-groups' : 'accounts'
+  const handleSettingsTabChange = (nextTab: string) => {
+    if (nextTab === 'local-groups') {
+      setSearchParams({ tab: 'local-groups' }, { replace: true })
+    } else {
+      setSearchParams({}, { replace: true })
+    }
+  }
+
   return (
     <section className="w-full px-4 pt-3 pb-6">
-      <div className="mx-auto w-full max-w-2xl space-y-10">
+      <div className="mx-auto w-full max-w-2xl space-y-6">
+        <Tabs value={activeSettingsTab} onValueChange={handleSettingsTabChange} className="w-full">
+          <TabsList className="grid w-full grid-cols-2">
+            <TabsTrigger value="accounts" className="gap-1.5 text-xs sm:text-sm">
+              <Cloud className="size-3.5" />
+              <span>公众号账号（云端）</span>
+            </TabsTrigger>
+            <TabsTrigger value="local-groups" className="gap-1.5 text-xs sm:text-sm">
+              <FolderKanban className="size-3.5" />
+              <span>本地草稿分组</span>
+            </TabsTrigger>
+          </TabsList>
+
+          <TabsContent value="accounts" className="mt-6 space-y-10">
         {/* 开发者平台入口：半透明灰底的入口卡，与下面白底的账号卡区分；整卡可点 */}
         <a
           href={DEVELOPER_PLATFORM_URL}
@@ -649,6 +674,12 @@ const WechatSettings = () => {
           )}
           <p className="px-1 text-xs text-muted-foreground">添加时经官方接口验证，凭据仅保存在本机</p>
         </div>
+          </TabsContent>
+
+          <TabsContent value="local-groups" className="mt-6">
+            <LocalGroupsTab />
+          </TabsContent>
+        </Tabs>
       </div>
 
       {/* 添加 / 修改账号：基础凭据与书本外观分 Tabs，避免单屏拥挤 */}

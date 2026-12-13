@@ -9,7 +9,7 @@ import { Lazy, resilientLazy } from './routeComponents'
 import NotFound from '../apps/NotFound'
 import { viewRoutes } from '../apps/ArticleViewer/routes'
 import { wechatDraftRoutes } from '../apps/WechatDraft/routes'
-import { localDraftRoutes } from '../apps/LocalDraft/routes'
+import { wechatLocalDraftRoutes } from '../apps/WechatLocalDraft/routes'
 import { wechatMaterialRoutes } from '../apps/WechatMaterial/routes'
 import { EXPUBGO_ROUTE_META_KEY } from './routeMeta'
 
@@ -79,7 +79,7 @@ export const mainRoutes: RouteObject[] = [
             },
             viewRoutes,
             wechatDraftRoutes,
-            localDraftRoutes,
+            wechatLocalDraftRoutes,
             wechatMaterialRoutes,
             {
                 // 兜底：未知路径渲染 404 页（MainLayout children 内声明全关——

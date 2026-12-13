@@ -32,7 +32,7 @@ import { WechatCoverIcon } from '@apps/WechatCoverMaker/icon'
 import { WechatMpIcon, WechatSettingsIcon } from '@apps/WechatSettings/icon'
 import { WechatMaterialIcon } from '@apps/WechatMaterial/icon'
 import { WechatDraftIcon } from '@apps/WechatDraft/icon'
-import { LocalDraftIcon } from '@apps/LocalDraft/icon'
+import { WechatLocalDraftIcon } from '@apps/WechatLocalDraft/icon'
 import { pluginNavItems } from '@dev/plugins/pluginsLoader.tsx'
 import routerPaths from '@dev/router/paths.ts'
 
@@ -97,11 +97,11 @@ const wechatGroup: ExPubNavGroup = {
       color: '#FFCA28',
     },
     {
-      id: 'local-draft',
+      id: 'wechat-local-draft',
       title: '本地草稿箱',
-      description: '按条目管理本地静态 HTML 草稿',
-      href: `/${routerPaths.localDraft}`,
-      icon: <LocalDraftIcon className="w-full h-full" />,
+      description: '按条目拖拽编排本地静态 HTML',
+      href: `/${routerPaths.wechatLocalDraft}`,
+      icon: <WechatLocalDraftIcon className="w-full h-full" />,
       color: '#0D9488',
     },
     {

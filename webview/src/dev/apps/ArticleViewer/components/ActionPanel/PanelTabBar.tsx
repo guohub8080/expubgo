@@ -37,7 +37,7 @@ function TabLeadingIcon({ isActive, children }: { isActive: boolean; children: R
 }
 
 /** 预览选项图标：眼形（白底纹 + 蓝瞳） */
-function EyeIcon() {
+export function EyeIcon() {
   return (
     <svg viewBox="0 0 1365 1024" className="h-full w-full" fill="none" aria-hidden="true">
       <path

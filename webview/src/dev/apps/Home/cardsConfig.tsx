@@ -4,7 +4,7 @@
  */
 import React from "react"
 import { WechatDraftIcon } from "@apps/WechatDraft/icon"
-import { LocalDraftIcon } from "@apps/LocalDraft/icon"
+import { WechatLocalDraftIcon } from "@apps/WechatLocalDraft/icon"
 import { userDocumentConfig } from "@books/UserDocument/data/info.tsx"
 import { svgComponentsDocConfig } from "@books/SvgComponentsDoc/data/info.tsx"
 import { WechatCoverIcon } from "@apps/WechatCoverMaker/icon"
@@ -104,12 +104,12 @@ export const wechatManageCards: CardData[] = [
     color: '#FFCA28'
   },
   {
-    id: 'local-draft',
+    id: 'wechat-local-draft',
     column: 'wechat',
     title: '本地草稿箱',
-    description: '按条目管理本地静态 HTML 草稿',
-    icon: <LocalDraftIcon className="w-9 h-9" />,
-    href: routerPaths.localDraft,
+    description: '按条目拖拽编排本地静态 HTML',
+    icon: <WechatLocalDraftIcon className="w-9 h-9" />,
+    href: routerPaths.wechatLocalDraft,
     color: '#0D9488'
   },
   {
