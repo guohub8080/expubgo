@@ -561,7 +561,7 @@ export default function ActionPanel(props: I_ActionPanelProps = {}) {
 
   return (<>
 
-    <div className="min-h-0 flex flex-col">
+    <div className="min-h-0 flex flex-col select-none">
     {/* // 最外层的p-0不允许做任何修改 */}
     {/* <div className="h-full flex flex-col pt-0 pr-1 overflow-y-auto"> */}
       {/* 整个 ActionPanel 作为一张完整的卡片， pt-0不允许修改 */}

@@ -284,7 +284,7 @@ export default function LocalDraftActionPanel({
   const currentThemeMeta = getMonacoEditorThemeMeta(editorTheme)
 
   return (
-    <div className="min-h-0 flex flex-col">
+    <div className="min-h-0 flex flex-col select-none">
       <input
         ref={fileInputRef}
         type="file"
