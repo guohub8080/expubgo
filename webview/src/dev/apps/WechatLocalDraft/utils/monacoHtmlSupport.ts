@@ -2,7 +2,7 @@
  * 为 Monaco HTML 编辑器补齐 VS Code 级智能提示与编辑体验：
  * 1. 标签名与 Emmet 缩写自动补全（section / p / img / section>p*2 / ul>li*3 / section.card）；
  * 2. 微信排版常用快捷代码段（section-flex / section-card / svg / animate / animateTransform）；
- * 3. 内联 style="..." 的实时 CSS 属性与属性值补全（display: flex / justify-content: center / !important 等）；
+ * 3. 内联 style="..." 与 <style>...</style> 块内的实时 CSS 属性、值、!important 与 Emmet CSS 缩写（df / jcc / aic / mw100 等）；
  * 4. 输入开始标签的闭合尖括号 `>` 时自动补全闭合标签（`<section>` → `<section>|</section>`）。
  */
 import type * as Monaco from 'monaco-editor'
@@ -18,7 +18,7 @@ const KNOWN_EMMET_TAGS = new Set([
   'h1', 'h2', 'h3', 'h4', 'h5', 'h6',
   'ul', 'ol', 'li', 'blockquote', 'strong', 'em', 'b', 'i', 'u', 'small', 'code', 'pre',
   'table', 'thead', 'tbody', 'tr', 'th', 'td',
-  'figure', 'figcaption', 'header', 'footer', 'main', 'article', 'aside', 'nav',
+  'figure', 'figcaption', 'header', 'footer', 'main', 'article', 'aside', 'nav', 'style',
   'svg', 'g', 'rect', 'circle', 'ellipse', 'line', 'polyline', 'polygon', 'path', 'text', 'tspan',
   'defs', 'linearGradient', 'radialGradient', 'stop', 'clipPath', 'mask', 'foreignObject',
   'animate', 'animateTransform', 'set',
@@ -153,6 +153,13 @@ const HTML_SNIPPETS: readonly I_StaticSnippet[] = [
     sortPrefix: '02',
   },
   {
+    label: 'style',
+    detail: 'Emmet · CSS 样式块',
+    insertText: '<style>\n  $0\n</style>',
+    documentation: '内嵌样式块（支持完整 CSS 补全）',
+    sortPrefix: '02',
+  },
+  {
     label: 'svg',
     detail: 'Emmet · 微信 SVG 画布',
     insertText: '<svg viewBox="0 0 ${1:600} ${2:240}" xmlns="http://www.w3.org/2000/svg" style="display: block; width: 100%; max-width: 100% !important;">\n  $0\n</svg>',
@@ -189,7 +196,7 @@ const HTML_SNIPPETS: readonly I_StaticSnippet[] = [
   },
 ] as const
 
-// ── 内联 style="..." 的 CSS 属性与值词典（补齐 Monaco html.worker 缺失的嵌入式 CSS 提示）──
+// ── CSS 属性、值与 Emmet CSS 缩写词典（同时服务内联 style="..." 与 <style>...</style>）──
 
 interface I_CssPropDef {
   prop: string
@@ -197,7 +204,7 @@ interface I_CssPropDef {
   values?: readonly string[]
 }
 
-const INLINE_CSS_PROPS: readonly I_CssPropDef[] = [
+const CSS_PROPS: readonly I_CssPropDef[] = [
   { prop: 'display', detail: '显示与布局模式', values: ['flex', 'inline-flex', 'block', 'inline-block', 'inline', 'grid', 'none'] },
   { prop: 'flex-direction', detail: 'Flex 主轴方向', values: ['row', 'column', 'row-reverse', 'column-reverse'] },
   { prop: 'justify-content', detail: 'Flex 主轴对齐', values: ['center', 'flex-start', 'flex-end', 'space-between', 'space-around', 'space-evenly'] },
@@ -208,6 +215,7 @@ const INLINE_CSS_PROPS: readonly I_CssPropDef[] = [
   { prop: 'flex-shrink', detail: 'Flex 缩小系数', values: ['0', '1'] },
   { prop: 'flex-grow', detail: 'Flex 放大系数', values: ['0', '1'] },
   { prop: 'gap', detail: 'Flex / Grid 间距', values: ['4px', '8px', '12px', '16px', '20px'] },
+  { prop: 'grid-template-columns', detail: 'Grid 列轨道', values: ['repeat(2, 1fr)', 'repeat(3, 1fr)', '1fr 1fr'] },
   { prop: 'width', detail: '元素宽度', values: ['100%', 'auto', 'fit-content'] },
   { prop: 'max-width', detail: '最大宽度', values: ['100%', '100% !important', 'none'] },
   { prop: 'min-width', detail: '最小宽度', values: ['0', '100%'] },
@@ -225,7 +233,7 @@ const INLINE_CSS_PROPS: readonly I_CssPropDef[] = [
   { prop: 'margin-bottom', detail: '下外边距' },
   { prop: 'margin-left', detail: '左外边距' },
   { prop: 'box-sizing', detail: '盒模型计算方式', values: ['border-box', 'content-box'] },
-  { prop: 'position', detail: '定位方式', values: ['relative', 'absolute', 'static'] },
+  { prop: 'position', detail: '定位方式', values: ['relative', 'absolute', 'static', 'sticky'] },
   { prop: 'top', detail: '顶偏移' },
   { prop: 'right', detail: '右偏移' },
   { prop: 'bottom', detail: '底偏移' },
@@ -257,21 +265,66 @@ const INLINE_CSS_PROPS: readonly I_CssPropDef[] = [
   { prop: 'border-right', detail: '右边框', values: ['1px solid #e2e8f0', 'none'] },
   { prop: 'border-bottom', detail: '下边框', values: ['1px solid #e2e8f0', 'none'] },
   { prop: 'border-left', detail: '左边框', values: ['3px solid #cbd5e1', '1px solid #e2e8f0', 'none'] },
-  { prop: 'border-radius', detail: '圆角半径', values: ['4px', '8px', '12px', '16px', '999px', '50%'] },
+  { prop: 'border-color', detail: '边框颜色' },
+  { prop: 'border-width', detail: '边框宽度', values: ['1px', '2px', '0'] },
   { prop: 'border-style', detail: '边框线型', values: ['solid', 'dashed', 'dotted', 'none'] },
+  { prop: 'border-radius', detail: '圆角半径', values: ['4px', '8px', '12px', '16px', '999px', '50%'] },
+  { prop: 'border-collapse', detail: '表格边框合并', values: ['collapse', 'separate'] },
   { prop: 'box-shadow', detail: '盒阴影', values: ['none', '0 2px 8px rgba(0, 0, 0, 0.08)', '0 4px 16px rgba(15, 23, 42, 0.08)'] },
   { prop: 'opacity', detail: '不透明度', values: ['1', '0.8', '0.5', '0'] },
   { prop: 'transform', detail: 'CSS 变换', values: ['none', 'translateY(0)', 'scale(1)', 'rotate(0deg)'] },
   { prop: 'transform-origin', detail: '变换原点', values: ['center', 'top left', 'top center', 'bottom center'] },
+  { prop: 'transition', detail: '过渡动画', values: ['all 0.2s ease', 'opacity 0.2s ease'] },
+  { prop: 'animation', detail: '关键帧动画' },
+  { prop: 'filter', detail: '滤镜', values: ['none', 'blur(4px)', 'drop-shadow(0 2px 4px rgba(0,0,0,0.12))'] },
+  { prop: 'clip-path', detail: '裁切路径' },
   { prop: 'vertical-align', detail: '垂直对齐', values: ['middle', 'top', 'bottom', 'baseline'] },
   { prop: 'visibility', detail: '可见性', values: ['visible', 'hidden'] },
   { prop: 'pointer-events', detail: '指针事件响应', values: ['none', 'auto', 'painted', 'visiblePainted'] },
   { prop: 'user-select', detail: '文本选择控制', values: ['none', 'text', 'auto'] },
+  { prop: 'cursor', detail: '鼠标样式', values: ['pointer', 'default', 'not-allowed'] },
   { prop: 'aspect-ratio', detail: '宽高比', values: ['16 / 9', '4 / 3', '1 / 1', '2.35 / 1'] },
   { prop: 'object-fit', detail: '替换元素适应方式', values: ['cover', 'contain', 'fill', 'none'] },
+  { prop: 'list-style', detail: '列表标记样式', values: ['none', 'disc', 'decimal'] },
+  { prop: 'fill', detail: 'SVG 填充色', values: ['none', 'currentColor', '#ffffff', '#0f172a'] },
+  { prop: 'stroke', detail: 'SVG 描边色', values: ['none', 'currentColor', '#e2e8f0'] },
+  { prop: 'stroke-width', detail: 'SVG 描边宽度', values: ['1', '1.5', '2'] },
+  { prop: 'stroke-dasharray', detail: 'SVG 虚线样式', values: ['4 4', '8 4', 'none'] },
+  { prop: 'stroke-linecap', detail: 'SVG 线帽样式', values: ['round', 'butt', 'square'] },
+  { prop: 'stroke-linejoin', detail: 'SVG 拐角样式', values: ['round', 'miter', 'bevel'] },
 ] as const
 
-const CSS_PROP_MAP = new Map<string, I_CssPropDef>(INLINE_CSS_PROPS.map((item) => [item.prop, item]))
+const CSS_EMMET_SHORTHANDS: readonly { label: string; detail: string; insertText: string }[] = [
+  { label: 'df', detail: 'Emmet CSS · display: flex;', insertText: 'display: flex;' },
+  { label: 'jcc', detail: 'Emmet CSS · justify-content: center;', insertText: 'justify-content: center;' },
+  { label: 'jcsb', detail: 'Emmet CSS · justify-content: space-between;', insertText: 'justify-content: space-between;' },
+  { label: 'aic', detail: 'Emmet CSS · align-items: center;', insertText: 'align-items: center;' },
+  { label: 'fdc', detail: 'Emmet CSS · flex-direction: column;', insertText: 'flex-direction: column;' },
+  { label: 'tac', detail: 'Emmet CSS · text-align: center;', insertText: 'text-align: center;' },
+  { label: 'm0', detail: 'Emmet CSS · margin: 0;', insertText: 'margin: 0;' },
+  { label: 'p0', detail: 'Emmet CSS · padding: 0;', insertText: 'padding: 0;' },
+  { label: 'w100', detail: 'Emmet CSS · width: 100%;', insertText: 'width: 100%;' },
+  { label: 'h100', detail: 'Emmet CSS · height: 100%;', insertText: 'height: 100%;' },
+  { label: 'mw100', detail: '微信保护 · max-width: 100% !important;', insertText: 'max-width: 100% !important;' },
+  { label: 'bxb', detail: 'Emmet CSS · box-sizing: border-box;', insertText: 'box-sizing: border-box;' },
+  { label: 'oh', detail: 'Emmet CSS · overflow: hidden;', insertText: 'overflow: hidden;' },
+  { label: 'posr', detail: 'Emmet CSS · position: relative;', insertText: 'position: relative;' },
+  { label: 'posa', detail: 'Emmet CSS · position: absolute;', insertText: 'position: absolute;' },
+] as const
+
+const CSS_SELECTOR_SUGGESTIONS: readonly { label: string; detail: string; insertText: string }[] = [
+  { label: ':hover', detail: 'CSS 伪类 · 悬停态', insertText: ':hover' },
+  { label: ':active', detail: 'CSS 伪类 · 按下态', insertText: ':active' },
+  { label: ':first-child', detail: 'CSS 伪类 · 首个子元素', insertText: ':first-child' },
+  { label: ':last-child', detail: 'CSS 伪类 · 末个子元素', insertText: ':last-child' },
+  { label: ':nth-child()', detail: 'CSS 伪类 · 第 N 个子元素', insertText: ':nth-child(${1:2n})' },
+  { label: '::before', detail: 'CSS 伪元素 · 前置内容', insertText: '::before' },
+  { label: '::after', detail: 'CSS 伪元素 · 后置内容', insertText: '::after' },
+  { label: '@media', detail: 'CSS 媒体查询', insertText: '@media (${1:max-width: 600px}) {\n  $0\n}' },
+  { label: '@keyframes', detail: 'CSS 关键帧动画', insertText: '@keyframes ${1:fadeIn} {\n  from { $2 }\n  to { $0 }\n}' },
+] as const
+
+const CSS_PROP_MAP = new Map<string, I_CssPropDef>(CSS_PROPS.map((item) => [item.prop, item]))
 
 interface I_ParsedAtom {
   tag: string
@@ -339,7 +392,7 @@ function expandEmmetAbbreviation(abbr: string): string | null {
   return renderEmmetChain(atoms, 0, { n: 1 })
 }
 
-/** 若光标位于 `<tag ... style="...` 内部，返回从 `style="` 起始到光标之间的 CSS 片段；否则返回 null */
+/** 若光标位于 `<tag ... style="...` 内部，返回 style 值前缀 */
 function extractInlineStyleContext(textBeforeCursor: string): string | null {
   const lastOpen = textBeforeCursor.lastIndexOf('<')
   const lastClose = textBeforeCursor.lastIndexOf('>')
@@ -352,24 +405,36 @@ function extractInlineStyleContext(textBeforeCursor: string): string | null {
   return null
 }
 
+/** 若光标位于 `<style>...</style>` 标签体内，返回自 `<style...>` 结束至光标的 CSS 文本 */
+function extractStyleTagContext(textBeforeCursor: string): string | null {
+  const lower = textBeforeCursor.toLowerCase()
+  const lastOpenStyle = lower.lastIndexOf('<style')
+  if (lastOpenStyle === -1) return null
+  const openTagEnd = lower.indexOf('>', lastOpenStyle)
+  if (openTagEnd === -1) return null
+  const lastCloseStyle = lower.lastIndexOf('</style>')
+  if (lastCloseStyle > lastOpenStyle) return null
+  return textBeforeCursor.slice(openTagEnd + 1)
+}
+
 function isInsideOpenTag(textBeforeCursor: string): boolean {
   const lastOpen = textBeforeCursor.lastIndexOf('<')
   const lastClose = textBeforeCursor.lastIndexOf('>')
   return lastOpen > lastClose
 }
 
-function provideInlineStyleCompletions(
+/** 为内联 style="..." 或 <style> 的 `{ ... }` 声明块提供 CSS 属性、值与 Emmet CSS 缩写补全 */
+function provideCssDeclarationCompletions(
   monaco: typeof Monaco,
   position: Monaco.Position,
-  styleTextBeforeCursor: string,
+  declarationBlockText: string,
 ): Monaco.languages.CompletionItem[] {
-  const lastSemi = styleTextBeforeCursor.lastIndexOf(';')
-  const currentDecl = styleTextBeforeCursor.slice(lastSemi + 1)
+  const lastSemi = declarationBlockText.lastIndexOf(';')
+  const currentDecl = declarationBlockText.slice(lastSemi + 1)
   const colonIdx = currentDecl.indexOf(':')
 
-  // 正在输入 CSS 属性名（还没有冒号）
   if (colonIdx === -1) {
-    const tokenMatch = /([a-zA-Z-]*)$/.exec(currentDecl)
+    const tokenMatch = /([a-zA-Z0-9-]*)$/.exec(currentDecl)
     const typed = isNotNil(tokenMatch) ? tokenMatch[1] : ''
     const startCol = position.column - typed.length
     const range: Monaco.IRange = {
@@ -379,23 +444,45 @@ function provideInlineStyleCompletions(
       endColumn: position.column,
     }
     const lower = typed.toLowerCase()
-    return INLINE_CSS_PROPS
-      .filter((item) => lower === '' || item.prop.includes(lower))
-      .map((item, idx) => ({
-        label: item.prop,
-        kind: monaco.languages.CompletionItemKind.Property,
-        detail: item.detail,
-        insertText: `${item.prop}: $0;`,
-        insertTextRules: monaco.languages.CompletionItemInsertTextRule.InsertAsSnippet,
-        range,
-        sortText: `${item.prop.startsWith(lower) ? '0' : '1'}${String(idx).padStart(3, '0')}`,
-        ...(isNotNil(item.values) && item.values.length > 0
-          ? { command: { id: 'editor.action.triggerSuggest', title: '触发 CSS 属性值建议' } }
-          : {}),
-      }))
+    const items: Monaco.languages.CompletionItem[] = []
+
+    // Emmet CSS 快捷缩写（如 df / jcc / aic / mw100）
+    if (lower !== '') {
+      CSS_EMMET_SHORTHANDS.forEach((short, idx) => {
+        if (short.label.startsWith(lower)) {
+          items.push({
+            label: short.label,
+            kind: monaco.languages.CompletionItemKind.Snippet,
+            detail: short.detail,
+            insertText: short.insertText,
+            range,
+            sortText: `00${String(idx).padStart(2, '0')}`,
+          })
+        }
+      })
+    }
+
+    // 标准 CSS 属性列表
+    CSS_PROPS.forEach((item, idx) => {
+      if (lower === '' || item.prop.includes(lower)) {
+        items.push({
+          label: item.prop,
+          kind: monaco.languages.CompletionItemKind.Property,
+          detail: item.detail,
+          insertText: `${item.prop}: $0;`,
+          insertTextRules: monaco.languages.CompletionItemInsertTextRule.InsertAsSnippet,
+          range,
+          sortText: `${item.prop.startsWith(lower) ? '01' : '02'}${String(idx).padStart(3, '0')}`,
+          ...(isNotNil(item.values) && item.values.length > 0
+            ? { command: { id: 'editor.action.triggerSuggest', title: '触发 CSS 属性值建议' } }
+            : {}),
+        })
+      }
+    })
+    return items
   }
 
-  // 正在输入 CSS 属性值（冒号之后）
+  // 冒号后：属性值与 !important 补全
   const propName = currentDecl.slice(0, colonIdx).trim().toLowerCase()
   const valuePrefix = currentDecl.slice(colonIdx + 1)
   const wordMatch = /([!a-zA-Z0-9#%_.-]*)$/.exec(valuePrefix)
@@ -426,12 +513,11 @@ function provideInlineStyleCompletions(
     })
   }
 
-  // 任何属性值输入 `!` 时提示 `!important`
   if (typedVal.startsWith('!') || valuePrefix.trim() !== '') {
     items.push({
       label: '!important',
       kind: monaco.languages.CompletionItemKind.Keyword,
-      detail: '强制高优先级（对应 SectionEx.important）',
+      detail: '强制高优先级',
       insertText: '!important',
       range,
       sortText: typedVal.startsWith('!') ? '000' : '999',
@@ -441,12 +527,54 @@ function provideInlineStyleCompletions(
   return items
 }
 
-let isHtmlEnhancementRegistered = false
+/** 为 `<style>...</style>` 内部提供声明块与选择器 / @ 规则补全 */
+function provideStyleTagCompletions(
+  monaco: typeof Monaco,
+  position: Monaco.Position,
+  cssTextBeforeCursor: string,
+): Monaco.languages.CompletionItem[] {
+  const lastBraceOpen = cssTextBeforeCursor.lastIndexOf('{')
+  const lastBraceClose = cssTextBeforeCursor.lastIndexOf('}')
 
-/** 幂等注册 Monaco 的 VS Code HTML / Emmet / Inline CSS 提示增强 */
+  // 位于 `{ ... }` 声明块内
+  if (lastBraceOpen > lastBraceClose) {
+    return provideCssDeclarationCompletions(monaco, position, cssTextBeforeCursor.slice(lastBraceOpen + 1))
+  }
+
+  // 位于选择器 / 顶层规则区：补全伪类、伪元素与 @media / @keyframes
+  const tokenMatch = /([:@][a-zA-Z0-9_-]*)$/.exec(cssTextBeforeCursor)
+  if (isNil(tokenMatch)) return []
+  const typed = tokenMatch[1]
+  const startCol = position.column - typed.length
+  const range: Monaco.IRange = {
+    startLineNumber: position.lineNumber,
+    endLineNumber: position.lineNumber,
+    startColumn: startCol,
+    endColumn: position.column,
+  }
+  const lower = typed.toLowerCase()
+  return CSS_SELECTOR_SUGGESTIONS
+    .filter((item) => item.label.toLowerCase().startsWith(lower))
+    .map((item, idx) => ({
+      label: item.label,
+      kind: monaco.languages.CompletionItemKind.Keyword,
+      detail: item.detail,
+      insertText: item.insertText,
+      insertTextRules: monaco.languages.CompletionItemInsertTextRule.InsertAsSnippet,
+      range,
+      sortText: `0${String(idx).padStart(2, '0')}`,
+    }))
+}
+
+const PROVIDER_DISPOSABLE_KEY = '__expub_monaco_html_provider__'
+
+/** 幂等注册 Monaco 的 VS Code HTML / Emmet / CSS 提示增强（HMR 热更新时先释放旧 provider 防重复） */
 export function registerMonacoHtmlEnhancements(monaco: typeof Monaco): void {
-  if (isHtmlEnhancementRegistered) return
-  isHtmlEnhancementRegistered = true
+  const host = globalThis as Record<string, unknown>
+  const prevDisposable = host[PROVIDER_DISPOSABLE_KEY] as Monaco.IDisposable | undefined
+  if (isNotNil(prevDisposable)) {
+    prevDisposable.dispose()
+  }
 
   const htmlLang = (monaco.languages as unknown as {
     html?: {
@@ -469,9 +597,9 @@ export function registerMonacoHtmlEnhancements(monaco: typeof Monaco): void {
     })
   }
 
-  monaco.languages.registerCompletionItemProvider('html', {
+  host[PROVIDER_DISPOSABLE_KEY] = monaco.languages.registerCompletionItemProvider('html', {
     triggerCharacters: [
-      '>', '.', '#', '*', '}', ':', ';', '"', "'", ' ', '!', '-',
+      '>', '.', '#', '*', '}', '{', ':', ';', '"', "'", ' ', '!', '-', '@',
       '0', '1', '2', '3', '4', '5', '6', '7', '8', '9',
     ],
     provideCompletionItems(model, position) {
@@ -482,20 +610,28 @@ export function registerMonacoHtmlEnhancements(monaco: typeof Monaco): void {
         endColumn: position.column,
       })
 
-      // 1. 若在 style="..." 内，提供即时 CSS 属性与值补全
-      const inlineStyleCtx = extractInlineStyleContext(textUntilPosition)
-      if (isNotNil(inlineStyleCtx)) {
+      // 1. `<style>...</style>` 样式块内：完整 CSS 声明与伪类 / @ 规则提示
+      const styleTagCtx = extractStyleTagContext(textUntilPosition)
+      if (isNotNil(styleTagCtx)) {
         return {
-          suggestions: provideInlineStyleCompletions(monaco, position, inlineStyleCtx),
+          suggestions: provideStyleTagCompletions(monaco, position, styleTagCtx),
         }
       }
 
-      // 2. 其他 `<tag ...>` 内部由 Monaco 原生 HTML worker 负责属性补全
+      // 2. 内联 `style="..."` 属性内：实时 CSS 属性与值补全
+      const inlineStyleCtx = extractInlineStyleContext(textUntilPosition)
+      if (isNotNil(inlineStyleCtx)) {
+        return {
+          suggestions: provideCssDeclarationCompletions(monaco, position, inlineStyleCtx),
+        }
+      }
+
+      // 3. 其他 `<tag ...>` 内部由 Monaco 原生 HTML worker 提供标准属性补全
       if (isInsideOpenTag(textUntilPosition)) {
         return { suggestions: [] }
       }
 
-      // 3. 普通 HTML 正文区：Emmet 复合缩写与常用标签片段
+      // 4. 普通 HTML 正文区：Emmet 复合缩写与常用标签片段
       const linePrefix = model.getLineContent(position.lineNumber).slice(0, position.column - 1)
       const abbrMatch = /([a-zA-Z!][a-zA-Z0-9>#.*{}_-]*)$/.exec(linePrefix)
       if (isNil(abbrMatch)) {

@@ -110,7 +110,7 @@ export const wechatManageCards: CardData[] = [
     description: '纯本地 HTML 草稿编辑与预览',
     icon: <WechatLocalDraftIcon className="w-9 h-9" />,
     href: routerPaths.wechatLocalDraft,
-    color: '#0D9488'
+    color: '#437ED1'
   },
   {
     id: 'wechat-cover-maker',

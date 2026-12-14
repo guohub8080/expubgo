@@ -102,7 +102,7 @@ const wechatGroup: ExPubNavGroup = {
       description: '纯本地 HTML 草稿编辑与预览',
       href: `/${routerPaths.wechatLocalDraft}`,
       icon: <WechatLocalDraftIcon className="w-full h-full" />,
-      color: '#0D9488',
+      color: '#437ED1',
     },
     {
       id: 'wechat-cover-maker',

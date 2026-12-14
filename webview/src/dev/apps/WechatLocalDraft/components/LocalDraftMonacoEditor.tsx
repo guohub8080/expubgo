@@ -281,11 +281,13 @@ export default function LocalDraftMonacoEditor({
                   strings: true,
                 },
                 quickSuggestionsDelay: 10,
+                wordBasedSuggestions: 'off',
                 suggestOnTriggerCharacters: true,
                 acceptSuggestionOnEnter: 'on',
                 tabCompletion: 'on',
                 snippetSuggestions: 'top',
                 suggest: {
+                  showWords: false,
                   showSnippets: true,
                   showKeywords: true,
                   showProperties: true,
