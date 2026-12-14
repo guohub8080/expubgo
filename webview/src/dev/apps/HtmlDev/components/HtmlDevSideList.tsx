@@ -14,10 +14,11 @@ import {
   X,
 } from 'lucide-react'
 import { isNil, isNotNil } from 'es-toolkit/predicate'
-import type {
-  I_DevServerEntry,
-  I_DevServerGroup,
-  I_DevServerInfo,
+import {
+  buildDevServerUrl,
+  type I_DevServerEntry,
+  type I_DevServerGroup,
+  type I_DevServerInfo,
 } from '@guohub8080/expub-tool/protocol'
 import { Button } from '@shadcn/components/ui/button.tsx'
 import { Card } from '@shadcn/components/ui/card.tsx'
@@ -100,6 +101,15 @@ export default function HtmlDevSideList({
       ? serverInfo.project.name
       : activeEndpoint.name
     : '未选择服务器'
+  const rawAvatar = serverInfo?.project.avatar
+  const resolvedAvatarUrl =
+    isNotNil(rawAvatar) && rawAvatar.trim() !== ''
+      ? /^https?:\/\/|^data:/i.test(rawAvatar.trim())
+        ? rawAvatar.trim()
+        : isNotNil(activeEndpoint)
+          ? buildDevServerUrl({ baseUrl: activeEndpoint.baseUrl, path: rawAvatar.trim() })
+          : null
+      : null
 
   return (
     <Card
@@ -117,14 +127,27 @@ export default function HtmlDevSideList({
                 type="button"
                 className="flex min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-md py-0.5 text-left transition-colors hover:bg-muted/60"
               >
-                <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-indigo-500/12 text-indigo-600 dark:text-indigo-400">
-                  <Server className="size-4" />
+                <span className="flex size-7 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-indigo-500/12 text-indigo-600 dark:text-indigo-400">
+                  {isNotNil(resolvedAvatarUrl) ? (
+                    <img
+                      src={resolvedAvatarUrl}
+                      alt={displayServerTitle}
+                      className="size-full object-cover"
+                    />
+                  ) : (
+                    <Server className="size-4" />
+                  )}
                 </span>
                 <span className="min-w-0 flex-1">
                   <span className="flex items-center gap-1.5">
                     <span className="truncate text-xs font-semibold text-foreground">
                       {displayServerTitle}
                     </span>
+                    {connectionStatus === 'connected' && (
+                      <span className="shrink-0 rounded-full bg-muted px-1.5 py-0 text-[10px] font-medium text-muted-foreground tabular-nums">
+                        {entries.length}
+                      </span>
+                    )}
                     <ChevronDown className="size-3.5 shrink-0 text-muted-foreground" />
                   </span>
                   <span className="flex items-center gap-1.5 text-[11px] text-muted-foreground">

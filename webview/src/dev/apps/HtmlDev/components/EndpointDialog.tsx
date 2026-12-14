@@ -7,6 +7,7 @@ import { CheckCircle2, Loader2, Plug, ShieldAlert, Trash2 } from 'lucide-react'
 import { defaultTo } from 'es-toolkit/compat'
 import { isNotNil } from 'es-toolkit/predicate'
 import {
+  buildDevServerUrl,
   normalizeDevServerBaseUrl,
   type I_DevServerInfo,
 } from '@guohub8080/expub-tool/protocol'
@@ -112,7 +113,7 @@ export default function EndpointDialog({
         <DialogHeader>
           <DialogTitle>{isNotNil(editingEndpoint) ? '编辑开发服务器' : '连接开发服务器'}</DialogTitle>
           <DialogDescription>
-            填写你自行启动的开发服务器地址（例如 Vite 工程挂载 <code className="rounded bg-muted px-1 py-0.5 font-mono text-[11px]">expubDevPlugin()</code> 后输出的地址）。由 ExPubGo 主动发起连接。
+            填写你自己的开发服务器地址（如 <code className="rounded bg-muted px-1 py-0.5 font-mono text-[11px]">192.168.1.1:8080</code> 或 <code className="rounded bg-muted px-1 py-0.5 font-mono text-[11px]">127.0.0.1:5173</code>），由 ExPubGo 主动发起握手并拉取条目，不限语言与目录结构。
           </DialogDescription>
         </DialogHeader>
 
@@ -176,8 +177,20 @@ export default function EndpointDialog({
 
           {isNotNil(testInfo) && (
             <div className="rounded-lg border border-emerald-500/30 bg-emerald-500/8 px-3 py-2.5 text-xs">
-              <div className="flex items-center gap-1.5 font-medium text-emerald-700 dark:text-emerald-400">
-                <CheckCircle2 className="size-4 shrink-0" />
+              <div className="flex items-center gap-2 font-medium text-emerald-700 dark:text-emerald-400">
+                {isNotNil(testInfo.project.avatar) && testInfo.project.avatar.trim() !== '' ? (
+                  <img
+                    src={
+                      /^https?:\/\/|^data:/i.test(testInfo.project.avatar.trim())
+                        ? testInfo.project.avatar.trim()
+                        : buildDevServerUrl({ baseUrl: normalized, path: testInfo.project.avatar.trim() })
+                    }
+                    alt={testInfo.project.name}
+                    className="size-5 shrink-0 rounded object-cover"
+                  />
+                ) : (
+                  <CheckCircle2 className="size-4 shrink-0" />
+                )}
                 <span>握手成功：{testInfo.project.name}</span>
               </div>
               <div className="mt-1.5 flex flex-wrap gap-1.5">

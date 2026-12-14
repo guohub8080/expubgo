@@ -98,18 +98,22 @@ Tauri 2 现有配置已满足直连前提（`tauri.conf.json` 已设 `csp: null`
   "serverVersion": "0.1.0",
   "project": {
     "id": "my-html-project",
-    "name": "我的 HTML/SVG 工程"
+    "name": "我的 HTML/SVG 工程",
+    "avatar": "/avatar.png",
+    "description": "可选简介"
   },
   "capabilities": {
     "hmr": true,
     "xray": true,
     "flatten": true,
-    "authRequired": false
+    "authRequired": false,
+    "sse": true
   }
 }
 ```
 
 - `capabilities` 按实声明，壳子据此开关对应交互，不强求所有自定义服务器实现全部可选端点。
+- **最小自建服务器（不限语言、不限框架、零 `entriesDir` 约束）**只需提供 3 样东西：`GET /__expub/info`（返回名字/头像/能力）、`GET /__expub/entries`（返回有哪些内容与各自预览路径）、以及对应的预览页（挂载 `mountExPubSource()` 即可把 HTML 和 XRay 吐给 ExPubGo）；`/__expub/events`（SSE）与 `/__expub/ticket` 均为可选增强。
 
 #### ② `POST /__expub/ticket` — 短效票据兑换（仅 `authRequired: true` 时使用）
 
