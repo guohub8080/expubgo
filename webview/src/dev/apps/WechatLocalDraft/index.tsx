@@ -70,6 +70,7 @@ export default function WechatLocalDraft() {
     sectionCollapsed,
     isEditorWordWrap,
     editorFontSize,
+    editorTheme,
     isMobileShowList,
     isMobileShowInspector,
     setIsShowList,
@@ -78,6 +79,7 @@ export default function WechatLocalDraft() {
     toggleDraftSection,
     setIsEditorWordWrap,
     setEditorFontSize,
+    setEditorTheme,
     setMobileList,
     setMobileInspector,
     createDraft,
@@ -281,10 +283,12 @@ export default function WechatLocalDraft() {
     sectionCollapsed,
     isEditorWordWrap,
     editorFontSize,
+    editorTheme,
     onChangeTab: setPanelTab,
     onToggleDraftSection: toggleDraftSection,
     onChangeEditorWordWrap: setIsEditorWordWrap,
     onChangeEditorFontSize: setEditorFontSize,
+    onChangeEditorTheme: setEditorTheme,
     onUpdateDraft: (
       id: string,
       patch: Parameters<typeof updateDraft>[1],
@@ -386,6 +390,7 @@ export default function WechatLocalDraft() {
               navigationHeight={navigationHeight}
               isWordWrap={isEditorWordWrap}
               fontSize={editorFontSize}
+              editorTheme={editorTheme}
               onChangeHtml={(nextHtml) => {
                 if (isNotNil(activeItem)) updateDraft(activeItem.id, { html: nextHtml })
               }}

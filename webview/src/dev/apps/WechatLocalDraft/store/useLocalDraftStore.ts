@@ -16,6 +16,10 @@ import {
 } from '@guohub8080/expub-tool/protocol'
 import { ARTICLE_VIEWER_LAYOUT } from '@apps/ArticleViewer/store/useArticleViewerStore'
 import { DEFAULT_LOCAL_GROUP_ID } from './localGroupStore'
+import {
+  normalizeLocalEditorTheme,
+  type T_LocalEditorThemeId,
+} from '../utils/monacoThemes'
 
 /** 三栏布局尺寸与抽屉断点（与原 ArticleViewer 100% 同源） */
 export const WECHAT_LOCAL_DRAFT_LAYOUT = {
@@ -74,6 +78,7 @@ export const localDraftPanelTabAtom = st<T_LocalDraftPanelTab>('panelTab2', 'dra
 export const localDraftSectionCollapsedAtom = st<Record<string, boolean>>('sectionCollapsed', {})
 export const localDraftEditorWordWrapAtom = st<boolean>('editorWordWrap', true)
 export const localDraftEditorFontSizeAtom = st<number>('editorFontSize', 13)
+export const localDraftEditorThemeAtom = st<T_LocalEditorThemeId>('editorTheme', 'auto')
 
 // 纯内存抽屉开关
 export const isMobileShowLocalDraftListAtom = atom<boolean>(false)
@@ -95,6 +100,7 @@ export function useWechatLocalDraftStore() {
   const sectionCollapsed = useAtomValue(localDraftSectionCollapsedAtom)
   const isEditorWordWrap = useAtomValue(localDraftEditorWordWrapAtom)
   const editorFontSize = useAtomValue(localDraftEditorFontSizeAtom)
+  const editorTheme = normalizeLocalEditorTheme(useAtomValue(localDraftEditorThemeAtom))
   const isMobileShowList = useAtomValue(isMobileShowLocalDraftListAtom)
   const isMobileShowInspector = useAtomValue(isMobileShowLocalDraftInspectorAtom)
 
@@ -104,6 +110,7 @@ export function useWechatLocalDraftStore() {
   const setSectionCollapsed = useSetAtom(localDraftSectionCollapsedAtom)
   const setIsEditorWordWrap = useSetAtom(localDraftEditorWordWrapAtom)
   const setEditorFontSize = useSetAtom(localDraftEditorFontSizeAtom)
+  const setEditorTheme = useSetAtom(localDraftEditorThemeAtom)
   const setMobileList = useSetAtom(isMobileShowLocalDraftListAtom)
   const setMobileInspector = useSetAtom(isMobileShowLocalDraftInspectorAtom)
 
@@ -187,6 +194,7 @@ export function useWechatLocalDraftStore() {
     sectionCollapsed,
     isEditorWordWrap,
     editorFontSize,
+    editorTheme,
     isMobileShowList,
     isMobileShowInspector,
     setIsShowList,
@@ -195,6 +203,7 @@ export function useWechatLocalDraftStore() {
     toggleDraftSection,
     setIsEditorWordWrap,
     setEditorFontSize,
+    setEditorTheme,
     setMobileList,
     setMobileInspector,
     toggleList,

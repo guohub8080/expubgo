@@ -33,7 +33,16 @@ import { ButtonGroup, ButtonGroupItem, ButtonTable, ButtonTableRow } from '@shad
 import { Input } from '@shadcn/components/ui/input.tsx'
 import { Label } from '@shadcn/components/ui/label.tsx'
 import { Popover, PopoverContent, PopoverTrigger } from '@shadcn/components/ui/popover.tsx'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@shadcn/components/ui/select.tsx'
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectLabel,
+  SelectSeparator,
+  SelectTrigger,
+  SelectValue,
+} from '@shadcn/components/ui/select.tsx'
 import { Slider } from '@shadcn/components/ui/slider.tsx'
 import { Switch } from '@shadcn/components/ui/switch.tsx'
 import {
@@ -65,6 +74,12 @@ import {
   type I_LocalDraftItem,
   type T_LocalDraftPanelTab,
 } from '../store/useLocalDraftStore'
+import {
+  MONACO_EDITOR_THEMES,
+  getMonacoEditorThemeMeta,
+  type I_MonacoEditorThemeMeta,
+  type T_LocalEditorThemeId,
+} from '../utils/monacoThemes'
 
 interface I_LocalDraftActionPanelProps {
   item: I_LocalDraftItem | undefined
@@ -73,11 +88,13 @@ interface I_LocalDraftActionPanelProps {
   sectionCollapsed: Record<string, boolean>
   isEditorWordWrap: boolean
   editorFontSize: number
+  editorTheme: T_LocalEditorThemeId
   isInDrawer?: boolean
   onChangeTab: (tab: T_LocalDraftPanelTab) => void
   onToggleDraftSection: (props: { key: string; isDefaultCollapsed: boolean }) => void
   onChangeEditorWordWrap: (isWrap: boolean) => void
   onChangeEditorFontSize: (size: number) => void
+  onChangeEditorTheme: (theme: T_LocalEditorThemeId) => void
   onUpdateDraft: (
     id: string,
     patch: Partial<Pick<I_LocalDraftItem, 'groupId' | 'title' | 'subtitle' | 'author' | 'cover' | 'html' | 'note'>>,
@@ -144,6 +161,31 @@ function tryHttpUrl(raw: string): string | null {
   }
 }
 
+const DARK_EDITOR_THEMES = MONACO_EDITOR_THEMES.filter((item) => item.group === 'dark')
+const LIGHT_EDITOR_THEMES = MONACO_EDITOR_THEMES.filter((item) => item.group === 'light')
+const AUTO_EDITOR_THEME = MONACO_EDITOR_THEMES[0]
+
+function ThemeOptionSwatch({ meta }: { meta: I_MonacoEditorThemeMeta }) {
+  if (meta.group === 'auto') {
+    return (
+      <span
+        aria-hidden
+        className="inline-block size-3.5 shrink-0 rounded-[4px] border border-border/80"
+        style={{ background: 'linear-gradient(135deg, #ffffff 50%, #1e1e1e 50%)' }}
+      />
+    )
+  }
+  return (
+    <span
+      aria-hidden
+      className="inline-flex size-3.5 shrink-0 items-center justify-center rounded-[4px] border border-border/80"
+      style={{ backgroundColor: meta.swatchBg }}
+    >
+      <span className="size-1.5 rounded-full" style={{ backgroundColor: meta.swatchAccent }} />
+    </span>
+  )
+}
+
 export default function LocalDraftActionPanel({
   item,
   groups,
@@ -151,11 +193,13 @@ export default function LocalDraftActionPanel({
   sectionCollapsed,
   isEditorWordWrap,
   editorFontSize,
+  editorTheme,
   isInDrawer = false,
   onChangeTab,
   onToggleDraftSection,
   onChangeEditorWordWrap,
   onChangeEditorFontSize,
+  onChangeEditorTheme,
   onUpdateDraft,
   onImportHtmlFile,
   onRemoveDraft,
@@ -268,6 +312,7 @@ export default function LocalDraftActionPanel({
   const isEditorCollapsed = defaultTo(sectionCollapsed.draftEditor, true)
   const isCoverCollapsed = defaultTo(sectionCollapsed.draftCover, true)
   const isSvgCollapsed = defaultTo(sectionCollapsed.draftSvg, true)
+  const currentThemeMeta = getMonacoEditorThemeMeta(editorTheme)
 
   return (
     <div className="min-h-0 flex flex-col">
@@ -295,13 +340,13 @@ export default function LocalDraftActionPanel({
             <section className="space-y-3">
               {/* ── Tab 1: 草稿（中栏显示 Monaco HTML 编辑器）── */}
               {panelTab === 'draft' && (
-                isNil(item) ? (
-                  <div className="border-b px-5 py-8 text-center text-sm text-muted-foreground">
-                    请先新建或选择一条本地草稿
-                  </div>
-                ) : (
-                  <>
-                    {/* 基本信息 */}
+                <>
+                  {isNil(item) ? (
+                    <div className="border-b px-5 py-6 text-center text-xs text-muted-foreground">
+                      在左侧编辑器直接输入 HTML 即可自动创建草稿
+                    </div>
+                  ) : (
+                    /* 基本信息 */
                     <div className="space-y-3 border-b px-5 pb-3">
                       <SectionHead
                         title="基本信息"
@@ -358,49 +403,97 @@ export default function LocalDraftActionPanel({
                         </div>
                       )}
                     </div>
+                  )}
 
-                    {/* 编辑器设置 */}
-                    <div className="space-y-3 border-b px-5 pb-3">
-                      <SectionHead
-                        title="编辑器设置"
-                        value={`${editorFontSize}px`}
-                        isCollapsed={isEditorCollapsed}
-                        onToggle={() => onToggleDraftSection({ key: 'draftEditor', isDefaultCollapsed: true })}
-                      />
-                      {!isEditorCollapsed && (
-                        <div className="space-y-3">
-                          <div className="flex items-center justify-between gap-2">
-                            <Label htmlFor="local-editor-wrap" className="cursor-pointer text-xs text-muted-foreground">
-                              自动换行
-                              <span className="block text-[11px] text-muted-foreground/70">
-                                {isEditorWordWrap ? '长 style 属性自动折行显示' : '保持单行横向滚动'}
-                              </span>
-                            </Label>
-                            <Switch
-                              id="local-editor-wrap"
-                              checked={isEditorWordWrap}
-                              onCheckedChange={onChangeEditorWordWrap}
-                            />
-                          </div>
-                          <div className="space-y-2">
-                            <div className="flex items-center justify-between text-xs text-muted-foreground">
-                              <span>代码字号</span>
-                              <span style={{ fontFamily: 'var(--expub-code-font-family)' }}>{editorFontSize}px</span>
-                            </div>
-                            <Slider
-                              value={[editorFontSize]}
-                              onValueChange={(v: number[]) => onChangeEditorFontSize(defaultTo(v[0], 13))}
-                              min={11}
-                              max={20}
-                              step={1}
-                              className="w-full"
-                            />
-                          </div>
+                  {/* 编辑器设置（空态也可直接调整主题 / 字号 / 换行） */}
+                  <div className="space-y-3 border-b px-5 pb-3">
+                    <SectionHead
+                      title="编辑器设置"
+                      value={currentThemeMeta.shortLabel}
+                      isCollapsed={isEditorCollapsed}
+                      onToggle={() => onToggleDraftSection({ key: 'draftEditor', isDefaultCollapsed: true })}
+                    />
+                    {!isEditorCollapsed && (
+                      <div className="space-y-3">
+                        <div className="space-y-1.5">
+                          <Label className="text-xs text-muted-foreground">代码主题</Label>
+                          <Select
+                            value={editorTheme}
+                            onValueChange={(next) => onChangeEditorTheme(next as T_LocalEditorThemeId)}
+                          >
+                            <SelectTrigger className="h-8 w-full text-xs">
+                              <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectGroup>
+                                <SelectLabel className="text-[11px]">自动</SelectLabel>
+                                <SelectItem value={AUTO_EDITOR_THEME.id} className="text-xs">
+                                  <span className="inline-flex items-center gap-2">
+                                    <ThemeOptionSwatch meta={AUTO_EDITOR_THEME} />
+                                    <span>{AUTO_EDITOR_THEME.label}</span>
+                                  </span>
+                                </SelectItem>
+                              </SelectGroup>
+                              <SelectSeparator />
+                              <SelectGroup>
+                                <SelectLabel className="text-[11px]">暗色主题</SelectLabel>
+                                {DARK_EDITOR_THEMES.map((themeItem) => (
+                                  <SelectItem key={themeItem.id} value={themeItem.id} className="text-xs">
+                                    <span className="inline-flex items-center gap-2">
+                                      <ThemeOptionSwatch meta={themeItem} />
+                                      <span>{themeItem.label}</span>
+                                    </span>
+                                  </SelectItem>
+                                ))}
+                              </SelectGroup>
+                              <SelectSeparator />
+                              <SelectGroup>
+                                <SelectLabel className="text-[11px]">亮色主题</SelectLabel>
+                                {LIGHT_EDITOR_THEMES.map((themeItem) => (
+                                  <SelectItem key={themeItem.id} value={themeItem.id} className="text-xs">
+                                    <span className="inline-flex items-center gap-2">
+                                      <ThemeOptionSwatch meta={themeItem} />
+                                      <span>{themeItem.label}</span>
+                                    </span>
+                                  </SelectItem>
+                                ))}
+                              </SelectGroup>
+                            </SelectContent>
+                          </Select>
                         </div>
-                      )}
-                    </div>
+                        <div className="flex items-center justify-between gap-2">
+                          <Label htmlFor="local-editor-wrap" className="cursor-pointer text-xs text-muted-foreground">
+                            自动换行
+                            <span className="block text-[11px] text-muted-foreground/70">
+                              {isEditorWordWrap ? '长 style 属性自动折行显示' : '保持单行横向滚动'}
+                            </span>
+                          </Label>
+                          <Switch
+                            id="local-editor-wrap"
+                            checked={isEditorWordWrap}
+                            onCheckedChange={onChangeEditorWordWrap}
+                          />
+                        </div>
+                        <div className="space-y-2">
+                          <div className="flex items-center justify-between text-xs text-muted-foreground">
+                            <span>代码字号</span>
+                            <span style={{ fontFamily: 'var(--expub-code-font-family)' }}>{editorFontSize}px</span>
+                          </div>
+                          <Slider
+                            value={[editorFontSize]}
+                            onValueChange={(v: number[]) => onChangeEditorFontSize(defaultTo(v[0], 13))}
+                            min={11}
+                            max={20}
+                            step={1}
+                            className="w-full"
+                          />
+                        </div>
+                      </div>
+                    )}
+                  </div>
 
-                    {/* 封面图（2.35:1 & 1:1 微信归一化裁剪） */}
+                  {/* 封面图（2.35:1 & 1:1 微信归一化裁剪） */}
+                  {isNotNil(item) && (
                     <div className="space-y-3 border-b px-5 pb-3">
                       <SectionHead
                         title="封面图"
@@ -456,8 +549,8 @@ export default function LocalDraftActionPanel({
                         </div>
                       )}
                     </div>
-                  </>
-                )
+                  )}
+                </>
               )}
 
               {/* ── Tab 2: 预览（中栏显示编译渲染后的 HTML 画布）── */}

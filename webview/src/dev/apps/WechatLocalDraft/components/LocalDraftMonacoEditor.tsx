@@ -33,12 +33,18 @@ import {
   type I_MonacoColorMatch,
   type I_MonacoColorPickTrigger,
 } from '../utils/monacoHtmlSupport'
+import {
+  registerMonacoEditorThemes,
+  resolveMonacoThemeName,
+  type T_LocalEditorThemeId,
+} from '../utils/monacoThemes'
 
 interface I_LocalDraftMonacoEditorProps {
   item: I_LocalDraftItem | undefined
   navigationHeight: number
   isWordWrap: boolean
   fontSize: number
+  editorTheme: T_LocalEditorThemeId
   onChangeHtml: (nextHtml: string) => void
   onAutoCreateWithHtml: (props: { id: string; html: string; title?: string }) => void
   onSwitchToPreview: () => void
@@ -90,6 +96,7 @@ function initLocalMonaco(): Promise<typeof Monaco> {
       },
     }
     registerMonacoHtmlEnhancements(monaco)
+    registerMonacoEditorThemes(monaco)
     loader.config({ monaco })
     return monaco
   })().catch((err) => {
@@ -111,6 +118,7 @@ export default function LocalDraftMonacoEditor({
   navigationHeight,
   isWordWrap,
   fontSize,
+  editorTheme,
   onChangeHtml,
   onAutoCreateWithHtml,
   onSwitchToPreview,
@@ -184,10 +192,22 @@ export default function LocalDraftMonacoEditor({
 
   const html = resolveDraftHtml(item)
   const activeModelId = isNotNil(item) ? item.id : pendingId
+  const resolvedMonacoTheme = resolveMonacoThemeName({
+    themeId: editorTheme,
+    isSiteDark: isDarkTheme,
+  })
+
+  useEffect(() => {
+    if (!isMonacoReady || isNil(monacoRef.current)) return
+    registerMonacoEditorThemes(monacoRef.current)
+    monacoRef.current.editor.setTheme(resolvedMonacoTheme)
+  }, [isMonacoReady, resolvedMonacoTheme])
 
   const handleMount: OnMount = (editor, monacoInstance) => {
     editorInstanceRef.current = editor
     monacoRef.current = monacoInstance
+    registerMonacoEditorThemes(monacoInstance)
+    monacoInstance.editor.setTheme(resolvedMonacoTheme)
     autoCloseDisposableRef.current?.dispose()
     autoCloseDisposableRef.current = attachHtmlAutoCloseTag(editor, monacoInstance)
     colorSwatchDisposableRef.current?.dispose()
@@ -440,7 +460,7 @@ export default function LocalDraftMonacoEditor({
               height="100%"
               language="html"
               path={`file:///local-draft/${activeModelId}.html`}
-              theme={isDarkTheme ? 'vs-dark' : 'vs'}
+              theme={resolvedMonacoTheme}
               value={html}
               onChange={handleEditorChange}
               onMount={handleMount}

@@ -789,7 +789,9 @@ const SWATCH_BASE_CSS = `
     border: 1px solid rgba(15, 23, 42, 0.28) !important;
     cursor: pointer !important;
   }
-  .dark .monaco-editor .expub-mc-swatch {
+  .dark .monaco-editor .expub-mc-swatch,
+  .monaco-editor.vs-dark .expub-mc-swatch,
+  .monaco-editor.hc-black .expub-mc-swatch {
     border-color: rgba(255, 255, 255, 0.42) !important;
   }
   .expub-color-picker .react-colorful {
