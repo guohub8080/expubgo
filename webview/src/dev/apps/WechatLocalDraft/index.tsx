@@ -389,8 +389,15 @@ export default function WechatLocalDraft() {
               onChangeHtml={(nextHtml) => {
                 if (isNotNil(activeItem)) updateDraft(activeItem.id, { html: nextHtml })
               }}
-              onCreateBlank={handleCreateBlank}
-              onCreateSample={handleCreateSample}
+              onAutoCreateWithHtml={({ id, html, title }) => {
+                const created = createDraft({
+                  id,
+                  groupId: currentGroup.id,
+                  title,
+                  html,
+                })
+                navigate(`/${routerPaths.wechatLocalDraft}/${currentGroup.id}/${created.id}`, { replace: true })
+              }}
               onSwitchToPreview={() => setPanelTab('preview')}
             />
           ) : (

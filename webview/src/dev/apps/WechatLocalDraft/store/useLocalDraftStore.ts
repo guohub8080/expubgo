@@ -118,6 +118,7 @@ export function useWechatLocalDraftStore() {
   }
 
   const createDraft = (input?: {
+    id?: string
     groupId?: string
     title?: string
     subtitle?: string
@@ -136,7 +137,7 @@ export function useWechatLocalDraftStore() {
         : ''
 
     const item: I_LocalDraftItem = {
-      id: createExPubArticleId(),
+      id: isNotNil(input?.id) && input.id.trim() !== '' ? input.id.trim() : createExPubArticleId(),
       groupId: defaultTo(input?.groupId, DEFAULT_LOCAL_GROUP_ID),
       title: rawTitle !== '' ? rawTitle : input?.isStarterSample === true ? '静态 HTML 示例' : '未命名本地草稿',
       ...(rawSubtitle !== '' ? { subtitle: rawSubtitle } : {}),
