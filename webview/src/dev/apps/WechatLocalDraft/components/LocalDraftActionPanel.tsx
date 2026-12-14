@@ -170,18 +170,30 @@ function ThemeOptionSwatch({ meta }: { meta: I_MonacoEditorThemeMeta }) {
     return (
       <span
         aria-hidden
-        className="inline-block size-3.5 shrink-0 rounded-[4px] border border-border/80"
-        style={{ background: 'linear-gradient(135deg, #ffffff 50%, #1e1e1e 50%)' }}
+        className="inline-block h-3.5 w-5 shrink-0 overflow-hidden rounded-[4px] border border-slate-300/90 dark:border-white/25"
+        style={{ background: 'linear-gradient(125deg, #ffffff 49%, #1f1f24 51%)' }}
       />
     )
   }
   return (
     <span
       aria-hidden
-      className="inline-flex size-3.5 shrink-0 items-center justify-center rounded-[4px] border border-border/80"
+      className={cn(
+        'inline-flex h-3.5 w-5 shrink-0 flex-col justify-center gap-[2.5px] rounded-[4px] border px-[3px]',
+        meta.group === 'light'
+          ? 'border-slate-300/90 dark:border-white/25'
+          : 'border-black/25 dark:border-white/20',
+      )}
       style={{ backgroundColor: meta.swatchBg }}
     >
-      <span className="size-1.5 rounded-full" style={{ backgroundColor: meta.swatchAccent }} />
+      <span
+        className="h-[2px] w-2.5 rounded-full"
+        style={{ backgroundColor: meta.swatchAccent }}
+      />
+      <span
+        className="ml-1 h-[2px] w-2.5 rounded-full opacity-90"
+        style={{ backgroundColor: meta.swatchSecondary }}
+      />
     </span>
   )
 }

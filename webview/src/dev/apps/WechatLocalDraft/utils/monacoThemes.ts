@@ -27,6 +27,7 @@ export interface I_MonacoEditorThemeMeta {
   group: 'auto' | 'dark' | 'light'
   swatchBg: string
   swatchAccent: string
+  swatchSecondary: string
 }
 
 export const MONACO_EDITOR_THEMES: readonly I_MonacoEditorThemeMeta[] = [
@@ -37,6 +38,7 @@ export const MONACO_EDITOR_THEMES: readonly I_MonacoEditorThemeMeta[] = [
     group: 'auto',
     swatchBg: '#f8fafc',
     swatchAccent: '#1e1e1e',
+    swatchSecondary: '#64748b',
   },
   {
     id: 'vs-dark',
@@ -45,6 +47,7 @@ export const MONACO_EDITOR_THEMES: readonly I_MonacoEditorThemeMeta[] = [
     group: 'dark',
     swatchBg: '#1e1e1e',
     swatchAccent: '#569cd6',
+    swatchSecondary: '#ce9178',
   },
   {
     id: 'xcode-dark',
@@ -53,6 +56,7 @@ export const MONACO_EDITOR_THEMES: readonly I_MonacoEditorThemeMeta[] = [
     group: 'dark',
     swatchBg: '#1f1f24',
     swatchAccent: '#fc5fa3',
+    swatchSecondary: '#5dd8ff',
   },
   {
     id: 'github-dark',
@@ -61,6 +65,7 @@ export const MONACO_EDITOR_THEMES: readonly I_MonacoEditorThemeMeta[] = [
     group: 'dark',
     swatchBg: '#0d1117',
     swatchAccent: '#7ee787',
+    swatchSecondary: '#79c0ff',
   },
   {
     id: 'one-dark-pro',
@@ -69,6 +74,7 @@ export const MONACO_EDITOR_THEMES: readonly I_MonacoEditorThemeMeta[] = [
     group: 'dark',
     swatchBg: '#282c34',
     swatchAccent: '#e06c75',
+    swatchSecondary: '#98c379',
   },
   {
     id: 'tokyo-night',
@@ -76,7 +82,8 @@ export const MONACO_EDITOR_THEMES: readonly I_MonacoEditorThemeMeta[] = [
     shortLabel: 'Tokyo Night',
     group: 'dark',
     swatchBg: '#1a1b26',
-    swatchAccent: '#7aa2f7',
+    swatchAccent: '#f7768e',
+    swatchSecondary: '#7aa2f7',
   },
   {
     id: 'dracula',
@@ -85,6 +92,7 @@ export const MONACO_EDITOR_THEMES: readonly I_MonacoEditorThemeMeta[] = [
     group: 'dark',
     swatchBg: '#282a36',
     swatchAccent: '#ff79c6',
+    swatchSecondary: '#8be9fd',
   },
   {
     id: 'vs',
@@ -93,6 +101,7 @@ export const MONACO_EDITOR_THEMES: readonly I_MonacoEditorThemeMeta[] = [
     group: 'light',
     swatchBg: '#ffffff',
     swatchAccent: '#0000ff',
+    swatchSecondary: '#a31515',
   },
   {
     id: 'xcode-light',
@@ -101,6 +110,7 @@ export const MONACO_EDITOR_THEMES: readonly I_MonacoEditorThemeMeta[] = [
     group: 'light',
     swatchBg: '#ffffff',
     swatchAccent: '#9b2393',
+    swatchSecondary: '#c41a16',
   },
   {
     id: 'github-light',
@@ -109,6 +119,7 @@ export const MONACO_EDITOR_THEMES: readonly I_MonacoEditorThemeMeta[] = [
     group: 'light',
     swatchBg: '#ffffff',
     swatchAccent: '#116329',
+    swatchSecondary: '#0550ae',
   },
 ] as const
 
