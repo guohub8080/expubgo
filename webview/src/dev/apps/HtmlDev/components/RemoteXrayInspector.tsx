@@ -1,11 +1,11 @@
 /** @jsxImportSource react */
 /**
- * html-dev 远端 XRay 数据通道检查器（V1：专注跨 iframe 数据传输）。
+ * html-dev XRay 数据通道检查器（纯宿主前端内存运行，服务端零介入、绝不修改源码）。
  *
- * - 接收来自预览 iframe 的 expub-article-xray-entries 条目快照；
+ * - 直接读取宿主 `xrayStore` 中的条目快照（由挂载到宿主画布的条目组件 `useXRay` 注册）；
  * - 按字段形态（number / { value, pivot? } / { x1..y2 } / string）自动生成编辑控件；
- * - 每次编辑通过 onPatch 发送 expub-article-xray-update，实时回流驱动 iframe 活组件重渲；
- * - 支持单项重置（reset）与复制全部活值 JSON 对账，V1 不强制源码落盘。
+ * - 每次编辑仅更新宿主内存态驱动画布实时预览，不向开发服务器回传任何 XRay 事件，绝不修改本地源码文件；
+ * - 支持单项重置（reset）与复制全部活值 JSON 对账。
  */
 import { useEffect, useMemo, useState } from 'react'
 import { Copy, RotateCcw, SlidersHorizontal } from 'lucide-react'
@@ -121,7 +121,7 @@ export default function RemoteXrayInspector({
         <SlidersHorizontal className="size-7 text-muted-foreground/35" />
         <p className="text-xs font-medium text-foreground/80">未检测到 XRay 通道数据</p>
         <p className="text-[11px] leading-relaxed text-muted-foreground">
-          在预览条目组件中调用 <code className="rounded bg-muted px-1 py-0.5 font-mono text-[10px]">useXRay(...)</code> 后，调参条目会自动跨 iframe 同步到这里。
+          在预览条目组件中调用 <code className="rounded bg-muted px-1 py-0.5 font-mono text-[10px]">useXRay(...)</code> 后，调参条目会自动出现在这里（纯前端内存实时预览，不回传服务器、不修改源码）。
         </p>
       </div>
     )

@@ -104,8 +104,7 @@ Tauri 2 现有配置已满足直连前提（`tauri.conf.json` 已设 `csp: null`
   },
   "capabilities": {
     "hmr": true,
-    "xray": true,
-    "flatten": true,
+    "flatten": false,
     "authRequired": false,
     "sse": true
   }
@@ -113,6 +112,7 @@ Tauri 2 现有配置已满足直连前提（`tauri.conf.json` 已设 `csp: null`
 ```
 
 - `capabilities` 按实声明，壳子据此开关对应交互，不强求所有自定义服务器实现全部可选端点。
+- **服务端零 XRay 职责、绝不修改源码**：XRay 完全在 ExPubGo 宿主前端内存中运行（组件 `useXRay` → 宿主 `xrayStore` → 右栏检查器 / 画布拖拽 → 复制 HTML 或复制 JSON）；本地开发服务器**不声明 `xray` 能力、不接收任何 XRay 变更事件、绝不回写或修改开发者的源码文件**。
 - **最小自建服务器（不限语言、不限框架、零 `entriesDir` 约束）**只需提供 3 样东西：`GET /__expub__/info`（返回名字/头像/能力）、`GET /__expub__/entries`（返回有哪些内容与各自预览路径）、以及对应的预览页（挂载 `mountExPubSource()` 即可把 HTML 和 XRay 吐给 ExPubGo）；`/__expub__/events`（SSE）与 `/__expub__/ticket` 均为可选增强。
 
 #### ② `POST /__expub__/ticket` — 短效票据兑换（仅 `authRequired: true` 时使用）

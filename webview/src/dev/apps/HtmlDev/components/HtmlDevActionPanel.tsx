@@ -319,9 +319,6 @@ export default function HtmlDevActionPanel({
                       {serverInfo.capabilities.hmr && (
                         <Badge variant="secondary" className="px-1.5 py-0 text-[10px]">HMR</Badge>
                       )}
-                      {serverInfo.capabilities.xray && (
-                        <Badge variant="secondary" className="px-1.5 py-0 text-[10px]">XRay</Badge>
-                      )}
                       {serverInfo.capabilities.flatten && (
                         <Badge variant="secondary" className="px-1.5 py-0 text-[10px]">服务端拍平</Badge>
                       )}

@@ -203,9 +203,6 @@ export default function EndpointDialog({
                 {testInfo.capabilities.hmr && (
                   <Badge variant="outline" className="text-[10px]">HMR</Badge>
                 )}
-                {testInfo.capabilities.xray && (
-                  <Badge variant="outline" className="text-[10px]">XRay</Badge>
-                )}
                 {testInfo.capabilities.flatten && (
                   <Badge variant="outline" className="text-[10px]">服务端拍平</Badge>
                 )}
