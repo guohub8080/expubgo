@@ -1,14 +1,15 @@
 /** @jsxImportSource react */
 /**
- * 本地草稿箱中栏（草稿态）：内嵌本地离线 Monaco HTML 编辑器。
+ * 本地草稿箱中栏（草稿态）：内嵌本地离线 Monaco HTML 编辑器（带 VS Code 级智能提示）。
  *
  * - 无论当前分组是否已有条目，进入「草稿」Tab 即刻展示 Monaco 编辑器，直接输入或粘贴 HTML 即自动建条且不丢光标；
  * - 通过动态 import + Vite ?worker 绑定本地 monaco-editor 包，零 CDN 请求、离线与桌面壳可用、不破坏 SSR；
- * - 按草稿 id 绑定独立 model path，切换条目时各自保留撤销栈与光标位；
- * - 自动跟随站点浅色 / 深色模式（vs / vs-dark），内置 HTML/CSS 补全与一键格式化。
+ * - 补齐 VS Code 体验：Emmet 缩写展开（section / section>p / ul>li*3）、输入 <section> 自动闭合 </section>、
+ *   style="..." 内即时 CSS 补全（quickSuggestions.strings: true）、颜色块取色器、linkedEditing 同步改标签名。
  */
 import { useEffect, useRef, useState } from 'react'
 import Editor, { type OnMount } from '@monaco-editor/react'
+import type * as Monaco from 'monaco-editor'
 import { Eye, Loader2, Sparkles, Wand2 } from 'lucide-react'
 import { defaultTo } from 'es-toolkit/compat'
 import { isNotNil } from 'es-toolkit/predicate'
@@ -20,6 +21,10 @@ import {
   resolveDraftHtml,
   type I_LocalDraftItem,
 } from '../store/useLocalDraftStore'
+import {
+  attachHtmlAutoCloseTag,
+  registerMonacoHtmlEnhancements,
+} from '../utils/monacoHtmlSupport'
 
 interface I_LocalDraftMonacoEditorProps {
   item: I_LocalDraftItem | undefined
@@ -31,9 +36,9 @@ interface I_LocalDraftMonacoEditorProps {
   onSwitchToPreview: () => void
 }
 
-let monacoInitPromise: Promise<void> | null = null
+let monacoInitPromise: Promise<typeof Monaco> | null = null
 
-function initLocalMonaco(): Promise<void> {
+function initLocalMonaco(): Promise<typeof Monaco> {
   if (isNotNil(monacoInitPromise)) return monacoInitPromise
   monacoInitPromise = (async () => {
     const [monaco, { loader }, EditorWorkerMod, HtmlWorkerMod, CssWorkerMod] = await Promise.all([
@@ -57,7 +62,9 @@ function initLocalMonaco(): Promise<void> {
         return new EditorWorkerMod.default()
       },
     }
+    registerMonacoHtmlEnhancements(monaco)
     loader.config({ monaco })
+    return monaco
   })().catch((err) => {
     monacoInitPromise = null
     throw err
@@ -87,6 +94,7 @@ export default function LocalDraftMonacoEditor({
   const [pendingId, setPendingId] = useState<string>(() => createExPubArticleId())
   const hadItemRef = useRef(isNotNil(item))
   const editorInstanceRef = useRef<Parameters<OnMount>[0] | null>(null)
+  const autoCloseDisposableRef = useRef<Monaco.IDisposable | null>(null)
 
   // 从有条目切回空分组或删空最后一条时，换发新的待创建 ID，避免复用已删草稿的旧 model
   useEffect(() => {
@@ -115,6 +123,13 @@ export default function LocalDraftMonacoEditor({
   }, [])
 
   useEffect(() => {
+    return () => {
+      autoCloseDisposableRef.current?.dispose()
+      autoCloseDisposableRef.current = null
+    }
+  }, [])
+
+  useEffect(() => {
     const syncTheme = () => setIsDarkTheme(document.documentElement.classList.contains('dark'))
     syncTheme()
     const observer = new MutationObserver(syncTheme)
@@ -125,8 +140,10 @@ export default function LocalDraftMonacoEditor({
   const html = resolveDraftHtml(item)
   const activeModelId = isNotNil(item) ? item.id : pendingId
 
-  const handleMount: OnMount = (editor) => {
+  const handleMount: OnMount = (editor, monacoInstance) => {
     editorInstanceRef.current = editor
+    autoCloseDisposableRef.current?.dispose()
+    autoCloseDisposableRef.current = attachHtmlAutoCloseTag(editor, monacoInstance)
   }
 
   const handleFormat = () => {
@@ -255,9 +272,30 @@ export default function LocalDraftMonacoEditor({
                 minimap: { enabled: false },
                 scrollBeyondLastLine: false,
                 automaticLayout: true,
-                autoClosingTags: true,
+                fixedOverflowWidgets: true,
+                linkedEditing: true,
+                colorDecorators: true,
+                quickSuggestions: {
+                  other: true,
+                  comments: false,
+                  strings: true,
+                },
+                quickSuggestionsDelay: 10,
+                suggestOnTriggerCharacters: true,
+                acceptSuggestionOnEnter: 'on',
+                tabCompletion: 'on',
+                snippetSuggestions: 'top',
+                suggest: {
+                  showSnippets: true,
+                  showKeywords: true,
+                  showProperties: true,
+                  showValues: true,
+                  showColors: true,
+                  preview: true,
+                },
                 autoClosingBrackets: 'always',
                 autoClosingQuotes: 'always',
+                bracketPairColorization: { enabled: true },
                 formatOnPaste: true,
                 lineNumbersMinChars: 3,
                 padding: { top: 14, bottom: 14 },

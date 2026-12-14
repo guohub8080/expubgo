@@ -588,16 +588,17 @@ const WechatSettings = () => {
     <section className="w-full px-4 pt-3 pb-6">
       <div className="mx-auto w-full max-w-2xl space-y-6">
         <Tabs value={activeSettingsTab} onValueChange={handleSettingsTabChange} className="w-full">
-          <div className="flex justify-center">
-            <TabsList className="inline-flex h-auto items-center gap-1 rounded-full border border-border/80 bg-card/75 p-1 shadow-xs backdrop-blur-md">
+          <div className="border-b border-border">
+            <TabsList variant="underline" className="flex h-auto w-full justify-start gap-7 bg-transparent p-0">
               <TabsTrigger
                 value="accounts"
-                className="group h-9 cursor-pointer gap-2 rounded-full px-3.5 py-0 text-[13px] font-medium text-muted-foreground transition-all duration-200 hover:text-foreground data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-sm data-[state=active]:ring-1 data-[state=active]:ring-black/6 dark:data-[state=active]:ring-white/10 sm:px-4"
+                variant="underline"
+                className="group -mb-px cursor-pointer gap-2 border-b-2 border-transparent px-0.5 pt-1 pb-2.5 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground data-[state=active]:border-[#07C160] data-[state=active]:text-foreground"
               >
                 <WechatMpIcon className="size-4 shrink-0 opacity-75 transition-opacity group-data-[state=active]:opacity-100" />
                 <span>公众号账号</span>
                 <span
-                  className="inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-muted px-1.5 text-[10px] font-medium text-muted-foreground tabular-nums transition-colors group-data-[state=active]:bg-[#07C160]/12 group-data-[state=active]:text-[#07C160]"
+                  className="inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-muted px-1.5 text-[10px] font-medium text-muted-foreground tabular-nums group-data-[state=active]:bg-[#07C160]/12 group-data-[state=active]:text-[#07C160]"
                   style={{ fontFamily: 'var(--expub-code-font-family)' }}
                 >
                   {accounts.length}
@@ -605,12 +606,13 @@ const WechatSettings = () => {
               </TabsTrigger>
               <TabsTrigger
                 value="local-groups"
-                className="group h-9 cursor-pointer gap-2 rounded-full px-3.5 py-0 text-[13px] font-medium text-muted-foreground transition-all duration-200 hover:text-foreground data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-sm data-[state=active]:ring-1 data-[state=active]:ring-black/6 dark:data-[state=active]:ring-white/10 sm:px-4"
+                variant="underline"
+                className="group -mb-px cursor-pointer gap-2 border-b-2 border-transparent px-0.5 pt-1 pb-2.5 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground data-[state=active]:border-teal-600 data-[state=active]:text-foreground"
               >
                 <WechatLocalDraftIcon className="size-4 shrink-0 opacity-75 transition-opacity group-data-[state=active]:opacity-100" />
                 <span>本地草稿分组</span>
                 <span
-                  className="inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-muted px-1.5 text-[10px] font-medium text-muted-foreground tabular-nums transition-colors group-data-[state=active]:bg-teal-600/12 group-data-[state=active]:text-teal-700 dark:group-data-[state=active]:text-teal-400"
+                  className="inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-muted px-1.5 text-[10px] font-medium text-muted-foreground tabular-nums group-data-[state=active]:bg-teal-600/12 group-data-[state=active]:text-teal-700 dark:group-data-[state=active]:text-teal-400"
                   style={{ fontFamily: 'var(--expub-code-font-family)' }}
                 >
                   {localGroups.length}
