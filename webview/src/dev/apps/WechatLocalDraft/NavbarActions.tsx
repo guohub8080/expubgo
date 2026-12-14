@@ -26,7 +26,7 @@ export function LocalDraftNavbarActions() {
   return (
     <>
       <ExPubNavbarButton
-        label={isLeftVisible ? '隐藏本地草稿与大纲' : '显示本地草稿与大纲'}
+        label={isLeftVisible ? '隐藏本地草稿列表' : '显示本地草稿列表'}
         isActive={isLeftVisible}
         onClick={() => {
           if (isShouldUseLeftDrawer) setMobileList(true)
@@ -36,7 +36,7 @@ export function LocalDraftNavbarActions() {
         {isLeftVisible ? <PanelLeftClose className="size-5" /> : <PanelLeftOpen className="size-5" />}
       </ExPubNavbarButton>
       <ExPubNavbarButton
-        label={isRightVisible ? '隐藏属性与操作面板' : '显示属性与操作面板'}
+        label={isRightVisible ? '隐藏草稿与预览面板' : '显示草稿与预览面板'}
         isActive={isRightVisible}
         onClick={() => {
           if (isShouldUseRightDrawer) setMobileInspector(true)

@@ -107,7 +107,7 @@ export const wechatManageCards: CardData[] = [
     id: 'wechat-local-draft',
     column: 'wechat',
     title: '本地草稿箱',
-    description: '按条目拖拽编排本地静态 HTML',
+    description: '纯本地 HTML 草稿编辑与预览',
     icon: <WechatLocalDraftIcon className="w-9 h-9" />,
     href: routerPaths.wechatLocalDraft,
     color: '#0D9488'

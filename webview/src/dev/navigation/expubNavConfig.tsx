@@ -99,7 +99,7 @@ const wechatGroup: ExPubNavGroup = {
     {
       id: 'wechat-local-draft',
       title: '本地草稿箱',
-      description: '按条目拖拽编排本地静态 HTML',
+      description: '纯本地 HTML 草稿编辑与预览',
       href: `/${routerPaths.wechatLocalDraft}`,
       icon: <WechatLocalDraftIcon className="w-full h-full" />,
       color: '#0D9488',

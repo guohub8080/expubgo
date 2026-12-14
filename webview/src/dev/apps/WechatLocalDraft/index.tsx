@@ -1,12 +1,11 @@
 /** @jsxImportSource react */
 /**
- * 本地草稿箱（/wechat-local-draft）—— 纯本地静态 JSON 节点树拖拽排版与预览工作台。
+ * 本地草稿箱（/wechat-local-draft）—— 极简纯本地 HTML 草稿编辑与预览工作台。
  *
- * 100% 沿用原 ArticleViewer 的三栏布局与交互体系：
- * - 左栏：本地分组（档案文件夹 FolderCard，彻底取消旧 publisher 概念）+ 草稿列表 / 拖拽式 JSON 节点大纲；
- * - 中栏：顶齐柔和阴影画布、虚线边框、画布点选节点、图片弹出模拟（ImgPopSim）与页面级 SVG 触摸/冻结；
- * - 右栏：异形文件夹三 Tab（PanelTabBar + PanelCard）+ 可视化 CSS/Flex/!important 检查器 + 封面双比例裁剪 + 贴底 ButtonTable。
- * 零服务器、零本地 dev 依赖，数据纯 JSON 持久化于本机。
+ * 三栏架构（100% 沿用原 ArticleViewer 的界面语言）：
+ * - 左栏：本地分组（档案文件夹 FolderCard）+ 具体草稿条目列表；
+ * - 中栏：随右栏 Tab 切换——选「草稿」显示 Monaco HTML 编辑器，选「预览」显示编译后的 HTML 画布；
+ * - 右栏：异形文件夹双 Tab（草稿 / 预览）+ 贴底 ButtonTable 操作表。
  */
 import { useEffect, useRef } from 'react'
 import { useNavigate, useParams } from 'react-router'
@@ -14,11 +13,10 @@ import { useWindowSize } from 'react-use'
 import { getDefaultStore } from 'jotai'
 import toast from 'react-hot-toast'
 import { defaultTo, isFinite } from 'es-toolkit/compat'
-import { isNil, isNotNil, isPlainObject, isString } from 'es-toolkit/predicate'
+import { isNil, isNotNil } from 'es-toolkit/predicate'
 import { useExPubSettings } from '@guohub8080/expub-suitekit'
 import { ExPubNavbarSlot } from '@guohub8080/expub-suitekit/layout'
 import { useExPubSvgClock } from '@guohub8080/expub-tool/protocol-hook'
-import type { T_StaticHtmlBody } from '@guohub8080/expub-tool/static-html'
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@shadcn/components/ui/sheet.tsx'
 import routerPaths from '@dev/router/paths'
 import { ImgPopSim } from '@apps/ArticleViewer/components/ImgPopSim'
@@ -28,15 +26,6 @@ import {
   svgClockRef,
   useArticleViewerStore,
 } from '@apps/ArticleViewer/store/useArticleViewerStore'
-import {
-  appendChildNode,
-  createPresetNode,
-  duplicateNodeById,
-  removeNodeById,
-  staticHtmlBodyToDraftNodes,
-  updateNodeById,
-  type T_DraftTreeNode,
-} from './model/nodeTree'
 import { DEFAULT_LOCAL_GROUP_ID, useLocalDraftGroups } from './store/localGroupStore'
 import {
   WECHAT_LOCAL_DRAFT_LAYOUT,
@@ -44,11 +33,14 @@ import {
 } from './store/useLocalDraftStore'
 import { LocalDraftNavbarActions } from './NavbarActions'
 import LocalDraftSideList from './components/LocalDraftSideList'
+import LocalDraftMonacoEditor from './components/LocalDraftMonacoEditor'
 import LocalDraftPreview from './components/LocalDraftPreview'
 import LocalDraftActionPanel from './components/LocalDraftActionPanel'
 
 const UNI_MARGIN = 15
 const CONTAINER_MAX_WIDTH = { 1: '800px', 2: '1200px', 3: '1440px' } as const
+/** 中栏稳态上限：兼顾 Monaco 编辑宽敞感与预览居中，切「草稿/预览」时左右侧栏零抖动 */
+const MAIN_COLUMN_MAX_WIDTH = 770
 
 type T_Breakpoint = 'narrow' | 'medium' | 'wide'
 
@@ -74,37 +66,32 @@ export default function WechatLocalDraft() {
     items,
     isShowList,
     isShowInspector,
-    leftMode,
     panelTab,
-    isVisualSelect,
     sectionCollapsed,
-    selectedNodeId,
+    isEditorWordWrap,
+    editorFontSize,
     isMobileShowList,
     isMobileShowInspector,
     setIsShowList,
     setIsShowInspector,
-    setLeftMode,
     setPanelTab,
-    setIsVisualSelect,
     toggleDraftSection,
-    setSelectedNodeId,
+    setIsEditorWordWrap,
+    setEditorFontSize,
     setMobileList,
     setMobileInspector,
     createDraft,
     updateDraft,
-    updateDraftNodes,
     removeDraft,
   } = useWechatLocalDraftStore()
 
   const {
-    previewMaxWidth,
     setPreviewMaxAvailableWidth,
     setPreviewWidth,
     isSvgMouseBridge,
     previewContentRef,
   } = useArticleViewerStore()
 
-  // 当前本地分组：优先匹配路由里的 groupId，否则回落默认分组 / 首分组
   const currentGroup = defaultTo(
     isNotNil(groupIdParam) ? groups.find((g) => g.id === groupIdParam) : void 0,
     defaultTo(
@@ -134,7 +121,7 @@ export default function WechatLocalDraft() {
     setIsShowInspector(breakpoint !== 'narrow')
   }, [width, setIsShowList, setIsShowInspector])
 
-  // 动态同步预览区最大可用宽度（与 ArticleViewer 100% 同源）
+  // 动态同步预览区最大可用宽度（钳制在 PREVIEW_MAX_WIDTH = 650 内）
   useEffect(() => {
     const syncAvailableWidth = () => {
       if (isNil(mainContainerRef.current) || mainContainerRef.current.offsetWidth <= 0) return
@@ -156,13 +143,13 @@ export default function WechatLocalDraft() {
     }
   }, [setPreviewMaxAvailableWidth, setPreviewWidth])
 
-  // 页面级 SVG 时钟引擎 + 桌面鼠标→触摸桥（与 ArticleViewer 同源）
+  // 页面级 SVG 时钟引擎 + 桌面鼠标→触摸桥（预览态下使用）
   const bridgePressRef = useRef<{ target: Element; x: number; y: number } | null>(null)
   const svgClock = useExPubSvgClock({ getRoot: () => previewContentRef.current })
   svgClockRef.current = svgClock
 
   useEffect(() => {
-    if (!isSvgMouseBridge) return
+    if (!isSvgMouseBridge || panelTab !== 'preview') return
     const makeTouch = (type: 'touchstart' | 'touchend', target: Element, x: number, y: number) => {
       let ev: Event
       try {
@@ -199,18 +186,17 @@ export default function WechatLocalDraft() {
       document.removeEventListener('mousedown', onDown)
       document.removeEventListener('mouseup', onUp)
     }
-  }, [isSvgMouseBridge, previewContentRef])
+  }, [isSvgMouseBridge, panelTab, previewContentRef])
 
-  // 切换草稿条目时清空选中节点并回顶
+  // 切换条目或切换至预览时回到顶
   const lastActiveIdRef = useRef<string | null>(null)
   useEffect(() => {
     const nextId = isNotNil(activeItem) ? activeItem.id : ''
     if (lastActiveIdRef.current === nextId) return
     const isFirstMount = isNil(lastActiveIdRef.current)
     lastActiveIdRef.current = nextId
-    setSelectedNodeId(null)
     if (!isFirstMount) window.scrollTo({ top: 0 })
-  }, [activeItem, setSelectedNodeId])
+  }, [activeItem])
 
   const selectGroup = (targetGroupId: string) => {
     const latestInGroup = items
@@ -228,16 +214,10 @@ export default function WechatLocalDraft() {
     setMobileList(false)
   }
 
-  const handleSelectNode = (nodeId: string | null) => {
-    setSelectedNodeId(nodeId)
-    if (isNotNil(nodeId)) setPanelTab('node')
-  }
-
   const handleCreateBlank = () => {
     const created = createDraft({ groupId: currentGroup.id })
     navigate(`/${routerPaths.wechatLocalDraft}/${currentGroup.id}/${created.id}`)
-    setLeftMode('outline')
-    setPanelTab('node')
+    setPanelTab('draft')
     setMobileList(false)
     toast.success('已新建空白本地草稿')
   }
@@ -245,12 +225,9 @@ export default function WechatLocalDraft() {
   const handleCreateSample = () => {
     const created = createDraft({ groupId: currentGroup.id, isStarterSample: true })
     navigate(`/${routerPaths.wechatLocalDraft}/${currentGroup.id}/${created.id}`)
-    setLeftMode('outline')
-    setPanelTab('node')
-    const firstNodeId = created.nodes[0]?.id
-    if (isNotNil(firstNodeId)) setSelectedNodeId(firstNodeId)
+    setPanelTab('draft')
     setMobileList(false)
-    toast.success('已新建 Flex 排版示例，可直接在左侧拖拽节点或在右侧调样式')
+    toast.success('已新建 HTML 示例草稿')
   }
 
   const handleImportHtmlFile = ({ fileName, html }: { fileName: string; html: string }) => {
@@ -261,86 +238,8 @@ export default function WechatLocalDraft() {
       html,
     })
     navigate(`/${routerPaths.wechatLocalDraft}/${currentGroup.id}/${created.id}`)
-    setLeftMode('outline')
-    setPanelTab('node')
     setMobileList(false)
-    toast.success(`已导入「${created.title}」并解析为可编辑节点树`)
-  }
-
-  const handleImportJsonFile = ({ fileName, jsonText }: { fileName: string; jsonText: string }) => {
-    try {
-      const parsed: unknown = JSON.parse(jsonText)
-      if (!isPlainObject(parsed)) {
-        toast.error('JSON 根节点必须是对象')
-        return
-      }
-      const rawTitle = isString(parsed['title']) && parsed['title'].trim() !== ''
-        ? parsed['title'].trim()
-        : fileName.replace(/\.json$/i, '').trim()
-      const rawSubtitle = isString(parsed['subtitle']) ? parsed['subtitle'] : void 0
-      const rawAuthor = isString(parsed['author']) ? parsed['author'] : void 0
-      const rawJsx = parsed['jsx']
-      const nodes: T_DraftTreeNode[] = Array.isArray(rawJsx)
-        ? staticHtmlBodyToDraftNodes(rawJsx as T_StaticHtmlBody)
-        : []
-      const created = createDraft({
-        groupId: currentGroup.id,
-        title: rawTitle !== '' ? rawTitle : '导入的文章 JSON',
-        subtitle: rawSubtitle,
-        author: rawAuthor,
-        nodes,
-      })
-      navigate(`/${routerPaths.wechatLocalDraft}/${currentGroup.id}/${created.id}`)
-      setLeftMode('outline')
-      setPanelTab('node')
-      setMobileList(false)
-      toast.success(`已导入文章 JSON「${created.title}」`)
-    } catch {
-      toast.error('解析 JSON 文件失败，请检查文件格式')
-    }
-  }
-
-  const handleChangeActiveNodes = (updater: (prev: T_DraftTreeNode[]) => T_DraftTreeNode[]) => {
-    if (isNil(activeItem)) return
-    updateDraftNodes(activeItem.id, updater)
-  }
-
-  const handleInsertQuickFlex = () => {
-    if (isNil(activeItem)) return
-    const created = createPresetNode('section-flex-center')
-    updateDraftNodes(activeItem.id, (prev) => appendChildNode(prev, selectedNodeId, created))
-    setSelectedNodeId(created.id)
-    setLeftMode('outline')
-    setPanelTab('node')
-  }
-
-  const handleUpdateSelectedNode = (updater: (node: T_DraftTreeNode) => T_DraftTreeNode) => {
-    if (isNil(activeItem) || isNil(selectedNodeId)) return
-    updateDraftNodes(activeItem.id, (prev) => updateNodeById(prev, selectedNodeId, updater))
-  }
-
-  const handleAddChildSection = () => {
-    if (isNil(activeItem) || isNil(selectedNodeId)) return
-    const child = createPresetNode('section')
-    updateDraftNodes(activeItem.id, (prev) => appendChildNode(prev, selectedNodeId, child))
-    setSelectedNodeId(child.id)
-  }
-
-  const handleDuplicateSelectedNode = () => {
-    if (isNil(activeItem) || isNil(selectedNodeId)) return
-    let nextId: string | undefined = void 0
-    updateDraftNodes(activeItem.id, (prev) => {
-      const res = duplicateNodeById(prev, selectedNodeId)
-      nextId = res.clonedId
-      return res.next
-    })
-    if (isNotNil(nextId)) setSelectedNodeId(nextId)
-  }
-
-  const handleDeleteSelectedNode = () => {
-    if (isNil(activeItem) || isNil(selectedNodeId)) return
-    updateDraftNodes(activeItem.id, (prev) => removeNodeById(prev, selectedNodeId).next)
-    setSelectedNodeId(null)
+    toast.success(`已导入「${created.title}」`)
   }
 
   const handleRemoveDraft = (id: string) => {
@@ -368,17 +267,11 @@ export default function WechatLocalDraft() {
     allItems: items,
     groupItems,
     activeItem,
-    leftMode,
-    selectedNodeId,
-    onChangeLeftMode: setLeftMode,
     onSelectGroup: selectGroup,
     onSelectDraft: selectDraft,
-    onSelectNode: handleSelectNode,
     onCreateBlank: handleCreateBlank,
     onCreateSample: handleCreateSample,
     onImportHtmlFile: handleImportHtmlFile,
-    onImportJsonFile: handleImportJsonFile,
-    onChangeActiveNodes: handleChangeActiveNodes,
   }
 
   const actionPanelProps = {
@@ -386,27 +279,21 @@ export default function WechatLocalDraft() {
     groups,
     panelTab,
     sectionCollapsed,
-    selectedNodeId,
-    isVisualSelect,
+    isEditorWordWrap,
+    editorFontSize,
     onChangeTab: setPanelTab,
     onToggleDraftSection: toggleDraftSection,
-    onChangeVisualSelect: setIsVisualSelect,
+    onChangeEditorWordWrap: setIsEditorWordWrap,
+    onChangeEditorFontSize: setEditorFontSize,
     onUpdateDraft: (
       id: string,
       patch: Parameters<typeof updateDraft>[1],
     ) => {
       updateDraft(id, patch)
-      // 若用户在右侧把草稿移动到了别的本地分组，顺手切地址跟过去
       if (isNotNil(patch.groupId) && patch.groupId !== currentGroup.id) {
         navigate(`/${routerPaths.wechatLocalDraft}/${patch.groupId}/${id}`, { replace: true })
       }
     },
-    onUpdateSelectedNode: handleUpdateSelectedNode,
-    onAddChildSection: handleAddChildSection,
-    onDuplicateSelectedNode: handleDuplicateSelectedNode,
-    onDeleteSelectedNode: handleDeleteSelectedNode,
-    onOpenOutline: () => setLeftMode('outline'),
-    onInsertQuickFlex: handleInsertQuickFlex,
     onImportHtmlFile: handleImportHtmlFile,
     onRemoveDraft: handleRemoveDraft,
   }
@@ -420,8 +307,8 @@ export default function WechatLocalDraft() {
         <LocalDraftNavbarActions />
       </ExPubNavbarSlot>
 
-      {/* 页面级图片弹出模拟（与原 ArticleViewer 100% 同源） */}
-      <ImgPopSim />
+      {/* 页面级图片弹出模拟（预览态生效） */}
+      {panelTab === 'preview' && <ImgPopSim />}
 
       {/* 左侧抽屉 */}
       <Sheet open={isMobileShowList} onOpenChange={handleLeftDrawer}>
@@ -431,8 +318,8 @@ export default function WechatLocalDraft() {
           hideClose={true}
           style={{ width: `${WECHAT_LOCAL_DRAFT_LAYOUT.LIST_WIDTH}px` }}
         >
-          <SheetTitle className="sr-only">本地草稿与节点大纲</SheetTitle>
-          <SheetDescription className="sr-only">切换本地分组、草稿条目与拖拽节点大纲</SheetDescription>
+          <SheetTitle className="sr-only">本地草稿列表</SheetTitle>
+          <SheetDescription className="sr-only">切换本地分组与本地静态 HTML 草稿条目</SheetDescription>
           <LocalDraftSideList
             {...sideListProps}
             onCloseDrawer={() => setMobileList(false)}
@@ -449,8 +336,8 @@ export default function WechatLocalDraft() {
           hideClose={true}
           style={{ width: `${WECHAT_LOCAL_DRAFT_LAYOUT.INSPECTOR_WIDTH}px` }}
         >
-          <SheetTitle className="sr-only">节点属性与草稿操作</SheetTitle>
-          <SheetDescription className="sr-only">调整节点样式、草稿封面与画布预览配置</SheetDescription>
+          <SheetTitle className="sr-only">草稿与预览设置</SheetTitle>
+          <SheetDescription className="sr-only">切换草稿编辑器与 HTML 预览画布</SheetDescription>
           <LocalDraftActionPanel
             {...actionPanelProps}
             onCloseDrawer={() => setMobileInspector(false)}
@@ -489,19 +376,31 @@ export default function WechatLocalDraft() {
           ref={mainContainerRef}
           className="flex-1"
           style={{
-            maxWidth: `${previewMaxWidth}px`,
+            maxWidth: `${MAIN_COLUMN_MAX_WIDTH}px`,
             minWidth: 0,
           }}
         >
-          <LocalDraftPreview
-            item={activeItem}
-            selectedNodeId={selectedNodeId}
-            isVisualSelect={isVisualSelect}
-            onSelectNode={handleSelectNode}
-            onCreateBlank={handleCreateBlank}
-            onCreateSample={handleCreateSample}
-            onInsertQuickSection={handleInsertQuickFlex}
-          />
+          {panelTab === 'draft' ? (
+            <LocalDraftMonacoEditor
+              item={activeItem}
+              navigationHeight={navigationHeight}
+              isWordWrap={isEditorWordWrap}
+              fontSize={editorFontSize}
+              onChangeHtml={(nextHtml) => {
+                if (isNotNil(activeItem)) updateDraft(activeItem.id, { html: nextHtml })
+              }}
+              onCreateBlank={handleCreateBlank}
+              onCreateSample={handleCreateSample}
+              onSwitchToPreview={() => setPanelTab('preview')}
+            />
+          ) : (
+            <LocalDraftPreview
+              item={activeItem}
+              onCreateBlank={handleCreateBlank}
+              onCreateSample={handleCreateSample}
+              onSwitchToDraft={() => setPanelTab('draft')}
+            />
+          )}
         </main>
 
         {isShowRightColumn && (
