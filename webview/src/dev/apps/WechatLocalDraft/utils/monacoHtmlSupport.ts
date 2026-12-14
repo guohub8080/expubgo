@@ -735,15 +735,13 @@ export function attachHtmlAutoCloseTag(
   })
 }
 
-// ── 行内色块装饰 + shadcn 取色器接管（替代 Monaco 内置旧式取色弹窗）──
+// ── 行内色块装饰 + shadcn 带透明度取色器接管（替代 Monaco 内置旧式取色弹窗）──
 
 export interface I_MonacoColorMatch {
-  /** 归一化 6 位大写 hex，如 #0F766E */
-  hex: string
-  /** 原始代码文本（用于保留大小写或 rgba 透明度） */
+  /** 归一化 8 位大写 hex（含 alpha 通道），如 #0F766EFF */
+  hex8: string
+  /** 原始代码文本（用于保留大小写或 rgb/rgba 表达） */
   rawText: string
-  /** 若原始文本是 rgba(...)，保留 alpha 字符串以便改色时维持透明度 */
-  alpha?: string
   range: {
     startLineNumber: number
     startColumn: number
@@ -757,105 +755,214 @@ export interface I_MonacoColorPickTrigger {
   rect: { left: number; top: number; width: number; height: number }
 }
 
+export interface I_Hex8CssInfo {
+  r: number
+  g: number
+  b: number
+  /** 0..1 */
+  alpha: number
+  /** 0..100 整数百分比 */
+  alphaPercent: number
+  /** #RRGGBB */
+  hex6: string
+  /** 不透明时返回 #RRGGBB，半透明时返回 rgba(r, g, b, a) */
+  cssRgba: string
+}
+
 const SWATCH_BASE_STYLE_ID = 'expub-monaco-swatch-base'
 const SWATCH_COLOR_STYLE_ID = 'expub-monaco-swatch-colors'
 const registeredSwatchColors = new Set<string>()
+let isBaseStyleSynced = false
+
+const SWATCH_BASE_CSS = `
+  .monaco-editor .expub-mc-swatch {
+    box-sizing: border-box !important;
+    display: inline-block !important;
+    width: 0.92em !important;
+    height: 0.92em !important;
+    line-height: 0.92em !important;
+    margin: 0 0.28em 0 0.1em !important;
+    vertical-align: middle !important;
+    position: relative !important;
+    top: -0.06em !important;
+    border-radius: 3px !important;
+    border: 1px solid rgba(15, 23, 42, 0.28) !important;
+    cursor: pointer !important;
+  }
+  .dark .monaco-editor .expub-mc-swatch {
+    border-color: rgba(255, 255, 255, 0.42) !important;
+  }
+  .expub-color-picker .react-colorful {
+    gap: 10px;
+  }
+  .expub-color-picker .react-colorful__saturation {
+    border-radius: 8px;
+    border-bottom: none;
+  }
+  .expub-color-picker .react-colorful__hue,
+  .expub-color-picker .react-colorful__alpha {
+    height: 14px;
+    border-radius: 9999px;
+    flex: none;
+  }
+  .expub-color-picker .react-colorful__pointer {
+    width: 18px;
+    height: 18px;
+    border-width: 2px;
+    box-shadow: 0 1px 4px rgba(15, 23, 42, 0.32);
+  }
+`
 
 function ensureSwatchStyleElements(): HTMLStyleElement | null {
   if (isNil(globalThis.document)) return null
-  if (isNil(document.getElementById(SWATCH_BASE_STYLE_ID))) {
-    const base = document.createElement('style')
+  let base = document.getElementById(SWATCH_BASE_STYLE_ID) as HTMLStyleElement | null
+  if (isNil(base)) {
+    base = document.createElement('style')
     base.id = SWATCH_BASE_STYLE_ID
-    base.textContent = `
-      .expub-mc-swatch {
-        display: inline-block;
-        width: 0.78em;
-        height: 0.78em;
-        margin: 0 0.28em 0 0.05em;
-        vertical-align: -0.1em;
-        border-radius: 3px;
-        border: 1px solid rgba(15, 23, 42, 0.28);
-        box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.35);
-        cursor: pointer !important;
-      }
-      .dark .expub-mc-swatch {
-        border-color: rgba(255, 255, 255, 0.36);
-      }
-    `
     document.head.appendChild(base)
+  }
+  if (!isBaseStyleSynced || base.textContent !== SWATCH_BASE_CSS) {
+    base.textContent = SWATCH_BASE_CSS
+    isBaseStyleSynced = true
   }
   let colorSheet = document.getElementById(SWATCH_COLOR_STYLE_ID) as HTMLStyleElement | null
   if (isNil(colorSheet)) {
     colorSheet = document.createElement('style')
     colorSheet.id = SWATCH_COLOR_STYLE_ID
     document.head.appendChild(colorSheet)
+    registeredSwatchColors.clear()
   }
   return colorSheet
 }
 
-function registerSwatchColorClass(hex6: string): string {
-  const key = hex6.replace('#', '').toLowerCase()
+function channelToHex(n: number): string {
+  const clamped = Math.max(0, Math.min(255, Math.round(n)))
+  return clamped.toString(16).padStart(2, '0').toUpperCase()
+}
+
+function parseAlphaToken(raw: string | undefined): number {
+  if (isNil(raw)) return 1
+  const trimmed = raw.trim()
+  if (trimmed === '') return 1
+  if (trimmed.endsWith('%')) {
+    const pct = Number.parseFloat(trimmed.slice(0, -1))
+    return Number.isFinite(pct) ? Math.max(0, Math.min(1, pct / 100)) : 1
+  }
+  const num = Number.parseFloat(trimmed)
+  return Number.isFinite(num) ? Math.max(0, Math.min(1, num)) : 1
+}
+
+/** 解析 #RGB / #RGBA / #RRGGBB / #RRGGBBAA / rgb() / rgba() 为统一 8 位大写 #RRGGBBAA */
+export function parseColorToHex8(raw: string): string | null {
+  const trimmed = raw.trim()
+  if (trimmed === '') return null
+
+  const hex8 = /^#([0-9a-fA-F]{8})$/.exec(trimmed)
+  if (isNotNil(hex8)) {
+    return `#${hex8[1].toUpperCase()}`
+  }
+
+  const hex6 = /^#([0-9a-fA-F]{6})$/.exec(trimmed)
+  if (isNotNil(hex6)) {
+    return `#${hex6[1].toUpperCase()}FF`
+  }
+
+  const hex4 = /^#([0-9a-fA-F]{4})$/.exec(trimmed)
+  if (isNotNil(hex4)) {
+    const [r, g, b, a] = hex4[1].split('')
+    return `#${r}${r}${g}${g}${b}${b}${a}${a}`.toUpperCase()
+  }
+
+  const hex3 = /^#([0-9a-fA-F]{3})$/.exec(trimmed)
+  if (isNotNil(hex3)) {
+    const [r, g, b] = hex3[1].split('')
+    return `#${r}${r}${g}${g}${b}${b}FF`.toUpperCase()
+  }
+
+  const rgbComma =
+    /^rgba?\(\s*(\d{1,3}(?:\.\d+)?)\s*,\s*(\d{1,3}(?:\.\d+)?)\s*,\s*(\d{1,3}(?:\.\d+)?)(?:\s*,\s*([0-9.]+%?))?\s*\)$/i.exec(
+      trimmed,
+    )
+  if (isNotNil(rgbComma)) {
+    const alpha = parseAlphaToken(rgbComma[4])
+    return `#${channelToHex(Number(rgbComma[1]))}${channelToHex(Number(rgbComma[2]))}${channelToHex(Number(rgbComma[3]))}${channelToHex(alpha * 255)}`
+  }
+
+  const rgbSpace =
+    /^rgba?\(\s*(\d{1,3}(?:\.\d+)?)\s+(\d{1,3}(?:\.\d+)?)\s+(\d{1,3}(?:\.\d+)?)(?:\s*\/\s*([0-9.]+%?))?\s*\)$/i.exec(
+      trimmed,
+    )
+  if (isNotNil(rgbSpace)) {
+    const alpha = parseAlphaToken(rgbSpace[4])
+    return `#${channelToHex(Number(rgbSpace[1]))}${channelToHex(Number(rgbSpace[2]))}${channelToHex(Number(rgbSpace[3]))}${channelToHex(alpha * 255)}`
+  }
+
+  return null
+}
+
+function formatAlphaNumber(alpha: number): string {
+  const rounded = Math.round(alpha * 100) / 100
+  return String(rounded)
+}
+
+/** 将 #RRGGBBAA 解析为 RGBA 数值、百分比透明度与可直接写入 CSS 的字符串 */
+export function hex8ToCssInfo(hex8: string): I_Hex8CssInfo {
+  const normalized = defaultTo(parseColorToHex8(hex8), '#0F766EFF')
+  const r = Number.parseInt(normalized.slice(1, 3), 16)
+  const g = Number.parseInt(normalized.slice(3, 5), 16)
+  const b = Number.parseInt(normalized.slice(5, 7), 16)
+  const aByte = Number.parseInt(normalized.slice(7, 9), 16)
+  const alpha = Math.round((aByte / 255) * 100) / 100
+  const alphaPercent = Math.round((aByte / 255) * 100)
+  const hex6 = normalized.slice(0, 7)
+  const cssRgba = aByte >= 255 ? hex6 : `rgba(${r}, ${g}, ${b}, ${formatAlphaNumber(alpha)})`
+  return { r, g, b, alpha, alphaPercent, hex6, cssRgba }
+}
+
+function registerSwatchColorClass(hex8: string): string {
+  const normalized = defaultTo(parseColorToHex8(hex8), '#0F766EFF')
+  const key = normalized.slice(1).toLowerCase()
   const className = `expub-mc-c-${key}`
   if (!registeredSwatchColors.has(key)) {
     const sheet = ensureSwatchStyleElements()
     if (isNotNil(sheet)) {
-      sheet.appendChild(document.createTextNode(`.${className} { background-color: #${key}; }\n`))
+      const info = hex8ToCssInfo(normalized)
+      const rule =
+        info.alphaPercent >= 100
+          ? `.monaco-editor .${className} { background-color: ${info.hex6} !important; }\n`
+          : `.monaco-editor .${className} { background-color: #ffffff !important; background-image: linear-gradient(${info.cssRgba}, ${info.cssRgba}), linear-gradient(45deg, #cbd5e1 25%, transparent 25%), linear-gradient(-45deg, #cbd5e1 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #cbd5e1 75%), linear-gradient(-45deg, transparent 75%, #cbd5e1 75%) !important; background-size: 100% 100%, 6px 6px, 6px 6px, 6px 6px, 6px 6px !important; background-position: 0 0, 0 0, 0 3px, 3px -3px, -3px 0px !important; }\n`
+      sheet.appendChild(document.createTextNode(rule))
       registeredSwatchColors.add(key)
     }
   }
   return className
 }
 
-function rgbChannelToHex(n: number): string {
-  const clamped = Math.max(0, Math.min(255, Math.round(n)))
-  return clamped.toString(16).padStart(2, '0').toUpperCase()
+/**
+ * 将选中的 8 位 hex 回写为微信编辑器兼容的 CSS 色值：
+ * - 半透明（alpha < 100%）：统一输出 `rgba(r, g, b, a)`；
+ * - 100% 不透明：原文本为 `rgb(...)` 则保留 `rgb(...)`，否则输出 `#RRGGBB`（沿用原大小写）。
+ */
+export function formatReplacementColor(nextHex8: string, originalRawText?: string): string {
+  const info = hex8ToCssInfo(nextHex8)
+  if (info.alphaPercent < 100) {
+    return info.cssRgba
+  }
+  const orig = defaultTo(originalRawText, '')
+  if (/^rgb\(/i.test(orig)) {
+    return `rgb(${info.r}, ${info.g}, ${info.b})`
+  }
+  const isOriginalLower = orig !== '' && orig === orig.toLowerCase() && /[a-f]/.test(orig)
+  return isOriginalLower ? info.hex6.toLowerCase() : info.hex6
 }
 
-function parseColorToken(raw: string): { hex: string; alpha?: string } | null {
-  const hex6 = /^#([0-9a-fA-F]{6})$/.exec(raw)
-  if (isNotNil(hex6)) {
-    return { hex: `#${hex6[1].toUpperCase()}` }
-  }
-  const hex3 = /^#([0-9a-fA-F]{3})$/.exec(raw)
-  if (isNotNil(hex3)) {
-    const [r, g, b] = hex3[1].split('')
-    return { hex: `#${r}${r}${g}${g}${b}${b}`.toUpperCase() }
-  }
-  const rgb = /^rgba?\(\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})(?:\s*,\s*([0-9.]+%?))?\s*\)$/i.exec(raw)
-  if (isNotNil(rgb)) {
-    const hex = `#${rgbChannelToHex(Number(rgb[1]))}${rgbChannelToHex(Number(rgb[2]))}${rgbChannelToHex(Number(rgb[3]))}`
-    return isNotNil(rgb[4]) ? { hex, alpha: rgb[4] } : { hex }
-  }
-  return null
-}
-
-/** 根据原格式将选中的 #RRGGBB 回写（保留原大小写或 rgba 透明度） */
-export function formatReplacementColor(hex6: string, original: I_MonacoColorMatch): string {
-  const clean = /^#?[0-9a-fA-F]{6}$/.test(hex6.trim())
-    ? `#${hex6.trim().replace(/^#/, '').toUpperCase()}`
-    : original.hex
-  if (isNotNil(original.alpha)) {
-    const r = parseInt(clean.slice(1, 3), 16)
-    const g = parseInt(clean.slice(3, 5), 16)
-    const b = parseInt(clean.slice(5, 7), 16)
-    return `rgba(${r}, ${g}, ${b}, ${original.alpha})`
-  }
-  if (/^rgb\(/i.test(original.rawText)) {
-    const r = parseInt(clean.slice(1, 3), 16)
-    const g = parseInt(clean.slice(3, 5), 16)
-    const b = parseInt(clean.slice(5, 7), 16)
-    return `rgb(${r}, ${g}, ${b})`
-  }
-  const isOriginalLower = original.rawText === original.rawText.toLowerCase() && /[a-f]/.test(original.rawText)
-  return isOriginalLower ? clean.toLowerCase() : clean
-}
-
-/** 扫描模型内的 CSS/SVG 颜色（支持 #rgb / #rrggbb / rgb() / rgba()） */
+/** 扫描模型内的 CSS/SVG 颜色（支持 #rgb / #rgba / #rrggbb / #rrggbbaa / rgb() / rgba()） */
 export function findColorMatchesInModel(model: Monaco.editor.ITextModel): I_MonacoColorMatch[] {
   const text = model.getValue()
   if (text === '') return []
   const matches: I_MonacoColorMatch[] = []
-  const colorRegex = /(?:^|[\s:("',=])((?:#[0-9a-fA-F]{6}|#[0-9a-fA-F]{3})(?![0-9a-fA-F_-])|rgba?\(\s*\d{1,3}\s*,\s*\d{1,3}\s*,\s*\d{1,3}(?:\s*,\s*[0-9.]+%?)?\s*\))/gi
+  const colorRegex =
+    /(?:^|[\s:("',=])((?:#[0-9a-fA-F]{8}|#[0-9a-fA-F]{6}|#[0-9a-fA-F]{4}|#[0-9a-fA-F]{3})(?![0-9a-fA-F_-])|rgba?\(\s*\d{1,3}(?:\.\d+)?\s*,\s*\d{1,3}(?:\.\d+)?\s*,\s*\d{1,3}(?:\.\d+)?(?:\s*,\s*[0-9.]+%?)?\s*\))/gi
 
   let m: RegExpExecArray | null = colorRegex.exec(text)
   while (isNotNil(m)) {
@@ -864,14 +971,13 @@ export function findColorMatchesInModel(model: Monaco.editor.ITextModel): I_Mona
     // 跳过 href="#abc" 等链接锚点，只保留真正的颜色上下文
     const prefixSnippet = text.slice(Math.max(0, tokenOffset - 16), tokenOffset)
     if (!/\b(?:href|id|xlink:href)\s*=\s*["']?$/i.test(prefixSnippet)) {
-      const parsed = parseColorToken(rawText)
-      if (isNotNil(parsed)) {
+      const hex8 = parseColorToHex8(rawText)
+      if (isNotNil(hex8)) {
         const start = model.getPositionAt(tokenOffset)
         const end = model.getPositionAt(tokenOffset + rawText.length)
         matches.push({
-          hex: parsed.hex,
+          hex8,
           rawText,
-          ...(isNotNil(parsed.alpha) ? { alpha: parsed.alpha } : {}),
           range: {
             startLineNumber: start.lineNumber,
             startColumn: start.column,
@@ -888,6 +994,8 @@ export function findColorMatchesInModel(model: Monaco.editor.ITextModel): I_Mona
 
 /**
  * 挂接自定义行内色块装饰：点击色块时通知 React 打开 shadcn Popover 取色器。
+ * - 在 mousedown 阶段拦截避免 Monaco 抢焦点或框选；
+ * - 在 mouseup 阶段打开弹窗，避免同一次点击的指针生命周期误触发 Radix 外部关闭。
  */
 export function attachShadcnColorSwatches(
   editor: Monaco.editor.IStandaloneCodeEditor,
@@ -896,6 +1004,7 @@ export function attachShadcnColorSwatches(
 ): Monaco.IDisposable {
   const decorations = editor.createDecorationsCollection()
   let latestMatches: I_MonacoColorMatch[] = []
+  let pendingHit: { match: I_MonacoColorMatch; el: Element } | null = null
 
   const refreshSwatches = () => {
     const model = editor.getModel()
@@ -907,7 +1016,7 @@ export function attachShadcnColorSwatches(
     latestMatches = findColorMatchesInModel(model)
     decorations.set(
       latestMatches.map((item) => {
-        const colorClass = registerSwatchColorClass(item.hex)
+        const colorClass = registerSwatchColorClass(item.hex8)
         return {
           range: new monaco.Range(
             item.range.startLineNumber,
@@ -927,28 +1036,46 @@ export function attachShadcnColorSwatches(
     )
   }
 
-  refreshSwatches()
-  const contentDisp = editor.onDidChangeModelContent(() => refreshSwatches())
-  const modelDisp = editor.onDidChangeModel(() => refreshSwatches())
-
-  const mouseDisp = editor.onMouseDown((event) => {
+  const resolveSwatchHit = (event: Monaco.editor.IEditorMouseEvent): { match: I_MonacoColorMatch; el: Element } | null => {
     const el = event.target.element
     const swatchEl = isNotNil(el) ? el.closest('.expub-mc-swatch') : null
-    if (isNil(swatchEl)) return
+    if (isNil(swatchEl)) return null
     const pos = event.target.position
-    if (isNil(pos)) return
+    if (isNil(pos)) return null
     const hit = latestMatches.find(
       (item) =>
         item.range.startLineNumber === pos.lineNumber &&
         pos.column >= item.range.startColumn - 1 &&
         pos.column <= item.range.endColumn + 1,
     )
+    if (isNil(hit)) return null
+    return { match: hit, el: swatchEl }
+  }
+
+  refreshSwatches()
+  const contentDisp = editor.onDidChangeModelContent(() => refreshSwatches())
+  const modelDisp = editor.onDidChangeModel(() => refreshSwatches())
+
+  const mouseDownDisp = editor.onMouseDown((event) => {
+    const resolved = resolveSwatchHit(event)
+    if (isNil(resolved)) {
+      pendingHit = null
+      return
+    }
+    pendingHit = resolved
+    event.event.preventDefault()
+    event.event.stopPropagation()
+  })
+
+  const mouseUpDisp = editor.onMouseUp((event) => {
+    const hit = pendingHit
+    pendingHit = null
     if (isNil(hit)) return
     event.event.preventDefault()
     event.event.stopPropagation()
-    const domRect = swatchEl.getBoundingClientRect()
+    const domRect = hit.el.getBoundingClientRect()
     onPickColor({
-      match: hit,
+      match: hit.match,
       rect: {
         left: domRect.left,
         top: domRect.top,
@@ -962,7 +1089,8 @@ export function attachShadcnColorSwatches(
     dispose() {
       contentDisp.dispose()
       modelDisp.dispose()
-      mouseDisp.dispose()
+      mouseDownDisp.dispose()
+      mouseUpDisp.dispose()
       decorations.clear()
     },
   }

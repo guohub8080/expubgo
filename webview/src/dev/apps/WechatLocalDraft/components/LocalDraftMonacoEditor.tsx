@@ -1,15 +1,15 @@
 /** @jsxImportSource react */
 /**
- * 本地草稿箱中栏（草稿态）：内嵌本地离线 Monaco HTML 编辑器（带 VS Code 级智能提示 + shadcn 取色器）。
+ * 本地草稿箱中栏（草稿态）：内嵌本地离线 Monaco HTML 编辑器（带 VS Code 级智能提示 + shadcn 带透明度取色器）。
  *
  * - 无论当前分组是否已有条目，进入「草稿」Tab 即刻展示 Monaco 编辑器，直接输入或粘贴 HTML 即自动建条且不丢光标；
  * - 通过动态 import + Vite ?worker 绑定本地 monaco-editor 包，零 CDN 请求、离线与桌面壳可用、不破坏 SSR；
- * - 禁用 Monaco 自带老式悬浮取色器，点击代码内的行内色块或顶栏「取色」按钮，直接弹出全站统一的 shadcn Popover + HexColorPicker。
+ * - 禁用 Monaco 自带老式悬浮取色器，点击代码内的行内色块或顶栏「取色」按钮，直接弹出全站统一的 shadcn Popover + HexAlphaColorPicker（支持透明度，半透明自动写回 rgba）。
  */
 import { useEffect, useRef, useState } from 'react'
 import Editor, { type OnMount } from '@monaco-editor/react'
 import type * as Monaco from 'monaco-editor'
-import { HexColorPicker } from 'react-colorful'
+import { HexAlphaColorPicker } from 'react-colorful'
 import { Eye, Loader2, Palette, Sparkles, Wand2 } from 'lucide-react'
 import { defaultTo } from 'es-toolkit/compat'
 import { isNil, isNotNil } from 'es-toolkit/predicate'
@@ -27,6 +27,8 @@ import {
   attachHtmlAutoCloseTag,
   attachShadcnColorSwatches,
   formatReplacementColor,
+  hex8ToCssInfo,
+  parseColorToHex8,
   registerMonacoHtmlEnhancements,
   type I_MonacoColorMatch,
   type I_MonacoColorPickTrigger,
@@ -43,15 +45,23 @@ interface I_LocalDraftMonacoEditorProps {
 }
 
 const QUICK_COLOR_PRESETS = [
-  '#0F172A',
-  '#334155',
-  '#64748B',
-  '#E2E8F0',
-  '#FFFFFF',
-  '#07C160',
-  '#437ED1',
-  '#EF4444',
+  '#0F172AFF',
+  '#334155FF',
+  '#64748BFF',
+  '#E2E8F0FF',
+  '#FFFFFFFF',
+  '#07C160FF',
+  '#437ED1FF',
+  '#EF4444FF',
 ] as const
+
+const CHECKER_STYLE = {
+  backgroundColor: '#ffffff',
+  backgroundImage:
+    'linear-gradient(45deg, #cbd5e1 25%, transparent 25%), linear-gradient(-45deg, #cbd5e1 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #cbd5e1 75%), linear-gradient(-45deg, transparent 75%, #cbd5e1 75%)',
+  backgroundSize: '10px 10px',
+  backgroundPosition: '0 0, 0 5px, 5px -5px, -5px 0px',
+} as const
 
 let monacoInitPromise: Promise<typeof Monaco> | null = null
 
@@ -96,11 +106,6 @@ function formatByteLabel(html: string): string {
   return `${(bytes / 1024).toFixed(1)} KB`
 }
 
-function normalizePickerHex(raw: string, fallback: string): string {
-  const clean = raw.trim()
-  return /^#[0-9a-fA-F]{6}$/.test(clean) ? clean.toUpperCase() : fallback
-}
-
 export default function LocalDraftMonacoEditor({
   item,
   navigationHeight,
@@ -120,21 +125,28 @@ export default function LocalDraftMonacoEditor({
   const autoCloseDisposableRef = useRef<Monaco.IDisposable | null>(null)
   const colorSwatchDisposableRef = useRef<Monaco.IDisposable | null>(null)
 
-  // 行内点击色块弹出的 shadcn 取色器状态
+  // 行内点击色块弹出的 shadcn 取色器状态（配合 ref 保证 60fps 拖拽不丢 range）
   const [inlineColorPick, setInlineColorPick] = useState<I_MonacoColorPickTrigger | null>(null)
-  const [inlineHexInput, setInlineHexInput] = useState('#0F766E')
+  const [inlineColorHex8, setInlineColorHex8] = useState('#0F766EFF')
+  const [inlineColorText, setInlineColorText] = useState('#0F766E')
+  const activeColorMatchRef = useRef<I_MonacoColorMatch | null>(null)
 
-  // 顶栏「取色」快捷插入取色器状态
-  const [toolbarColor, setToolbarColor] = useState('#437ED1')
+  // 顶栏「取色」快捷插入取色器状态（同样支持透明度）
+  const [toolbarHex8, setToolbarHex8] = useState('#437ED1FF')
+  const [toolbarColorText, setToolbarColorText] = useState('#437ED1')
 
+  // 仅在切换不同草稿 ID 或清空为无条目时才重置待建 ID 与收起取色器——
+  // 绝不能依赖 [item] 对象本身，否则编辑回写代码导致 item 换引用会立刻关掉取色器！
+  const currentItemId = item?.id
   useEffect(() => {
-    const isHasItem = isNotNil(item)
+    const isHasItem = isNotNil(currentItemId)
     if (hadItemRef.current && !isHasItem) {
       setPendingId(createExPubArticleId())
     }
     hadItemRef.current = isHasItem
     setInlineColorPick(null)
-  }, [item])
+    activeColorMatchRef.current = null
+  }, [currentItemId])
 
   useEffect(() => {
     let isCancelled = false
@@ -180,24 +192,30 @@ export default function LocalDraftMonacoEditor({
     autoCloseDisposableRef.current = attachHtmlAutoCloseTag(editor, monacoInstance)
     colorSwatchDisposableRef.current?.dispose()
     colorSwatchDisposableRef.current = attachShadcnColorSwatches(editor, monacoInstance, (trigger) => {
+      activeColorMatchRef.current = trigger.match
       setInlineColorPick(trigger)
-      setInlineHexInput(trigger.match.hex)
+      setInlineColorHex8(trigger.match.hex8)
+      setInlineColorText(trigger.match.rawText)
     })
   }
 
-  /** 将 shadcn 取色器的新色值实时回写进 Monaco 对应 Range（保留 Undo 与原大小写/alpha） */
-  const applyInlineColor = (nextHexRaw: string) => {
-    setInlineHexInput(nextHexRaw.toUpperCase())
-    if (isNil(inlineColorPick)) return
-    const clean = nextHexRaw.trim()
-    if (!/^#[0-9a-fA-F]{6}$/.test(clean)) return
+  /** 将 shadcn 取色器的新色值（含透明度）60fps 实时回写进 Monaco 对应 Range */
+  const applyInlineHex8 = (nextHex8Raw: string, customInputText?: string) => {
+    const parsedHex8 = parseColorToHex8(nextHex8Raw)
+    if (isNil(parsedHex8)) {
+      if (isNotNil(customInputText)) setInlineColorText(customInputText)
+      return
+    }
+    setInlineColorHex8(parsedHex8)
 
+    const prevMatch = activeColorMatchRef.current
     const editor = editorInstanceRef.current
     const monaco = monacoRef.current
-    if (isNil(editor) || isNil(monaco)) return
+    if (isNil(prevMatch) || isNil(editor) || isNil(monaco)) return
 
-    const prevMatch = inlineColorPick.match
-    const replacement = formatReplacementColor(clean, prevMatch)
+    const replacement = formatReplacementColor(parsedHex8, prevMatch.rawText)
+    setInlineColorText(isNotNil(customInputText) ? customInputText : replacement)
+
     const { startLineNumber, startColumn, endLineNumber, endColumn } = prevMatch.range
     editor.executeEdits('shadcn-color-picker', [
       {
@@ -206,9 +224,8 @@ export default function LocalDraftMonacoEditor({
       },
     ])
 
-    const updatedMatch: I_MonacoColorMatch = {
-      ...prevMatch,
-      hex: clean.toUpperCase(),
+    activeColorMatchRef.current = {
+      hex8: parsedHex8,
       rawText: replacement,
       range: {
         startLineNumber,
@@ -217,17 +234,29 @@ export default function LocalDraftMonacoEditor({
         endColumn: startColumn + replacement.length,
       },
     }
-    setInlineColorPick({ ...inlineColorPick, match: updatedMatch })
   }
 
-  /** 顶栏取色器：在当前光标处插入选中的色值 */
-  const insertColorAtCursor = (hex: string) => {
+  const handleToolbarHex8Change = (nextHex8: string) => {
+    const parsed = defaultTo(parseColorToHex8(nextHex8), toolbarHex8)
+    setToolbarHex8(parsed)
+    setToolbarColorText(formatReplacementColor(parsed))
+  }
+
+  const handleToolbarTextChange = (raw: string) => {
+    setToolbarColorText(raw)
+    const parsed = parseColorToHex8(raw)
+    if (isNotNil(parsed)) setToolbarHex8(parsed)
+  }
+
+  /** 顶栏取色器：在当前光标处插入选中的色值（含 rgba 透明度） */
+  const insertColorAtCursor = () => {
     const editor = editorInstanceRef.current
     const monaco = monacoRef.current
     if (isNil(editor) || isNil(monaco)) return
+    const colorOut = formatReplacementColor(toolbarHex8)
     const sel = editor.getSelection()
     const pos = isNotNil(sel) ? sel : new monaco.Range(1, 1, 1, 1)
-    editor.executeEdits('shadcn-toolbar-color', [{ range: pos, text: hex }])
+    editor.executeEdits('shadcn-toolbar-color', [{ range: pos, text: colorOut }])
     editor.focus()
   }
 
@@ -253,9 +282,8 @@ export default function LocalDraftMonacoEditor({
     }
   }
 
-  const activeInlineHex = isNotNil(inlineColorPick)
-    ? normalizePickerHex(inlineHexInput, inlineColorPick.match.hex)
-    : '#0F766E'
+  const inlineInfo = hex8ToCssInfo(inlineColorHex8)
+  const toolbarInfo = hex8ToCssInfo(toolbarHex8)
 
   return (
     <div
@@ -302,7 +330,7 @@ export default function LocalDraftMonacoEditor({
               </Button>
             )}
 
-            {/* 顶栏 shadcn 取色插入按钮 */}
+            {/* 顶栏 shadcn 取色插入按钮（带透明度滑条） */}
             <Popover>
               <PopoverTrigger asChild>
                 <Button
@@ -311,53 +339,61 @@ export default function LocalDraftMonacoEditor({
                   variant="ghost"
                   className="h-7 gap-1.5 px-2 text-xs text-muted-foreground hover:text-foreground"
                   disabled={!isMonacoReady}
-                  title="打开 shadcn 取色器插入色值（也可直接点击代码中的色块改色）"
+                  title="打开 shadcn 取色器插入色值（支持透明度；也可直接点击代码中的色块改色）"
                 >
                   <span
-                    className="size-3 rounded-[3px] border border-black/20"
-                    style={{ backgroundColor: toolbarColor }}
-                  />
+                    className="relative size-3.5 overflow-hidden rounded-[3px] border border-black/20"
+                    style={CHECKER_STYLE}
+                  >
+                    <span className="absolute inset-0" style={{ backgroundColor: toolbarInfo.cssRgba }} />
+                  </span>
                   <Palette className="size-3.5" />
                 </Button>
               </PopoverTrigger>
-              <PopoverContent className="w-auto p-5" align="end" sideOffset={8}>
-                <div className="flex flex-col items-center space-y-3">
-                  <HexColorPicker
-                    color={normalizePickerHex(toolbarColor, '#437ED1')}
-                    onChange={(hex) => setToolbarColor(hex.toUpperCase())}
-                    style={{ width: '232px', height: '172px' }}
+              <PopoverContent className="w-auto p-4" align="end" sideOffset={8}>
+                <div className="expub-color-picker flex flex-col items-center space-y-3">
+                  <HexAlphaColorPicker
+                    color={toolbarHex8}
+                    onChange={handleToolbarHex8Change}
+                    style={{ width: '260px', height: '204px' }}
                   />
-                  <div className="grid w-[232px] grid-cols-8 gap-1.5">
+                  <div className="grid w-[260px] grid-cols-8 gap-1.5">
                     {QUICK_COLOR_PRESETS.map((preset) => (
                       <button
                         key={preset}
                         type="button"
-                        onClick={() => setToolbarColor(preset)}
+                        onClick={() => handleToolbarHex8Change(preset)}
                         className="aspect-square w-full cursor-pointer rounded border border-border transition-transform hover:scale-110"
-                        style={{ backgroundColor: preset }}
-                        title={preset}
+                        style={{ backgroundColor: preset.slice(0, 7) }}
+                        title={preset.slice(0, 7)}
                       />
                     ))}
                   </div>
-                  <div className="flex w-[232px] items-center gap-2">
+                  <div className="flex w-[260px] items-center gap-2">
                     <div
-                      className="size-9 shrink-0 rounded border border-border"
-                      style={{ backgroundColor: normalizePickerHex(toolbarColor, '#437ED1') }}
-                    />
+                      className="relative size-9 shrink-0 overflow-hidden rounded border border-border"
+                      style={CHECKER_STYLE}
+                    >
+                      <div className="absolute inset-0" style={{ backgroundColor: toolbarInfo.cssRgba }} />
+                    </div>
                     <Input
-                      value={toolbarColor}
-                      onChange={(e) => setToolbarColor(e.target.value.toUpperCase())}
-                      className="h-9 flex-1 font-mono text-xs"
-                      placeholder="#437ED1"
+                      value={toolbarColorText}
+                      onChange={(e) => handleToolbarTextChange(e.target.value)}
+                      className="h-9 flex-1 px-2.5 font-mono text-xs"
+                      placeholder="#437ED1 或 rgba(...)"
                     />
                     <Button
                       type="button"
                       size="sm"
-                      className="h-9 px-3 text-xs"
-                      onClick={() => insertColorAtCursor(normalizePickerHex(toolbarColor, '#437ED1'))}
+                      className="h-9 shrink-0 px-3 text-xs"
+                      onClick={insertColorAtCursor}
                     >
                       插入
                     </Button>
+                  </div>
+                  <div className="flex w-[260px] items-center justify-between text-[11px] text-muted-foreground">
+                    <span>透明度（Alpha）</span>
+                    <span className="font-mono tabular-nums">{toolbarInfo.alphaPercent}%</span>
                   </div>
                 </div>
               </PopoverContent>
@@ -460,62 +496,76 @@ export default function LocalDraftMonacoEditor({
         </div>
       </Card>
 
-      {/* 行内色块点击弹出的 shadcn 取色器 Popover（与全站颜色选择器 100% 同款） */}
-      {isNotNil(inlineColorPick) && (
-        <Popover
-          open={true}
-          onOpenChange={(isOpen) => {
-            if (!isOpen) setInlineColorPick(null)
-          }}
+      {/* 行内色块点击弹出的 shadcn 带透明度取色器 Popover（始终保持挂载，靠 open 切换防止拖拽抖动） */}
+      <Popover
+        open={isNotNil(inlineColorPick)}
+        onOpenChange={(isOpen) => {
+          if (!isOpen) {
+            setInlineColorPick(null)
+            activeColorMatchRef.current = null
+          }
+        }}
+      >
+        <PopoverTrigger asChild>
+          <span
+            aria-hidden
+            style={{
+              position: 'fixed',
+              left: defaultTo(inlineColorPick?.rect.left, -9999),
+              top: defaultTo(inlineColorPick?.rect.top, -9999),
+              width: Math.max(12, defaultTo(inlineColorPick?.rect.width, 12)),
+              height: Math.max(12, defaultTo(inlineColorPick?.rect.height, 12)),
+              pointerEvents: 'none',
+            }}
+          />
+        </PopoverTrigger>
+        <PopoverContent
+          className="w-auto p-4"
+          align="start"
+          sideOffset={8}
+          collisionPadding={16}
+          onOpenAutoFocus={(e) => e.preventDefault()}
+          onFocusOutside={(e) => e.preventDefault()}
         >
-          <PopoverTrigger asChild>
-            <span
-              aria-hidden
-              style={{
-                position: 'fixed',
-                left: inlineColorPick.rect.left,
-                top: inlineColorPick.rect.top,
-                width: Math.max(12, inlineColorPick.rect.width),
-                height: Math.max(12, inlineColorPick.rect.height),
-                pointerEvents: 'none',
-              }}
+          <div className="expub-color-picker flex flex-col items-center space-y-3">
+            <HexAlphaColorPicker
+              color={inlineColorHex8}
+              onChange={(nextHex8) => applyInlineHex8(nextHex8)}
+              style={{ width: '260px', height: '204px' }}
             />
-          </PopoverTrigger>
-          <PopoverContent className="w-auto p-5" align="start" sideOffset={8}>
-            <div className="flex flex-col items-center space-y-3">
-              <HexColorPicker
-                color={activeInlineHex}
-                onChange={(hex) => applyInlineColor(hex)}
-                style={{ width: '240px', height: '180px' }}
-              />
-              <div className="grid w-[240px] grid-cols-8 gap-1.5">
-                {QUICK_COLOR_PRESETS.map((preset) => (
-                  <button
-                    key={preset}
-                    type="button"
-                    onClick={() => applyInlineColor(preset)}
-                    className="aspect-square w-full cursor-pointer rounded border border-border transition-transform hover:scale-110"
-                    style={{ backgroundColor: preset }}
-                    title={preset}
-                  />
-                ))}
-              </div>
-              <div className="flex w-[240px] items-center gap-2">
-                <div
-                  className="size-10 shrink-0 rounded border-2 border-border"
-                  style={{ backgroundColor: activeInlineHex }}
+            <div className="grid w-[260px] grid-cols-8 gap-1.5">
+              {QUICK_COLOR_PRESETS.map((preset) => (
+                <button
+                  key={preset}
+                  type="button"
+                  onClick={() => applyInlineHex8(preset)}
+                  className="aspect-square w-full cursor-pointer rounded border border-border transition-transform hover:scale-110"
+                  style={{ backgroundColor: preset.slice(0, 7) }}
+                  title={preset.slice(0, 7)}
                 />
-                <Input
-                  value={inlineHexInput}
-                  onChange={(e) => applyInlineColor(e.target.value)}
-                  className="flex-1 font-mono text-sm"
-                  placeholder="#0F766E"
-                />
-              </div>
+              ))}
             </div>
-          </PopoverContent>
-        </Popover>
-      )}
+            <div className="flex w-[260px] items-center gap-2">
+              <div
+                className="relative size-9 shrink-0 overflow-hidden rounded border border-border"
+                style={CHECKER_STYLE}
+              >
+                <div className="absolute inset-0" style={{ backgroundColor: inlineInfo.cssRgba }} />
+              </div>
+              <Input
+                value={inlineColorText}
+                onChange={(e) => applyInlineHex8(e.target.value, e.target.value)}
+                className="h-9 flex-1 px-2.5 font-mono text-xs"
+                placeholder="#0F766E 或 rgba(...)"
+              />
+            </div>
+            <div className="flex w-[260px] items-center justify-between text-[11px] text-muted-foreground">
+              <span>透明度（Alpha）</span>
+              <span className="font-mono tabular-nums">{inlineInfo.alphaPercent}%</span>
+            </div>
+          </div>
+        </PopoverContent>
+      </Popover>
     </div>
   )
 }
