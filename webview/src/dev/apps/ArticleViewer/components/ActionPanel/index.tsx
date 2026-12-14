@@ -1,8 +1,7 @@
 /** @jsxImportSource react */
 import React, { useState, useEffect } from 'react';
 import { useLocation } from 'react-router';
-import { Copy, FileCode, Check, RefreshCw, RotateCcw, Pause, Play, Type, Text, Scan, Shapes, ChevronRight, HelpCircle, Loader2, Send, PlugZap, Crop, Image as ImageIcon, Images } from 'lucide-react';
-import { IoLogoGithub } from 'react-icons/io5';
+import { Copy, FileCode, Check, RefreshCw, RotateCcw, Pause, Play, Type, Text, Scan, Shapes, HelpCircle, Loader2, Crop, Image as ImageIcon, Images } from 'lucide-react';
 import { Button } from '@shadcn/components/ui/button.tsx';
 import { ButtonGroup, ButtonGroupItem, ButtonTable, ButtonTableRow } from '@shadcn/components/ui/button-group.tsx';
 import { Slider } from '@shadcn/components/ui/slider.tsx';
@@ -18,10 +17,17 @@ import { defaultTo } from 'es-toolkit/compat';
 import { cn } from '@shadcn/lib/utils.ts';
 import { svgClockRef, useArticleViewerStore, ARTICLE_VIEWER_LAYOUT } from '@apps/ArticleViewer/store/useArticleViewerStore';
 import { getArticleByView } from '@dev/articles/articlesLoader';
-import { IS_DESKTOP } from '@dev/desktop';
 import { useXrayEntries } from '@guohub8080/expub-tool/xray';
-import { probeExPubExtension, sendExPubInject, PROTOCOL_VERSION, type I_WechatCover } from '@guohub8080/expub-tool/protocol';
+import { sendExPubInject, type I_WechatCover } from '@guohub8080/expub-tool/protocol';
 import { setXrayPanelHost } from '../XRayLayoutLayer';
+import {
+  ExPubPluginInstallDialog,
+  ExPubPluginSendButtonRow,
+} from './ExPubPluginControls';
+import {
+  notifyNonWechatBodyImages,
+  useExPubPluginProbe,
+} from './exPubPluginUtils';
 import PanelTabBar from './PanelTabBar';
 import PanelCard from './PanelCard';
 import SectionHead from './SectionHead';
@@ -34,17 +40,6 @@ import { NumberField, NumberFieldGroup, NumberFieldDecrement, NumberFieldIncreme
  * 右栏：操作功能组件
  * 专业的 UI/UX 设计，遵循现代设计原则
  */
-
-// RGB 转 Hex 辅助函数
-const rgbToHex = (rgb: string): string => {
-  const match = rgb.match(/^rgb\((\d+),\s*(\d+),\s*(\d+)\)$/);
-  if (!match) return '#787878';
-  const [, r, g, b] = match;
-  return '#' + [r, g, b].map(x => {
-    const hex = parseInt(x).toString(16);
-    return hex.length === 1 ? '0' + hex : hex;
-  }).join('');
-};
 
 /** 帮助弹窗里的键盘键帽样式 */
 const KBD = 'rounded border border-border bg-muted px-1 py-px font-mono text-[10px] text-muted-foreground';
@@ -224,6 +219,8 @@ function XRayColorSection({ title, isCollapsed, onToggle, color, onChange, opaci
 
 export interface I_ActionPanelArticleOverride {
   id: string;
+  /** 跨开发服/跨源的唯一重置键（如 endpointId::entryId），避免不同开发服同名条目切换时残留旧封面 */
+  scopeKey?: string;
   title: string;
   subtitle?: string;
   cover?: I_WechatCover;
@@ -245,8 +242,6 @@ export default function ActionPanel(props: I_ActionPanelProps = {}) {
     previewMaxAvailableWidth,
     previewPadding,
     setPreviewPadding,
-    isShowPreviewBorder,
-    toggleShowPreviewBorder,
     previewBorderColor,
     setPreviewBorderColor,
     previewBackgroundColor,
@@ -278,7 +273,6 @@ export default function ActionPanel(props: I_ActionPanelProps = {}) {
     setPreviewScrollRestore,
     isRememberScroll,
     setIsRememberScroll,
-    rememberedScrollPos,
     setRememberedScrollPos
   } = useArticleViewerStore();
 
@@ -341,14 +335,32 @@ export default function ActionPanel(props: I_ActionPanelProps = {}) {
   // 初始值来自文章 meta 声明的 cover 属性（同 title/subtitle 的携带方式），会话内可改
   const [coverUrl, setCoverUrl] = useState(() => defaultTo(article?.cover?.url, ''));
   const [coverCrops, setCoverCrops] = useState<Partial<Record<CoverRatioKey, CoverCropTuple>>>(() => defaultTo(article?.cover?.crops, {}));
-  // 切换文章时重播种：useState 初始化只跑一次，同路由参数变化不重挂载——上一篇文章的封面
-  // 会残留成本篇的「前端调整」态（与新声明的 cover 比对不一致，发送时误报已改/错带旧封面）。
-  // 仅按 id 变化重播种，同 id 的清单刷新不重置——不打断用户正在面板里做的调整
+  // 跨开发服/跨源唯一身份键：避免两个开发服恰好都有同名 entryId 时切换不重播种封面
+  const articleIdentityKey = props.isExternalArticle === true
+    ? defaultTo(props.articleOverride?.scopeKey, defaultTo(article?.id, ''))
+    : `${publisherId}/${defaultTo(article?.id, '')}`;
+  // 记录用户是否在面板内主动提交或移除过封面（未手改时自动跟随微信高级开发源码的 cover 热更新）
+  const [isCoverEditedInPanel, setIsCoverEditedInPanel] = useState(false);
+  const declaredCoverSignature = JSON.stringify({
+    url: defaultTo(article?.cover?.url, ''),
+    c235: defaultTo(article?.cover?.crops?.picCrop_235_1, null),
+    c11: defaultTo(article?.cover?.crops?.picCrop_1_1, null),
+  });
+  // 切换文章或开发服时无条件重播种并清除手改标记
   useEffect(() => {
+    setIsCoverEditedInPanel(false);
     setCoverUrl(defaultTo(article?.cover?.url, ''));
     setCoverCrops(defaultTo(article?.cover?.crops, {}));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [article?.id]);
+  }, [articleIdentityKey]);
+  // 同一篇文章源码 cover 热更新时：若未在面板手改过封面，自动同步最新 cover，不阻塞热开发流
+  useEffect(() => {
+    if (!isCoverEditedInPanel) {
+      setCoverUrl(defaultTo(article?.cover?.url, ''));
+      setCoverCrops(defaultTo(article?.cover?.crops, {}));
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [articleIdentityKey, declaredCoverSignature]);
   const coverBigCrop = coverCrops['picCrop_235_1'];
   const coverSmallCrop = coverCrops['picCrop_1_1'];
   // 弹窗草稿：打开时从正式值播种，点「确认」才提交，取消/直接关闭即丢弃
@@ -417,6 +429,21 @@ export default function ActionPanel(props: I_ActionPanelProps = {}) {
     return isCropSame('picCrop_235_1') && isCropSame('picCrop_1_1');
   })();
 
+  // 若用户把面板里调好的封面贴回源码保存（此时面板值与新声明重新一致），自动解除手改态以便后续继续跟随热更新
+  useEffect(() => {
+    const isDeclaredEmpty = isNil(article?.cover) || article.cover.url === '';
+    if (isCoverEditedInPanel && isCoverMatchesArticle && (!isCoverMissing || isDeclaredEmpty)) {
+      setIsCoverEditedInPanel(false);
+    }
+  }, [article?.cover, isCoverEditedInPanel, isCoverMatchesArticle, isCoverMissing]);
+
+  const {
+    pluginProbe,
+    isShowPluginInstallDialog,
+    setIsShowPluginInstallDialog,
+    reprobe: reprobeExPubPlugin,
+  } = useExPubPluginProbe();
+
   /** 发送至插件：正文 HTML 与「复制富文本」同源（预览容器的 innerHTML）；
    *  封面有效时随载荷携带——键名即 mp_editor_change_cover 的 picCrop 参数，插件侧原样消费 */
   const sendToPlugin = async () => {
@@ -459,47 +486,6 @@ export default function ActionPanel(props: I_ActionPanelProps = {}) {
       setIsSendToExPubWeChatPlugin(false);
     }
   };
-  // 插件探测五态：probing / ready / missing / stale（内容脚本孤儿化）/ outdated（协议过旧）
-  const [pluginProbe, setPluginProbe] = useState<'probing' | 'ready' | 'missing' | 'stale' | 'outdated'>('probing');
-  const [isShowPluginInstallDialog, setIsShowPluginInstallDialog] = useState(false);
-  // 手动「重新检测」重跑探测（nonce 变化重建 effect）
-  const [pluginProbeNonce, setPluginProbeNonce] = useState(0);
-
-  // 探测：tool 的 hello（v4 消息名，插件回 hello-ack 带 protocolVersion/extVersion，零副作用）。
-  // 同页 postMessage 正常毫秒级回执；800ms 只兜主线程繁忙。missing 有限重试（1s/3s）
-  // 覆盖内容脚本注入时序，之后停止；stale/outdated 不重试，交给用户刷新/更新。
-  // 探测与文章类型无关（任何文章都可发送至插件），不随文章切换重跑。
-  useEffect(() => {
-    // 桌面壳里没有浏览器扩展，不探测（发送入口也不渲染）
-    if (IS_DESKTOP) return;
-    let isCancelled = false;
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    let attempts = 0;
-    setPluginProbe('probing');
-    const probeOnce = async (): Promise<'ready' | 'missing' | 'stale' | 'outdated'> => {
-      const result = await probeExPubExtension(800);
-      if (!result.isPresent) return 'missing';
-      if (isNil(result.extVersion) || result.extVersion === '') return 'stale';
-      if (isNil(result.protocolVersion) || result.protocolVersion < PROTOCOL_VERSION) return 'outdated';
-      return 'ready';
-    };
-    const run = async () => {
-      attempts += 1;
-      const next = await probeOnce();
-      if (isCancelled) return;
-      setPluginProbe(next);
-      if (next === 'missing' && attempts < 3) {
-        timer = setTimeout(() => { if (!isCancelled) void run(); }, attempts === 1 ? 1000 : 3000);
-      }
-    };
-    void run();
-    return () => { isCancelled = true; if (timer) clearTimeout(timer); };
-  }, [pluginProbeNonce]);
-
-  // 后台重试若探到 ready（内容脚本迟到），顺手关掉可能已打开的安装说明
-  useEffect(() => {
-    if (pluginProbe === 'ready') setIsShowPluginInstallDialog(false);
-  }, [pluginProbe]);
 
   // 复制富文本到剪贴板
   const handleCopyRichText = async () => {
@@ -1243,73 +1229,24 @@ export default function ActionPanel(props: I_ActionPanelProps = {}) {
                 </ButtonGroupItem>
               </ButtonTableRow>
 
-              {/* 第二行：发送至插件（上移一格至复制标题上方，站长定规）。
-                  web 专属：桌面壳里没有浏览器扩展，这一行不渲染 */}
-              {/* 发送至插件：经 window.postMessage 交给 expub-wechat-plugin 扩展的 content script
-                  （其监听后写 chrome.storage.pendingInject，微信编辑器侧「一键导入」消费）。
-                  五态：探测中（灰+转圈）/ 未检测到（安装说明）/ 需刷新（孤儿脚本）/
-                  需更新（协议过旧）/ 正常发送 */}
-              {!IS_DESKTOP ? (
-                <ButtonTableRow>
-                  <ButtonGroupItem
-                    className="h-11"
-                    disabled={isSendToExPubWeChatPlugin || pluginProbe === 'probing'}
-                    onClick={() => {
-                      if (pluginProbe !== 'ready') { setIsShowPluginInstallDialog(true); return; }
-                      // 封面提示（不阻塞发送）：未配置 / 仅为前端调整（与文章声明不一致或文章未声明）
-                      if (isCoverMissing) {
-                        toast('未配置封面图：本次发送不携带封面，微信端需手动设置', { icon: '⚠️' });
-                      } else if (!isCoverMatchesArticle) {
-                        toast('封面为面板内前端调整（与文章声明不一致，刷新即失），已按当前配置携带', { icon: '⚠️' });
-                      }
-                      void sendToPlugin();
-                    }}
-                  >
-                    {pluginProbe === 'probing' ? (
-                      <>
-                        <Loader2 className="h-4 w-4 animate-spin" />
-                        <span className="text-sm font-medium">检测插件中…</span>
-                      </>
-                    ) : pluginProbe === 'missing' ? (
-                      <>
-                        <PlugZap className="h-4 w-4" />
-                        <span className="text-sm font-medium">未检测到ExPubPlugin插件</span>
-                      </>
-                    ) : pluginProbe === 'stale' ? (
-                      <>
-                        <RefreshCw className="h-4 w-4" />
-                        <span className="text-sm font-medium">插件已更新，请刷新页面</span>
-                      </>
-                    ) : pluginProbe === 'outdated' ? (
-                      <>
-                        <PlugZap className="h-4 w-4" />
-                        <span className="text-sm font-medium">插件版本过旧，请更新</span>
-                      </>
-                    ) : isSendToExPubWeChatPlugin ? (
-                      <>
-                        <Loader2 className="h-4 w-4 animate-spin" />
-                        <span className="text-sm font-medium">发送中…</span>
-                      </>
-                    ) : (
-                      <>
-                        <Send className="h-4 w-4" />
-                        <span className="text-sm font-medium">发送至ExPubPlugin插件</span>
-                      </>
-                    )}
-                  </ButtonGroupItem>
-                </ButtonTableRow>
-              ) : props.isShowDisabledPluginOnDesktop === true ? (
-                <ButtonTableRow>
-                  <ButtonGroupItem
-                    className="h-11"
-                    disabled
-                    title="桌面客户端不含浏览器扩展环境，可直接点击下方复制富文本粘贴至公众号后台"
-                  >
-                    <Send className="h-4 w-4" />
-                    <span className="text-sm font-medium">发送至ExPubPlugin插件</span>
-                  </ButtonGroupItem>
-                </ButtonTableRow>
-              ) : null}
+              {/* 第二行：发送至插件（位于复制标题上方）。Web 五态探测发送，桌面端按需置灰 */}
+              <ExPubPluginSendButtonRow
+                probeState={pluginProbe}
+                isSending={isSendToExPubWeChatPlugin}
+                isShowDisabledOnDesktop={props.isShowDisabledPluginOnDesktop}
+                onOpenInstallDialog={() => setIsShowPluginInstallDialog(true)}
+                onSendClick={() => {
+                  if (isCoverMissing) {
+                    toast('未配置封面图：本次发送不携带封面，微信端需手动设置', { icon: '⚠️' });
+                  } else if (!isCoverMatchesArticle) {
+                    toast('封面为面板内前端调整（与文章声明不一致，刷新即失），已按当前配置携带', { icon: '⚠️' });
+                  }
+                  if (isNotNil(previewContentRef.current)) {
+                    notifyNonWechatBodyImages({ source: previewContentRef.current });
+                  }
+                  void sendToPlugin();
+                }}
+              />
 
               {/* 第三行：复制标题 + 复制副标题 */}
               <ButtonTableRow>
@@ -1421,103 +1358,12 @@ export default function ActionPanel(props: I_ActionPanelProps = {}) {
             </section>
 
             {/* 插件安装说明——探测未通过时点击按钮弹出 */}
-            <Dialog open={isShowPluginInstallDialog} onOpenChange={setIsShowPluginInstallDialog}>
-              <DialogContent aria-describedby={undefined} className="max-w-md">
-                <DialogHeader>
-                  <DialogTitle>
-                    {pluginProbe === 'stale'
-                      ? '刷新页面以启用插件'
-                      : pluginProbe === 'outdated'
-                        ? '更新 ExPubPlugin插件'
-                        : '安装 ExPubPlugin插件'}
-                  </DialogTitle>
-                </DialogHeader>
-                <div className="space-y-2.5 py-2">
-                  {pluginProbe === 'stale' && (
-                    <p className="rounded-lg border border-amber-500/25 bg-amber-500/8 px-3 py-2 text-xs leading-relaxed text-amber-700 dark:text-amber-400">
-                      检测到当前页面的插件脚本是旧实例（扩展更新/重载后未刷新）。请先按 F5 刷新本页面，再点「重新检测插件」。
-                    </p>
-                  )}
-                  {pluginProbe === 'outdated' && (
-                    <p className="rounded-lg border border-amber-500/25 bg-amber-500/8 px-3 py-2 text-xs leading-relaxed text-amber-700 dark:text-amber-400">
-                      检测到旧版插件协议。请更新到最新版并刷新页面，再点「重新检测插件」。
-                    </p>
-                  )}
-                  {/* 三个安装入口，整行卡片可点。R2 直链带版本号（桶 guohub-assets 的
-                      expubgo/ 前缀）——插件升级时同步换 */}
-                  {[
-                    {
-                      icon: (
-                        <svg className="h-5 w-5 shrink-0" viewBox="0 0 1024 1024" version="1.1" xmlns="http://www.w3.org/2000/svg">
-                          <path d="M923.69886 761.758375a328.212997 328.212997 0 0 1-41.986312 18.793873 408.90669 408.90669 0 0 1-143.553199 25.991526c-189.138338 0-353.884628-129.957632-353.884629-297.10314a125.479092 125.479092 0 0 1 65.578621-109.16441c-171.144204 7.197653-215.129864 185.539511-215.129865 289.905486 0 295.503661 272.311222 325.493884 331.092059 325.493884 31.589701 0 79.174188-9.197002 107.964802-18.394003l5.198305-1.599479a511.833134 511.833134 0 0 0 266.313178-211.131168 15.994785 15.994785 0 0 0-4.798436-21.99283 16.834512 16.834512 0 0 0-16.794524-0.799739z" fill="#0F5197" />
-                          <path d="M422.662206 965.29202A317.816387 317.816387 0 0 1 331.891798 880.119787a322.734783 322.734783 0 0 1 117.961543-479.843563 132.47681 132.47681 0 0 1 61.979793-15.994786 130.317514 130.317514 0 0 1 102.766497 51.983053 128.79801 128.79801 0 0 1 25.591657 74.775622c0-0.799739 97.968061-318.29623-319.895709-318.296231-175.54277 0-319.895709 166.745638-319.895709 312.698056a521.50998 521.50998 0 0 0 48.384226 223.926996 512.113043 512.113043 0 0 0 625.396111 268.312526 303.02121 303.02121 0 0 1-251.518001-32.38944z" fill="#0C88DA" />
-                          <path d="M609.001456 595.412606c-3.198957 3.998696-13.195698 9.996741-13.195698 22.792569 0 10.396611 6.797784 20.393351 18.793873 28.790614 57.581228 39.986964 165.945899 34.788658 166.345769 34.788659a238.922108 238.922108 0 0 0 121.160499-33.18918 245.120087 245.120087 0 0 0 121.56037-211.531038c1.199609-89.570799-31.989571-149.151374-45.185269-175.54277a440.496391 440.496391 0 0 0-83.732702-113.842886 493.639066 493.639066 0 0 0-142.673486-97.088347A582.530086 582.530086 0 0 0 511.833134 0.006718 511.833134 511.833134 0 0 0 0 504.642199c1.999348-145.952417 147.152026-263.91396 319.895709-263.91396 13.995437 0 93.969365 1.199609 167.945247 40.386833 65.178751 34.388789 99.567539 75.575361 123.159848 116.761934 24.791917 42.786051 29.190483 96.368582 29.190484 117.961543s-10.79648 53.182662-31.189832 79.574057z" fill="#2CC3D5" />
-                          <path d="M649.548237 15.12179s372.638514 385.154434-48.544174 593.246592c0 0-27.231122 45.225256 102.846471 68.61763 0 0 215.489747 46.824734 302.461393-142.513538 17.51429-59.380641 33.109206-151.390644-13.195698-253.797259a427.860511 427.860511 0 0 0-76.974905-113.682937 546.381871 546.381871 0 0 0-113.083134-94.68913c-68.457682-34.988593-153.509953-57.181358-153.509953-57.181358z" fill="#49D668" />
-                        </svg>
-                      ),
-                      name: 'Edge 插件商店',
-                      desc: '官方商店安装，可自动更新',
-                      href: 'https://microsoftedge.microsoft.com/addons/detail/nbpemcmeidndafddcdoajmdegjaemdef',
-                    },
-                    {
-                      icon: (
-                        <svg className="h-5 w-5 shrink-0" viewBox="0 0 1024 1024" version="1.1" xmlns="http://www.w3.org/2000/svg">
-                          <path d="M160 32c-12 0-24.8 4.8-33.6 14.4S112 68 112 80v864c0 12 4.8 24.8 14.4 33.6 9.6 9.6 21.6 14.4 33.6 14.4h704c12 0 24.8-4.8 33.6-14.4 9.6-9.6 14.4-21.6 14.4-33.6V304L640 32H160z" fill="#5ACC9B" />
-                          <path d="M912 304H688c-12 0-24.8-4.8-33.6-14.4-9.6-8.8-14.4-21.6-14.4-33.6V32l272 272z" fill="#BDEBD7" />
-                          <path d="M500.8 684.8c3.2 2.4 6.4 4.8 11.2 4.8 4 0 8-1.6 11.2-4.8l142.4-136c2.4-2.4 3.2-5.6 1.6-8.8-1.6-3.2-4-4.8-7.2-4.8H576v-136c0-4-1.6-8-4.8-11.2-3.2-3.2-7.2-4.8-11.2-4.8H464c-4 0-8 1.6-11.2 4.8-3.2 3.2-4.8 7.2-4.8 11.2v136H364c-3.2 0-6.4 1.6-7.2 4.8-1.6 3.2 0 6.4 1.6 8.8l142.4 136zM712 751.2H312c-8.8 0-16 7.2-16 16s7.2 16 16 16h400c8.8 0 16-7.2 16-16s-7.2-16-16-16z" fill="#FFFFFF" />
-                        </svg>
-                      ),
-                      name: '直接下载 ZIP',
-                      desc: '最新版 v0.3.6 · 手动安装',
-                      href: 'https://assets.guohub.top/expubgo/expubgo-wechat-plugin-v0.3.6.zip',
-                    },
-                    {
-                      icon: <IoLogoGithub className="h-5 w-5 shrink-0" />,
-                      name: '通过 GitHub 安装',
-                      desc: '插件源码仓库与安装说明',
-                      href: 'https://github.com/guohub8080/expub-plugin',
-                    },
-                  ].map((opt) => (
-                    <a
-                      key={opt.name}
-                      href={opt.href}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="flex items-center gap-3 rounded-lg border border-border p-3 no-underline transition-colors hover:bg-accent"
-                    >
-                      {opt.icon}
-                      <span className="min-w-0">
-                        <span className="block text-sm font-medium leading-tight text-foreground">{opt.name}</span>
-                        <span className="block text-xs leading-tight mt-1 text-muted-foreground">{opt.desc}</span>
-                      </span>
-                      <ChevronRight className="ml-auto h-4 w-4 shrink-0 text-muted-foreground" />
-                    </a>
-                  ))}
-                  <div className="rounded-lg bg-muted/50 p-3 space-y-1.5">
-                    <p className="text-xs font-medium text-foreground">ZIP 安装步骤</p>
-                    <ol className="text-xs text-muted-foreground leading-relaxed space-y-1">
-                      <li>① 打开扩展管理页 edge://extensions 或 chrome://extensions，开启「开发者模式」。</li>
-                      <li>② 将 ZIP 拖入扩展页即可直接安装；也可解压后点「加载解压缩的扩展」。</li>
-                      <li>③ 安装完成后请刷新页面重试。</li>
-                    </ol>
-                  </div>
-                  <p className="text-xs text-amber-600 dark:text-amber-400">
-                    手机浏览器可能存在兼容性问题，推荐在电脑上使用。
-                  </p>
-                  <Button
-                    variant="outline"
-                    className="w-full"
-                    onClick={() => {
-                      setIsShowPluginInstallDialog(false);
-                      setPluginProbeNonce((n) => n + 1);
-                    }}
-                  >
-                    <RefreshCw className="size-4" />
-                    重新检测插件
-                  </Button>
-                </div>
-              </DialogContent>
-            </Dialog>
+            <ExPubPluginInstallDialog
+              isOpen={isShowPluginInstallDialog}
+              probeState={pluginProbe}
+              onOpenChange={setIsShowPluginInstallDialog}
+              onReprobe={reprobeExPubPlugin}
+            />
 
             {/* 封面图设置弹窗——图片地址 + 双比例归一化裁剪（picCrop 官方模型）；弹窗的壳子与草稿箱共用一份 */}
               <CoverConfigDialog isOpen={isShowCoverSettings} onOpenChange={setIsShowCoverSettings}>
@@ -1620,6 +1466,7 @@ export default function ActionPanel(props: I_ActionPanelProps = {}) {
                   {/* 会话式确认/取消：草稿仅在确认时提交到正式值；左下「移除封面」清空草稿与正式值 */}
                   <CoverConfigDialogFooter
                     onRemove={() => {
+                      setIsCoverEditedInPanel(true);
                       setCoverUrl('');
                       setCoverCrops({});
                       setDraftUrl('');
@@ -1628,6 +1475,7 @@ export default function ActionPanel(props: I_ActionPanelProps = {}) {
                     }}
                     onCancel={() => setIsShowCoverSettings(false)}
                     onConfirm={() => {
+                      setIsCoverEditedInPanel(true);
                       // 提交时归一为带协议的绝对地址（无协议输入自动补 https:）
                       setCoverUrl(isDraftUrlValid ? normalizeWechatImgUrl(draftUrl) : draftUrl);
                       setCoverCrops(draftCrops);

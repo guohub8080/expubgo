@@ -153,16 +153,17 @@ export default function HtmlDev() {
     setLiveMeta(null)
   }, [activeEntryKey, setLiveMeta])
 
-  // 组装传给原版 ActionPanel 的当前文章元数据与封面
+  // 组装传给原版 ActionPanel 的当前文章元数据与封面（带 activeEntryKey 隔离不同开发服的同名条目）
   const actionArticle = useMemo<I_ActionPanelArticleOverride | null>(() => {
     if (isNil(activeEntry)) return null
     return {
       id: activeEntry.id,
+      scopeKey: activeEntryKey,
       title: defaultTo(liveMeta?.title, activeEntry.title),
       subtitle: defaultTo(liveMeta?.subtitle, activeEntry.subtitle),
       cover: defaultTo(liveMeta?.cover, activeEntry.cover),
     }
-  }, [activeEntry, liveMeta])
+  }, [activeEntry, activeEntryKey, liveMeta])
 
   // 页面级鼠标→手机触摸合成桥（与原版 ArticleViewer 完全一致，含桌面 WKWebView 无 TouchEvent 兜底）
   useEffect(() => {

@@ -55,6 +55,16 @@ import {
 } from '@shadcn/components/ui/alert-dialog.tsx'
 import { NumberField, NumberFieldDecrement, NumberFieldGroup, NumberFieldIncrement, NumberFieldInput } from '@shadcn/components/ui/number-field.tsx'
 import { cn } from '@shadcn/lib/utils'
+import { sendExPubInject } from '@guohub8080/expub-tool/protocol'
+import {
+  ExPubPluginInstallDialog,
+  ExPubPluginSendButtonRow,
+} from '@apps/ArticleViewer/components/ActionPanel/ExPubPluginControls'
+import {
+  extractCleanBodyHtml,
+  notifyNonWechatBodyImages,
+  useExPubPluginProbe,
+} from '@apps/ArticleViewer/components/ActionPanel/exPubPluginUtils'
 import PanelTabBar, { DocPenIcon, EyeIcon } from '@apps/ArticleViewer/components/ActionPanel/PanelTabBar'
 import PanelCard from '@apps/ArticleViewer/components/ActionPanel/PanelCard'
 import SectionHead from '@apps/ArticleViewer/components/ActionPanel/SectionHead'
@@ -225,9 +235,50 @@ export default function LocalDraftActionPanel({
   const [isCopyHtmlOk, setIsCopyHtmlOk] = useState(false)
   const [isCopyTitleOk, setIsCopyTitleOk] = useState(false)
   const [isCopySubOk, setIsCopySubOk] = useState(false)
+  const [isSendingToPlugin, setIsSendingToPlugin] = useState(false)
   const [isShowDeleteConfirm, setIsShowDeleteConfirm] = useState(false)
   const [freezeSec, setFreezeSec] = useState(30)
   const fileInputRef = useRef<HTMLInputElement>(null)
+
+  const {
+    pluginProbe,
+    isShowPluginInstallDialog,
+    setIsShowPluginInstallDialog,
+    reprobe: reprobeExPubPlugin,
+  } = useExPubPluginProbe()
+
+  const handleSendToPlugin = async () => {
+    if (pluginProbe !== 'ready' || isSendingToPlugin) return
+    const cleanBodyHtml = extractCleanBodyHtml({ rawHtml: html })
+    if (cleanBodyHtml.trim() === '') {
+      toast.error('当前草稿正文为空')
+      return
+    }
+    notifyNonWechatBodyImages({ source: cleanBodyHtml })
+    setIsSendingToPlugin(true)
+    try {
+      const ack = await sendExPubInject({
+        payload: {
+          title: defaultTo(item?.title, ''),
+          subtitle: defaultTo(item?.subtitle, ''),
+          html: cleanBodyHtml,
+          articleId: defaultTo(item?.id, 'local-draft'),
+          timestamp: Date.now(),
+        },
+      })
+      if (isNil(ack)) {
+        toast.error('插件未响应：请确认扩展已启用')
+      } else if (!ack.isOk) {
+        toast.error(`插件接收失败：${defaultTo(ack.error, '未知错误')}`)
+      } else {
+        toast.success('已发送至插件')
+      }
+    } catch (error) {
+      toast.error(`发送失败：${(error as Error).message}`)
+    } finally {
+      setIsSendingToPlugin(false)
+    }
+  }
 
   const handleCopyRichText = async () => {
     if (isNotNil(copying) || html.trim() === '') return
@@ -814,6 +865,16 @@ export default function LocalDraftActionPanel({
                   </ButtonGroupItem>
                 </ButtonTableRow>
 
+                {/* 第二行：发送至 ExPubPlugin 插件（网页端五态可用，桌面端置灰） */}
+                <ExPubPluginSendButtonRow
+                  probeState={pluginProbe}
+                  isSending={isSendingToPlugin}
+                  isDisabled={html.trim() === ''}
+                  isShowDisabledOnDesktop
+                  onOpenInstallDialog={() => setIsShowPluginInstallDialog(true)}
+                  onSendClick={() => void handleSendToPlugin()}
+                />
+
                 <ButtonTableRow>
                   <ButtonGroupItem
                     className="h-11"
@@ -909,6 +970,13 @@ export default function LocalDraftActionPanel({
           </div>
         </div>
       </PanelCard>
+
+      <ExPubPluginInstallDialog
+        isOpen={isShowPluginInstallDialog}
+        probeState={pluginProbe}
+        onOpenChange={setIsShowPluginInstallDialog}
+        onReprobe={reprobeExPubPlugin}
+      />
 
       {/* 删除确认弹窗 */}
       {isNotNil(item) && (
