@@ -141,6 +141,36 @@ export function resolveMonacoThemeName({
   return themeId
 }
 
+export interface I_MonacoHeaderChrome {
+  isDark: boolean
+  bg: string
+  border: string
+  title: string
+}
+
+const HEADER_CHROME_MAP: Readonly<Record<string, I_MonacoHeaderChrome>> = {
+  'vs-dark': { isDark: true, bg: '#252526', border: '#333333', title: '#E4E4E7' },
+  'xcode-dark': { isDark: true, bg: '#26262C', border: '#35363E', title: '#F5F5F7' },
+  'github-dark': { isDark: true, bg: '#161B22', border: '#30363D', title: '#E6EDF3' },
+  'one-dark-pro': { isDark: true, bg: '#21252B', border: '#181A1F', title: '#D7DAE0' },
+  'tokyo-night': { isDark: true, bg: '#16161E', border: '#292E42', title: '#C0CAF5' },
+  dracula: { isDark: true, bg: '#21222C', border: '#44475A', title: '#F8F8F2' },
+  vs: { isDark: false, bg: '#F8FAFC', border: '#E5E7EB', title: '#0F172A' },
+  'xcode-light': { isDark: false, bg: '#F5F5F7', border: '#E5E5EA', title: '#1D1D1F' },
+  'github-light': { isDark: false, bg: '#F6F8FA', border: '#D0D7DE', title: '#24292F' },
+}
+
+export function getMonacoHeaderChrome({
+  themeId,
+  isSiteDark,
+}: {
+  themeId: T_LocalEditorThemeId
+  isSiteDark: boolean
+}): I_MonacoHeaderChrome {
+  const resolved = resolveMonacoThemeName({ themeId, isSiteDark })
+  return defaultTo(HEADER_CHROME_MAP[resolved], HEADER_CHROME_MAP.vs)
+}
+
 const CUSTOM_THEME_DEFINITIONS: Readonly<Record<string, Monaco.editor.IStandaloneThemeData>> = {
   'xcode-dark': {
     base: 'vs-dark',

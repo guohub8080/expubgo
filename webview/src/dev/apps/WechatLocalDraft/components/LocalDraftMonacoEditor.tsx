@@ -4,22 +4,20 @@
  *
  * - 无论当前分组是否已有条目，进入「草稿」Tab 即刻展示 Monaco 编辑器，直接输入或粘贴 HTML 即自动建条且不丢光标；
  * - 通过动态 import + Vite ?worker 绑定本地 monaco-editor 包，零 CDN 请求、离线与桌面壳可用、不破坏 SSR；
- * - 禁用 Monaco 自带老式悬浮取色器，点击代码内的行内色块或顶栏「取色」按钮，直接弹出全站统一的 shadcn Popover + HexAlphaColorPicker（支持透明度，半透明自动写回 rgba）。
+ * - 极简一体化顶栏随当前编辑器主题配色，只保留标题与「格式化」；代码内点击行内色块弹出全站统一的 shadcn 带透明度取色器。
  */
 import { useEffect, useRef, useState } from 'react'
 import Editor, { type OnMount } from '@monaco-editor/react'
 import type * as Monaco from 'monaco-editor'
 import { HexAlphaColorPicker } from 'react-colorful'
-import { Eye, Loader2, Palette, Sparkles, Wand2 } from 'lucide-react'
+import { Loader2, Wand2 } from 'lucide-react'
 import { defaultTo } from 'es-toolkit/compat'
 import { isNil, isNotNil } from 'es-toolkit/predicate'
 import { createExPubArticleId } from '@guohub8080/expub-tool/protocol'
-import { Button } from '@shadcn/components/ui/button.tsx'
 import { Card } from '@shadcn/components/ui/card.tsx'
 import { Input } from '@shadcn/components/ui/input.tsx'
 import { Popover, PopoverContent, PopoverTrigger } from '@shadcn/components/ui/popover.tsx'
 import {
-  STARTER_SAMPLE_HTML,
   resolveDraftHtml,
   type I_LocalDraftItem,
 } from '../store/useLocalDraftStore'
@@ -34,6 +32,7 @@ import {
   type I_MonacoColorPickTrigger,
 } from '../utils/monacoHtmlSupport'
 import {
+  getMonacoHeaderChrome,
   registerMonacoEditorThemes,
   resolveMonacoThemeName,
   type T_LocalEditorThemeId,
@@ -47,7 +46,6 @@ interface I_LocalDraftMonacoEditorProps {
   editorTheme: T_LocalEditorThemeId
   onChangeHtml: (nextHtml: string) => void
   onAutoCreateWithHtml: (props: { id: string; html: string; title?: string }) => void
-  onSwitchToPreview: () => void
 }
 
 const QUICK_COLOR_PRESETS = [
@@ -106,13 +104,6 @@ function initLocalMonaco(): Promise<typeof Monaco> {
   return monacoInitPromise
 }
 
-function formatByteLabel(html: string): string {
-  const bytes = new TextEncoder().encode(html).length
-  if (bytes === 0) return '0 B'
-  if (bytes < 1024) return `${bytes} B`
-  return `${(bytes / 1024).toFixed(1)} KB`
-}
-
 export default function LocalDraftMonacoEditor({
   item,
   navigationHeight,
@@ -121,7 +112,6 @@ export default function LocalDraftMonacoEditor({
   editorTheme,
   onChangeHtml,
   onAutoCreateWithHtml,
-  onSwitchToPreview,
 }: I_LocalDraftMonacoEditorProps) {
   const [isMonacoReady, setIsMonacoReady] = useState(false)
   const [initError, setInitError] = useState<string | null>(null)
@@ -138,10 +128,6 @@ export default function LocalDraftMonacoEditor({
   const [inlineColorHex8, setInlineColorHex8] = useState('#0F766EFF')
   const [inlineColorText, setInlineColorText] = useState('#0F766E')
   const activeColorMatchRef = useRef<I_MonacoColorMatch | null>(null)
-
-  // 顶栏「取色」快捷插入取色器状态（同样支持透明度）
-  const [toolbarHex8, setToolbarHex8] = useState('#437ED1FF')
-  const [toolbarColorText, setToolbarColorText] = useState('#437ED1')
 
   // 仅在切换不同草稿 ID 或清空为无条目时才重置待建 ID 与收起取色器——
   // 绝不能依赖 [item] 对象本身，否则编辑回写代码导致 item 换引用会立刻关掉取色器！
@@ -256,30 +242,6 @@ export default function LocalDraftMonacoEditor({
     }
   }
 
-  const handleToolbarHex8Change = (nextHex8: string) => {
-    const parsed = defaultTo(parseColorToHex8(nextHex8), toolbarHex8)
-    setToolbarHex8(parsed)
-    setToolbarColorText(formatReplacementColor(parsed))
-  }
-
-  const handleToolbarTextChange = (raw: string) => {
-    setToolbarColorText(raw)
-    const parsed = parseColorToHex8(raw)
-    if (isNotNil(parsed)) setToolbarHex8(parsed)
-  }
-
-  /** 顶栏取色器：在当前光标处插入选中的色值（含 rgba 透明度） */
-  const insertColorAtCursor = () => {
-    const editor = editorInstanceRef.current
-    const monaco = monacoRef.current
-    if (isNil(editor) || isNil(monaco)) return
-    const colorOut = formatReplacementColor(toolbarHex8)
-    const sel = editor.getSelection()
-    const pos = isNotNil(sel) ? sel : new monaco.Range(1, 1, 1, 1)
-    editor.executeEdits('shadcn-toolbar-color', [{ range: pos, text: colorOut }])
-    editor.focus()
-  }
-
   const handleFormat = () => {
     const action = editorInstanceRef.current?.getAction('editor.action.formatDocument')
     if (isNotNil(action)) void action.run()
@@ -294,154 +256,53 @@ export default function LocalDraftMonacoEditor({
     }
   }
 
-  const handleInsertSample = () => {
-    if (isNotNil(item)) {
-      onChangeHtml(STARTER_SAMPLE_HTML)
-    } else {
-      onAutoCreateWithHtml({ id: pendingId, html: STARTER_SAMPLE_HTML, title: '静态 HTML 示例' })
-    }
-  }
-
   const inlineInfo = hex8ToCssInfo(inlineColorHex8)
-  const toolbarInfo = hex8ToCssInfo(toolbarHex8)
+  const headerChrome = getMonacoHeaderChrome({ themeId: editorTheme, isSiteDark: isDarkTheme })
+  const headerTitle = isNotNil(item)
+    ? item.title.trim() !== ''
+      ? item.title
+      : '未命名本地草稿'
+    : '新建本地草稿'
 
   return (
     <div
       className="w-full py-[15px]"
       style={{ height: `calc(100vh - ${navigationHeight}px)` }}
     >
-      <Card className="flex h-full flex-col gap-0 overflow-hidden p-0">
-        {/* 编辑器顶条：HTML 标识 + 标题 + 字节数 + 取色/插入示例/格式化/切预览 */}
-        <div className="flex shrink-0 items-center justify-between gap-2 border-b border-border bg-muted/45 px-3.5 py-2">
-          <div className="flex min-w-0 items-center gap-2">
-            <span className="shrink-0 rounded bg-primary/12 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-primary">
-              HTML
-            </span>
-            <span
-              className="truncate text-xs font-medium text-foreground"
-              title={isNotNil(item) ? item.title : '输入代码即自动创建本地草稿'}
-            >
-              {isNotNil(item)
-                ? item.title.trim() !== ''
-                  ? item.title
-                  : '未命名本地草稿'
-                : '新建草稿（输入即保存）'}
-            </span>
-            <span
-              className="shrink-0 text-[11px] text-muted-foreground tabular-nums"
-              style={{ fontFamily: 'var(--expub-code-font-family)' }}
-            >
-              {formatByteLabel(html)}
-            </span>
-          </div>
+      <Card
+        className="flex h-full flex-col gap-0 overflow-hidden p-0"
+        style={{ backgroundColor: headerChrome.bg }}
+      >
+        {/* 极简一体化顶栏：随当前编辑器主题配色，仅保留标题与格式化 */}
+        <div
+          className="flex h-10 shrink-0 items-center justify-between gap-3 border-b px-4 transition-colors"
+          style={{
+            backgroundColor: headerChrome.bg,
+            borderBottomColor: headerChrome.border,
+          }}
+        >
+          <span
+            className="min-w-0 truncate text-[13px] font-medium tracking-[-0.01em]"
+            style={{ color: headerChrome.title }}
+            title={headerTitle}
+          >
+            {headerTitle}
+          </span>
 
-          <div className="flex shrink-0 items-center gap-1">
-            {html.trim() === '' && (
-              <Button
-                type="button"
-                size="sm"
-                variant="ghost"
-                className="h-7 gap-1 px-2 text-xs text-primary hover:text-primary"
-                onClick={handleInsertSample}
-                title="填入一段微信 Flex 静态 HTML 示例"
-              >
-                <Sparkles className="size-3.5" />
-                <span>插入示例</span>
-              </Button>
-            )}
-
-            {/* 顶栏 shadcn 取色插入按钮（带透明度滑条） */}
-            <Popover>
-              <PopoverTrigger asChild>
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="ghost"
-                  className="h-7 gap-1.5 px-2 text-xs text-muted-foreground hover:text-foreground"
-                  disabled={!isMonacoReady}
-                  title="打开 shadcn 取色器插入色值（支持透明度；也可直接点击代码中的色块改色）"
-                >
-                  <span
-                    className="relative size-3.5 overflow-hidden rounded-[3px] border border-black/20"
-                    style={CHECKER_STYLE}
-                  >
-                    <span className="absolute inset-0" style={{ backgroundColor: toolbarInfo.cssRgba }} />
-                  </span>
-                  <Palette className="size-3.5" />
-                </Button>
-              </PopoverTrigger>
-              <PopoverContent className="w-auto p-4" align="end" sideOffset={8}>
-                <div className="expub-color-picker flex flex-col items-center space-y-3">
-                  <HexAlphaColorPicker
-                    color={toolbarHex8}
-                    onChange={handleToolbarHex8Change}
-                    style={{ width: '260px', height: '204px' }}
-                  />
-                  <div className="grid w-[260px] grid-cols-8 gap-1.5">
-                    {QUICK_COLOR_PRESETS.map((preset) => (
-                      <button
-                        key={preset}
-                        type="button"
-                        onClick={() => handleToolbarHex8Change(preset)}
-                        className="aspect-square w-full cursor-pointer rounded border border-border transition-transform hover:scale-110"
-                        style={{ backgroundColor: preset.slice(0, 7) }}
-                        title={preset.slice(0, 7)}
-                      />
-                    ))}
-                  </div>
-                  <div className="flex w-[260px] items-center gap-2">
-                    <div
-                      className="relative size-9 shrink-0 overflow-hidden rounded border border-border"
-                      style={CHECKER_STYLE}
-                    >
-                      <div className="absolute inset-0" style={{ backgroundColor: toolbarInfo.cssRgba }} />
-                    </div>
-                    <Input
-                      value={toolbarColorText}
-                      onChange={(e) => handleToolbarTextChange(e.target.value)}
-                      className="h-9 flex-1 px-2.5 font-mono text-xs"
-                      placeholder="#437ED1 或 rgba(...)"
-                    />
-                    <Button
-                      type="button"
-                      size="sm"
-                      className="h-9 shrink-0 px-3 text-xs"
-                      onClick={insertColorAtCursor}
-                    >
-                      插入
-                    </Button>
-                  </div>
-                  <div className="flex w-[260px] items-center justify-between text-[11px] text-muted-foreground">
-                    <span>透明度（Alpha）</span>
-                    <span className="font-mono tabular-nums">{toolbarInfo.alphaPercent}%</span>
-                  </div>
-                </div>
-              </PopoverContent>
-            </Popover>
-
-            <Button
-              type="button"
-              size="sm"
-              variant="ghost"
-              className="h-7 gap-1 px-2 text-xs text-muted-foreground hover:text-foreground"
-              onClick={handleFormat}
-              disabled={!isMonacoReady || html.trim() === ''}
-              title="格式化 HTML（Shift+Alt+F）"
-            >
-              <Wand2 className="size-3.5" />
-              <span>格式化</span>
-            </Button>
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              className="h-7 gap-1 px-2.5 text-xs"
-              onClick={onSwitchToPreview}
-            >
-              <Eye className="size-3.5" />
-              <span>预览</span>
-            </Button>
-          </div>
+          <button
+            type="button"
+            onClick={handleFormat}
+            disabled={!isMonacoReady || html.trim() === ''}
+            title="格式化 HTML（Shift+Alt+F）"
+            className={
+              headerChrome.isDark
+                ? 'inline-flex h-7 shrink-0 cursor-pointer items-center gap-1.5 rounded-md px-2.5 text-xs font-medium text-white/75 transition-colors hover:bg-white/10 hover:text-white disabled:cursor-not-allowed disabled:opacity-35'
+                : 'inline-flex h-7 shrink-0 cursor-pointer items-center gap-1.5 rounded-md px-2.5 text-xs font-medium text-slate-600 transition-colors hover:bg-slate-900/6 hover:text-slate-900 disabled:cursor-not-allowed disabled:opacity-35'
+            }
+          >
+            <Wand2 className="size-3.5" />
+            <span>格式化</span>
+          </button>
         </div>
 
         {/* Monaco HTML 编辑区 */}

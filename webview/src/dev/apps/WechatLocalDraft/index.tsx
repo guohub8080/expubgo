@@ -403,7 +403,6 @@ export default function WechatLocalDraft() {
                 })
                 navigate(`/${routerPaths.wechatLocalDraft}/${currentGroup.id}/${created.id}`, { replace: true })
               }}
-              onSwitchToPreview={() => setPanelTab('preview')}
             />
           ) : (
             <LocalDraftPreview
