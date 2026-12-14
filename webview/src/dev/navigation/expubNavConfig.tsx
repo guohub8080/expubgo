@@ -106,6 +106,14 @@ const wechatGroup: ExPubNavGroup = {
       color: '#437ED1',
     },
     {
+      id: 'html-dev',
+      title: '微信高级开发',
+      description: '连接开发服务器实时预览与 XRay 调参',
+      href: `/${routerPaths.htmlDev}`,
+      icon: <HtmlDevIcon className="w-full h-full" />,
+      color: '#6366F1',
+    },
+    {
       id: 'wechat-cover-maker',
       title: '微信封面制作',
       description: '公众号封面图制作工具',
@@ -155,14 +163,6 @@ const toolsGroup: ExPubNavGroup = {
   icon: <Wrench className="w-full h-full" />,
   accent: '#E0A800',
   items: [
-    {
-      id: 'html-dev',
-      title: 'HTML 高级开发',
-      description: '连接开发服务器实时预览与 XRay 调参',
-      href: `/${routerPaths.htmlDev}`,
-      icon: <HtmlDevIcon className="w-full h-full" />,
-      color: '#6366F1',
-    },
     {
       id: 'color',
       title: '色彩工具',

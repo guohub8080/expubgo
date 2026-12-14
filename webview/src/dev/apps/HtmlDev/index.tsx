@@ -1,36 +1,33 @@
 /** @jsxImportSource react */
 /**
- * html-dev 高级开发主页面（/html-dev/:serverId?/:entryId?）。
+ * 微信高级开发主页面（/html-dev/:serverId?/:entryId?）。
  *
- * 严格遵循 HTML_DEV_SPEC（零 iframe 原生 DOM 直挂架构）：
- * - 与微信不绑定，服务于通用静态 HTML / SVG 活组件开发（微信推文、邮件 EDM、独立页面均适用）；
- * - 单向寻址：由 ExPubGo 记录对方服务器地址（baseUrl）并主动发起握手、拉取条目与载荷、订阅 SSE；
- * - 零 iframe、零 postMessage：远端 HTML 或工厂式 TSX 模块直接挂进宿主自身的 `<article>` 画布，
- *   共享同一 React 与 `xrayStore` 实例，图片弹窗、SVG 时钟、触摸桥、XRay 画布框选与复制出货全部原生直连 DOM。
+ * - 三栏布局、顶栏按钮（ViewNavbarActions）、右栏操作面板（ActionPanel，含封面裁剪、XRay 透视模式、
+ *   SVG 冻结时钟与触摸桥、ExPubPlugin 发送——桌面端置灰）100% 复用原 ArticleViewer；
+ * - 左栏对齐原 SideList 的头部、BookCard 书架切换弹窗与双封面缩略文章卡片；
+ * - 中栏零 iframe 直挂原生 `<article>` 画布，远端 TSX 活组件与宿主共享同一 React 与 `xrayStore`。
  */
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router'
-import { useWindowSize } from 'react-use'
 import { getDefaultStore } from 'jotai'
 import toast from 'react-hot-toast'
-import { defaultTo, isFinite } from 'es-toolkit/compat'
+import { defaultTo } from 'es-toolkit/compat'
 import { isNil, isNotNil } from 'es-toolkit/predicate'
 import { useExPubSettings } from '@guohub8080/expub-suitekit'
 import { ExPubNavbarSlot } from '@guohub8080/expub-suitekit/layout'
 import { normalizeDevServerBaseUrl } from '@guohub8080/expub-tool/protocol'
 import { useExPubSvgClock } from '@guohub8080/expub-tool/protocol-hook'
-import { useXrayEntries } from '@guohub8080/expub-tool/xray'
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@shadcn/components/ui/sheet.tsx'
 import routerPaths from '@dev/router/paths'
+import ActionPanel, { type I_ActionPanelArticleOverride } from '@apps/ArticleViewer/components/ActionPanel'
 import { ImgPopSim } from '@apps/ArticleViewer/components/ImgPopSim'
+import { ViewNavbarActions } from '@apps/ArticleViewer/NavbarActions'
 import {
   ARTICLE_VIEWER_LAYOUT,
   previewWidthAtom,
   svgClockRef,
   useArticleViewerStore,
 } from '@apps/ArticleViewer/store/useArticleViewerStore'
-import { DEFAULT_LOCAL_GROUP_ID } from '@apps/WechatLocalDraft/store/localGroupStore'
-import { useWechatLocalDraftStore } from '@apps/WechatLocalDraft/store/useLocalDraftStore'
 import {
   fetchDevServerEntries,
   fetchDevServerInfo,
@@ -38,60 +35,50 @@ import {
   subscribeDevServerEvents,
 } from './services/htmlDevClient'
 import {
-  HTML_DEV_LAYOUT,
   useHtmlDevStore,
   type I_HtmlDevEndpoint,
 } from './store/useHtmlDevStore'
-import { HtmlDevNavbarActions } from './NavbarActions'
 import EndpointDialog from './components/EndpointDialog'
 import HtmlDevSideList from './components/HtmlDevSideList'
 import HtmlDevCanvasPreview from './components/HtmlDevCanvasPreview'
-import HtmlDevActionPanel from './components/HtmlDevActionPanel'
 
-const UNI_MARGIN = 15
+const VIEWER_UNI_MARGIN = 15
 const CONTAINER_MAX_WIDTH = { 1: '800px', 2: '1200px', 3: '1440px' } as const
 const MAIN_COLUMN_MAX_WIDTH = 770
 const RECONNECT_DELAYS_MS = [1000, 2000, 5000] as const
-
-type T_Breakpoint = 'narrow' | 'medium' | 'wide'
-
-function createDrawerCloseHandler(setIsOpen: (isOpen: boolean) => void) {
-  return (isOpen: boolean) => {
-    if (!isOpen) {
-      const active = document.activeElement
-      if (active instanceof HTMLElement && active.closest('[data-slot="sheet-content"]')) active.blur()
-    }
-    setIsOpen(isOpen)
-  }
-}
 
 export default function HtmlDev() {
   const navigationHeight = useExPubSettings().values.navbar.height
   const { serverId: serverIdParam, entryId: entryIdParam } = useParams()
   const [searchParams, setSearchParams] = useSearchParams()
   const navigate = useNavigate()
-  const { width } = useWindowSize()
   const mainContainerRef = useRef<HTMLDivElement>(null)
   const bridgePressRef = useRef<{ target: Element; x: number; y: number } | null>(null)
 
-  const { createDraft } = useWechatLocalDraftStore()
+  const [isShouldUseLeftDrawer, setIsShouldUseLeftDrawer] = useState(false)
+  const [isShouldUseRightDrawer, setIsShouldUseRightDrawer] = useState(false)
+
   const {
+    isShowSideList,
+    isShowActionPanel,
+    setSideList,
+    setActionPanel,
+    isMobileShowSideList,
+    isMobileShowActionPanel,
+    setMobileSideList,
+    setMobileActionPanel,
     isSvgMouseBridge,
     previewContentRef,
     setPreviewMaxAvailableWidth,
     setPreviewWidth,
   } = useArticleViewerStore()
-  const xrayEntries = useXrayEntries()
+
   const svgClock = useExPubSvgClock({ getRoot: () => previewContentRef.current })
   svgClockRef.current = svgClock
 
   const {
     endpoints,
     activeEndpointId,
-    isShowList,
-    isShowInspector,
-    panelTab,
-    sectionCollapsed,
     connectionStatus,
     connectionError,
     serverInfo,
@@ -100,16 +87,9 @@ export default function HtmlDev() {
     ticket,
     buildState,
     liveMeta,
-    refreshNonce,
     hotUpdateNonce,
     reconnectNonce,
-    isMobileShowList,
-    isMobileShowInspector,
     setActiveEndpointId,
-    setIsShowList,
-    setIsShowInspector,
-    setPanelTab,
-    toggleSection,
     setConnectionStatus,
     setConnectionError,
     setServerInfo,
@@ -118,11 +98,8 @@ export default function HtmlDev() {
     setTicket,
     setBuildState,
     setLiveMeta,
-    triggerRefresh,
     triggerHotUpdate,
     triggerReconnect,
-    setMobileList,
-    setMobileInspector,
     upsertEndpoint,
     removeEndpoint,
     resetSessionState,
@@ -131,7 +108,7 @@ export default function HtmlDev() {
   const [isEndpointDialogOpen, setIsEndpointDialogOpen] = useState(false)
   const [editingEndpoint, setEditingEndpoint] = useState<I_HtmlDevEndpoint | null>(null)
 
-  // 支持 URL 查询参数 ?server=http://127.0.0.1:5173 快捷连入
+  // 支持 URL 查询参数 ?server=http://127.0.0.1:4321 快捷连入
   const serverQueryHandledRef = useRef<string | null>(null)
   useEffect(() => {
     const rawServer = searchParams.get('server')
@@ -150,7 +127,6 @@ export default function HtmlDev() {
     navigate(`/${routerPaths.htmlDev}/${saved.id}`, { replace: true })
   }, [searchParams, setSearchParams, upsertEndpoint, setActiveEndpointId, navigate])
 
-  // 解析当前活动端点
   const activeEndpoint = useMemo<I_HtmlDevEndpoint | null>(() => {
     if (isNotNil(serverIdParam)) {
       const byRoute = endpoints.find((item) => item.id === serverIdParam)
@@ -163,7 +139,6 @@ export default function HtmlDev() {
     return defaultTo(endpoints[0], null)
   }, [endpoints, serverIdParam, activeEndpointId])
 
-  // 解析当前活动条目
   const activeEntry = useMemo(() => {
     if (entries.length === 0) return null
     if (isNotNil(entryIdParam)) {
@@ -173,13 +148,23 @@ export default function HtmlDev() {
     return entries[0]
   }, [entries, entryIdParam])
 
-  // 切换条目时清理上条目的临时元数据，避免串数据
   const activeEntryKey = isNotNil(activeEntry) ? `${defaultTo(activeEndpoint?.id, '')}::${activeEntry.id}` : ''
   useEffect(() => {
     setLiveMeta(null)
   }, [activeEntryKey, setLiveMeta])
 
-  // 页面级鼠标→手机触摸合成桥（直连原生 previewContentRef DOM，含桌面 WKWebView 无 TouchEvent 兜底）
+  // 组装传给原版 ActionPanel 的当前文章元数据与封面
+  const actionArticle = useMemo<I_ActionPanelArticleOverride | null>(() => {
+    if (isNil(activeEntry)) return null
+    return {
+      id: activeEntry.id,
+      title: defaultTo(liveMeta?.title, activeEntry.title),
+      subtitle: defaultTo(liveMeta?.subtitle, activeEntry.subtitle),
+      cover: defaultTo(liveMeta?.cover, activeEntry.cover),
+    }
+  }, [activeEntry, liveMeta])
+
+  // 页面级鼠标→手机触摸合成桥（与原版 ArticleViewer 完全一致，含桌面 WKWebView 无 TouchEvent 兜底）
   useEffect(() => {
     if (!isSvgMouseBridge) return
     const dispatchSyntheticTouch = (props: {
@@ -242,7 +227,7 @@ export default function HtmlDev() {
     }
   }, [isSvgMouseBridge, previewContentRef])
 
-  // 核心连接状态机：握手 info → 兑换 ticket → 拉 entries → 订阅 SSE（断线指数退避重连）
+  // 核心连接状态机：握手 info → 兑换 ticket → 拉 entries → 订阅 SSE
   useEffect(() => {
     if (isNil(activeEndpoint)) {
       resetSessionState()
@@ -274,9 +259,9 @@ export default function HtmlDev() {
 
       const infoRes = await fetchDevServerInfo({ baseUrl })
       if (isDisposed) return
-      if (!infoRes.isOk) {
+      if (!infoRes.isOk || isNil(infoRes.value)) {
         setConnectionStatus('error')
-        setConnectionError(infoRes.error)
+        setConnectionError(defaultTo(infoRes.error, null))
         return
       }
       setServerInfo(infoRes.value)
@@ -285,9 +270,9 @@ export default function HtmlDev() {
       if (infoRes.value.capabilities.authRequired || isNotNil(token)) {
         const ticketRes = await requestDevServerTicket({ baseUrl, token })
         if (isDisposed) return
-        if (!ticketRes.isOk) {
+        if (!ticketRes.isOk || isNil(ticketRes.value)) {
           setConnectionStatus('error')
-          setConnectionError(ticketRes.error)
+          setConnectionError(defaultTo(ticketRes.error, null))
           return
         }
         nextTicket = ticketRes.value.ticket
@@ -299,9 +284,9 @@ export default function HtmlDev() {
       const loadEntries = async () => {
         const entriesRes = await fetchDevServerEntries({ baseUrl, token, ticket: nextTicket })
         if (isDisposed) return false
-        if (!entriesRes.isOk) {
+        if (!entriesRes.isOk || isNil(entriesRes.value)) {
           setConnectionStatus('error')
-          setConnectionError(entriesRes.error)
+          setConnectionError(defaultTo(entriesRes.error, null))
           return false
         }
         setGroups(entriesRes.value.groups)
@@ -316,8 +301,6 @@ export default function HtmlDev() {
       setConnectionStatus('connected')
       setBuildState({ status: 'idle' })
 
-      // SSE 为可选增强：服务端声明 sse: false 时直接跳过；若自建最小服务未实现 /__expub__/events，
-      // 首次建连失败则静默停用 SSE、保持 connected（仅在曾经连上后断线时才触发指数退避重连）。
       if (infoRes.value.capabilities.sse === false) return
 
       let isSseEverOpened = false
@@ -362,46 +345,63 @@ export default function HtmlDev() {
       isDisposed = true
       clearRuntime()
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- 端点地址/Token 或手动重连计数变化时重建会话
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- 端点或重连计数变化时重建会话
   }, [activeEndpoint?.id, activeEndpoint?.baseUrl, activeEndpoint?.token, reconnectNonce])
 
-  // 断点自适应三栏开关
-  const lastBreakpointRef = useRef<T_Breakpoint | null>(null)
+  // 与原版 ArticleViewer 完全一致的窗口自适应断点与预览区最大可用宽度测量
   useEffect(() => {
-    if (!isFinite(width)) return
-    const breakpoint: T_Breakpoint =
-      width >= HTML_DEV_LAYOUT.LEFT_DRAWER_BREAKPOINT
-        ? 'wide'
-        : width >= HTML_DEV_LAYOUT.RIGHT_DRAWER_BREAKPOINT
-          ? 'medium'
-          : 'narrow'
-    if (lastBreakpointRef.current === breakpoint) return
-    lastBreakpointRef.current = breakpoint
-    setIsShowList(breakpoint === 'wide')
-    setIsShowInspector(breakpoint !== 'narrow')
-  }, [width, setIsShowList, setIsShowInspector])
+    let lastBreakpoint: 'narrow' | 'medium' | 'wide' | null = null
 
-  // 动态同步预览区最大可用宽度
-  useEffect(() => {
-    const syncAvailableWidth = () => {
-      if (isNil(mainContainerRef.current) || mainContainerRef.current.offsetWidth <= 0) return
-      const availableWidth = mainContainerRef.current.offsetWidth
-      const maxAllowed = Math.min(ARTICLE_VIEWER_LAYOUT.PREVIEW_MAX_WIDTH, availableWidth)
-      setPreviewMaxAvailableWidth(maxAllowed)
-      const currentWidth = getDefaultStore().get(previewWidthAtom)
-      if (currentWidth > maxAllowed || currentWidth < ARTICLE_VIEWER_LAYOUT.PREVIEW_MIN_WIDTH) {
-        setPreviewWidth(maxAllowed)
+    const handleResize = () => {
+      const width = window.innerWidth
+      setIsShouldUseLeftDrawer(width < ARTICLE_VIEWER_LAYOUT.LEFT_DRAWER_BREAKPOINT)
+      setIsShouldUseRightDrawer(width < ARTICLE_VIEWER_LAYOUT.RIGHT_DRAWER_BREAKPOINT)
+
+      const currentBreakpoint: 'narrow' | 'medium' | 'wide' =
+        width >= ARTICLE_VIEWER_LAYOUT.LEFT_DRAWER_BREAKPOINT
+          ? 'wide'
+          : width >= ARTICLE_VIEWER_LAYOUT.RIGHT_DRAWER_BREAKPOINT
+            ? 'medium'
+            : 'narrow'
+
+      if (lastBreakpoint !== currentBreakpoint) {
+        if (currentBreakpoint === 'wide') {
+          setSideList(true)
+          setActionPanel(true)
+        } else if (currentBreakpoint === 'medium') {
+          setSideList(false)
+          setActionPanel(true)
+        } else {
+          setSideList(false)
+          setActionPanel(false)
+        }
+        lastBreakpoint = currentBreakpoint
+      }
+
+      if (isNotNil(mainContainerRef.current) && mainContainerRef.current.offsetWidth > 0) {
+        const availableWidth = mainContainerRef.current.offsetWidth
+        const maxAllowedWidth = Math.min(ARTICLE_VIEWER_LAYOUT.PREVIEW_MAX_WIDTH, availableWidth)
+        setPreviewMaxAvailableWidth(maxAllowedWidth)
+
+        const currentWidth = getDefaultStore().get(previewWidthAtom)
+        if (currentWidth > maxAllowedWidth || currentWidth < ARTICLE_VIEWER_LAYOUT.PREVIEW_MIN_WIDTH) {
+          setPreviewWidth(maxAllowedWidth)
+        }
       }
     }
-    syncAvailableWidth()
-    window.addEventListener('resize', syncAvailableWidth)
-    const observer = new ResizeObserver(syncAvailableWidth)
-    if (isNotNil(mainContainerRef.current)) observer.observe(mainContainerRef.current)
-    return () => {
-      window.removeEventListener('resize', syncAvailableWidth)
-      observer.disconnect()
+
+    handleResize()
+    window.addEventListener('resize', handleResize)
+    const resizeObserver = new ResizeObserver(() => handleResize())
+    if (isNotNil(mainContainerRef.current)) {
+      resizeObserver.observe(mainContainerRef.current)
     }
-  }, [setPreviewMaxAvailableWidth, setPreviewWidth])
+
+    return () => {
+      window.removeEventListener('resize', handleResize)
+      resizeObserver.disconnect()
+    }
+  }, [setSideList, setActionPanel, setPreviewMaxAvailableWidth, setPreviewWidth])
 
   const handleSelectEndpoint = (endpointId: string) => {
     setActiveEndpointId(endpointId)
@@ -411,7 +411,7 @@ export default function HtmlDev() {
   const handleSelectEntry = (entryId: string) => {
     if (isNil(activeEndpoint)) return
     navigate(`/${routerPaths.htmlDev}/${activeEndpoint.id}/${encodeURIComponent(entryId)}`)
-    setMobileList(false)
+    setMobileSideList(false)
   }
 
   const handleSaveEndpoint = (input: { id?: string; name: string; baseUrl: string; token?: string }) => {
@@ -428,31 +428,9 @@ export default function HtmlDev() {
     toast.success('已删除开发服务器端点')
   }
 
-  const handleSaveToLocalDraft = ({
-    title,
-    subtitle,
-    html,
-  }: {
-    title: string
-    subtitle?: string
-    html: string
-  }) => {
-    const created = createDraft({
-      groupId: DEFAULT_LOCAL_GROUP_ID,
-      title,
-      subtitle,
-      html,
-    })
-    toast.success(`已转存「${created.title}」到本地草稿箱`)
-  }
-
-  const isShouldUseLeftDrawer = width < HTML_DEV_LAYOUT.LEFT_DRAWER_BREAKPOINT
-  const isShouldUseRightDrawer = width < HTML_DEV_LAYOUT.RIGHT_DRAWER_BREAKPOINT
-  const isShowLeftColumn = isShowList && !isShouldUseLeftDrawer
-  const isShowRightColumn = isShowInspector && !isShouldUseRightDrawer
+  const isShowLeftColumn = isShowSideList && !isShouldUseLeftDrawer
+  const isShowRightColumn = isShowActionPanel && !isShouldUseRightDrawer
   const visibleColumns = [isShowLeftColumn, true, isShowRightColumn].filter(Boolean).length
-  const handleLeftDrawer = createDrawerCloseHandler(setMobileList)
-  const handleRightDrawer = createDrawerCloseHandler(setMobileInspector)
 
   const sideListProps = {
     endpoints,
@@ -476,28 +454,13 @@ export default function HtmlDev() {
     onReconnect: triggerReconnect,
   }
 
-  const actionPanelProps = {
-    endpoint: activeEndpoint,
-    serverInfo,
-    ticket,
-    entry: activeEntry,
-    liveMeta,
-    xrayEntries,
-    panelTab,
-    sectionCollapsed,
-    onChangeTab: setPanelTab,
-    onToggleSection: toggleSection,
-    onRefreshPreview: triggerRefresh,
-    onSaveToLocalDraft: handleSaveToLocalDraft,
-  }
-
   return (
     <div
       className="relative flex w-full justify-center"
       style={{ minHeight: `calc(100vh - ${navigationHeight}px)` }}
     >
       <ExPubNavbarSlot>
-        <HtmlDevNavbarActions />
+        <ViewNavbarActions />
       </ExPubNavbarSlot>
 
       <ImgPopSim />
@@ -511,53 +474,75 @@ export default function HtmlDev() {
       />
 
       {/* 左侧抽屉 */}
-      <Sheet open={isMobileShowList} onOpenChange={handleLeftDrawer}>
+      <Sheet
+        open={isMobileShowSideList}
+        onOpenChange={(isOpen) => {
+          if (!isOpen) {
+            const active = document.activeElement
+            if (active instanceof HTMLElement && active.closest('[data-slot="sheet-content"]')) active.blur()
+          }
+          setMobileSideList(isOpen)
+        }}
+      >
         <SheetContent
           side="left"
           className="p-0"
           hideClose={true}
-          style={{ width: `${HTML_DEV_LAYOUT.LIST_WIDTH}px` }}
+          style={{ width: `${ARTICLE_VIEWER_LAYOUT.SIDE_LIST_WIDTH}px` }}
         >
-          <SheetTitle className="sr-only">开发服务器与条目列表</SheetTitle>
-          <SheetDescription className="sr-only">管理目标开发服务器端点与切换开发条目</SheetDescription>
-          <HtmlDevSideList {...sideListProps} onCloseDrawer={() => setMobileList(false)} isInDrawer />
+          <SheetTitle className="sr-only">文章列表</SheetTitle>
+          <SheetDescription className="sr-only">选择要预览的开发服务器文章</SheetDescription>
+          <HtmlDevSideList {...sideListProps} onCloseDrawer={() => setMobileSideList(false)} isInDrawer />
         </SheetContent>
       </Sheet>
 
-      {/* 右侧抽屉 */}
-      <Sheet open={isMobileShowInspector} onOpenChange={handleRightDrawer}>
+      {/* 右侧抽屉（直接复用原版 ActionPanel） */}
+      <Sheet
+        open={isMobileShowActionPanel}
+        onOpenChange={(isOpen) => {
+          if (!isOpen) {
+            const active = document.activeElement
+            if (active instanceof HTMLElement && active.closest('[data-slot="sheet-content"]')) active.blur()
+          }
+          setMobileActionPanel(isOpen)
+        }}
+      >
         <SheetContent
           side="right"
           className="p-0"
           hideClose={true}
-          style={{ width: `${HTML_DEV_LAYOUT.INSPECTOR_WIDTH}px` }}
+          style={{ width: `${ARTICLE_VIEWER_LAYOUT.ACTION_PANEL_WIDTH}px` }}
         >
-          <SheetTitle className="sr-only">预览设置与 XRay 面板</SheetTitle>
-          <SheetDescription className="sr-only">调节画布、交互仿真、XRay 数据通道与出货操作</SheetDescription>
-          <HtmlDevActionPanel {...actionPanelProps} onCloseDrawer={() => setMobileInspector(false)} isInDrawer />
+          <SheetTitle className="sr-only">操作面板</SheetTitle>
+          <SheetDescription className="sr-only">文章预览配置和导出功能</SheetDescription>
+          <ActionPanel
+            isExternalArticle
+            articleOverride={actionArticle}
+            isShowDisabledPluginOnDesktop
+          />
         </SheetContent>
       </Sheet>
 
-      {/* 三栏主容器 */}
+      {/* 三栏主容器（与原版 ArticleViewer 1:1 对齐） */}
       <div
         className="relative flex w-full"
         style={{
           maxWidth: CONTAINER_MAX_WIDTH[visibleColumns as 1 | 2 | 3],
           justifyContent: 'center',
-          gap: UNI_MARGIN,
+          gap: VIEWER_UNI_MARGIN,
         }}
       >
         {isShowLeftColumn && (
           <aside
             className="sticky flex-shrink-0"
             style={{
-              width: `${HTML_DEV_LAYOUT.LIST_WIDTH}px`,
+              width: `${ARTICLE_VIEWER_LAYOUT.SIDE_LIST_WIDTH}px`,
               height: `calc(100vh - ${navigationHeight}px)`,
               top: `${navigationHeight}px`,
               zIndex: 40,
-              paddingLeft: UNI_MARGIN,
-              paddingTop: UNI_MARGIN,
-              paddingBottom: UNI_MARGIN,
+              paddingLeft: VIEWER_UNI_MARGIN,
+              paddingTop: VIEWER_UNI_MARGIN,
+              paddingBottom: VIEWER_UNI_MARGIN,
             }}
           >
             <HtmlDevSideList {...sideListProps} />
@@ -579,8 +564,6 @@ export default function HtmlDev() {
             connectionStatus={connectionStatus}
             connectionError={connectionError}
             buildState={buildState}
-            panelTab={panelTab}
-            refreshNonce={refreshNonce}
             hotUpdateNonce={hotUpdateNonce}
             onMetaChange={setLiveMeta}
             onOpenConnectDialog={() => {
@@ -595,16 +578,20 @@ export default function HtmlDev() {
           <aside
             className="sticky flex flex-shrink-0 flex-col"
             style={{
-              width: `${HTML_DEV_LAYOUT.INSPECTOR_WIDTH}px`,
+              width: `${ARTICLE_VIEWER_LAYOUT.ACTION_PANEL_WIDTH}px`,
               maxHeight: `calc(100vh - ${navigationHeight}px)`,
               top: `${navigationHeight}px`,
               zIndex: 40,
-              paddingTop: UNI_MARGIN,
-              paddingBottom: UNI_MARGIN,
-              paddingRight: UNI_MARGIN,
+              paddingTop: VIEWER_UNI_MARGIN,
+              paddingBottom: VIEWER_UNI_MARGIN,
+              paddingRight: VIEWER_UNI_MARGIN,
             }}
           >
-            <HtmlDevActionPanel {...actionPanelProps} />
+            <ActionPanel
+              isExternalArticle
+              articleOverride={actionArticle}
+              isShowDisabledPluginOnDesktop
+            />
           </aside>
         )}
       </div>

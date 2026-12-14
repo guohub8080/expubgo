@@ -20,7 +20,7 @@ import { svgClockRef, useArticleViewerStore, ARTICLE_VIEWER_LAYOUT } from '@apps
 import { getArticleByView } from '@dev/articles/articlesLoader';
 import { IS_DESKTOP } from '@dev/desktop';
 import { useXrayEntries } from '@guohub8080/expub-tool/xray';
-import { probeExPubExtension, sendExPubInject, PROTOCOL_VERSION } from '@guohub8080/expub-tool/protocol';
+import { probeExPubExtension, sendExPubInject, PROTOCOL_VERSION, type I_WechatCover } from '@guohub8080/expub-tool/protocol';
 import { setXrayPanelHost } from '../XRayLayoutLayer';
 import PanelTabBar from './PanelTabBar';
 import PanelCard from './PanelCard';
@@ -222,7 +222,23 @@ function XRayColorSection({ title, isCollapsed, onToggle, color, onChange, opaci
   )
 }
 
-export default function ActionPanel() {
+export interface I_ActionPanelArticleOverride {
+  id: string;
+  title: string;
+  subtitle?: string;
+  cover?: I_WechatCover;
+}
+
+export interface I_ActionPanelProps {
+  /** 是否由外部模式（如微信高级开发）托管当前文章数据 */
+  isExternalArticle?: boolean;
+  /** 外部模式传入的当前文章元数据与封面 */
+  articleOverride?: I_ActionPanelArticleOverride | null;
+  /** 桌面端 Tauri 下是否仍渲染「发送至ExPubPlugin插件」按钮并置灰禁用 */
+  isShowDisabledPluginOnDesktop?: boolean;
+}
+
+export default function ActionPanel(props: I_ActionPanelProps = {}) {
   const {
     previewWidth,
     setPreviewWidth,
@@ -266,12 +282,14 @@ export default function ActionPanel() {
     setRememberedScrollPos
   } = useArticleViewerStore();
 
-  // 当前文章：按路由 /wechat/:publisher/:id 查登记项（嵌套路由下 useParams 拿不到子路由段）。
-  // 本地与网络文章同一张表，差别只在登记项自带正文与否（正文一律由中栏按文章对象画出来）
+  // 当前文章：外部模式（如微信高级开发）优先使用传入的 articleOverride；否则按路由 /wechat/:publisher/:id 查登记项
   const location = useLocation();
   const publisherId = defaultTo(location.pathname.split('/')[2], '');
   const articleId = defaultTo(location.pathname.split('/')[3], '');
-  const article = articleId ? getArticleByView(publisherId, articleId) : undefined;
+  const routeArticle = articleId ? getArticleByView(publisherId, articleId) : void 0;
+  const article = props.isExternalArticle === true
+    ? (isNotNil(props.articleOverride) ? props.articleOverride : void 0)
+    : routeArticle;
 
   // XRay 通道订阅：文章没有 useXRay 绑定时，XRay 区只剩空状态红字提示
   //（三个颜色折叠区跟随隐藏——没有可调对象，颜色配置无意义）
@@ -1109,10 +1127,12 @@ export default function ActionPanel() {
                     可加载的 JSX 源。来源状态由 PreviewArea 写入 store */}
                 {isSvgXRay && (
                   <p className="text-xs leading-relaxed text-muted-foreground">
-                    {xrayLive.state === 'live' && '中栏：源码活渲染。调完点下方「复制全部调整信息」贴回源码，再跑 pnpm gen:articles'}
+                    {xrayLive.state === 'live' && (props.isExternalArticle === true
+                      ? '中栏：开发服务器活组件直挂（纯前端内存预览，不修改源码）。调完点下方「复制全部调整信息」贴回源码即可'
+                      : '中栏：源码活渲染。调完点下方「复制全部调整信息」贴回源码，再跑 pnpm gen:articles')}
                     {xrayLive.state === 'loading' && '正在加载文章源码…'}
                     {xrayLive.state === 'static' && (xrayLive.message === ''
-                      ? '中栏：静态成品（没有可加载的 JSX 源，调不了参）'
+                      ? '中栏：静态 HTML 内容（无 useXRay 活组件绑定，调不了参）'
                       : `源码加载失败：${xrayLive.message}`)}
                   </p>
                 )}
@@ -1229,7 +1249,7 @@ export default function ActionPanel() {
                   （其监听后写 chrome.storage.pendingInject，微信编辑器侧「一键导入」消费）。
                   五态：探测中（灰+转圈）/ 未检测到（安装说明）/ 需刷新（孤儿脚本）/
                   需更新（协议过旧）/ 正常发送 */}
-              {!IS_DESKTOP && (
+              {!IS_DESKTOP ? (
                 <ButtonTableRow>
                   <ButtonGroupItem
                     className="h-11"
@@ -1278,7 +1298,18 @@ export default function ActionPanel() {
                     )}
                   </ButtonGroupItem>
                 </ButtonTableRow>
-              )}
+              ) : props.isShowDisabledPluginOnDesktop === true ? (
+                <ButtonTableRow>
+                  <ButtonGroupItem
+                    className="h-11"
+                    disabled
+                    title="桌面客户端不含浏览器扩展环境，可直接点击下方复制富文本粘贴至公众号后台"
+                  >
+                    <Send className="h-4 w-4" />
+                    <span className="text-sm font-medium">发送至ExPubPlugin插件</span>
+                  </ButtonGroupItem>
+                </ButtonTableRow>
+              ) : null}
 
               {/* 第三行：复制标题 + 复制副标题 */}
               <ButtonTableRow>

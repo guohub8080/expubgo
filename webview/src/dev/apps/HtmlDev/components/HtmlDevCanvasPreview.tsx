@@ -1,15 +1,14 @@
 /** @jsxImportSource react */
 /**
- * html-dev 中栏：零 iframe 原生 DOM 画布预览。
+ * 微信高级开发中栏：100% 对齐原 ArticleViewer PreviewArea 的零 iframe 原生 `<article>` 画布。
  *
- * - 彻底取消 iframe 与跨窗口 postMessage：所有条目（静态 HTML 或远端编译的工厂式 React/TSX 组件）
- *   直接挂载进宿主自身的 `<article ref={previewContentRef}>` 容器；
- * - 远端 TSX 组件通过 `__expub_rt__` 与宿主共享同一个 React 实例与同一个 `xrayStore`：
- *   天然继承宿主字体栈与 Service Worker 图床代理，60fps 同步驱动 XRay 面板，并原生支持
- *   `<XRayLayoutLayer>` 画布框选与拖拽调位、`ImgPopSim` 图片点击放大、SVG 时钟定格与触摸桥。
+ * - 与原版 PreviewArea 共用 `useArticleViewerStore`（宽度、内边距、画布色、虚线边框、
+ *   `previewRefreshNonce` 重挂载与滚动还原、`isRememberScroll` 浏览位置记忆、`isSvgXRay` 透视拖拽）；
+ * - 远端 TSX 组件通过 `__expub_rt__` 与宿主共享同一 React 与 `xrayStore` 实例，
+ *   直接由右栏原版 `ActionPanel` 的「XRay 透视模式」开关与 Portal 检查器驱动。
  */
 import * as ReactNamespace from 'react'
-import { Component, useEffect, useMemo, useState, type ErrorInfo, type ReactNode } from 'react'
+import { Component, useEffect, useMemo, useRef, useState, type ErrorInfo, type ReactNode } from 'react'
 import * as ReactJsxRuntime from 'react/jsx-runtime'
 import * as ReactJsxDevRuntime from 'react/jsx-dev-runtime'
 import * as ReactDomNamespace from 'react-dom'
@@ -31,7 +30,6 @@ import type {
   I_HtmlDevBuildState,
   I_HtmlDevEndpoint,
   T_HtmlDevConnectionStatus,
-  T_HtmlDevPanelTab,
 } from '../store/useHtmlDevStore'
 
 interface I_HtmlDevCanvasPreviewProps {
@@ -41,8 +39,6 @@ interface I_HtmlDevCanvasPreviewProps {
   connectionStatus: T_HtmlDevConnectionStatus
   connectionError: string | null
   buildState: I_HtmlDevBuildState
-  panelTab: T_HtmlDevPanelTab
-  refreshNonce: number
   hotUpdateNonce: number
   onMetaChange: (meta: I_DevServerPayloadMeta | null) => void
   onOpenConnectDialog: () => void
@@ -91,7 +87,7 @@ class CanvasRuntimeErrorBoundary extends Component<I_ErrorBoundaryProps, I_Error
   }
 
   override componentDidCatch(_error: unknown, _info: ErrorInfo): void {
-    // 错误已由 getDerivedStateFromError 收敛至画布卡片提示
+    // 已由 getDerivedStateFromError 接管画布提示
   }
 
   override render(): ReactNode {
@@ -131,7 +127,6 @@ function defaultErrorMessage(err: Error): string {
   return err.stack.includes(err.message) ? err.stack : `${err.message}\n${err.stack}`
 }
 
-/** 静态 HTML 安全清洗与相对资源地址补全（直挂宿主 `<article>`，零脚本执行） */
 function prepareStaticHtmlForHost(props: {
   rawHtml: string
   baseUrl: string
@@ -170,7 +165,6 @@ function prepareStaticHtmlForHost(props: {
   return doc.body.innerHTML
 }
 
-/** 解析工厂模块返回的条目导出对象，归一为标准 React 组件与实时元数据 */
 function resolveFactoryModuleExport(props: {
   exportedNamespace: unknown
   fallbackTitle: string
@@ -228,8 +222,6 @@ export default function HtmlDevCanvasPreview({
   connectionStatus,
   connectionError,
   buildState,
-  panelTab,
-  refreshNonce,
   hotUpdateNonce,
   onMetaChange,
   onOpenConnectDialog,
@@ -241,6 +233,14 @@ export default function HtmlDevCanvasPreview({
     previewBorderColor,
     previewBackgroundColor,
     previewContentRef,
+    previewRefreshNonce,
+    isSvgXRay,
+    setXrayLive,
+    previewScrollRestore,
+    setPreviewScrollRestore,
+    isRememberScroll,
+    rememberedScrollPos,
+    setRememberedScrollPos,
   } = useArticleViewerStore()
 
   const [mountedPayload, setMountedPayload] = useState<T_MountedPayload | null>(null)
@@ -350,10 +350,94 @@ export default function HtmlDevCanvasPreview({
     return () => {
       isCancelled = true
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- 切换条目、手动刷新或收到服务端文件变更时重新拉取编译载荷
-  }, [entryKey, endpoint?.baseUrl, endpoint?.token, ticket, connectionStatus, refreshNonce, hotUpdateNonce])
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- 切换条目、点「刷新预览」或收到服务端文件变更时重新拉取编译载荷
+  }, [entryKey, endpoint?.baseUrl, endpoint?.token, ticket, connectionStatus, previewRefreshNonce, hotUpdateNonce])
 
   const activePayload = isNotNil(mountedPayload) && mountedPayload.entryKey === entryKey ? mountedPayload : null
+
+  // 同步原版 ActionPanel 的 xrayLive 来源状态（开启 XRay 透视模式时提示当前是活组件还是纯静态 HTML）
+  useEffect(() => {
+    if (!isSvgXRay || isNil(entry)) {
+      setXrayLive((prev) => (prev.state === 'off' ? prev : { state: 'off', message: '' }))
+      return
+    }
+    if (isLoadingPayload && isNil(activePayload)) {
+      setXrayLive({ state: 'loading', message: '' })
+      return
+    }
+    if (isNotNil(payloadError)) {
+      setXrayLive({ state: 'static', message: payloadError })
+      return
+    }
+    if (activePayload?.kind === 'module') {
+      setXrayLive({ state: 'live', message: '' })
+    } else {
+      setXrayLive({ state: 'static', message: '' })
+    }
+  }, [isSvgXRay, entry, isLoadingPayload, activePayload, payloadError, setXrayLive])
+
+  // 「刷新预览」的滚动位置还原（与原版 PreviewArea 完全一致）
+  const lastNonceRef = useRef(previewRefreshNonce)
+  useEffect(() => {
+    if (lastNonceRef.current === previewRefreshNonce) return
+    lastNonceRef.current = previewRefreshNonce
+    const y = previewScrollRestore
+    if (isNil(y)) return
+    const started = Date.now()
+    const tryScroll = () => {
+      const isTallEnough = document.documentElement.scrollHeight >= y + window.innerHeight
+      if (isTallEnough || Date.now() - started > 10000) {
+        window.scrollTo({ top: y })
+        setPreviewScrollRestore(null)
+      } else {
+        requestAnimationFrame(tryScroll)
+      }
+    }
+    requestAnimationFrame(tryScroll)
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- 仅在 nonce 变化那一拍消费还原位
+  }, [previewRefreshNonce])
+
+  // 「浏览位置记忆」（与原版 PreviewArea 完全一致）
+  const suppressSaveUntilRef = useRef(0)
+  useEffect(() => {
+    if (isRememberScroll) suppressSaveUntilRef.current = Date.now() + 3500
+  }, [isRememberScroll])
+  const lastSaveRef = useRef(0)
+  useEffect(() => {
+    if (!isRememberScroll) return
+    const onScroll = () => {
+      if (Date.now() < suppressSaveUntilRef.current) return
+      if (document.documentElement.scrollHeight - window.innerHeight < 400) return
+      const now = Date.now()
+      if (now - lastSaveRef.current < 300) return
+      lastSaveRef.current = now
+      setRememberedScrollPos(window.scrollY)
+    }
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => window.removeEventListener('scroll', onScroll)
+  }, [isRememberScroll, setRememberedScrollPos])
+
+  const rememberedPosRef = useRef(rememberedScrollPos)
+  rememberedPosRef.current = rememberedScrollPos
+  useEffect(() => {
+    if (!isRememberScroll) return
+    let isCollapsed = true
+    const timer = setInterval(() => {
+      const maxScroll = document.documentElement.scrollHeight - window.innerHeight
+      if (maxScroll < 400) {
+        isCollapsed = true
+        return
+      }
+      if (!isCollapsed) return
+      isCollapsed = false
+      const target = rememberedPosRef.current
+      if (window.scrollY < 50 && target > 50) {
+        window.scrollTo({ top: Math.min(target, maxScroll) })
+      }
+    }, 300)
+    return () => clearInterval(timer)
+  }, [isRememberScroll])
+
   const scopeId = isNotNil(entry) ? entry.id.replace(/[^a-zA-Z0-9_-]/g, '_') : 'default'
   const scopedCssText = useMemo(() => {
     const rawCss = activePayload?.css
@@ -388,7 +472,7 @@ export default function HtmlDevCanvasPreview({
             transition: 'padding 0.2s ease-out',
           }}
         >
-          {/* 动态虚线内容边框（与 ArticleViewer PreviewArea 完全同源） */}
+          {/* 动态虚线内容边框（与原版 PreviewArea 完全同源） */}
           {previewBorderColor !== 'transparent' && (
             <svg
               style={{
@@ -419,7 +503,7 @@ export default function HtmlDevCanvasPreview({
             </svg>
           )}
 
-          {/* 编译或载荷错误浮层 */}
+          {/* 编译或载荷错误提示卡 */}
           {(isCurrentBuildError || isNotNil(payloadError)) && (
             <div className="mb-3 rounded-xl border border-rose-500/35 bg-rose-950/92 p-3.5 text-xs text-rose-100 shadow-lg backdrop-blur-md">
               <div className="flex items-center gap-1.5 font-semibold text-rose-300">
@@ -437,14 +521,14 @@ export default function HtmlDevCanvasPreview({
           )}
 
           {isNil(endpoint) ? (
-            <div className="flex min-h-[460px] flex-col items-center justify-center gap-3 px-6 py-14 text-center">
-              <div className="flex size-12 items-center justify-center rounded-2xl bg-indigo-500/10 text-indigo-600 dark:text-indigo-400">
+            <div className="flex min-h-[420px] flex-col items-center justify-center gap-3 px-6 py-14 text-center">
+              <div className="flex size-12 items-center justify-center rounded-2xl bg-primary/10 text-primary">
                 <Server className="size-6" />
               </div>
               <div className="space-y-1">
-                <p className="text-sm font-semibold text-foreground">高级开发（HTML / SVG Dev）</p>
+                <p className="text-base font-semibold text-foreground">微信高级开发</p>
                 <p className="max-w-sm text-xs leading-relaxed text-muted-foreground">
-                  自行启动你的开发服务器，在 ExPubGo 中填入服务地址即可零 iframe 直挂原生画布、HMR 热更新与 XRay 实时调参（微信推文、邮件 HTML、独立 SVG 通用）。
+                  自行启动本地或远程开发服务器，在 ExPubGo 中填入地址即可零 iframe 直挂原生画布、实时热更新、XRay 框选调参与一键发送至插件。
                 </p>
               </div>
               <Button type="button" size="sm" className="mt-1 gap-1.5 text-xs" onClick={onOpenConnectDialog}>
@@ -472,26 +556,27 @@ export default function HtmlDevCanvasPreview({
               </div>
             </div>
           ) : isNil(entry) ? (
-            <div className="flex min-h-[420px] flex-col items-center justify-center gap-2 px-6 py-14 text-center">
+            <div className="flex min-h-[400px] flex-col items-center justify-center gap-2 px-6 py-14 text-center">
               <Code2 className="size-9 text-muted-foreground/35" />
               <p className="text-sm font-medium text-foreground/85">
-                {connectionStatus === 'connecting' ? '正在握手并拉取条目...' : '从左栏选择一个开发条目'}
+                {connectionStatus === 'connecting' ? '正在握手并拉取文章列表…' : '在左侧选择一篇文章'}
               </p>
             </div>
           ) : isNil(activePayload) && isLoadingPayload ? (
-            <div className="flex min-h-[420px] flex-col items-center justify-center gap-2.5 px-6 py-14 text-center text-xs text-muted-foreground">
-              <Loader2 className="size-6 animate-spin text-indigo-500" />
-              <span>正在从开发服务器编译并挂载「{entry.title}」...</span>
+            <div className="flex min-h-[400px] flex-col items-center justify-center gap-2.5 px-6 py-14 text-center text-xs text-muted-foreground">
+              <Loader2 className="size-6 animate-spin text-primary" />
+              <span>正在从开发服务器编译并挂载「{entry.title}」…</span>
             </div>
           ) : isNotNil(activePayload) ? (
             <>
               {isNotNil(scopedCssText) && <style>{scopedCssText}</style>}
-              <XRayLayoutLayer isActive={panelTab === 'xray'} rootRef={previewContentRef}>
+              <XRayLayoutLayer isActive={isSvgXRay} rootRef={previewContentRef}>
                 {activePayload.kind === 'html' ? (
                   <article
-                    key={`html-${entry.id}-${refreshNonce}`}
+                    key={`html-${entry.id}-${previewRefreshNonce}`}
                     ref={previewContentRef}
                     data-expub-htmldev-scope={scopeId}
+                    className="prose prose-slate dark:prose-invert max-w-none"
                     style={{
                       width: '100%',
                       boxSizing: 'border-box',
@@ -501,9 +586,10 @@ export default function HtmlDevCanvasPreview({
                   />
                 ) : (
                   <article
-                    key={`mod-${entry.id}-${refreshNonce}`}
+                    key={`mod-${entry.id}-${previewRefreshNonce}`}
                     ref={previewContentRef}
                     data-expub-htmldev-scope={scopeId}
+                    className="prose prose-slate dark:prose-invert max-w-none"
                     style={{
                       width: '100%',
                       boxSizing: 'border-box',
@@ -511,7 +597,7 @@ export default function HtmlDevCanvasPreview({
                     }}
                   >
                     <CanvasRuntimeErrorBoundary
-                      resetKey={`${entryKey}::${refreshNonce}::${hotUpdateNonce}`}
+                      resetKey={`${entryKey}::${previewRefreshNonce}::${hotUpdateNonce}`}
                       onRetry={onReconnect}
                     >
                       <activePayload.EntryView />
