@@ -146,18 +146,19 @@ export interface I_MonacoHeaderChrome {
   bg: string
   border: string
   title: string
+  accent: string
 }
 
 const HEADER_CHROME_MAP: Readonly<Record<string, I_MonacoHeaderChrome>> = {
-  'vs-dark': { isDark: true, bg: '#252526', border: '#333333', title: '#E4E4E7' },
-  'xcode-dark': { isDark: true, bg: '#26262C', border: '#35363E', title: '#F5F5F7' },
-  'github-dark': { isDark: true, bg: '#161B22', border: '#30363D', title: '#E6EDF3' },
-  'one-dark-pro': { isDark: true, bg: '#21252B', border: '#181A1F', title: '#D7DAE0' },
-  'tokyo-night': { isDark: true, bg: '#16161E', border: '#292E42', title: '#C0CAF5' },
-  dracula: { isDark: true, bg: '#21222C', border: '#44475A', title: '#F8F8F2' },
-  vs: { isDark: false, bg: '#F8FAFC', border: '#E5E7EB', title: '#0F172A' },
-  'xcode-light': { isDark: false, bg: '#F5F5F7', border: '#E5E5EA', title: '#1D1D1F' },
-  'github-light': { isDark: false, bg: '#F6F8FA', border: '#D0D7DE', title: '#24292F' },
+  'vs-dark': { isDark: true, bg: '#252526', border: '#333333', title: '#E4E4E7', accent: '#569CD6' },
+  'xcode-dark': { isDark: true, bg: '#26262C', border: '#35363E', title: '#F5F5F7', accent: '#5DD8FF' },
+  'github-dark': { isDark: true, bg: '#161B22', border: '#30363D', title: '#E6EDF3', accent: '#79C0FF' },
+  'one-dark-pro': { isDark: true, bg: '#21252B', border: '#181A1F', title: '#D7DAE0', accent: '#61AFEF' },
+  'tokyo-night': { isDark: true, bg: '#16161E', border: '#292E42', title: '#C0CAF5', accent: '#7AA2F7' },
+  dracula: { isDark: true, bg: '#21222C', border: '#44475A', title: '#F8F8F2', accent: '#BD93F9' },
+  vs: { isDark: false, bg: '#F8FAFC', border: '#E5E7EB', title: '#0F172A', accent: '#437ED1' },
+  'xcode-light': { isDark: false, bg: '#F5F5F7', border: '#E5E5EA', title: '#1D1D1F', accent: '#437ED1' },
+  'github-light': { isDark: false, bg: '#F6F8FA', border: '#D0D7DE', title: '#24292F', accent: '#0969DA' },
 }
 
 export function getMonacoHeaderChrome({

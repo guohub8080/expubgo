@@ -10,7 +10,7 @@ import { useEffect, useRef, useState } from 'react'
 import Editor, { type OnMount } from '@monaco-editor/react'
 import type * as Monaco from 'monaco-editor'
 import { HexAlphaColorPicker } from 'react-colorful'
-import { Loader2, Wand2 } from 'lucide-react'
+import { Loader2, SquareCode, Wand2 } from 'lucide-react'
 import { defaultTo } from 'es-toolkit/compat'
 import { isNil, isNotNil } from 'es-toolkit/predicate'
 import { createExPubArticleId } from '@guohub8080/expub-tool/protocol'
@@ -281,13 +281,16 @@ export default function LocalDraftMonacoEditor({
             borderBottomColor: headerChrome.border,
           }}
         >
-          <span
-            className="min-w-0 truncate text-[13px] font-medium tracking-[-0.01em]"
-            style={{ color: headerChrome.title }}
-            title={headerTitle}
-          >
-            {headerTitle}
-          </span>
+          <div className="flex min-w-0 items-center gap-2">
+            <SquareCode className="size-4 shrink-0" style={{ color: headerChrome.accent }} />
+            <span
+              className="min-w-0 truncate text-[13px] font-medium tracking-[-0.01em]"
+              style={{ color: headerChrome.title }}
+              title={headerTitle}
+            >
+              {headerTitle}
+            </span>
+          </div>
 
           <button
             type="button"
