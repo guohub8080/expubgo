@@ -11,6 +11,7 @@
 import * as ReactNamespace from 'react'
 import { Component, useEffect, useMemo, useState, type ErrorInfo, type ReactNode } from 'react'
 import * as ReactJsxRuntime from 'react/jsx-runtime'
+import * as ReactJsxDevRuntime from 'react/jsx-dev-runtime'
 import * as ReactDomNamespace from 'react-dom'
 import * as ReactDomClientNamespace from 'react-dom/client'
 import * as ExPubXrayNamespace from '@guohub8080/expub-tool/xray'
@@ -126,7 +127,8 @@ class CanvasRuntimeErrorBoundary extends Component<I_ErrorBoundaryProps, I_Error
 }
 
 function defaultErrorMessage(err: Error): string {
-  return isString(err.stack) && err.stack !== '' ? err.stack : err.message
+  if (!isString(err.stack) || err.stack === '') return err.message
+  return err.stack.includes(err.message) ? err.stack : `${err.message}\n${err.stack}`
 }
 
 /** 静态 HTML 安全清洗与相对资源地址补全（直挂宿主 `<article>`，零脚本执行） */
@@ -306,6 +308,7 @@ export default function HtmlDevCanvasPreview({
         const hostRuntime = {
           react: ReactNamespace,
           jsxRuntime: ReactJsxRuntime,
+          jsxDevRuntime: ReactJsxDevRuntime,
           reactDom: ReactDomNamespace,
           reactDomClient: ReactDomClientNamespace,
           xray: ExPubXrayNamespace,
