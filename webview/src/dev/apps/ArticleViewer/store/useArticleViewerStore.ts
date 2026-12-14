@@ -40,9 +40,8 @@ export const previewBackgroundColorAtom = st<string>('previewBackgroundColor', '
 export const isSvgMouseBridgeAtom = st<boolean>('svgMouseBridge', false);
 // SVG 交互文章：冻结时间功能开关（开后显示定格检查控件）
 export const isSvgTimeFreezeAtom = st<boolean>('svgTimeFreeze', false);
-// 微信图片点击弹出模拟（真 <img> 点按弹查看器，svg 背景图天然不弹——任意文章可用，
-// 用于本地验证「防误弹/强弹出」策略，不必上真机）
-export const isImgPopSimAtom = st<boolean>('imgPopSim', false);
+// 微信图片点击弹出模拟（默认开启；key 带 2 使旧 localStorage 中的默认关平滑升级为默认开）
+export const isImgPopSimAtom = st<boolean>('imgPopSim2', true);
 // SVG 交互：XRay 透视拖拽（框选 data-layout-key 元素可视化调位，默认关）
 export const isSvgXRayAtom = st<boolean>('svgXRay', false);
 // 预览选项区块折叠态（width/padding/canvas/border/xray* → 缺省即折叠，显式 false 才展开；
