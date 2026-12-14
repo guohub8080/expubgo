@@ -5,6 +5,7 @@
 import React from "react"
 import { WechatDraftIcon } from "@apps/WechatDraft/icon"
 import { WechatLocalDraftIcon } from "@apps/WechatLocalDraft/icon"
+import { HtmlDevIcon } from "@apps/HtmlDev/icon"
 import { userDocumentConfig } from "@books/UserDocument/data/info.tsx"
 import { svgComponentsDocConfig } from "@books/SvgComponentsDoc/data/info.tsx"
 import { WechatCoverIcon } from "@apps/WechatCoverMaker/icon"
@@ -125,6 +126,15 @@ export const wechatManageCards: CardData[] = [
 
 // 定义所有工具与手册卡片数据（仅首页「工具和手册」区域显示）
 export const initialCards: CardData[] = [
+  {
+    id: 'html-dev',
+    column: 'tools',
+    title: 'HTML 高级开发',
+    description: '连接开发服务器实时预览与 XRay 调参',
+    icon: <HtmlDevIcon className="w-9 h-9" />,
+    href: routerPaths.htmlDev,
+    color: '#6366F1'
+  },
   // 前端文档分组
   {
     id: 'user-doc',

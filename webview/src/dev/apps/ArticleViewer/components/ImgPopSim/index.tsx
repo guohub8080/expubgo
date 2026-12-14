@@ -11,6 +11,7 @@ import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 import { Slider } from '@shadcn/components/ui/slider.tsx';
 import { useArticleViewerStore } from '../../store/useArticleViewerStore';
+import { IMG_POP_SIM_OPEN_EVENT } from './events';
 
 export function ImgPopSim() {
   const { isImgPopSim, previewContentRef } = useArticleViewerStore();
@@ -40,8 +41,19 @@ export function ImgPopSim() {
         setImgPopSrc(src);
       }
     };
+    const onExternalOpen = (e: Event) => {
+      const detail = (e as CustomEvent<{ src?: string }>).detail;
+      if (detail?.src) {
+        setImgPopZoom(100);
+        setImgPopSrc(detail.src);
+      }
+    };
     document.addEventListener('click', onClick);
-    return () => document.removeEventListener('click', onClick);
+    window.addEventListener(IMG_POP_SIM_OPEN_EVENT, onExternalOpen);
+    return () => {
+      document.removeEventListener('click', onClick);
+      window.removeEventListener(IMG_POP_SIM_OPEN_EVENT, onExternalOpen);
+    };
   }, [isImgPopSim, previewContentRef]);
 
   // Esc 关闭查看器

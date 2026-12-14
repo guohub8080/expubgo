@@ -11,6 +11,7 @@ import { viewRoutes } from '../apps/ArticleViewer/routes'
 import { wechatDraftRoutes } from '../apps/WechatDraft/routes'
 import { wechatLocalDraftRoutes } from '../apps/WechatLocalDraft/routes'
 import { wechatMaterialRoutes } from '../apps/WechatMaterial/routes'
+import { htmlDevRoutes } from '../apps/HtmlDev/routes'
 import { EXPUBGO_ROUTE_META_KEY } from './routeMeta'
 
 // 直接加载：Home、Settings、MainLayout（含 Navigation）首屏必须就位
@@ -81,6 +82,7 @@ export const mainRoutes: RouteObject[] = [
             wechatDraftRoutes,
             wechatLocalDraftRoutes,
             wechatMaterialRoutes,
+            htmlDevRoutes,
             {
                 // 兜底：未知路径渲染 404 页（MainLayout children 内声明全关——
                 // 错地址不打断视觉聚焦；宿主以 404.html 应答 → 路由水合命中此处）

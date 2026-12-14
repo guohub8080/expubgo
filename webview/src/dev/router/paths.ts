@@ -22,6 +22,8 @@ const routerPaths = {
   wechatSettings: "wechat-settings",
 
   // 前端相关
+  // 通用 HTML/SVG 高级开发（独立开发服务器接入）
+  htmlDev: "html-dev",
   // 微信文章预览
   wechatArticleViewer: "wechat",
   // 微信草稿箱

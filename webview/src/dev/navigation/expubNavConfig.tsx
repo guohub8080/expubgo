@@ -33,6 +33,7 @@ import { WechatMpIcon, WechatSettingsIcon } from '@apps/WechatSettings/icon'
 import { WechatMaterialIcon } from '@apps/WechatMaterial/icon'
 import { WechatDraftIcon } from '@apps/WechatDraft/icon'
 import { WechatLocalDraftIcon } from '@apps/WechatLocalDraft/icon'
+import { HtmlDevIcon } from '@apps/HtmlDev/icon'
 import { pluginNavItems } from '@dev/plugins/pluginsLoader.tsx'
 import routerPaths from '@dev/router/paths.ts'
 
@@ -154,6 +155,14 @@ const toolsGroup: ExPubNavGroup = {
   icon: <Wrench className="w-full h-full" />,
   accent: '#E0A800',
   items: [
+    {
+      id: 'html-dev',
+      title: 'HTML 高级开发',
+      description: '连接开发服务器实时预览与 XRay 调参',
+      href: `/${routerPaths.htmlDev}`,
+      icon: <HtmlDevIcon className="w-full h-full" />,
+      color: '#6366F1',
+    },
     {
       id: 'color',
       title: '色彩工具',
