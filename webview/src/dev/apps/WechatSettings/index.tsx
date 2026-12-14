@@ -9,7 +9,7 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { useSearchParams } from 'react-router'
 import { useAtomValue, useSetAtom } from 'jotai'
-import { AlertCircle, ArrowUpRight, CheckCircle2, Cloud, Copy, Eye, EyeOff, Fingerprint, FolderKanban, KeyRound, Loader2, Lock, Network, Pencil, Plus, Trash2 } from 'lucide-react'
+import { AlertCircle, ArrowUpRight, CheckCircle2, Copy, Eye, EyeOff, Fingerprint, KeyRound, Loader2, Lock, Network, Pencil, Plus, Trash2 } from 'lucide-react'
 import { HexColorPicker } from 'react-colorful'
 import toast from 'react-hot-toast'
 import { isNil, isNotNil } from 'es-toolkit/predicate'
@@ -34,7 +34,9 @@ import {
   type I_WechatAccountBookPreset,
   type I_WechatApiAccount,
 } from './store/configStore'
-import { WechatDevPlatformIcon, WechatSettingsIcon } from './icon'
+import { WechatDevPlatformIcon, WechatMpIcon, WechatSettingsIcon } from './icon'
+import { WechatLocalDraftIcon } from '@apps/WechatLocalDraft/icon'
+import { useLocalDraftGroups } from '@apps/WechatLocalDraft/store/localGroupStore'
 import { LocalGroupsTab } from './LocalGroupsTab'
 
 /** 微信开发者平台：AppSecret 查看与重置、IP 白名单都在这里管理 */
@@ -571,6 +573,7 @@ const WechatSettings = () => {
     toast.success(`已移除「${account.name}」`)
   }
 
+  const { groups: localGroups } = useLocalDraftGroups()
   const [searchParams, setSearchParams] = useSearchParams()
   const activeSettingsTab = searchParams.get('tab') === 'local-groups' ? 'local-groups' : 'accounts'
   const handleSettingsTabChange = (nextTab: string) => {
@@ -585,16 +588,36 @@ const WechatSettings = () => {
     <section className="w-full px-4 pt-3 pb-6">
       <div className="mx-auto w-full max-w-2xl space-y-6">
         <Tabs value={activeSettingsTab} onValueChange={handleSettingsTabChange} className="w-full">
-          <TabsList className="grid w-full grid-cols-2">
-            <TabsTrigger value="accounts" className="gap-1.5 text-xs sm:text-sm">
-              <Cloud className="size-3.5" />
-              <span>公众号账号（云端）</span>
-            </TabsTrigger>
-            <TabsTrigger value="local-groups" className="gap-1.5 text-xs sm:text-sm">
-              <FolderKanban className="size-3.5" />
-              <span>本地草稿分组</span>
-            </TabsTrigger>
-          </TabsList>
+          <div className="flex justify-center">
+            <TabsList className="inline-flex h-auto items-center gap-1 rounded-full border border-border/80 bg-card/75 p-1 shadow-xs backdrop-blur-md">
+              <TabsTrigger
+                value="accounts"
+                className="group h-9 cursor-pointer gap-2 rounded-full px-3.5 py-0 text-[13px] font-medium text-muted-foreground transition-all duration-200 hover:text-foreground data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-sm data-[state=active]:ring-1 data-[state=active]:ring-black/6 dark:data-[state=active]:ring-white/10 sm:px-4"
+              >
+                <WechatMpIcon className="size-4 shrink-0 opacity-75 transition-opacity group-data-[state=active]:opacity-100" />
+                <span>公众号账号</span>
+                <span
+                  className="inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-muted px-1.5 text-[10px] font-medium text-muted-foreground tabular-nums transition-colors group-data-[state=active]:bg-[#07C160]/12 group-data-[state=active]:text-[#07C160]"
+                  style={{ fontFamily: 'var(--expub-code-font-family)' }}
+                >
+                  {accounts.length}
+                </span>
+              </TabsTrigger>
+              <TabsTrigger
+                value="local-groups"
+                className="group h-9 cursor-pointer gap-2 rounded-full px-3.5 py-0 text-[13px] font-medium text-muted-foreground transition-all duration-200 hover:text-foreground data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-sm data-[state=active]:ring-1 data-[state=active]:ring-black/6 dark:data-[state=active]:ring-white/10 sm:px-4"
+              >
+                <WechatLocalDraftIcon className="size-4 shrink-0 opacity-75 transition-opacity group-data-[state=active]:opacity-100" />
+                <span>本地草稿分组</span>
+                <span
+                  className="inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-muted px-1.5 text-[10px] font-medium text-muted-foreground tabular-nums transition-colors group-data-[state=active]:bg-teal-600/12 group-data-[state=active]:text-teal-700 dark:group-data-[state=active]:text-teal-400"
+                  style={{ fontFamily: 'var(--expub-code-font-family)' }}
+                >
+                  {localGroups.length}
+                </span>
+              </TabsTrigger>
+            </TabsList>
+          </div>
 
           <TabsContent value="accounts" className="mt-6 space-y-10">
         {/* 开发者平台入口：半透明灰底的入口卡，与下面白底的账号卡区分；整卡可点 */}
