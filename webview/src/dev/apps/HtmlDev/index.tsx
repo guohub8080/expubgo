@@ -247,7 +247,7 @@ export default function HtmlDev() {
       setConnectionStatus('connected')
       setBuildState({ status: 'idle' })
 
-      // SSE 为可选增强：服务端声明 sse: false 时直接跳过；若自建最小服务未实现 /__expub/events，
+      // SSE 为可选增强：服务端声明 sse: false 时直接跳过；若自建最小服务未实现 /__expub__/events，
       // 首次建连失败则静默停用 SSE、保持 connected（仅在曾经连上后断线时才触发指数退避重连）。
       if (infoRes.value.capabilities.sse === false) return
 

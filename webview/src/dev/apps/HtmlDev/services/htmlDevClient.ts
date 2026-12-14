@@ -2,11 +2,11 @@
  * html-dev 控制面客户端（纯 fetch + EventSource，无 Cookie，Web 与 Tauri 2 打包版通用）。
  *
  * 所有请求均由 ExPubGo 主动发向目标开发服务器（baseUrl）：
- * 1. GET  /__expub/info      握手与协议版本校验
- * 2. POST /__expub/ticket    有 Token 时换取短效票据（供 EventSource 与 iframe 免 Cookie 使用）
- * 3. GET  /__expub/entries   拉取分组与条目清单
- * 4. GET  /__expub/events    订阅 SSE 实时事件流
- * 5. POST /__expub/flatten   按能力位调用可选服务端拍平
+ * 1. GET  /__expub__/info      握手与协议版本校验
+ * 2. POST /__expub__/ticket    有 Token 时换取短效票据（供 EventSource 与 iframe 免 Cookie 使用）
+ * 3. GET  /__expub__/entries   拉取分组与条目清单
+ * 4. GET  /__expub__/events    订阅 SSE 实时事件流
+ * 5. POST /__expub__/flatten   按能力位调用可选服务端拍平
  */
 import { defaultTo } from 'es-toolkit/compat'
 import { isNotNil, isPlainObject, isString } from 'es-toolkit/predicate'

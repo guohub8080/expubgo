@@ -1,7 +1,7 @@
 /** @jsxImportSource react */
 /**
  * 本地草稿箱左栏：纯粹的本地条目列表 + 档案文件夹（FolderCard）本地分组切换。
- * 100% 沿用原 ArticleViewer SideList 的卡片、灰底顶栏、封面双比例缩略图与蓝底选中行视觉。
+ * 100% 沿用原 ArticleViewer SideList 的卡片、灰底顶栏与蓝底选中行视觉。
  */
 import { useRef, useState, type ChangeEvent } from 'react'
 import { useNavigate } from 'react-router'
@@ -35,7 +35,6 @@ import { Input } from '@shadcn/components/ui/input.tsx'
 import { cn } from '@shadcn/lib/utils'
 import { getDayjs } from '@dev/utils/utDateTime/exDayjs'
 import routerPaths from '@dev/router/paths'
-import { coverListItemStyle } from '@apps/ArticleViewer/components/ActionPanel/coverCrop'
 import { useArticleViewerStore } from '@apps/ArticleViewer/store/useArticleViewerStore'
 import { LocalGroupEditDialog } from '@apps/WechatSettings/LocalGroupsTab'
 import { type I_LocalDraftGroup } from '../store/localGroupStore'
@@ -105,7 +104,7 @@ export default function LocalDraftSideList({
   isInDrawer = false,
 }: I_LocalDraftSideListProps) {
   const navigate = useNavigate()
-  const { isSideListShowCover, isSideListShowSubtitle, isSideListShowStamp, isSideListStampDetail } = useArticleViewerStore()
+  const { isSideListShowSubtitle, isSideListShowStamp, isSideListStampDetail } = useArticleViewerStore()
 
   const [isShowGroupDialog, setIsShowGroupDialog] = useState(false)
   const [isShowCreateGroupDialog, setIsShowCreateGroupDialog] = useState(false)
@@ -291,8 +290,6 @@ export default function LocalDraftSideList({
               filteredItems.map((item) => {
                 const isSelected = isNotNil(activeItem) && activeItem.id === item.id
                 const stampDayjs = getDayjs(item.updatedAt)
-                const cover = item.cover
-                const isHasCover = isSideListShowCover && isNotNil(cover) && cover.url.trim() !== ''
                 const html = resolveDraftHtml(item)
 
                 return (
@@ -306,24 +303,6 @@ export default function LocalDraftSideList({
                     )}
                   >
                     <div className="min-w-0 flex-1 space-y-2">
-                      {isHasCover && isNotNil(cover) && (() => {
-                        const isHas235 = isNotNil(cover.crops?.picCrop_235_1)
-                        const isHas11 = isNotNil(cover.crops?.picCrop_1_1)
-                        const isDeclared = isHas235 || isHas11
-                        return (
-                          <div className="flex gap-3" style={{ aspectRatio: '3.35 / 1' }}>
-                            <div
-                              className="min-w-0 flex-[2.35] overflow-hidden rounded-md bg-muted"
-                              style={isDeclared && !isHas235 ? void 0 : coverListItemStyle(cover, 'picCrop_235_1')}
-                            />
-                            <div
-                              className="min-w-0 flex-1 overflow-hidden rounded-md bg-muted"
-                              style={isDeclared && !isHas11 ? void 0 : coverListItemStyle(cover, 'picCrop_1_1')}
-                            />
-                          </div>
-                        )
-                      })()}
-
                       <h3
                         className={cn(
                           'text-left text-sm font-medium leading-snug',

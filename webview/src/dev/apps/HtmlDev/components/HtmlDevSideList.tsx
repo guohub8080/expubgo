@@ -311,7 +311,7 @@ export default function HtmlDevSideList({
           <div className="space-y-2.5 rounded-lg border border-destructive/25 bg-destructive/6 p-3 text-xs">
             <p className="font-medium text-destructive">连接失败</p>
             <p className="leading-relaxed text-destructive/90">
-              {isNotNil(connectionError) ? connectionError : '请检查服务器是否已启动且支持 /__expub/info'}
+              {isNotNil(connectionError) ? connectionError : '请检查服务器是否已启动且支持 /__expub__/info'}
             </p>
             <div className="flex gap-1.5 pt-1">
               <Button type="button" size="sm" variant="outline" className="h-7 flex-1 text-xs" onClick={onReconnect}>

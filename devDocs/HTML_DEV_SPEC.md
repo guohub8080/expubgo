@@ -38,7 +38,7 @@
 | 目标服务器（Dev Server） | 开发者自行启动并监听的服务端（提供 `baseUrl`），负责编译、HMR、控制面接口与活预览页 |
 | 端点（Endpoint） | 保存在 ExPubGo 的一条服务器配置：`{ id, name, baseUrl, token? }` |
 | 条目（Entry） | 目标服务器暴露的一篇 HTML/SVG 文档或组件页，对应一个活预览相对路径 `previewPath` |
-| 控制面（Control Plane） | ExPubGo 主动请求目标服务器的 HTTP JSON + SSE 通道（前缀 `/__expub/`） |
+| 控制面（Control Plane） | ExPubGo 主动请求目标服务器的 HTTP JSON + SSE 通道（前缀 `/__expub__/`） |
 | 数据面（Data Plane） | ExPubGo ⇄ 预览 iframe 之间的 `postMessage` 通道（复用 `@guohub8080/expub-tool/protocol`） |
 
 ---
@@ -51,10 +51,10 @@
 2. 在 ExPubGo `/html-dev` 中添加或选择端点（也支持 URL 参数快捷拉起 `?server=http://127.0.0.1:4321`），点击连接：
    ```text
    disconnected ─(连接)→ connecting
-     │  1. GET  /__expub/info      握手：校验 protocolVersion 与 capabilities
-     │  2. GET  /__expub/entries   拉取分组与条目清单
-     │  3. (若有 token) POST /__expub/ticket  换取短效票据（供 SSE / iframe 使用）
-     │  4. GET  /__expub/events    建立 SSE 实时事件流
+     │  1. GET  /__expub__/info      握手：校验 protocolVersion 与 capabilities
+     │  2. GET  /__expub__/entries   拉取分组与条目清单
+     │  3. (若有 token) POST /__expub__/ticket  换取短效票据（供 SSE / iframe 使用）
+     │  4. GET  /__expub__/events    建立 SSE 实时事件流
      ▼
    connected ──(选中条目)──→ 挂载 <iframe src="{baseUrl}{entry.previewPath}">
      │                        iframe 内 mountExPubSource() 打通 postMessage 数据面
@@ -69,13 +69,13 @@ Tauri 2 现有配置已满足直连前提（`tauri.conf.json` 已设 `csp: null`
 
 1. **CORS 动态回显 `Origin`（必须放行 `tauri://localhost`）**：
    - macOS Tauri 2 打包版的页面 `Origin` 为 `tauri://localhost`，Windows 为 `http://tauri.localhost` / `https://tauri.localhost`。
-   - 服务端对 `/__expub/*` 响应与 `OPTIONS` 预检必须回显请求 `Origin`（或返回 `*`），不可硬编码只放行 `http://localhost`；并附带：
+   - 服务端对 `/__expub__/*` 响应与 `OPTIONS` 预检必须回显请求 `Origin`（或返回 `*`），不可硬编码只放行 `http://localhost`；并附带：
      - `Access-Control-Allow-Headers: Content-Type, Authorization`
      - `Access-Control-Allow-Methods: GET, POST, OPTIONS`
      - `Access-Control-Allow-Private-Network: true`（允许公网 HTTPS 部署的 ExPubGo 访问本机 `127.0.0.1`）
 2. **鉴权禁止依赖跨协议 Cookie（WKWebView ITP 必拦）**：
    - 普通 `fetch` 请求统一通过请求头 `Authorization: Bearer <token>` 鉴权；
-   - 原生 `EventSource` 与 `<iframe>` 无法自定义 Header：需要鉴权时，壳子先用 Bearer Token 调一次 `POST /__expub/ticket` 换一枚短效不透明票据 `{ ticket, expiresAt }`，以 `?ticket=<ticket>` 挂在 `/__expub/events` 与预览页 URL 上（断线重连自动重换；本机免鉴权模式完全跳过）。
+   - 原生 `EventSource` 与 `<iframe>` 无法自定义 Header：需要鉴权时，壳子先用 Bearer Token 调一次 `POST /__expub__/ticket` 换一枚短效不透明票据 `{ ticket, expiresAt }`，以 `?ticket=<ticket>` 挂在 `/__expub__/events` 与预览页 URL 上（断线重连自动重换；本机免鉴权模式完全跳过）。
 3. **浏览器混合内容边界**：
    - 公网 HTTPS 网页版可直连本机 `http://localhost` / `http://127.0.0.1`；若连接局域网/远程明文 `http://192.168.x.x`，公网 HTTPS 网页版会受浏览器混合内容拦截，此时用远程 HTTPS 或 Tauri 2 桌面版即可直通。
 
@@ -85,11 +85,11 @@ Tauri 2 现有配置已满足直连前提（`tauri.conf.json` 已设 `csp: null`
 
 协议分为**控制面**与**数据面**两层，职责零重叠；所有结构遵守「收到未知字段/未知事件静默忽略」的前向兼容约定。
 
-### 4.1 控制面协议（ExPubGo → 目标服务器，HTTP JSON + SSE，前缀 `/__expub/`）
+### 4.1 控制面协议（ExPubGo → 目标服务器，HTTP JSON + SSE，前缀 `/__expub__/`）
 
 当前控制面协议版本：`protocolVersion: 1`。
 
-#### ① `GET /__expub/info` — 握手与能力发现
+#### ① `GET /__expub__/info` — 握手与能力发现
 
 ```json
 {
@@ -113,14 +113,14 @@ Tauri 2 现有配置已满足直连前提（`tauri.conf.json` 已设 `csp: null`
 ```
 
 - `capabilities` 按实声明，壳子据此开关对应交互，不强求所有自定义服务器实现全部可选端点。
-- **最小自建服务器（不限语言、不限框架、零 `entriesDir` 约束）**只需提供 3 样东西：`GET /__expub/info`（返回名字/头像/能力）、`GET /__expub/entries`（返回有哪些内容与各自预览路径）、以及对应的预览页（挂载 `mountExPubSource()` 即可把 HTML 和 XRay 吐给 ExPubGo）；`/__expub/events`（SSE）与 `/__expub/ticket` 均为可选增强。
+- **最小自建服务器（不限语言、不限框架、零 `entriesDir` 约束）**只需提供 3 样东西：`GET /__expub__/info`（返回名字/头像/能力）、`GET /__expub__/entries`（返回有哪些内容与各自预览路径）、以及对应的预览页（挂载 `mountExPubSource()` 即可把 HTML 和 XRay 吐给 ExPubGo）；`/__expub__/events`（SSE）与 `/__expub__/ticket` 均为可选增强。
 
-#### ② `POST /__expub/ticket` — 短效票据兑换（仅 `authRequired: true` 时使用）
+#### ② `POST /__expub__/ticket` — 短效票据兑换（仅 `authRequired: true` 时使用）
 
 - 请求头：`Authorization: Bearer <token>`
 - 响应：`{ "ticket": "<opaque-short-lived-token>", "expiresAt": 1765700000000 }`
 
-#### ③ `GET /__expub/entries` — 分组与条目清单
+#### ③ `GET /__expub__/entries` — 分组与条目清单
 
 ```json
 {
@@ -138,7 +138,7 @@ Tauri 2 现有配置已满足直连前提（`tauri.conf.json` 已设 `csp: null`
       "cover": { "url": "https://..." },
       "tags": ["EDM", "SVG"],
       "sourcePath": "src/entries/newsletter-2026-q4/index.tsx",
-      "previewPath": "/__expub/preview/newsletter-2026-q4"
+      "previewPath": "/__expub__/preview/newsletter-2026-q4"
     }
   ]
 }
@@ -147,17 +147,17 @@ Tauri 2 现有配置已满足直连前提（`tauri.conf.json` 已设 `csp: null`
 - `cover`、`subtitle`、`author`、`tags`、`sourcePath` 均为可选字段（邮件/纯 SVG 场景无需硬凑微信字段）。
 - 壳子将 `${baseUrl}${entry.previewPath}`（带可选 `?ticket=...`）作为中栏 `<iframe>` 的地址。
 
-#### ④ `GET /__expub/events` — SSE 实时事件流
+#### ④ `GET /__expub__/events` — SSE 实时事件流
 
 响应 `Content-Type: text/event-stream`，`data` 为 JSON：
 
 | `event` 名 | 载荷 | 壳子响应 |
 |---|---|---|
-| `entries-changed` | `{ reason: "add" \| "remove" \| "update", entryIds?: string[] }` | 重新拉取 `/__expub/entries` 刷新左栏，不打断当前预览 |
+| `entries-changed` | `{ reason: "add" \| "remove" \| "update", entryIds?: string[] }` | 重新拉取 `/__expub__/entries` 刷新左栏，不打断当前预览 |
 | `build-status` | `{ status: "idle" \| "building" \| "error", entryId?: string, error?: { message, file?, line?, column?, frame? } }` | 更新状态灯；报错时在中栏叠加清晰错误栈 |
 | `heartbeat` | `{ ts: number }` | 保活（建议 20s 一次），超时进入 `reconnecting` |
 
-#### ⑤ `POST /__expub/flatten` — 可选：服务端拍平导出（`capabilities.flatten === true`）
+#### ⑤ `POST /__expub__/flatten` — 可选：服务端拍平导出（`capabilities.flatten === true`）
 
 - 请求：`{ "entryId": "newsletter-2026-q4", "writeToDisk": false }`
 - 响应：
@@ -229,15 +229,15 @@ Tauri 2 现有配置已满足直连前提（`tauri.conf.json` 已设 `csp: null`
    - 导出运行时校验器 `validateDevServerInfo()`、`validateDevServerEntries()`。
 2. **官方参考 Vite 插件（`src/dev-server/index.ts`，独立子路径 `@guohub8080/expub-tool/dev-server`）**：
    - 通过 `vite.config.ts` 的 `preserveModules` + `package.json` 的 `./dev-server` 子路径严格隔离，不进入 `.` / `./protocol` / `./html` / `./smil` 等浏览器入口；
-   - `configureServer` 注册 `/__expub/info`、`/entries`、`/events`、`/ticket`、`/flatten` 中间件（统一处理动态 CORS + PNA + Bearer/Ticket 鉴权）；
-   - 虚拟预览页 `/__expub/preview/:id` + `virtual:expub-dev-preview/:id`：自动加载条目源码、渲染 JSX、挂载 `mountExPubSource()` 与 React Fast Refresh，条目作者零样板代码；
+   - `configureServer` 注册 `/__expub__/info`、`/entries`、`/events`、`/ticket`、`/flatten` 中间件（统一处理动态 CORS + PNA + Bearer/Ticket 鉴权）；
+   - 虚拟预览页 `/__expub__/preview/:id` + `virtual:expub-dev-preview/:id`：自动加载条目源码、渲染 JSX、挂载 `mountExPubSource()` 与 React Fast Refresh，条目作者零样板代码；
    - 借助 Vite `server.watcher` 在条目增删改时广播 SSE `entries-changed` 与 `build-status`。
 
 ### 6.2 `expubgo`（`/html-dev` 工作台壳子）
 
 - 新增独立模块 `webview/src/dev/apps/HtmlDev/`（路由 `/html-dev/:serverId?/:entryId?`，位于通用工具/开发分组，不绑死微信公众号专区）：
   - `store/useHtmlDevStore.ts`：端点列表持久化、连接状态机、SSE 订阅状态、当前条目与来自 iframe 的远端 XRay 条目快照；
-  - `services/htmlDevClient.ts`：封装 `/__expub/info`、`/entries`、`/ticket`、`/events`、`/flatten` 与 Bearer/Ticket 鉴权（纯 `fetch` + `EventSource`，Web 与 Tauri 2 通用）；
+  - `services/htmlDevClient.ts`：封装 `/__expub__/info`、`/entries`、`/ticket`、`/events`、`/flatten` 与 Bearer/Ticket 鉴权（纯 `fetch` + `EventSource`，Web 与 Tauri 2 通用）；
   - `components/HtmlDevIframePreview.tsx`：自适应高度 iframe 容器，接入 `subscribeExPubReports`、`sendExPubSvgClock`、`sendExPubTouchBridge`、`sendExPubXrayUpdate`、`requestExPubHtml`；
   - `components/HtmlDevActionPanel.tsx`：复用 `PanelTabBar` / `PanelCard` / `SectionHead` 与抽取共享的 XRay 检查器 UI，提供通用复制/导出 HTML、富文本与可选「转存本地草稿箱」；
   - `components/EndpointDialog.tsx`：服务器端点增删改与连通性测试弹窗。

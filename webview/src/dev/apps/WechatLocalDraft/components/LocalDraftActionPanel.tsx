@@ -4,17 +4,15 @@
  * 可折叠区块头（SectionHead）与贴底操作表（ButtonTable）。
  *
  * 两枚 Tab 直接控制中栏视图：
- * - 草稿（DocPenIcon）：中栏显示 Monaco HTML 编辑器，右栏管基本信息、编辑器设置与封面图；
+ * - 草稿（DocPenIcon）：中栏显示 Monaco HTML 编辑器，右栏管基本信息与编辑器设置；
  * - 预览（EyeIcon）：中栏显示编译渲染后的 HTML 画布，右栏管宽/边距/底色/边框/图片弹出与 SVG 触摸冻结。
  */
 import { useRef, useState, type ChangeEvent, type ReactNode } from 'react'
 import {
   Check,
   Copy,
-  Crop,
   FileCode,
   FileUp,
-  Image as ImageIcon,
   Loader2,
   Pause,
   Play,
@@ -29,7 +27,7 @@ import toast from 'react-hot-toast'
 import { defaultTo } from 'es-toolkit/compat'
 import { isNil, isNotNil } from 'es-toolkit/predicate'
 import { Button } from '@shadcn/components/ui/button.tsx'
-import { ButtonGroup, ButtonGroupItem, ButtonTable, ButtonTableRow } from '@shadcn/components/ui/button-group.tsx'
+import { ButtonGroupItem, ButtonTable, ButtonTableRow } from '@shadcn/components/ui/button-group.tsx'
 import { Input } from '@shadcn/components/ui/input.tsx'
 import { Label } from '@shadcn/components/ui/label.tsx'
 import { Popover, PopoverContent, PopoverTrigger } from '@shadcn/components/ui/popover.tsx'
@@ -65,9 +63,6 @@ import {
   svgClockRef,
   useArticleViewerStore,
 } from '@apps/ArticleViewer/store/useArticleViewerStore'
-import { CoverCropEditor } from '@dev/components/wechatCoverCrop/CoverCropEditor'
-import { CoverConfigDialog, CoverConfigDialogFooter, CoverSourceRow } from '@dev/components/wechatCoverCrop/CoverConfigDialog'
-import { coverPreviewStyle, type CoverCropTuple, type CoverRatioKey } from '@dev/components/wechatCoverCrop/cropModel'
 import type { I_LocalDraftGroup } from '../store/localGroupStore'
 import {
   resolveDraftHtml,
@@ -97,7 +92,7 @@ interface I_LocalDraftActionPanelProps {
   onChangeEditorTheme: (theme: T_LocalEditorThemeId) => void
   onUpdateDraft: (
     id: string,
-    patch: Partial<Pick<I_LocalDraftItem, 'groupId' | 'title' | 'subtitle' | 'author' | 'cover' | 'html' | 'note'>>,
+    patch: Partial<Pick<I_LocalDraftItem, 'groupId' | 'title' | 'subtitle' | 'author' | 'html' | 'note'>>,
   ) => void
   onImportHtmlFile: (props: { fileName: string; html: string }) => void
   onRemoveDraft: (id: string) => void
@@ -143,22 +138,6 @@ function isLightColor(color: string): boolean {
   if (isNil(hexMatch)) return false
   const [, r, g, b] = hexMatch
   return (parseInt(r, 16) * 299 + parseInt(g, 16) * 587 + parseInt(b, 16) * 114) / 1000 > 128
-}
-
-function tryHttpUrl(raw: string): string | null {
-  const trimmed = raw.trim()
-  if (trimmed === '') return null
-  const withScheme = trimmed.startsWith('//')
-    ? `https:${trimmed}`
-    : /^[a-z][a-z0-9+.-]*:/i.test(trimmed)
-      ? trimmed
-      : `https://${trimmed}`
-  try {
-    const parsed = new URL(withScheme)
-    return parsed.protocol === 'http:' || parsed.protocol === 'https:' ? parsed.toString() : null
-  } catch {
-    return null
-  }
 }
 
 const DARK_EDITOR_THEMES = MONACO_EDITOR_THEMES.filter((item) => item.group === 'dark')
@@ -250,27 +229,6 @@ export default function LocalDraftActionPanel({
   const [freezeSec, setFreezeSec] = useState(30)
   const fileInputRef = useRef<HTMLInputElement>(null)
 
-  // 封面图设置弹窗（沿用 CoverCropEditor，落盘到 item.cover）
-  const [isShowCoverDialog, setIsShowCoverDialog] = useState(false)
-  const [draftCoverUrl, setDraftCoverUrl] = useState('')
-  const [draftCoverCrops, setDraftCoverCrops] = useState<Partial<Record<CoverRatioKey, CoverCropTuple>>>({})
-  const [coverImgStatus, setCoverImgStatus] = useState<{ state: 'idle' | 'loading' | 'ok' | 'error'; w?: number; h?: number }>({ state: 'idle' })
-
-  const currentCoverUrl = defaultTo(item?.cover?.url, '')
-  const currentCoverBig = item?.cover?.crops?.picCrop_235_1
-  const currentCoverSmall = item?.cover?.crops?.picCrop_1_1
-  const isCurrentCoverValid = isNotNil(tryHttpUrl(currentCoverUrl))
-  const resolvedDraftUrl = tryHttpUrl(draftCoverUrl)
-  const isDraftUrlInvalid = draftCoverUrl.trim() !== '' && isNil(resolvedDraftUrl)
-
-  const openCoverDialog = () => {
-    if (isNil(item)) return
-    setDraftCoverUrl(currentCoverUrl)
-    setDraftCoverCrops(isNotNil(item.cover?.crops) ? { ...item.cover.crops } : {})
-    setCoverImgStatus({ state: isCurrentCoverValid ? 'loading' : 'idle' })
-    setIsShowCoverDialog(true)
-  }
-
   const handleCopyRichText = async () => {
     if (isNotNil(copying) || html.trim() === '') return
     setCopying('rich')
@@ -322,7 +280,6 @@ export default function LocalDraftActionPanel({
 
   const isMetaCollapsed = defaultTo(sectionCollapsed.draftMeta, false)
   const isEditorCollapsed = defaultTo(sectionCollapsed.draftEditor, true)
-  const isCoverCollapsed = defaultTo(sectionCollapsed.draftCover, true)
   const isSvgCollapsed = defaultTo(sectionCollapsed.draftSvg, true)
   const currentThemeMeta = getMonacoEditorThemeMeta(editorTheme)
 
@@ -503,65 +460,6 @@ export default function LocalDraftActionPanel({
                       </div>
                     )}
                   </div>
-
-                  {/* 封面图（2.35:1 & 1:1 微信归一化裁剪） */}
-                  {isNotNil(item) && (
-                    <div className="space-y-3 border-b px-5 pb-3">
-                      <SectionHead
-                        title="封面图"
-                        value={isCurrentCoverValid ? '已设置' : '未设置'}
-                        isCollapsed={isCoverCollapsed}
-                        onToggle={() => onToggleDraftSection({ key: 'draftCover', isDefaultCollapsed: true })}
-                      />
-                      {!isCoverCollapsed && (
-                        <div className="space-y-2.5">
-                          <div className="flex gap-3">
-                            <div
-                              className="flex-[2.35_1_0%] cursor-pointer overflow-hidden rounded-md border bg-muted/40"
-                              style={{ aspectRatio: '2.35 / 1' }}
-                              onClick={openCoverDialog}
-                            >
-                              {isCurrentCoverValid ? (
-                                isNotNil(currentCoverBig) ? (
-                                  <div className="h-full w-full" style={coverPreviewStyle(currentCoverUrl, currentCoverBig)} />
-                                ) : (
-                                  <img src={currentCoverUrl} alt="封面预览" className="h-full w-full object-cover" />
-                                )
-                              ) : (
-                                <div className="flex h-full w-full flex-col items-center justify-center gap-1 text-muted-foreground">
-                                  <ImageIcon className="size-4 opacity-50" />
-                                  <span className="text-[11px]">未设置</span>
-                                </div>
-                              )}
-                            </div>
-                            <div
-                              className="flex-1 cursor-pointer overflow-hidden rounded-md border bg-muted/40"
-                              style={{ aspectRatio: '1 / 1' }}
-                              onClick={openCoverDialog}
-                            >
-                              {isCurrentCoverValid ? (
-                                isNotNil(currentCoverSmall) ? (
-                                  <div className="h-full w-full" style={coverPreviewStyle(currentCoverUrl, currentCoverSmall)} />
-                                ) : (
-                                  <img src={currentCoverUrl} alt="封面 1:1 预览" className="h-full w-full object-cover" />
-                                )
-                              ) : (
-                                <div className="flex h-full w-full items-center justify-center text-muted-foreground">
-                                  <ImageIcon className="size-4 opacity-50" />
-                                </div>
-                              )}
-                            </div>
-                          </div>
-                          <ButtonGroup>
-                            <ButtonGroupItem className="h-9" onClick={openCoverDialog}>
-                              <Crop className="size-4" />
-                              配置封面图
-                            </ButtonGroupItem>
-                          </ButtonGroup>
-                        </div>
-                      )}
-                    </div>
-                  )}
                 </>
               )}
 
@@ -1011,66 +909,6 @@ export default function LocalDraftActionPanel({
           </div>
         </div>
       </PanelCard>
-
-      {/* 封面裁剪弹窗 */}
-      {isNotNil(item) && (
-        <CoverConfigDialog isOpen={isShowCoverDialog} onOpenChange={setIsShowCoverDialog}>
-          <CoverSourceRow label="图片地址" status={coverImgStatus} isInvalid={isDraftUrlInvalid} invalidText="请输入有效图片链接">
-            <input
-              value={draftCoverUrl}
-              onChange={(e) => {
-                setDraftCoverUrl(e.target.value)
-                setDraftCoverCrops({})
-                setCoverImgStatus({ state: isNotNil(tryHttpUrl(e.target.value)) ? 'loading' : 'idle' })
-              }}
-              placeholder="https://mmbiz.qpic.cn/..."
-              className="h-full min-w-0 flex-1 border-0 bg-transparent pl-2.5 pr-2 font-mono text-xs outline-none"
-            />
-          </CoverSourceRow>
-          <div className="grid grid-cols-1 items-start gap-4 md:grid-cols-2">
-            <div className="min-w-0">
-              <CoverCropEditor
-                label="文章封面"
-                description="900 × 383"
-                aspect={2.35}
-                url={defaultTo(resolvedDraftUrl, '')}
-                crop={defaultTo(draftCoverCrops.picCrop_235_1, null)}
-                onChange={(c) => setDraftCoverCrops((prev) => ({ ...prev, picCrop_235_1: c }))}
-                onImgStatus={(isOk, w, h) => setCoverImgStatus(isOk ? { state: 'ok', w, h } : { state: 'error' })}
-              />
-            </div>
-            <div className="min-w-0">
-              <CoverCropEditor
-                label="分享卡片与列表"
-                description="383 × 383"
-                aspect={1}
-                url={defaultTo(resolvedDraftUrl, '')}
-                crop={defaultTo(draftCoverCrops.picCrop_1_1, null)}
-                onChange={(c) => setDraftCoverCrops((prev) => ({ ...prev, picCrop_1_1: c }))}
-                onImgStatus={(isOk, w, h) => setCoverImgStatus(isOk ? { state: 'ok', w, h } : { state: 'error' })}
-              />
-            </div>
-          </div>
-          <CoverConfigDialogFooter
-            onRemove={() => {
-              onUpdateDraft(item.id, { cover: void 0 })
-              setIsShowCoverDialog(false)
-            }}
-            onCancel={() => setIsShowCoverDialog(false)}
-            onConfirm={() => {
-              if (isNil(resolvedDraftUrl)) {
-                onUpdateDraft(item.id, { cover: void 0 })
-              } else {
-                const big = draftCoverCrops.picCrop_235_1
-                const small = draftCoverCrops.picCrop_1_1
-                const crops = isNotNil(big) && isNotNil(small) ? { picCrop_235_1: big, picCrop_1_1: small } : void 0
-                onUpdateDraft(item.id, { cover: { url: resolvedDraftUrl, ...(isNotNil(crops) ? { crops } : {}) } })
-              }
-              setIsShowCoverDialog(false)
-            }}
-          />
-        </CoverConfigDialog>
-      )}
 
       {/* 删除确认弹窗 */}
       {isNotNil(item) && (

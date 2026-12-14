@@ -10,10 +10,7 @@ import { atom, useAtomValue, useSetAtom } from 'jotai'
 import { atomWithStorage } from 'jotai/utils'
 import { defaultTo } from 'es-toolkit/compat'
 import { isNil, isNotNil } from 'es-toolkit/predicate'
-import {
-  createExPubArticleId,
-  type I_WechatCover,
-} from '@guohub8080/expub-tool/protocol'
+import { createExPubArticleId } from '@guohub8080/expub-tool/protocol'
 import { ARTICLE_VIEWER_LAYOUT } from '@apps/ArticleViewer/store/useArticleViewerStore'
 import { DEFAULT_LOCAL_GROUP_ID } from './localGroupStore'
 import {
@@ -42,7 +39,6 @@ export interface I_LocalDraftItem {
   title: string
   subtitle?: string
   author?: string
-  cover?: I_WechatCover
   /** 静态 HTML 正文源码 */
   html: string
   note?: string
@@ -159,7 +155,7 @@ export function useWechatLocalDraftStore() {
 
   const updateDraft = (
     id: string,
-    patch: Partial<Pick<I_LocalDraftItem, 'groupId' | 'title' | 'subtitle' | 'author' | 'cover' | 'html' | 'note'>>,
+    patch: Partial<Pick<I_LocalDraftItem, 'groupId' | 'title' | 'subtitle' | 'author' | 'html' | 'note'>>,
   ) => {
     setItems((prev) =>
       prev.map((item) =>
