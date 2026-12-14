@@ -2,11 +2,11 @@
 /**
  * html-dev 高级开发主页面（/html-dev/:serverId?/:entryId?）。
  *
- * 严格遵循 HTML_DEV_SPEC：
+ * 严格遵循 HTML_DEV_SPEC（零 iframe 原生 DOM 直挂架构）：
  * - 与微信不绑定，服务于通用静态 HTML / SVG 活组件开发（微信推文、邮件 EDM、独立页面均适用）；
- * - 单向寻址：由 ExPubGo 记录对方服务器地址（baseUrl）并主动发起握手、拉取条目与 SSE 订阅；
- * - 数据面（高度自适应、元数据、图片弹窗、SVG 时钟、触摸桥、XRay 实时调参、提取 HTML）
- *   全量复用 @guohub8080/expub-tool/protocol。
+ * - 单向寻址：由 ExPubGo 记录对方服务器地址（baseUrl）并主动发起握手、拉取条目与载荷、订阅 SSE；
+ * - 零 iframe、零 postMessage：远端 HTML 或工厂式 TSX 模块直接挂进宿主自身的 `<article>` 画布，
+ *   共享同一 React 与 `xrayStore` 实例，图片弹窗、SVG 时钟、触摸桥、XRay 画布框选与复制出货全部原生直连 DOM。
  */
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router'
@@ -18,12 +18,15 @@ import { isNil, isNotNil } from 'es-toolkit/predicate'
 import { useExPubSettings } from '@guohub8080/expub-suitekit'
 import { ExPubNavbarSlot } from '@guohub8080/expub-suitekit/layout'
 import { normalizeDevServerBaseUrl } from '@guohub8080/expub-tool/protocol'
+import { useExPubSvgClock } from '@guohub8080/expub-tool/protocol-hook'
+import { useXrayEntries } from '@guohub8080/expub-tool/xray'
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@shadcn/components/ui/sheet.tsx'
 import routerPaths from '@dev/router/paths'
 import { ImgPopSim } from '@apps/ArticleViewer/components/ImgPopSim'
 import {
   ARTICLE_VIEWER_LAYOUT,
   previewWidthAtom,
+  svgClockRef,
   useArticleViewerStore,
 } from '@apps/ArticleViewer/store/useArticleViewerStore'
 import { DEFAULT_LOCAL_GROUP_ID } from '@apps/WechatLocalDraft/store/localGroupStore'
@@ -42,7 +45,7 @@ import {
 import { HtmlDevNavbarActions } from './NavbarActions'
 import EndpointDialog from './components/EndpointDialog'
 import HtmlDevSideList from './components/HtmlDevSideList'
-import HtmlDevIframePreview from './components/HtmlDevIframePreview'
+import HtmlDevCanvasPreview from './components/HtmlDevCanvasPreview'
 import HtmlDevActionPanel from './components/HtmlDevActionPanel'
 
 const UNI_MARGIN = 15
@@ -69,10 +72,18 @@ export default function HtmlDev() {
   const navigate = useNavigate()
   const { width } = useWindowSize()
   const mainContainerRef = useRef<HTMLDivElement>(null)
-  const iframeWindowRef = useRef<Window | null>(null)
+  const bridgePressRef = useRef<{ target: Element; x: number; y: number } | null>(null)
 
   const { createDraft } = useWechatLocalDraftStore()
-  const { setPreviewMaxAvailableWidth, setPreviewWidth } = useArticleViewerStore()
+  const {
+    isSvgMouseBridge,
+    previewContentRef,
+    setPreviewMaxAvailableWidth,
+    setPreviewWidth,
+  } = useArticleViewerStore()
+  const xrayEntries = useXrayEntries()
+  const svgClock = useExPubSvgClock({ getRoot: () => previewContentRef.current })
+  svgClockRef.current = svgClock
 
   const {
     endpoints,
@@ -88,10 +99,9 @@ export default function HtmlDev() {
     entries,
     ticket,
     buildState,
-    xrayEntries,
     liveMeta,
-    iframeHeight,
     refreshNonce,
+    hotUpdateNonce,
     reconnectNonce,
     isMobileShowList,
     isMobileShowInspector,
@@ -107,10 +117,9 @@ export default function HtmlDev() {
     setEntries,
     setTicket,
     setBuildState,
-    setXrayEntries,
     setLiveMeta,
-    setIframeHeight,
     triggerRefresh,
+    triggerHotUpdate,
     triggerReconnect,
     setMobileList,
     setMobileInspector,
@@ -164,14 +173,74 @@ export default function HtmlDev() {
     return entries[0]
   }, [entries, entryIdParam])
 
-  // 切换条目时清理上条目的跨 iframe 活态，避免串数据
+  // 切换条目时清理上条目的临时元数据，避免串数据
   const activeEntryKey = isNotNil(activeEntry) ? `${defaultTo(activeEndpoint?.id, '')}::${activeEntry.id}` : ''
   useEffect(() => {
-    iframeWindowRef.current = null
-    setXrayEntries([])
     setLiveMeta(null)
-    setIframeHeight(520)
-  }, [activeEntryKey, setXrayEntries, setLiveMeta, setIframeHeight])
+  }, [activeEntryKey, setLiveMeta])
+
+  // 页面级鼠标→手机触摸合成桥（直连原生 previewContentRef DOM，含桌面 WKWebView 无 TouchEvent 兜底）
+  useEffect(() => {
+    if (!isSvgMouseBridge) return
+    const dispatchSyntheticTouch = (props: {
+      type: 'touchstart' | 'touchend'
+      target: Element
+      x: number
+      y: number
+    }) => {
+      let ev: Event
+      try {
+        const touch = new Touch({
+          identifier: 1,
+          target: props.target as EventTarget,
+          clientX: props.x,
+          clientY: props.y,
+        })
+        ev = new TouchEvent(props.type, {
+          bubbles: true,
+          cancelable: true,
+          composed: true,
+          touches: [touch],
+          targetTouches: [touch],
+          changedTouches: [touch],
+        })
+      } catch {
+        try {
+          ev = new TouchEvent(props.type, { bubbles: true, cancelable: true, composed: true })
+        } catch {
+          ev = new Event(props.type, { bubbles: true, cancelable: true, composed: true })
+        }
+      }
+      props.target.dispatchEvent(ev)
+    }
+
+    const onDown = (e: MouseEvent) => {
+      if (e.button !== 0) return
+      bridgePressRef.current = null
+      if ((e as MouseEvent & { sourceCapabilities?: { firesTouchEvents?: boolean } }).sourceCapabilities?.firesTouchEvents) {
+        return
+      }
+      const target = e.target instanceof Element ? e.target : null
+      if (isNil(target) || previewContentRef.current?.contains(target) !== true) return
+      bridgePressRef.current = { target, x: e.clientX, y: e.clientY }
+      dispatchSyntheticTouch({ type: 'touchstart', target, x: e.clientX, y: e.clientY })
+    }
+
+    const onUp = (e: MouseEvent) => {
+      if (e.button !== 0) return
+      const press = bridgePressRef.current
+      bridgePressRef.current = null
+      if (isNil(press)) return
+      dispatchSyntheticTouch({ type: 'touchend', target: press.target, x: press.x, y: press.y })
+    }
+
+    document.addEventListener('mousedown', onDown)
+    document.addEventListener('mouseup', onUp)
+    return () => {
+      document.removeEventListener('mousedown', onDown)
+      document.removeEventListener('mouseup', onUp)
+    }
+  }, [isSvgMouseBridge, previewContentRef])
 
   // 核心连接状态机：握手 info → 兑换 ticket → 拉 entries → 订阅 SSE（断线指数退避重连）
   useEffect(() => {
@@ -265,6 +334,7 @@ export default function HtmlDev() {
           if (isDisposed) return
           if (event.event === 'entries-changed') {
             void loadEntries()
+            triggerHotUpdate()
           } else if (event.event === 'build-status') {
             setBuildState({
               status: event.data.status,
@@ -415,7 +485,6 @@ export default function HtmlDev() {
     xrayEntries,
     panelTab,
     sectionCollapsed,
-    iframeWindowRef,
     onChangeTab: setPanelTab,
     onToggleSection: toggleSection,
     onRefreshPreview: triggerRefresh,
@@ -503,19 +572,17 @@ export default function HtmlDev() {
             minWidth: 0,
           }}
         >
-          <HtmlDevIframePreview
+          <HtmlDevCanvasPreview
             endpoint={activeEndpoint}
             entry={activeEntry}
             ticket={ticket}
             connectionStatus={connectionStatus}
             connectionError={connectionError}
             buildState={buildState}
-            iframeHeight={iframeHeight}
+            panelTab={panelTab}
             refreshNonce={refreshNonce}
-            iframeWindowRef={iframeWindowRef}
-            onHeightChange={setIframeHeight}
+            hotUpdateNonce={hotUpdateNonce}
             onMetaChange={setLiveMeta}
-            onXrayEntriesChange={setXrayEntries}
             onOpenConnectDialog={() => {
               setEditingEndpoint(null)
               setIsEndpointDialogOpen(true)

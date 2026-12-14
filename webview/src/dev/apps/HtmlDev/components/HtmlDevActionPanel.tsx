@@ -2,7 +2,7 @@
 /**
  * html-dev 右栏：文件夹双 Tab（预览 / XRay）+ 通用 HTML/SVG 仿真与出货操作表。
  */
-import { useState, type MutableRefObject, type ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import {
   Check,
   Copy,
@@ -22,14 +22,11 @@ import { defaultTo } from 'es-toolkit/compat'
 import { isNil, isNotNil } from 'es-toolkit/predicate'
 import {
   buildDevServerUrl,
-  requestExPubHtml,
-  sendExPubSvgClock,
-  sendExPubXrayUpdate,
-  type I_ArticleMeta,
   type I_DevServerEntry,
   type I_DevServerInfo,
+  type I_DevServerPayloadMeta,
 } from '@guohub8080/expub-tool/protocol'
-import type { I_XrayEntry } from '@guohub8080/expub-tool/xray'
+import { xrayStore, type I_XrayEntry } from '@guohub8080/expub-tool/xray'
 import { Badge } from '@shadcn/components/ui/badge.tsx'
 import { Button } from '@shadcn/components/ui/button.tsx'
 import { ButtonGroup, ButtonGroupItem, ButtonTable, ButtonTableRow } from '@shadcn/components/ui/button-group.tsx'
@@ -51,6 +48,7 @@ import PanelCard from '@apps/ArticleViewer/components/ActionPanel/PanelCard'
 import SectionHead from '@apps/ArticleViewer/components/ActionPanel/SectionHead'
 import {
   ARTICLE_VIEWER_LAYOUT,
+  svgClockRef,
   useArticleViewerStore,
 } from '@apps/ArticleViewer/store/useArticleViewerStore'
 import { requestDevServerFlatten } from '../services/htmlDevClient'
@@ -62,11 +60,10 @@ interface I_HtmlDevActionPanelProps {
   serverInfo: I_DevServerInfo | null
   ticket: string | null
   entry: I_DevServerEntry | null
-  liveMeta: I_ArticleMeta | null
+  liveMeta: I_DevServerPayloadMeta | null
   xrayEntries: I_XrayEntry[]
   panelTab: T_HtmlDevPanelTab
   sectionCollapsed: Record<string, boolean>
-  iframeWindowRef: MutableRefObject<Window | null>
   isInDrawer?: boolean
   onChangeTab: (tab: T_HtmlDevPanelTab) => void
   onToggleSection: (props: { key: string; isDefaultCollapsed: boolean }) => void
@@ -112,7 +109,6 @@ export default function HtmlDevActionPanel({
   xrayEntries,
   panelTab,
   sectionCollapsed,
-  iframeWindowRef,
   isInDrawer = false,
   onChangeTab,
   onToggleSection,
@@ -130,6 +126,7 @@ export default function HtmlDevActionPanel({
     setPreviewBorderColor,
     previewBackgroundColor,
     setPreviewBackgroundColor,
+    previewContentRef,
     isSvgMouseBridge,
     setIsSvgMouseBridge,
     isImgPopSim,
@@ -157,14 +154,12 @@ export default function HtmlDevActionPanel({
     xray: <SlidersHorizontal className="size-3.5" />,
   }
 
-  /** 实时向预览 iframe 请求当前成品 HTML（含当前 XRay 活值）；必要时回退服务端 /flatten */
+  /** 直接从宿主画布 `<article>` 读取当前实时 DOM HTML（含当前 XRay 活值，零 postMessage）；必要时回退服务端 /flatten */
   const extractLiveHtml = async (): Promise<string | null> => {
-    const win = iframeWindowRef.current
-    if (isNotNil(win)) {
-      const res = await requestExPubHtml({ sourceWindow: win, options: { timeoutMs: 6000 } })
-      if (isNotNil(res) && res.html.trim() !== '') {
-        return res.html
-      }
+    const rootEl = previewContentRef.current
+    if (isNotNil(rootEl)) {
+      const domHtml = rootEl.innerHTML.trim()
+      if (domHtml !== '') return domHtml
     }
     if (isNotNil(endpoint) && isNotNil(entry) && serverInfo?.capabilities.flatten === true) {
       const flatRes = await requestDevServerFlatten({
@@ -173,11 +168,11 @@ export default function HtmlDevActionPanel({
         token: endpoint.token,
         ticket: isNotNil(ticket) ? ticket : void 0,
       })
-      if (flatRes.isOk && isNotNil(flatRes.value.html)) {
+      if (flatRes.isOk && isNotNil(flatRes.value?.html)) {
         return flatRes.value.html
       }
     }
-    toast.error('无法提取当前 HTML：请确认预览页已挂载完成')
+    toast.error('无法提取当前 HTML：请确认预览内容已挂载完成')
     return null
   }
 
@@ -257,39 +252,24 @@ export default function HtmlDevActionPanel({
     }
   }
 
-  const handleToggleSvgClock = async (nextFreeze: boolean) => {
-    const win = iframeWindowRef.current
-    if (isNil(win)) return
-    const res = await sendExPubSvgClock({
-      sourceWindow: win,
-      request: nextFreeze ? { action: 'freeze', sec: freezeSec } : { action: 'unfreeze' },
-    })
-    if (isNil(res)) {
-      toast.error('目标预览页未响应 SVG 时钟指令')
+  const handleToggleSvgClock = (nextFreeze: boolean) => {
+    const clock = svgClockRef.current
+    if (isNil(clock)) {
+      toast.error('SVG 时钟引擎尚未就绪')
       return
     }
+    const applied = nextFreeze ? clock.freeze({ sec: freezeSec }) : clock.unfreeze()
     setIsClockFrozen(nextFreeze)
-    toast.success(nextFreeze ? `已冻结 ${res.applied} 个 SVG（${freezeSec}s）` : `已恢复 ${res.applied} 个 SVG 动画`)
+    toast.success(nextFreeze ? `已冻结 ${applied} 个 SVG（${freezeSec}s）` : `已恢复 ${applied} 个 SVG 动画`)
   }
 
   const handleXrayPatch = ({ key, patch }: { key: string; patch: Record<string, unknown> }) => {
-    const win = iframeWindowRef.current
-    if (isNil(win)) return
-    void sendExPubXrayUpdate({
-      sourceWindow: win,
-      request: { action: 'patch', key, patch },
-    })
+    xrayStore.patchProperties({ key, patch })
   }
 
   const handleXrayReset = (key: string) => {
-    const win = iframeWindowRef.current
-    if (isNil(win)) return
-    void sendExPubXrayUpdate({
-      sourceWindow: win,
-      request: { action: 'reset', key },
-    }).then((res) => {
-      if (res?.isApplied === true) toast.success(`已重置 ${key}`)
-    })
+    xrayStore.resetProperties(key)
+    toast.success(`已重置 ${key}`)
   }
 
   const isSvgCollapsed = defaultTo(sectionCollapsed.svgSim, true)

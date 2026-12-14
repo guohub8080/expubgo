@@ -145,11 +145,35 @@ Tauri 2 现有配置已满足直连前提（`tauri.conf.json` 已设 `csp: null`
 }
 ```
 
-- 服务器将自己持有的所有预览路由一次性通过 `entries` 下发给前端，每条的 `previewPath` 即目标服务器上的真实 HTTP 路由（如 `/<publisherId>/<id>` 或显式 `routes` 配置的任意路径）。
+- 服务器将自己持有的所有预览路由一次性通过 `entries` 下发给前端，每条的 `previewPath` 即目标服务器上的真实 HTTP 路由（供独立浏览器直访），`payloadPath`（缺省 `/__expub__/payload/<id>`）供 ExPubGo 壳子拉取**零 iframe 原生直挂载荷**。
 - `cover`、`subtitle`、`author`、`tags`、`sourcePath` 均为可选字段（邮件/纯 SVG 场景无需硬凑微信字段）。
-- 壳子将 `${baseUrl}${entry.previewPath}`（带可选 `?ticket=...`）作为中栏 `<iframe>` 的地址。
 
-#### ④ `GET /__expub__/events` — SSE 实时事件流
+#### ④ `GET /__expub__/payload/:entryId` — 零 iframe 原生直挂载荷
+
+- **形态 A（`kind: "html"`，任意语言/框架自建服务或静态 `.html` 条目）**：
+  ```json
+  {
+    "kind": "html",
+    "entryId": "newsletter-2026-q4",
+    "html": "<section>...</section>",
+    "css": "可选作用域样式",
+    "meta": { "title": "Q4 邮件与长图模板" }
+  }
+  ```
+- **形态 B（`kind: "module"`，Vite / React TSX 活组件服务）**：
+  ```json
+  {
+    "kind": "module",
+    "entryId": "8E8D8D39AC11B085BB0191D5AF477892",
+    "factoryCode": "export default function createExPubHtmlDevEntry(__expub_rt__) { ... }",
+    "css": "可选作用域样式",
+    "meta": { "title": "国庆 · 升国旗" }
+  }
+  ```
+  - 工厂代码将 `react`、`react/jsx-runtime`、`react-dom` 与 `@guohub8080/expub-tool/xray` 外部化至 `__expub_rt__`，静态媒体外置为 `__expub_rt__.resolveAsset("/...")`；
+  - 壳子执行工厂函数后，将组件**直接挂入宿主自身的 `<article ref={previewContentRef}>` 容器（零 `<iframe>`、零 `postMessage`）**，可选 `css` 自动包裹在 `@scope ([data-expub-htmldev-scope="<id>"])` 中隔离。
+
+#### ⑤ `GET /__expub__/events` — SSE 实时事件流
 
 响应 `Content-Type: text/event-stream`，`data` 为 JSON：
 
@@ -159,7 +183,7 @@ Tauri 2 现有配置已满足直连前提（`tauri.conf.json` 已设 `csp: null`
 | `build-status` | `{ status: "idle" \| "building" \| "error", entryId?: string, error?: { message, file?, line?, column?, frame? } }` | 更新状态灯；报错时在中栏叠加清晰错误栈 |
 | `heartbeat` | `{ ts: number }` | 保活（建议 20s 一次），超时进入 `reconnecting` |
 
-#### ⑤ `POST /__expub__/flatten` — 可选：服务端拍平导出（`capabilities.flatten === true`）
+#### ⑥ `POST /__expub__/flatten` — 可选：服务端拍平导出（`capabilities.flatten === true`）
 
 - 请求：`{ "entryId": "newsletter-2026-q4", "writeToDisk": false }`
 - 响应：
@@ -173,25 +197,21 @@ Tauri 2 现有配置已满足直连前提（`tauri.conf.json` 已设 `csp: null`
     "warnings": []
   }
   ```
-- 若服务器未实现 `/flatten`（`flatten: false`），壳子仍可直接经数据面 `expub-article-get-html` 从当前预览 iframe 秒级提取实时渲染的静态 HTML。
+- 若服务器未实现 `/flatten`（`flatten: false`），壳子直接读取自身画布 `<article>` 的实时 `innerHTML` 秒级提取成品 HTML（含当前活态 XRay 参数）。
 
 ---
 
-### 4.2 数据面协议（ExPubGo ⇄ 预览 iframe，直接复用 `@guohub8080/expub-tool/protocol`）
+### 4.2 零 iframe 原生 DOM 数据通道（同文档直连，零 `postMessage`）
 
-预览页只需挂载既有 `mountExPubSource()`，即可自动支持：
+由于条目直接挂载在 ExPubGo 宿主自身的 `<article ref={previewContentRef}>` DOM 内，并通过 `__expub_rt__` 共享同一个 React 与 `xrayStore` 实例，所有交互能力均**原生同文档直连**：
 
-| 方向 | 既有消息常量 | 在 `/html-dev` 里的用途 |
-|---|---|---|
-| 源页 → 壳 | `expub-article-height` | 自动撑开 iframe 高度，中栏零内部滚动条 |
-| 源页 → 壳 | `expub-article-meta` | 活组件动态上报/覆盖标题、摘要、封面等元数据 |
-| 源页 → 壳 | `expub-article-img-click` | 触发壳子的图片点击放大模拟（`ImgPopSim`） |
-| 源页 → 壳 | `expub-article-xray-entries` | 源页 `xrayStore` 变更时全量同步 `I_XrayEntry[]` 到壳子右栏 |
-| 壳 → 源页 | `expub-article-xray-update` | 壳子主动发送 `patch` / `reset`（实时驱动活组件改参）及透传 `persist` 指令 |
-| 壳 → 源页 | `expub-article-get-html` | 壳子主动拉取当前渲染成品静态 HTML（含当前活态参数） |
-| 壳 → 源页 | `expub-article-svg-clock` | 壳子主动下发 `freeze(sec)` / `unfreeze()` 控制 SVG SMIL 时钟 |
-| 壳 → 源页 | `expub-touch-bridge` | 壳子主动开关鼠标→手机触摸合成桥 |
-| 双向扩展 | `expub-event` | 开放事件信封，供自定义服务器扩展额外交互消息（未知 name 静默忽略） |
+| 能力 | 零 iframe 实现机制 |
+|---|---|
+| 字体、主题与防盗链 | 天然继承宿主无衬线字体栈与主窗口 Service Worker 代理，彻底告别 iframe 字体回退与焦点丢失 |
+| XRay 面板与画布拖拽 | 远端组件 `useXRay` 直接写入宿主 `xrayStore`，60fps 同步驱动右栏面板并原生支持 `<XRayLayoutLayer>` 画布框选拖拽调位 |
+| 图片点击放大（`ImgPopSim`） | 页面级监听 `previewContentRef` 内图片点击（`resolvePreviewableImgSrc` 过滤），无跨帧焦点断层，`Esc` 原生即关 |
+| SVG 时钟与触摸合成桥 | `useExPubSvgClock` 与 `mousedown/up → touchstart/end` 合成桥直接作用于 `previewContentRef` |
+| 复制富文本 / 源码 / 转存草稿 | 直接同步读取 `previewContentRef.current.innerHTML`，零延迟 |
 
 ---
 
@@ -202,7 +222,7 @@ Tauri 2 现有配置已满足直连前提（`tauri.conf.json` 已设 `csp: null`
 1. **多端点连接管理**：添加/编辑/删除/切换目标服务器端点（`baseUrl` + 可选 Token）、状态灯、SSE 自动重连。
 2. **三栏开发工作台（`/html-dev`）**：
    - 左栏：当前服务器连接状态 + 分组筛选 + 实时条目列表（SSE 自动增删刷新、搜索）。
-   - 中栏：零滚动条自适应高度的活预览 `iframe`，支持画布宽度/边距/底色/虚线框切换、HMR 热更新、保滚动位刷新与编译错误提示浮层。
+   - 中栏：**零 `<iframe>` 原生 `<article>` 画布**（与内置预览和 `expub-book` 同构），支持画布宽度/边距/底色/虚线框切换、保存即热重载（保留滚动位与活态调参值）、`<XRayLayoutLayer>` 画布框选拖拽与编译错误提示浮层。
    - 右栏：
      - **画布与仿真**：宽/边距/底色/边框、图片点击放大模拟、SVG 时钟冻结与定点秒数、鼠标→触摸桥；
      - **XRay 数据通道面板**：接收 `expub-article-xray-entries` 实时展示字段控件，支持实时 `patch`、`reset` 与导出 JSON（V1 只做数据传输，不做源码写回）；
@@ -243,10 +263,10 @@ Tauri 2 现有配置已满足直连前提（`tauri.conf.json` 已设 `csp: null`
 ### 6.2 `expubgo`（`/html-dev` 工作台壳子）
 
 - 新增独立模块 `webview/src/dev/apps/HtmlDev/`（路由 `/html-dev/:serverId?/:entryId?`，位于通用工具/开发分组，不绑死微信公众号专区）：
-  - `store/useHtmlDevStore.ts`：端点列表持久化、连接状态机、SSE 订阅状态、当前条目与来自 iframe 的远端 XRay 条目快照；
-  - `services/htmlDevClient.ts`：封装 `/__expub__/info`、`/entries`、`/ticket`、`/events`、`/flatten` 与 Bearer/Ticket 鉴权（纯 `fetch` + `EventSource`，Web 与 Tauri 2 通用）；
-  - `components/HtmlDevIframePreview.tsx`：自适应高度 iframe 容器，接入 `subscribeExPubReports`、`sendExPubSvgClock`、`sendExPubTouchBridge`、`sendExPubXrayUpdate`、`requestExPubHtml`；
-  - `components/HtmlDevActionPanel.tsx`：复用 `PanelTabBar` / `PanelCard` / `SectionHead` 与抽取共享的 XRay 检查器 UI，提供通用复制/导出 HTML、富文本与可选「转存本地草稿箱」；
+  - `store/useHtmlDevStore.ts`：端点列表持久化、连接状态机、SSE 订阅状态与热重载计数；
+  - `services/htmlDevClient.ts`：封装 `/__expub__/info`、`/entries`、`/payload/:id`、`/ticket`、`/events`、`/flatten` 与 Bearer/Ticket 鉴权（纯 `fetch` + `EventSource`，Web 与 Tauri 2 通用）；
+  - `components/HtmlDevCanvasPreview.tsx`：零 iframe 原生 `<article>` 画布容器，加载 HTML 片段或通过 Blob ESM 执行远端工厂模块（注入宿主 React 与 `xrayStore`），外层包裹 `<XRayLayoutLayer>`；
+  - `components/HtmlDevActionPanel.tsx`：复用 `PanelTabBar` / `PanelCard` / `SectionHead` 与 XRay 检查器 UI，直接读写宿主 `xrayStore`、`svgClockRef` 与 `previewContentRef` DOM；
   - `components/EndpointDialog.tsx`：服务器端点增删改与连通性测试弹窗。
 
 ---

@@ -1,8 +1,9 @@
 /**
- * html-dev 高级开发工作台状态（Jotai atoms）。
+ * html-dev 高级开发工作台状态（Jotai atoms，零 iframe 原生画布架构）。
  *
  * - 端点列表与面板布局持久化在 localStorage（前缀 html-dev.*）；
- * - 连接态、SSE 推送的条目列表、编译诊断与跨 iframe 同步的 XRay 条目均为纯内存运行态。
+ * - 连接态、SSE 推送的条目列表、编译诊断与热重载计数均为纯内存运行态；
+ * - XRay 数据通道直接复用宿主进程的 `xrayStore`（远端工厂模块与宿主共享同一实例，无需跨 iframe 镜像）。
  */
 import { atom, useAtomValue, useSetAtom } from 'jotai'
 import { atomWithStorage } from 'jotai/utils'
@@ -11,14 +12,13 @@ import { isNil, isNotNil } from 'es-toolkit/predicate'
 import {
   createExPubArticleId,
   normalizeDevServerBaseUrl,
-  type I_ArticleMeta,
   type I_DevServerBuildError,
   type I_DevServerEntry,
   type I_DevServerGroup,
   type I_DevServerInfo,
+  type I_DevServerPayloadMeta,
   type T_DevServerBuildStatus,
 } from '@guohub8080/expub-tool/protocol'
-import type { I_XrayEntry } from '@guohub8080/expub-tool/xray'
 import { ARTICLE_VIEWER_LAYOUT } from '@apps/ArticleViewer/store/useArticleViewerStore'
 
 export const HTML_DEV_LAYOUT = {
@@ -74,10 +74,9 @@ export const htmlDevGroupsAtom = atom<I_DevServerGroup[]>([])
 export const htmlDevEntriesAtom = atom<I_DevServerEntry[]>([])
 export const htmlDevTicketAtom = atom<string | null>(null as string | null)
 export const htmlDevBuildStateAtom = atom<I_HtmlDevBuildState>({ status: 'idle' })
-export const htmlDevXrayEntriesAtom = atom<I_XrayEntry[]>([])
-export const htmlDevLiveMetaAtom = atom<I_ArticleMeta | null>(null as I_ArticleMeta | null)
-export const htmlDevIframeHeightAtom = atom<number>(520)
+export const htmlDevLiveMetaAtom = atom<I_DevServerPayloadMeta | null>(null as I_DevServerPayloadMeta | null)
 export const htmlDevRefreshNonceAtom = atom<number>(0)
+export const htmlDevHotUpdateNonceAtom = atom<number>(0)
 export const htmlDevReconnectNonceAtom = atom<number>(0)
 export const isMobileShowHtmlDevListAtom = atom<boolean>(false)
 export const isMobileShowHtmlDevInspectorAtom = atom<boolean>(false)
@@ -98,10 +97,9 @@ export function useHtmlDevStore() {
   const entries = useAtomValue(htmlDevEntriesAtom)
   const ticket = useAtomValue(htmlDevTicketAtom)
   const buildState = useAtomValue(htmlDevBuildStateAtom)
-  const xrayEntries = useAtomValue(htmlDevXrayEntriesAtom)
   const liveMeta = useAtomValue(htmlDevLiveMetaAtom)
-  const iframeHeight = useAtomValue(htmlDevIframeHeightAtom)
   const refreshNonce = useAtomValue(htmlDevRefreshNonceAtom)
+  const hotUpdateNonce = useAtomValue(htmlDevHotUpdateNonceAtom)
   const reconnectNonce = useAtomValue(htmlDevReconnectNonceAtom)
   const isMobileShowList = useAtomValue(isMobileShowHtmlDevListAtom)
   const isMobileShowInspector = useAtomValue(isMobileShowHtmlDevInspectorAtom)
@@ -120,10 +118,9 @@ export function useHtmlDevStore() {
   const setEntries = useSetAtom(htmlDevEntriesAtom)
   const setTicket = useSetAtom(htmlDevTicketAtom)
   const setBuildState = useSetAtom(htmlDevBuildStateAtom)
-  const setXrayEntries = useSetAtom(htmlDevXrayEntriesAtom)
   const setLiveMeta = useSetAtom(htmlDevLiveMetaAtom)
-  const setIframeHeight = useSetAtom(htmlDevIframeHeightAtom)
   const setRefreshNonce = useSetAtom(htmlDevRefreshNonceAtom)
+  const setHotUpdateNonce = useSetAtom(htmlDevHotUpdateNonceAtom)
   const setReconnectNonce = useSetAtom(htmlDevReconnectNonceAtom)
   const setMobileList = useSetAtom(isMobileShowHtmlDevListAtom)
   const setMobileInspector = useSetAtom(isMobileShowHtmlDevInspectorAtom)
@@ -131,6 +128,7 @@ export function useHtmlDevStore() {
   const toggleList = () => setIsShowList((prev) => !prev)
   const toggleInspector = () => setIsShowInspector((prev) => !prev)
   const triggerRefresh = () => setRefreshNonce((prev) => prev + 1)
+  const triggerHotUpdate = () => setHotUpdateNonce((prev) => prev + 1)
   const triggerReconnect = () => setReconnectNonce((prev) => prev + 1)
 
   const toggleSection = ({ key, isDefaultCollapsed }: { key: string; isDefaultCollapsed: boolean }) => {
@@ -205,7 +203,6 @@ export function useHtmlDevStore() {
     setEntries([])
     setTicket(null)
     setBuildState({ status: 'idle' })
-    setXrayEntries([])
     setLiveMeta(null)
   }
 
@@ -223,10 +220,9 @@ export function useHtmlDevStore() {
     entries,
     ticket,
     buildState,
-    xrayEntries,
     liveMeta,
-    iframeHeight,
     refreshNonce,
+    hotUpdateNonce,
     reconnectNonce,
     isMobileShowList,
     isMobileShowInspector,
@@ -244,10 +240,9 @@ export function useHtmlDevStore() {
     setEntries,
     setTicket,
     setBuildState,
-    setXrayEntries,
     setLiveMeta,
-    setIframeHeight,
     triggerRefresh,
+    triggerHotUpdate,
     triggerReconnect,
     setMobileList,
     setMobileInspector,

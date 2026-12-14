@@ -12,15 +12,18 @@ import { defaultTo } from 'es-toolkit/compat'
 import { isNotNil, isPlainObject, isString } from 'es-toolkit/predicate'
 import {
   DEV_SERVER_PATHS,
+  buildDevServerPayloadPath,
   buildDevServerUrl,
   parseDevServerSseEvent,
   validateDevServerEntries,
+  validateDevServerEntryPayload,
   validateDevServerInfo,
   validateDevServerTicket,
   type I_DevServerEntriesResponse,
   type I_DevServerFlattenResponse,
   type I_DevServerInfo,
   type I_DevServerTicketResponse,
+  type T_DevServerEntryPayload,
   type T_DevServerSseEvent,
 } from '@guohub8080/expub-tool/protocol'
 
@@ -147,6 +150,48 @@ export async function fetchDevServerEntries({
   } catch (error) {
     const detail = error instanceof Error ? error.message : String(error)
     return { isOk: false, error: `拉取条目清单失败（${detail}）` }
+  }
+}
+
+export async function fetchDevServerEntryPayload({
+  baseUrl,
+  entryId,
+  payloadPath,
+  token,
+  ticket,
+  timeoutMs = 15000,
+}: {
+  baseUrl: string
+  entryId: string
+  payloadPath?: string
+  token?: string
+  ticket?: string
+  timeoutMs?: number
+}): Promise<I_ClientResult<T_DevServerEntryPayload>> {
+  const path = isString(payloadPath) && payloadPath.trim() !== ''
+    ? payloadPath.trim()
+    : buildDevServerPayloadPath(entryId)
+  const url = buildDevServerUrl({ baseUrl, path, ticket })
+  try {
+    const response = await fetch(url, {
+      headers: buildAuthHeaders(token),
+      cache: 'no-store',
+      signal: AbortSignal.timeout(timeoutMs),
+    })
+    if (!response.ok) {
+      const msg = await readErrorText(response)
+      return { isOk: false, error: `拉取条目载荷失败（${msg}）`, status: response.status }
+    }
+    const json: unknown = await response.json()
+    const validated = validateDevServerEntryPayload(json)
+    if (!validated.isOk) {
+      const errs = (validated as { errors: string[] }).errors
+      return { isOk: false, error: `条目载荷校验失败：${errs.join('；')}` }
+    }
+    return { isOk: true, value: (validated as { value: T_DevServerEntryPayload }).value }
+  } catch (error) {
+    const detail = error instanceof Error ? error.message : String(error)
+    return { isOk: false, error: `拉取条目载荷失败（${detail}）` }
   }
 }
 
