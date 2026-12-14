@@ -21,6 +21,7 @@ import toast from 'react-hot-toast'
 import { defaultTo } from 'es-toolkit/compat'
 import { isNil, isNotNil } from 'es-toolkit/predicate'
 import {
+  buildDevServerUrl,
   requestExPubHtml,
   sendExPubSvgClock,
   sendExPubXrayUpdate,
@@ -313,6 +314,20 @@ export default function HtmlDevActionPanel({
                 <div className="space-y-1.5 border-b px-5 pb-3">
                   <div className="truncate text-xs font-semibold text-foreground" title={resolvedTitle}>
                     {resolvedTitle}
+                  </div>
+                  <div
+                    className="truncate font-mono text-[10px] text-indigo-600 dark:text-indigo-400"
+                    title={
+                      isNotNil(endpoint)
+                        ? buildDevServerUrl({
+                            baseUrl: endpoint.baseUrl,
+                            path: entry.previewPath,
+                            ticket: isNotNil(ticket) ? ticket : void 0,
+                          })
+                        : entry.previewPath
+                    }
+                  >
+                    {entry.previewPath}
                   </div>
                   {isNotNil(entry.sourcePath) && (
                     <div className="truncate font-mono text-[10px] text-muted-foreground" title={entry.sourcePath}>

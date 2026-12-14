@@ -90,6 +90,7 @@ export default function HtmlDevSideList({
       return (
         entry.title.toLowerCase().includes(q) ||
         entry.id.toLowerCase().includes(q) ||
+        entry.previewPath.toLowerCase().includes(q) ||
         (isNotNil(entry.sourcePath) && entry.sourcePath.toLowerCase().includes(q))
       )
     })
@@ -356,8 +357,8 @@ export default function HtmlDevSideList({
                       isSelected ? 'text-primary-foreground/80' : 'text-muted-foreground',
                     )}
                   >
-                    <span className="truncate font-mono text-[10px]">
-                      {isNotNil(entry.sourcePath) ? entry.sourcePath : entry.id}
+                    <span className="truncate font-mono text-[10px]" title={entry.previewPath}>
+                      {isNotNil(entry.sourcePath) ? entry.sourcePath : entry.previewPath}
                     </span>
                     <span className="shrink-0 tabular-nums">{entry.stamp.slice(5, 16)}</span>
                   </div>

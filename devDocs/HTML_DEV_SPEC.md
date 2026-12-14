@@ -37,7 +37,7 @@
 | 壳子（ExPubGo `/html-dev`） | 主动发起连接与发送指令的一端，负责端点管理、条目列表、预览画布、XRay 调参面板与出货动作 |
 | 目标服务器（Dev Server） | 开发者自行启动并监听的服务端（提供 `baseUrl`），负责编译、HMR、控制面接口与活预览页 |
 | 端点（Endpoint） | 保存在 ExPubGo 的一条服务器配置：`{ id, name, baseUrl, token? }` |
-| 条目（Entry） | 目标服务器暴露的一篇 HTML/SVG 文档或组件页，对应一个活预览相对路径 `previewPath` |
+| 条目（Entry） | 目标服务器暴露的一条真实预览路由及其文章元数据，对应服务器上的相对路由路径 `previewPath`（如 `/aieco/8E8D...`） |
 | 控制面（Control Plane） | ExPubGo 主动请求目标服务器的 HTTP JSON + SSE 通道（前缀 `/__expub__/`） |
 | 数据面（Data Plane） | ExPubGo ⇄ 预览 iframe 之间的 `postMessage` 通道（复用 `@guohub8080/expub-tool/protocol`） |
 
@@ -125,25 +125,27 @@ Tauri 2 现有配置已满足直连前提（`tauri.conf.json` 已设 `csp: null`
 ```json
 {
   "groups": [
-    { "id": "default", "name": "默认分组" }
+    { "id": "2026", "name": "2026" },
+    { "id": "参考模板", "name": "参考模板" }
   ],
   "entries": [
     {
-      "id": "newsletter-2026-q4",
-      "groupId": "default",
-      "title": "Q4 邮件与长图模板",
+      "id": "8E8D8D39AC11B085BB0191D5AF477892",
+      "groupId": "2026",
+      "title": "国庆特辑",
       "subtitle": "可选摘要或说明",
-      "author": "可选作者",
-      "stamp": "2026-12-14 15:00:00",
+      "author": "AIECO",
+      "stamp": "2026-10-01 08:00:00",
       "cover": { "url": "https://..." },
-      "tags": ["EDM", "SVG"],
-      "sourcePath": "src/entries/newsletter-2026-q4/index.tsx",
-      "previewPath": "/__expub__/preview/newsletter-2026-q4"
+      "tags": ["节日", "SVG"],
+      "sourcePath": "articles/2026/国庆/index.tsx",
+      "previewPath": "/aieco/8E8D8D39AC11B085BB0191D5AF477892"
     }
   ]
 }
 ```
 
+- 服务器将自己持有的所有预览路由一次性通过 `entries` 下发给前端，每条的 `previewPath` 即目标服务器上的真实 HTTP 路由（如 `/<publisherId>/<id>` 或显式 `routes` 配置的任意路径）。
 - `cover`、`subtitle`、`author`、`tags`、`sourcePath` 均为可选字段（邮件/纯 SVG 场景无需硬凑微信字段）。
 - 壳子将 `${baseUrl}${entry.previewPath}`（带可选 `?ticket=...`）作为中栏 `<iframe>` 的地址。
 
@@ -229,9 +231,14 @@ Tauri 2 现有配置已满足直连前提（`tauri.conf.json` 已设 `csp: null`
    - 导出运行时校验器 `validateDevServerInfo()`、`validateDevServerEntries()`。
 2. **官方参考 Vite 插件（`src/dev-server/index.ts`，独立子路径 `@guohub8080/expub-tool/dev-server`）**：
    - 通过 `vite.config.ts` 的 `preserveModules` + `package.json` 的 `./dev-server` 子路径严格隔离，不进入 `.` / `./protocol` / `./html` / `./smil` 等浏览器入口；
-   - `configureServer` 注册 `/__expub__/info`、`/entries`、`/events`、`/ticket`、`/flatten` 中间件（统一处理动态 CORS + PNA + Bearer/Ticket 鉴权）；
-   - 虚拟预览页 `/__expub__/preview/:id` + `virtual:expub-dev-preview/:id`：自动加载条目源码、渲染 JSX、挂载 `mountExPubSource()` 与 React Fast Refresh，条目作者零样板代码；
-   - 借助 Vite `server.watcher` 在条目增删改时广播 SSE `entries-changed` 与 `build-status`。
+   - **对齐旧版 `publisher` 模式并升级为路由驱动服务器**：
+     - 自动探测工程根目录 `publisher.config.{ts,js,mjs}`（读取 `publisherId`、`publisherName`、`avatar`、`articleDir`、`alias`，自动将 `alias` 注入 Vite `resolve.alias`，并将本地 `avatar` 文件托管在 `/__expub__/avatar`）；
+     - 递归目录发现 100% 沿用旧版 `articlesLoader` 的 `scanFolder` 规则：含 `index.{tsx,jsx,mdx,html}` 的文件夹视为单个文章单位并立即停止向下递归（内部 `components/`、子组件文件绝不误扫），不含 `index.*` 的目录无限层递归发现单文件文章（如 `参考模板/AIECO模板1.tsx`）与子分类目录（自动剥离 `[NN]` 排序前缀）；
+     - 运行时通过 Vite `server.ssrLoadModule`（带 `mtime` 缓存与静态回退）直接读取文章模块导出的真实对象 `{ id, title, stamp（兼容 Dayjs 实例与字符串）, subtitle, author, category, tag/tags, cover, jsx }`，自动跳过默认导出不是文章对象的辅助组件；
+     - 一等支持显式 `routes` 路由表（既可绑定 `entry` 文件由插件挂载渲染，也可不传 `entry` 直接将宿主 SPA / React Router 自有路由上报给前端）；
+     - 每篇文章挂载为服务器上的真实 HTTP 路由（默认 `/<publisherId>/<id>`，同时保留 `/__expub__/preview/:id` 兼容别名），当工程根无自有 `index.html` 时，`GET /` 自动呈现可视化服务器路由总览页；
+   - `configureServer` 注册 `/__expub__/info`、`/avatar`、`/entries`、`/events`、`/ticket`、`/flatten` 中间件（统一处理动态 CORS + PNA + Bearer/Ticket 鉴权）；
+   - 借助 Vite `server.watcher` 在条目或 `publisher.config.*` 增删改时广播 SSE `entries-changed` 与 `build-status`。
 
 ### 6.2 `expubgo`（`/html-dev` 工作台壳子）
 
