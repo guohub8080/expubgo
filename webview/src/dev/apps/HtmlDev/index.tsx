@@ -1,13 +1,15 @@
 /** @jsxImportSource react */
 /**
- * 微信高级开发主页面（/html-dev/:serverId?/:entryId?）。
+ * 微信高级开发 / 订阅源主页面（/html-dev/:serverId?/:entryId?）。
  *
- * - 三栏布局、顶栏按钮（ViewNavbarActions）、右栏操作面板（ActionPanel，含封面裁剪、XRay 透视模式、
- *   SVG 冻结时钟与触摸桥、ExPubPlugin 发送——桌面端置灰）100% 复用原 ArticleViewer；
- * - 左栏对齐原 SideList 的头部、BookCard 书架切换弹窗与双封面缩略文章卡片；
- * - 中栏零 iframe 直挂原生 `<article>` 画布，远端 TSX 活组件与宿主共享同一 React 与 `xrayStore`。
+ * 严格对接纯 HTTP/HTTPS `__expub__` 静态兼容协议（零长连接、零自定义请求头）：
+ * 1. 连入/刷新时 GET `/__expub__/info.json` → 拉第 1 页 `/__expub__/wechat/pages/1.json`；
+ * 2. 左栏滚到底或首屏未铺满时按需翻页（`pages/2.json`…），按 `article.id` 自动去重；
+ * 3. 点开搜索框时按需懒加载一次极瘦 `/__expub__/wechat/search.json` 全量秒搜；
+ * 4. 选中文章或直链进入时 O(1) 直取 `/__expub__/wechat/articles/<articleId>.json` 零 iframe 直挂 `<article>`；
+ * 5. 三栏布局、顶栏按钮与右栏操作面板 100% 复用原版 ArticleViewer。
  */
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router'
 import { getDefaultStore } from 'jotai'
 import toast from 'react-hot-toast'
@@ -29,12 +31,12 @@ import {
   useArticleViewerStore,
 } from '@apps/ArticleViewer/store/useArticleViewerStore'
 import {
-  fetchDevServerEntries,
   fetchDevServerInfo,
-  requestDevServerTicket,
-  subscribeDevServerEvents,
+  fetchDevServerWechatPage,
+  fetchDevServerWechatSearch,
 } from './services/htmlDevClient'
 import {
+  mergeUniqueArticles,
   useHtmlDevStore,
   type I_HtmlDevEndpoint,
 } from './store/useHtmlDevStore'
@@ -45,15 +47,15 @@ import HtmlDevCanvasPreview from './components/HtmlDevCanvasPreview'
 const VIEWER_UNI_MARGIN = 15
 const CONTAINER_MAX_WIDTH = { 1: '800px', 2: '1200px', 3: '1440px' } as const
 const MAIN_COLUMN_MAX_WIDTH = 770
-const RECONNECT_DELAYS_MS = [1000, 2000, 5000] as const
 
 export default function HtmlDev() {
   const navigationHeight = useExPubSettings().values.navbar.height
-  const { serverId: serverIdParam, entryId: entryIdParam } = useParams()
+  const { serverId: serverIdParam, entryId: articleIdParam } = useParams()
   const [searchParams, setSearchParams] = useSearchParams()
   const navigate = useNavigate()
   const mainContainerRef = useRef<HTMLDivElement>(null)
   const bridgePressRef = useRef<{ target: Element; x: number; y: number } | null>(null)
+  const sessionTokenRef = useRef(0)
 
   const [isShouldUseLeftDrawer, setIsShouldUseLeftDrawer] = useState(false)
   const [isShouldUseRightDrawer, setIsShouldUseRightDrawer] = useState(false)
@@ -82,23 +84,25 @@ export default function HtmlDev() {
     connectionStatus,
     connectionError,
     serverInfo,
-    groups,
-    entries,
-    ticket,
-    buildState,
+    articles,
+    loadedPageCount,
+    isLoadingMorePages,
+    searchIndex,
+    isLoadingSearchIndex,
+    isSearchIndexUnavailable,
     liveMeta,
-    hotUpdateNonce,
     reconnectNonce,
     setActiveEndpointId,
     setConnectionStatus,
     setConnectionError,
     setServerInfo,
-    setGroups,
-    setEntries,
-    setTicket,
-    setBuildState,
+    setArticles,
+    setLoadedPageCount,
+    setIsLoadingMorePages,
+    setSearchIndex,
+    setIsLoadingSearchIndex,
+    setIsSearchIndexUnavailable,
     setLiveMeta,
-    triggerHotUpdate,
     triggerReconnect,
     upsertEndpoint,
     removeEndpoint,
@@ -116,56 +120,66 @@ export default function HtmlDev() {
     const normalized = normalizeDevServerBaseUrl(rawServer)
     if (normalized === '' || serverQueryHandledRef.current === normalized) return
     serverQueryHandledRef.current = normalized
-    const rawToken = searchParams.get('token')
     const saved = upsertEndpoint({
-      name: normalized.replace(/^https?:\/\//, ''),
+      name: normalized,
       baseUrl: normalized,
-      token: isNotNil(rawToken) && rawToken.trim() !== '' ? rawToken.trim() : void 0,
     })
     setActiveEndpointId(saved.id)
-    setSearchParams({}, { replace: true })
+    const nextParams = new URLSearchParams(searchParams)
+    nextParams.delete('server')
+    setSearchParams(nextParams, { replace: true })
     navigate(`/${routerPaths.htmlDev}/${saved.id}`, { replace: true })
-  }, [searchParams, setSearchParams, upsertEndpoint, setActiveEndpointId, navigate])
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- 仅响应 URL 查询参数 ?server 快捷连入
+  }, [searchParams])
 
-  const activeEndpoint = useMemo<I_HtmlDevEndpoint | null>(() => {
+  const activeEndpoint = useMemo(() => {
+    if (endpoints.length === 0) return null
     if (isNotNil(serverIdParam)) {
-      const byRoute = endpoints.find((item) => item.id === serverIdParam)
-      if (isNotNil(byRoute)) return byRoute
+      const byParam = endpoints.find((ep) => ep.id === serverIdParam)
+      if (isNotNil(byParam)) return byParam
     }
     if (isNotNil(activeEndpointId)) {
-      const byStore = endpoints.find((item) => item.id === activeEndpointId)
-      if (isNotNil(byStore)) return byStore
+      const byActive = endpoints.find((ep) => ep.id === activeEndpointId)
+      if (isNotNil(byActive)) return byActive
     }
-    return defaultTo(endpoints[0], null)
+    return endpoints[0]
   }, [endpoints, serverIdParam, activeEndpointId])
 
-  const activeEntry = useMemo(() => {
-    if (entries.length === 0) return null
-    if (isNotNil(entryIdParam)) {
-      const matched = entries.find((item) => item.id === entryIdParam)
-      if (isNotNil(matched)) return matched
-    }
-    return entries[0]
-  }, [entries, entryIdParam])
+  // 当前文章 ID：优先认 URL 参数（支持 O(1) 直链未翻到的远端分页），否则默认第 1 页首篇
+  const activeArticleId = useMemo(() => {
+    if (isNotNil(articleIdParam) && articleIdParam.trim() !== '') return articleIdParam
+    if (articles.length > 0) return articles[0].id
+    return null
+  }, [articleIdParam, articles])
 
-  const activeEntryKey = isNotNil(activeEntry) ? `${defaultTo(activeEndpoint?.id, '')}::${activeEntry.id}` : ''
+  const activeArticleMeta = useMemo(() => {
+    if (isNil(activeArticleId)) return null
+    const fromPages = articles.find((item) => item.id === activeArticleId)
+    if (isNotNil(fromPages)) return fromPages
+    const fromSearch = searchIndex?.find((item) => item.id === activeArticleId)
+    return isNotNil(fromSearch) ? fromSearch : null
+  }, [activeArticleId, articles, searchIndex])
+
+  const activeArticleKey = isNotNil(activeArticleId) ? `${defaultTo(activeEndpoint?.id, '')}::${activeArticleId}` : ''
   useEffect(() => {
     setLiveMeta(null)
-  }, [activeEntryKey, setLiveMeta])
+  }, [activeArticleKey, setLiveMeta])
 
-  // 组装传给原版 ActionPanel 的当前文章元数据与封面（带 activeEntryKey 隔离不同开发服的同名条目）
+  // 组装传给原版 ActionPanel 的当前文章元数据与封面（带 scopeKey 隔离跨源同名文章）
   const actionArticle = useMemo<I_ActionPanelArticleOverride | null>(() => {
-    if (isNil(activeEntry)) return null
+    if (isNil(activeArticleId)) return null
+    const metaCover =
+      isNotNil(activeArticleMeta) && 'cover' in activeArticleMeta ? activeArticleMeta.cover : void 0
     return {
-      id: activeEntry.id,
-      scopeKey: activeEntryKey,
-      title: defaultTo(liveMeta?.title, activeEntry.title),
-      subtitle: defaultTo(liveMeta?.subtitle, activeEntry.subtitle),
-      cover: defaultTo(liveMeta?.cover, activeEntry.cover),
+      id: activeArticleId,
+      scopeKey: activeArticleKey,
+      title: defaultTo(liveMeta?.title, defaultTo(activeArticleMeta?.title, activeArticleId)),
+      subtitle: defaultTo(liveMeta?.subtitle, activeArticleMeta?.subtitle),
+      cover: defaultTo(liveMeta?.cover, metaCover),
     }
-  }, [activeEntry, activeEntryKey, liveMeta])
+  }, [activeArticleId, activeArticleKey, activeArticleMeta, liveMeta])
 
-  // 页面级鼠标→手机触摸合成桥（与原版 ArticleViewer 完全一致，含桌面 WKWebView 无 TouchEvent 兜底）
+  // 页面级鼠标→手机触摸合成桥（与原版 ArticleViewer 完全一致，含桌面 WKWebView 兜底）
   useEffect(() => {
     if (!isSvgMouseBridge) return
     const dispatchSyntheticTouch = (props: {
@@ -228,128 +242,125 @@ export default function HtmlDev() {
     }
   }, [isSvgMouseBridge, previewContentRef])
 
-  // 核心连接状态机：握手 info → 兑换 ticket → 拉 entries → 订阅 SSE
+  // 纯 HTTP/HTTPS 连接流程：GET info.json → 若有页则 GET wechat/pages/1.json
   useEffect(() => {
     if (isNil(activeEndpoint)) {
       resetSessionState()
       return
     }
 
-    let isDisposed = false
-    let closeSse: (() => void) | null = null
-    let retryTimer: ReturnType<typeof setTimeout> | null = null
-    let retryAttempt = 0
-    const { baseUrl, token } = activeEndpoint
+    sessionTokenRef.current += 1
+    const mySession = sessionTokenRef.current
+    const { baseUrl } = activeEndpoint
 
-    const clearRuntime = () => {
-      if (isNotNil(closeSse)) {
-        closeSse()
-        closeSse = null
-      }
-      if (isNotNil(retryTimer)) {
-        clearTimeout(retryTimer)
-        retryTimer = null
-      }
-    }
-
-    const connect = async (isRetry: boolean) => {
-      clearRuntime()
-      if (isDisposed) return
-      setConnectionStatus(isRetry ? 'reconnecting' : 'connecting')
+    const loadInitial = async () => {
+      setConnectionStatus('connecting')
       setConnectionError(null)
+      setSearchIndex(null)
+      setIsLoadingSearchIndex(false)
+      setIsSearchIndexUnavailable(false)
+      setIsLoadingMorePages(false)
 
       const infoRes = await fetchDevServerInfo({ baseUrl })
-      if (isDisposed) return
+      if (sessionTokenRef.current !== mySession) return
       if (!infoRes.isOk || isNil(infoRes.value)) {
         setConnectionStatus('error')
-        setConnectionError(defaultTo(infoRes.error, null))
+        setConnectionError(defaultTo(infoRes.error, '连接失败'))
+        setServerInfo(null)
+        setArticles([])
+        setLoadedPageCount(0)
         return
       }
-      setServerInfo(infoRes.value)
 
-      let nextTicket: string | undefined
-      if (infoRes.value.capabilities.authRequired || isNotNil(token)) {
-        const ticketRes = await requestDevServerTicket({ baseUrl, token })
-        if (isDisposed) return
-        if (!ticketRes.isOk || isNil(ticketRes.value)) {
-          setConnectionStatus('error')
-          setConnectionError(defaultTo(ticketRes.error, null))
-          return
-        }
-        nextTicket = ticketRes.value.ticket
-        setTicket(nextTicket)
-      } else {
-        setTicket(null)
+      const info = infoRes.value
+      setServerInfo(info)
+
+      if (info.wechat.totalPages === 0) {
+        setArticles([])
+        setLoadedPageCount(0)
+        setConnectionStatus('connected')
+        return
       }
 
-      const loadEntries = async () => {
-        const entriesRes = await fetchDevServerEntries({ baseUrl, token, ticket: nextTicket })
-        if (isDisposed) return false
-        if (!entriesRes.isOk || isNil(entriesRes.value)) {
-          setConnectionStatus('error')
-          setConnectionError(defaultTo(entriesRes.error, null))
-          return false
-        }
-        setGroups(entriesRes.value.groups)
-        setEntries(entriesRes.value.entries)
-        return true
+      const page1Res = await fetchDevServerWechatPage({ baseUrl, page: 1 })
+      if (sessionTokenRef.current !== mySession) return
+      if (!page1Res.isOk || isNil(page1Res.value)) {
+        setConnectionStatus('error')
+        setConnectionError(defaultTo(page1Res.error, '拉取第 1 页文章列表失败'))
+        setArticles([])
+        setLoadedPageCount(0)
+        return
       }
 
-      const isEntriesOk = await loadEntries()
-      if (!isEntriesOk || isDisposed) return
-
-      retryAttempt = 0
+      setArticles(page1Res.value.articles)
+      setLoadedPageCount(1)
       setConnectionStatus('connected')
-      setBuildState({ status: 'idle' })
-
-      if (infoRes.value.capabilities.sse === false) return
-
-      let isSseEverOpened = false
-      closeSse = subscribeDevServerEvents({
-        baseUrl,
-        ticket: nextTicket,
-        onOpen: () => {
-          if (isDisposed) return
-          isSseEverOpened = true
-          retryAttempt = 0
-          setConnectionStatus('connected')
-        },
-        onEvent: (event) => {
-          if (isDisposed) return
-          if (event.event === 'entries-changed') {
-            void loadEntries()
-            triggerHotUpdate()
-          } else if (event.event === 'build-status') {
-            setBuildState({
-              status: event.data.status,
-              entryId: event.data.entryId,
-              error: event.data.error,
-            })
-          }
-        },
-        onError: () => {
-          if (isDisposed) return
-          clearRuntime()
-          if (!isSseEverOpened) return
-          setConnectionStatus('reconnecting')
-          const delay = RECONNECT_DELAYS_MS[Math.min(retryAttempt, RECONNECT_DELAYS_MS.length - 1)]
-          retryAttempt += 1
-          retryTimer = setTimeout(() => {
-            void connect(true)
-          }, delay)
-        },
-      })
     }
 
-    void connect(false)
-    return () => {
-      isDisposed = true
-      clearRuntime()
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- 端点或重连计数变化时重建会话
-  }, [activeEndpoint?.id, activeEndpoint?.baseUrl, activeEndpoint?.token, reconnectNonce])
+    void loadInitial()
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- 切换源或点击刷新时重新拉取 info.json 与第 1 页
+  }, [activeEndpoint?.id, activeEndpoint?.baseUrl, reconnectNonce])
 
-  // 与原版 ArticleViewer 完全一致的窗口自适应断点与预览区最大可用宽度测量
+  // 翻取下一页（按 article.id 自动去重，兼容翻页期间远端新增文章引起的页边界位移）
+  const handleLoadNextPage = useCallback(() => {
+    if (isNil(activeEndpoint) || isNil(serverInfo) || isLoadingMorePages) return
+    const nextPage = loadedPageCount + 1
+    if (nextPage > serverInfo.wechat.totalPages) return
+
+    const mySession = sessionTokenRef.current
+    setIsLoadingMorePages(true)
+    void fetchDevServerWechatPage({ baseUrl: activeEndpoint.baseUrl, page: nextPage }).then((res) => {
+      if (sessionTokenRef.current !== mySession) return
+      setIsLoadingMorePages(false)
+      if (!res.isOk || isNil(res.value)) {
+        toast.error(defaultTo(res.error, `加载第 ${nextPage} 页失败`))
+        return
+      }
+      const incoming = res.value.articles
+      setArticles((prev) => mergeUniqueArticles({ existing: prev, incoming }))
+      setLoadedPageCount(nextPage)
+    })
+  }, [
+    activeEndpoint,
+    serverInfo,
+    isLoadingMorePages,
+    loadedPageCount,
+    setIsLoadingMorePages,
+    setArticles,
+    setLoadedPageCount,
+  ])
+
+  // 点开搜索框时按需懒加载一次全量极瘦 search.json
+  const handleRequestSearchIndex = useCallback(() => {
+    if (isNil(activeEndpoint) || isNil(serverInfo?.wechat.searchIndex)) return
+    if (isNotNil(searchIndex) || isLoadingSearchIndex || isSearchIndexUnavailable) return
+
+    const mySession = sessionTokenRef.current
+    setIsLoadingSearchIndex(true)
+    void fetchDevServerWechatSearch({
+      baseUrl: activeEndpoint.baseUrl,
+      searchIndexPath: serverInfo.wechat.searchIndex,
+    }).then((res) => {
+      if (sessionTokenRef.current !== mySession) return
+      setIsLoadingSearchIndex(false)
+      if (!res.isOk || isNil(res.value)) {
+        setIsSearchIndexUnavailable(true)
+        return
+      }
+      setSearchIndex(res.value.articles)
+    })
+  }, [
+    activeEndpoint,
+    serverInfo?.wechat.searchIndex,
+    searchIndex,
+    isLoadingSearchIndex,
+    isSearchIndexUnavailable,
+    setIsLoadingSearchIndex,
+    setIsSearchIndexUnavailable,
+    setSearchIndex,
+  ])
+
+  // 窗口自适应断点与预览区最大可用宽度测量
   useEffect(() => {
     let lastBreakpoint: 'narrow' | 'medium' | 'wide' | null = null
 
@@ -378,55 +389,56 @@ export default function HtmlDev() {
         }
         lastBreakpoint = currentBreakpoint
       }
-
-      if (isNotNil(mainContainerRef.current) && mainContainerRef.current.offsetWidth > 0) {
-        const availableWidth = mainContainerRef.current.offsetWidth
-        const maxAllowedWidth = Math.min(ARTICLE_VIEWER_LAYOUT.PREVIEW_MAX_WIDTH, availableWidth)
-        setPreviewMaxAvailableWidth(maxAllowedWidth)
-
-        const currentWidth = getDefaultStore().get(previewWidthAtom)
-        if (currentWidth > maxAllowedWidth || currentWidth < ARTICLE_VIEWER_LAYOUT.PREVIEW_MIN_WIDTH) {
-          setPreviewWidth(maxAllowedWidth)
-        }
-      }
     }
 
     handleResize()
     window.addEventListener('resize', handleResize)
-    const resizeObserver = new ResizeObserver(() => handleResize())
-    if (isNotNil(mainContainerRef.current)) {
-      resizeObserver.observe(mainContainerRef.current)
-    }
+    return () => window.removeEventListener('resize', handleResize)
+  }, [setSideList, setActionPanel])
 
-    return () => {
-      window.removeEventListener('resize', handleResize)
-      resizeObserver.disconnect()
+  useEffect(() => {
+    const updateMaxWidth = () => {
+      if (isNil(mainContainerRef.current)) return
+      const containerWidth = mainContainerRef.current.clientWidth
+      const available = Math.min(
+        Math.max(containerWidth - VIEWER_UNI_MARGIN * 2, ARTICLE_VIEWER_LAYOUT.PREVIEW_MIN_WIDTH),
+        ARTICLE_VIEWER_LAYOUT.PREVIEW_MAX_WIDTH,
+      )
+      setPreviewMaxAvailableWidth(available)
+      const currentPreviewWidth = getDefaultStore().get(previewWidthAtom)
+      if (currentPreviewWidth > available) {
+        setPreviewWidth(available)
+      }
     }
-  }, [setSideList, setActionPanel, setPreviewMaxAvailableWidth, setPreviewWidth])
+    updateMaxWidth()
+    const observer = new ResizeObserver(updateMaxWidth)
+    if (isNotNil(mainContainerRef.current)) observer.observe(mainContainerRef.current)
+    return () => observer.disconnect()
+  }, [isShowSideList, isShowActionPanel, isShouldUseLeftDrawer, isShouldUseRightDrawer, setPreviewMaxAvailableWidth, setPreviewWidth])
 
   const handleSelectEndpoint = (endpointId: string) => {
     setActiveEndpointId(endpointId)
-    navigate(`/${routerPaths.htmlDev}/${endpointId}`)
+    navigate(`/${routerPaths.htmlDev}/${endpointId}`, { replace: true })
   }
 
-  const handleSelectEntry = (entryId: string) => {
+  const handleSelectArticle = (articleId: string) => {
     if (isNil(activeEndpoint)) return
-    navigate(`/${routerPaths.htmlDev}/${activeEndpoint.id}/${encodeURIComponent(entryId)}`)
+    navigate(`/${routerPaths.htmlDev}/${activeEndpoint.id}/${encodeURIComponent(articleId)}`)
     setMobileSideList(false)
   }
 
-  const handleSaveEndpoint = (input: { id?: string; name: string; baseUrl: string; token?: string }) => {
+  const handleSaveEndpoint = (input: { id?: string; name: string; baseUrl: string }) => {
     const saved = upsertEndpoint(input)
     setActiveEndpointId(saved.id)
     navigate(`/${routerPaths.htmlDev}/${saved.id}`, { replace: true })
     triggerReconnect()
-    toast.success(`已保存服务器「${saved.name}」`)
+    toast.success(`已保存来源「${saved.name}」`)
   }
 
   const handleDeleteEndpoint = (id: string) => {
     removeEndpoint(id)
     navigate(`/${routerPaths.htmlDev}`, { replace: true })
-    toast.success('已删除开发服务器端点')
+    toast.success('已删除来源端点')
   }
 
   const isShowLeftColumn = isShowSideList && !isShouldUseLeftDrawer
@@ -439,11 +451,17 @@ export default function HtmlDev() {
     connectionStatus,
     connectionError,
     serverInfo,
-    groups,
-    entries,
-    activeEntryId: isNotNil(activeEntry) ? activeEntry.id : null,
+    articles,
+    loadedPageCount,
+    isLoadingMorePages,
+    searchIndex,
+    isLoadingSearchIndex,
+    isSearchIndexUnavailable,
+    activeArticleId,
     onSelectEndpoint: handleSelectEndpoint,
-    onSelectEntry: handleSelectEntry,
+    onSelectArticle: handleSelectArticle,
+    onLoadNextPage: handleLoadNextPage,
+    onRequestSearchIndex: handleRequestSearchIndex,
     onOpenAddEndpoint: () => {
       setEditingEndpoint(null)
       setIsEndpointDialogOpen(true)
@@ -452,7 +470,7 @@ export default function HtmlDev() {
       setEditingEndpoint(ep)
       setIsEndpointDialogOpen(true)
     },
-    onReconnect: triggerReconnect,
+    onRefreshSource: triggerReconnect,
   }
 
   return (
@@ -487,17 +505,24 @@ export default function HtmlDev() {
       >
         <SheetContent
           side="left"
-          className="p-0"
-          hideClose={true}
-          style={{ width: `${ARTICLE_VIEWER_LAYOUT.SIDE_LIST_WIDTH}px` }}
+          showCloseButton={false}
+          className="w-[300px] p-0 sm:w-[320px]"
+          style={{
+            top: `${navigationHeight}px`,
+            height: `calc(100dvh - ${navigationHeight}px)`,
+          }}
         >
           <SheetTitle className="sr-only">文章列表</SheetTitle>
-          <SheetDescription className="sr-only">选择要预览的开发服务器文章</SheetDescription>
-          <HtmlDevSideList {...sideListProps} onCloseDrawer={() => setMobileSideList(false)} isInDrawer />
+          <SheetDescription className="sr-only">当前开发服或订阅源的文章分页目录</SheetDescription>
+          <HtmlDevSideList
+            {...sideListProps}
+            isInDrawer
+            onCloseDrawer={() => setMobileSideList(false)}
+          />
         </SheetContent>
       </Sheet>
 
-      {/* 右侧抽屉（直接复用原版 ActionPanel） */}
+      {/* 右侧抽屉 */}
       <Sheet
         open={isMobileShowActionPanel}
         onOpenChange={(isOpen) => {
@@ -510,89 +535,100 @@ export default function HtmlDev() {
       >
         <SheetContent
           side="right"
-          className="p-0"
-          hideClose={true}
-          style={{ width: `${ARTICLE_VIEWER_LAYOUT.ACTION_PANEL_WIDTH}px` }}
-        >
-          <SheetTitle className="sr-only">操作面板</SheetTitle>
-          <SheetDescription className="sr-only">文章预览配置和导出功能</SheetDescription>
-          <ActionPanel
-            isExternalArticle
-            articleOverride={actionArticle}
-            isShowDisabledPluginOnDesktop
-          />
-        </SheetContent>
-      </Sheet>
-
-      {/* 三栏主容器（与原版 ArticleViewer 1:1 对齐） */}
-      <div
-        className="relative flex w-full"
-        style={{
-          maxWidth: CONTAINER_MAX_WIDTH[visibleColumns as 1 | 2 | 3],
-          justifyContent: 'center',
-          gap: VIEWER_UNI_MARGIN,
-        }}
-      >
-        {isShowLeftColumn && (
-          <aside
-            className="sticky flex-shrink-0"
-            style={{
-              width: `${ARTICLE_VIEWER_LAYOUT.SIDE_LIST_WIDTH}px`,
-              height: `calc(100vh - ${navigationHeight}px)`,
-              top: `${navigationHeight}px`,
-              zIndex: 40,
-              paddingLeft: VIEWER_UNI_MARGIN,
-              paddingTop: VIEWER_UNI_MARGIN,
-              paddingBottom: VIEWER_UNI_MARGIN,
-            }}
-          >
-            <HtmlDevSideList {...sideListProps} />
-          </aside>
-        )}
-
-        <main
-          ref={mainContainerRef}
-          className="flex-1"
+          showCloseButton={false}
+          className="w-[320px] p-0 sm:w-[340px]"
           style={{
-            maxWidth: `${MAIN_COLUMN_MAX_WIDTH}px`,
-            minWidth: 0,
+            top: `${navigationHeight}px`,
+            height: `calc(100dvh - ${navigationHeight}px)`,
           }}
         >
-          <HtmlDevCanvasPreview
-            endpoint={activeEndpoint}
-            entry={activeEntry}
-            ticket={ticket}
-            connectionStatus={connectionStatus}
-            connectionError={connectionError}
-            buildState={buildState}
-            hotUpdateNonce={hotUpdateNonce}
-            onMetaChange={setLiveMeta}
-            onOpenConnectDialog={() => {
-              setEditingEndpoint(null)
-              setIsEndpointDialogOpen(true)
-            }}
-            onReconnect={triggerReconnect}
-          />
-        </main>
-
-        {isShowRightColumn && (
-          <aside
-            className="sticky flex flex-shrink-0 flex-col"
-            style={{
-              width: `${ARTICLE_VIEWER_LAYOUT.ACTION_PANEL_WIDTH}px`,
-              maxHeight: `calc(100vh - ${navigationHeight}px)`,
-              top: `${navigationHeight}px`,
-              zIndex: 40,
-              paddingTop: VIEWER_UNI_MARGIN,
-              paddingBottom: VIEWER_UNI_MARGIN,
-              paddingRight: VIEWER_UNI_MARGIN,
-            }}
-          >
+          <SheetTitle className="sr-only">操作面板</SheetTitle>
+          <SheetDescription className="sr-only">画布预览配置、封面、SVG、XRay 与插件发送</SheetDescription>
+          <div className="h-full overflow-y-auto">
             <ActionPanel
               isExternalArticle
               articleOverride={actionArticle}
               isShowDisabledPluginOnDesktop
             />
+          </div>
+        </SheetContent>
+      </Sheet>
+
+      {/* 三栏主容器 */}
+      <div
+        className="flex w-full items-start justify-center"
+        style={{
+          maxWidth: CONTAINER_MAX_WIDTH[visibleColumns as 1 | 2 | 3],
+          transition: 'max-width 0.3s ease',
+        }}
+      >
+        {isShowLeftColumn && (
+          <aside
+            className="flex-shrink-0"
+            style={{
+              width: `${ARTICLE_VIEWER_LAYOUT.SIDE_LIST_WIDTH}px`,
+              marginLeft: `${VIEWER_UNI_MARGIN}px`,
+            }}
+          >
+            <div
+              className="fixed overflow-hidden"
+              style={{
+                width: `${ARTICLE_VIEWER_LAYOUT.SIDE_LIST_WIDTH}px`,
+                top: `${navigationHeight + VIEWER_UNI_MARGIN}px`,
+                height: `calc(100vh - ${navigationHeight + VIEWER_UNI_MARGIN * 2}px)`,
+              }}
+            >
+              <HtmlDevSideList {...sideListProps} />
+            </div>
+          </aside>
+        )}
+
+        <main
+          ref={mainContainerRef}
+          className="min-w-0 flex-1 overflow-x-clip px-2 md:px-4"
+          style={{
+            maxWidth: `${MAIN_COLUMN_MAX_WIDTH}px`,
+            minHeight: `calc(100vh - ${navigationHeight}px)`,
+          }}
+        >
+          <HtmlDevCanvasPreview
+            endpoint={activeEndpoint}
+            articleId={activeArticleId}
+            articleTitle={defaultTo(activeArticleMeta?.title, defaultTo(activeArticleId, ''))}
+            connectionStatus={connectionStatus}
+            connectionError={connectionError}
+            reconnectNonce={reconnectNonce}
+            onMetaChange={setLiveMeta}
+            onOpenConnectDialog={() => {
+              setEditingEndpoint(null)
+              setIsEndpointDialogOpen(true)
+            }}
+            onRefreshSource={triggerReconnect}
+          />
+        </main>
+
+        {isShowRightColumn && (
+          <aside
+            className="flex-shrink-0"
+            style={{
+              width: `${ARTICLE_VIEWER_LAYOUT.ACTION_PANEL_WIDTH}px`,
+              marginRight: `${VIEWER_UNI_MARGIN}px`,
+            }}
+          >
+            <div
+              className="fixed flex flex-col"
+              style={{
+                width: `${ARTICLE_VIEWER_LAYOUT.ACTION_PANEL_WIDTH}px`,
+                top: `${navigationHeight + VIEWER_UNI_MARGIN}px`,
+                maxHeight: `calc(100vh - ${navigationHeight + VIEWER_UNI_MARGIN * 2}px)`,
+              }}
+            >
+              <ActionPanel
+                isExternalArticle
+                articleOverride={actionArticle}
+                isShowDisabledPluginOnDesktop
+              />
+            </div>
           </aside>
         )}
       </div>

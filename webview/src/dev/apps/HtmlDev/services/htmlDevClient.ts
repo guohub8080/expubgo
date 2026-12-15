@@ -1,30 +1,27 @@
 /**
- * html-dev 控制面客户端（纯 fetch + EventSource，无 Cookie，Web 与 Tauri 2 打包版通用）。
+ * 微信高级开发 / 订阅源纯 HTTP/HTTPS 客户端（零自定义请求头、零 CORS 预检、零长连接）。
  *
- * 所有请求均由 ExPubGo 主动发向目标开发服务器（baseUrl）：
- * 1. GET  /__expub__/info      握手与协议版本校验
- * 2. POST /__expub__/ticket    有 Token 时换取短效票据（供 EventSource 与 iframe 免 Cookie 使用）
- * 3. GET  /__expub__/entries   拉取分组与条目清单
- * 4. GET  /__expub__/events    订阅 SSE 实时事件流
- * 5. POST /__expub__/flatten   按能力位调用可选服务端拍平
+ * 严格遵循 `__expub__` 四文件分层协议（动态开发服与静态 GitHub Pages 100% 同形）：
+ * 1. GET <baseUrl>/__expub__/info.json                 —— 账号信息 + 总篇数 / 每页条数 / 总页数
+ * 2. GET <baseUrl>/__expub__/wechat/pages/<page>.json  —— 第 page 页（从 1 开始）文章列表 Meta
+ * 3. GET <baseUrl>/__expub__/wechat/search.json        —— 可选：全量极瘦搜索索引（点搜索框才按需拉取）
+ * 4. GET <baseUrl>/__expub__/wechat/articles/<id>.json —— 单篇微信文章正文载荷（html 或活组件 module）
  */
-import { defaultTo } from 'es-toolkit/compat'
-import { isNotNil, isPlainObject, isString } from 'es-toolkit/predicate'
+import { isPlainObject, isString } from 'es-toolkit/predicate'
 import {
   DEV_SERVER_PATHS,
-  buildDevServerPayloadPath,
   buildDevServerUrl,
-  parseDevServerSseEvent,
-  validateDevServerEntries,
-  validateDevServerEntryPayload,
+  buildDevServerWechatArticlePath,
+  buildDevServerWechatPagePath,
+  resolveDevServerExPubAssetUrl,
   validateDevServerInfo,
-  validateDevServerTicket,
-  type I_DevServerEntriesResponse,
-  type I_DevServerFlattenResponse,
+  validateDevServerWechatArticlePayload,
+  validateDevServerWechatPage,
+  validateDevServerWechatSearch,
   type I_DevServerInfo,
-  type I_DevServerTicketResponse,
-  type T_DevServerEntryPayload,
-  type T_DevServerSseEvent,
+  type I_DevServerWechatPageResponse,
+  type I_DevServerWechatSearchResponse,
+  type T_DevServerWechatArticlePayload,
 } from '@guohub8080/expub-tool/protocol'
 
 export interface I_ClientResult<T> {
@@ -34,12 +31,7 @@ export interface I_ClientResult<T> {
   status?: number
 }
 
-const DEFAULT_TIMEOUT_MS = 8000
-
-function buildAuthHeaders(token?: string): Record<string, string> {
-  const clean = defaultTo(token, '').trim()
-  return clean !== '' ? { Authorization: `Bearer ${clean}` } : {}
-}
+const DEFAULT_TIMEOUT_MS = 10_000
 
 async function readErrorText(response: Response): Promise<string> {
   try {
@@ -54,6 +46,7 @@ async function readErrorText(response: Response): Promise<string> {
   return `HTTP ${response.status}`
 }
 
+/** 1. GET <baseUrl>/__expub__/info.json */
 export async function fetchDevServerInfo({
   baseUrl,
   timeoutMs = DEFAULT_TIMEOUT_MS,
@@ -69,208 +62,116 @@ export async function fetchDevServerInfo({
     })
     if (!response.ok) {
       const msg = await readErrorText(response)
-      return { isOk: false, error: `握手失败（${msg}）`, status: response.status }
+      return { isOk: false, error: `拉取账号信息失败（${msg}）`, status: response.status }
     }
     const json: unknown = await response.json()
     const validated = validateDevServerInfo(json)
     if (!validated.isOk) {
       const errs = (validated as { errors: string[] }).errors
-      return { isOk: false, error: `服务协议校验失败：${errs.join('；')}` }
+      return { isOk: false, error: `协议校验失败：${errs.join('；')}` }
     }
     return { isOk: true, value: (validated as { value: I_DevServerInfo }).value }
   } catch (error) {
     const detail = error instanceof Error ? error.message : String(error)
-    return { isOk: false, error: `无法连接到目标服务器（${detail}）` }
+    return { isOk: false, error: `无法连接到目标地址（${detail}）` }
   }
 }
 
-export async function requestDevServerTicket({
+/** 2. GET <baseUrl>/__expub__/wechat/pages/<page>.json */
+export async function fetchDevServerWechatPage({
   baseUrl,
-  token,
+  page,
   timeoutMs = DEFAULT_TIMEOUT_MS,
 }: {
   baseUrl: string
-  token?: string
+  page: number
   timeoutMs?: number
-}): Promise<I_ClientResult<I_DevServerTicketResponse>> {
-  const url = buildDevServerUrl({ baseUrl, path: DEV_SERVER_PATHS.ticket })
+}): Promise<I_ClientResult<I_DevServerWechatPageResponse>> {
+  const url = buildDevServerUrl({ baseUrl, path: buildDevServerWechatPagePath(page) })
   try {
     const response = await fetch(url, {
-      method: 'POST',
-      headers: buildAuthHeaders(token),
       cache: 'no-store',
       signal: AbortSignal.timeout(timeoutMs),
     })
     if (!response.ok) {
       const msg = await readErrorText(response)
-      return { isOk: false, error: `鉴权失败（${msg}）`, status: response.status }
+      return { isOk: false, error: `拉取第 ${page} 页文章列表失败（${msg}）`, status: response.status }
     }
     const json: unknown = await response.json()
-    const validated = validateDevServerTicket(json)
+    const validated = validateDevServerWechatPage(json)
     if (!validated.isOk) {
       const errs = (validated as { errors: string[] }).errors
-      return { isOk: false, error: `票据响应无效：${errs.join('；')}` }
+      return { isOk: false, error: `第 ${page} 页列表校验失败：${errs.join('；')}` }
     }
-    return { isOk: true, value: (validated as { value: I_DevServerTicketResponse }).value }
+    return { isOk: true, value: (validated as { value: I_DevServerWechatPageResponse }).value }
   } catch (error) {
     const detail = error instanceof Error ? error.message : String(error)
-    return { isOk: false, error: `兑换短效票据失败（${detail}）` }
+    return { isOk: false, error: `拉取第 ${page} 页文章列表失败（${detail}）` }
   }
 }
 
-export async function fetchDevServerEntries({
+/** 3. GET <baseUrl>/__expub__/wechat/search.json（可选全量极瘦搜索索引） */
+export async function fetchDevServerWechatSearch({
   baseUrl,
-  token,
-  ticket,
+  searchIndexPath = 'wechat/search.json',
   timeoutMs = DEFAULT_TIMEOUT_MS,
 }: {
   baseUrl: string
-  token?: string
-  ticket?: string
+  searchIndexPath?: string
   timeoutMs?: number
-}): Promise<I_ClientResult<I_DevServerEntriesResponse>> {
-  const url = buildDevServerUrl({ baseUrl, path: DEV_SERVER_PATHS.entries, ticket })
+}): Promise<I_ClientResult<I_DevServerWechatSearchResponse>> {
+  const url = resolveDevServerExPubAssetUrl({ baseUrl, assetPath: searchIndexPath })
   try {
     const response = await fetch(url, {
-      headers: buildAuthHeaders(token),
       cache: 'no-store',
       signal: AbortSignal.timeout(timeoutMs),
     })
     if (!response.ok) {
       const msg = await readErrorText(response)
-      return { isOk: false, error: `拉取条目清单失败（${msg}）`, status: response.status }
+      return { isOk: false, error: `拉取搜索索引失败（${msg}）`, status: response.status }
     }
     const json: unknown = await response.json()
-    const validated = validateDevServerEntries(json)
+    const validated = validateDevServerWechatSearch(json)
     if (!validated.isOk) {
       const errs = (validated as { errors: string[] }).errors
-      return { isOk: false, error: `条目清单校验失败：${errs.join('；')}` }
+      return { isOk: false, error: `搜索索引校验失败：${errs.join('；')}` }
     }
-    return { isOk: true, value: (validated as { value: I_DevServerEntriesResponse }).value }
+    return { isOk: true, value: (validated as { value: I_DevServerWechatSearchResponse }).value }
   } catch (error) {
     const detail = error instanceof Error ? error.message : String(error)
-    return { isOk: false, error: `拉取条目清单失败（${detail}）` }
+    return { isOk: false, error: `拉取搜索索引失败（${detail}）` }
   }
 }
 
-export async function fetchDevServerEntryPayload({
+/** 4. GET <baseUrl>/__expub__/wechat/articles/<articleId>.json（O(1) 精确直取单篇正文） */
+export async function fetchDevServerWechatArticle({
   baseUrl,
-  entryId,
-  payloadPath,
-  token,
-  ticket,
-  timeoutMs = 15000,
+  articleId,
+  timeoutMs = 20_000,
 }: {
   baseUrl: string
-  entryId: string
-  payloadPath?: string
-  token?: string
-  ticket?: string
+  articleId: string
   timeoutMs?: number
-}): Promise<I_ClientResult<T_DevServerEntryPayload>> {
-  const path = isString(payloadPath) && payloadPath.trim() !== ''
-    ? payloadPath.trim()
-    : buildDevServerPayloadPath(entryId)
-  const url = buildDevServerUrl({ baseUrl, path, ticket })
+}): Promise<I_ClientResult<T_DevServerWechatArticlePayload>> {
+  const url = buildDevServerUrl({ baseUrl, path: buildDevServerWechatArticlePath(articleId) })
   try {
     const response = await fetch(url, {
-      headers: buildAuthHeaders(token),
       cache: 'no-store',
       signal: AbortSignal.timeout(timeoutMs),
     })
     if (!response.ok) {
       const msg = await readErrorText(response)
-      return { isOk: false, error: `拉取条目载荷失败（${msg}）`, status: response.status }
+      return { isOk: false, error: `拉取文章正文失败（${msg}）`, status: response.status }
     }
     const json: unknown = await response.json()
-    const validated = validateDevServerEntryPayload(json)
+    const validated = validateDevServerWechatArticlePayload(json)
     if (!validated.isOk) {
       const errs = (validated as { errors: string[] }).errors
-      return { isOk: false, error: `条目载荷校验失败：${errs.join('；')}` }
+      return { isOk: false, error: `文章正文载荷校验失败：${errs.join('；')}` }
     }
-    return { isOk: true, value: (validated as { value: T_DevServerEntryPayload }).value }
+    return { isOk: true, value: (validated as { value: T_DevServerWechatArticlePayload }).value }
   } catch (error) {
     const detail = error instanceof Error ? error.message : String(error)
-    return { isOk: false, error: `拉取条目载荷失败（${detail}）` }
-  }
-}
-
-export async function requestDevServerFlatten({
-  baseUrl,
-  entryId,
-  isWriteToDisk = false,
-  token,
-  ticket,
-  timeoutMs = 15000,
-}: {
-  baseUrl: string
-  entryId: string
-  isWriteToDisk?: boolean
-  token?: string
-  ticket?: string
-  timeoutMs?: number
-}): Promise<I_ClientResult<I_DevServerFlattenResponse>> {
-  const url = buildDevServerUrl({ baseUrl, path: DEV_SERVER_PATHS.flatten, ticket })
-  try {
-    const response = await fetch(url, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        ...buildAuthHeaders(token),
-      },
-      body: JSON.stringify({ entryId, writeToDisk: isWriteToDisk }),
-      cache: 'no-store',
-      signal: AbortSignal.timeout(timeoutMs),
-    })
-    const json = (await response.json().catch(() => null)) as I_DevServerFlattenResponse | null
-    if (!response.ok || !isNotNil(json) || !json.ok) {
-      const errMsg = isNotNil(json?.error) ? json.error : `HTTP ${response.status}`
-      return { isOk: false, error: errMsg, status: response.status }
-    }
-    return { isOk: true, value: json }
-  } catch (error) {
-    const detail = error instanceof Error ? error.message : String(error)
-    return { isOk: false, error: `服务端拍平请求失败（${detail}）` }
-  }
-}
-
-/** 订阅目标服务器的 SSE 实时事件流（返回取消函数） */
-export function subscribeDevServerEvents({
-  baseUrl,
-  ticket,
-  onEvent,
-  onOpen,
-  onError,
-}: {
-  baseUrl: string
-  ticket?: string
-  onEvent: (event: T_DevServerSseEvent) => void
-  onOpen?: () => void
-  onError?: () => void
-}): () => void {
-  const url = buildDevServerUrl({ baseUrl, path: DEV_SERVER_PATHS.events, ticket })
-  const source = new EventSource(url)
-
-  const handleNamed = (eventName: string) => (ev: MessageEvent) => {
-    const rawData = isString(ev.data) ? ev.data : ''
-    const parsed = parseDevServerSseEvent({ eventName, rawData })
-    if (isNotNil(parsed)) onEvent(parsed)
-  }
-
-  const onEntriesChanged = handleNamed('entries-changed')
-  const onBuildStatus = handleNamed('build-status')
-  const onHeartbeat = handleNamed('heartbeat')
-
-  source.addEventListener('entries-changed', onEntriesChanged)
-  source.addEventListener('build-status', onBuildStatus)
-  source.addEventListener('heartbeat', onHeartbeat)
-  source.onopen = () => onOpen?.()
-  source.onerror = () => onError?.()
-
-  return () => {
-    source.removeEventListener('entries-changed', onEntriesChanged)
-    source.removeEventListener('build-status', onBuildStatus)
-    source.removeEventListener('heartbeat', onHeartbeat)
-    source.close()
+    return { isOk: false, error: `拉取文章正文失败（${detail}）` }
   }
 }

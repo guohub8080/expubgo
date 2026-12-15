@@ -1,11 +1,12 @@
 /** @jsxImportSource react */
 /**
- * 微信高级开发中栏：100% 对齐原 ArticleViewer PreviewArea 的零 iframe 原生 `<article>` 画布。
+ * 微信高级开发 / 订阅源中栏：零 iframe 原生 `<article>` 画布（O(1) 直取 `wechat/articles/<id>.json`）。
  *
  * - 与原版 PreviewArea 共用 `useArticleViewerStore`（宽度、内边距、画布色、虚线边框、
- *   `previewRefreshNonce` 重挂载与滚动还原、`isRememberScroll` 浏览位置记忆、`isSvgXRay` 透视拖拽）；
+ *   `previewRefreshNonce` 重拉与滚动还原、`isRememberScroll` 浏览位置记忆、`isSvgXRay` 透视拖拽）；
+ * - 即使文章位于尚未翻到的远端分页（例如经直链或全量搜索命中），也能直接 O(1) 拉取该篇正文载荷；
  * - 远端 TSX 组件通过 `__expub_rt__` 与宿主共享同一 React 与 `xrayStore` 实例，
- *   直接由右栏原版 `ActionPanel` 的「XRay 透视模式」开关与 Portal 检查器驱动。
+ *   静态资源地址解析完整保留 GitHub Pages 仓库子路径。
  */
 import * as ReactNamespace from 'react'
 import { Component, useEffect, useMemo, useRef, useState, type ErrorInfo, type ReactNode } from 'react'
@@ -19,42 +20,39 @@ import { has, isObject } from 'es-toolkit/compat'
 import { isFunction, isNil, isNotNil, isPlainObject, isString } from 'es-toolkit/predicate'
 import {
   buildDevServerUrl,
-  type I_DevServerEntry,
-  type I_DevServerPayloadMeta,
+  type I_DevServerArticlePayloadMeta,
 } from '@guohub8080/expub-tool/protocol'
 import { Button } from '@shadcn/components/ui/button.tsx'
 import XRayLayoutLayer from '@apps/ArticleViewer/components/XRayLayoutLayer'
 import { useArticleViewerStore } from '@apps/ArticleViewer/store/useArticleViewerStore'
-import { fetchDevServerEntryPayload } from '../services/htmlDevClient'
+import { fetchDevServerWechatArticle } from '../services/htmlDevClient'
 import type {
-  I_HtmlDevBuildState,
   I_HtmlDevEndpoint,
   T_HtmlDevConnectionStatus,
 } from '../store/useHtmlDevStore'
 
 interface I_HtmlDevCanvasPreviewProps {
   endpoint: I_HtmlDevEndpoint | null
-  entry: I_DevServerEntry | null
-  ticket: string | null
+  articleId: string | null
+  articleTitle: string
   connectionStatus: T_HtmlDevConnectionStatus
   connectionError: string | null
-  buildState: I_HtmlDevBuildState
-  hotUpdateNonce: number
-  onMetaChange: (meta: I_DevServerPayloadMeta | null) => void
+  reconnectNonce: number
+  onMetaChange: (meta: I_DevServerArticlePayloadMeta | null) => void
   onOpenConnectDialog: () => void
-  onReconnect: () => void
+  onRefreshSource: () => void
 }
 
 type T_MountedPayload =
   | {
       kind: 'html'
-      entryKey: string
+      articleKey: string
       html: string
       css?: string
     }
   | {
       kind: 'module'
-      entryKey: string
+      articleKey: string
       EntryView: ReactNamespace.ComponentType
       css?: string
     }
@@ -97,7 +95,7 @@ class CanvasRuntimeErrorBoundary extends Component<I_ErrorBoundaryProps, I_Error
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-1.5 font-semibold text-rose-300">
               <AlertTriangle className="size-4 shrink-0" />
-              <span>条目组件运行时异常</span>
+              <span>文章组件运行时异常</span>
             </div>
             <Button
               type="button"
@@ -109,7 +107,7 @@ class CanvasRuntimeErrorBoundary extends Component<I_ErrorBoundaryProps, I_Error
                 this.props.onRetry()
               }}
             >
-              重新挂载
+              重新加载
             </Button>
           </div>
           <pre className="max-h-56 overflow-auto whitespace-pre-wrap break-all font-mono text-[11px] leading-relaxed text-rose-100/95">
@@ -130,7 +128,6 @@ function defaultErrorMessage(err: Error): string {
 function prepareStaticHtmlForHost(props: {
   rawHtml: string
   baseUrl: string
-  ticket?: string
 }): string {
   const trimmed = props.rawHtml.trim()
   if (trimmed === '' || !isFunction(globalThis.DOMParser)) return trimmed
@@ -156,7 +153,6 @@ function prepareStaticHtmlForHost(props: {
           buildDevServerUrl({
             baseUrl: props.baseUrl,
             path: val,
-            ticket: props.ticket,
           }),
         )
       }
@@ -170,7 +166,7 @@ function resolveFactoryModuleExport(props: {
   fallbackTitle: string
 }): {
   EntryView: ReactNamespace.ComponentType
-  meta: I_DevServerPayloadMeta
+  meta: I_DevServerArticlePayloadMeta
 } {
   const ns = props.exportedNamespace
   const unwrapped = isObject(ns) && has(ns, 'default') ? (ns as { default: unknown }).default : ns
@@ -188,7 +184,7 @@ function resolveFactoryModuleExport(props: {
         ...(isString(rec['subtitle']) ? { subtitle: rec['subtitle'] } : {}),
         ...(isString(rec['author']) ? { author: rec['author'] } : {}),
         ...(isPlainObject(rec['cover']) && isString((rec['cover'] as Record<string, unknown>)['url'])
-          ? { cover: rec['cover'] as I_DevServerPayloadMeta['cover'] }
+          ? { cover: rec['cover'] as I_DevServerArticlePayloadMeta['cover'] }
           : {}),
       },
     }
@@ -217,15 +213,14 @@ function resolveFactoryModuleExport(props: {
 
 export default function HtmlDevCanvasPreview({
   endpoint,
-  entry,
-  ticket,
+  articleId,
+  articleTitle,
   connectionStatus,
   connectionError,
-  buildState,
-  hotUpdateNonce,
+  reconnectNonce,
   onMetaChange,
   onOpenConnectDialog,
-  onReconnect,
+  onRefreshSource,
 }: I_HtmlDevCanvasPreviewProps) {
   const {
     previewWidth,
@@ -247,10 +242,10 @@ export default function HtmlDevCanvasPreview({
   const [isLoadingPayload, setIsLoadingPayload] = useState(false)
   const [payloadError, setPayloadError] = useState<string | null>(null)
 
-  const entryKey = isNotNil(endpoint) && isNotNil(entry) ? `${endpoint.id}::${entry.id}` : ''
+  const articleKey = isNotNil(endpoint) && isNotNil(articleId) ? `${endpoint.id}::${articleId}` : ''
 
   useEffect(() => {
-    if (isNil(endpoint) || isNil(entry) || connectionStatus === 'error') {
+    if (isNil(endpoint) || isNil(articleId) || connectionStatus === 'error') {
       setMountedPayload(null)
       setPayloadError(null)
       setIsLoadingPayload(false)
@@ -262,16 +257,13 @@ export default function HtmlDevCanvasPreview({
     setPayloadError(null)
 
     const loadAndMount = async () => {
-      const res = await fetchDevServerEntryPayload({
+      const res = await fetchDevServerWechatArticle({
         baseUrl: endpoint.baseUrl,
-        entryId: entry.id,
-        payloadPath: entry.payloadPath,
-        token: endpoint.token,
-        ticket: isNotNil(ticket) ? ticket : void 0,
+        articleId,
       })
       if (isCancelled) return
       if (!res.isOk || isNil(res.value)) {
-        setPayloadError(isNotNil(res.error) ? res.error : '加载条目内容失败')
+        setPayloadError(isNotNil(res.error) ? res.error : '加载文章正文失败')
         setIsLoadingPayload(false)
         return
       }
@@ -281,12 +273,11 @@ export default function HtmlDevCanvasPreview({
         const preparedHtml = prepareStaticHtmlForHost({
           rawHtml: payload.html,
           baseUrl: endpoint.baseUrl,
-          ticket: isNotNil(ticket) ? ticket : void 0,
         })
-        onMetaChange(isNotNil(payload.meta) ? payload.meta : { title: entry.title })
+        onMetaChange(isNotNil(payload.meta) ? payload.meta : { title: articleTitle })
         setMountedPayload({
           kind: 'html',
-          entryKey,
+          articleKey,
           html: preparedHtml,
           css: payload.css,
         })
@@ -300,7 +291,7 @@ export default function HtmlDevCanvasPreview({
         if (isCancelled) return
         const factoryFn = imported.default
         if (!isFunction(factoryFn)) {
-          setPayloadError('远端条目模块缺少默认工厂函数 createExPubHtmlDevEntry')
+          setPayloadError('远端文章模块缺少默认工厂函数 createExPubHtmlDevEntry')
           setIsLoadingPayload(false)
           return
         }
@@ -316,14 +307,13 @@ export default function HtmlDevCanvasPreview({
             buildDevServerUrl({
               baseUrl: endpoint.baseUrl,
               path: assetPath,
-              ticket: isNotNil(ticket) ? ticket : void 0,
             }),
         }
 
         const exportedNamespace: unknown = (factoryFn as (rt: unknown) => unknown)(hostRuntime)
         const resolved = resolveFactoryModuleExport({
           exportedNamespace,
-          fallbackTitle: entry.title,
+          fallbackTitle: articleTitle,
         })
         onMetaChange({
           ...payload.meta,
@@ -331,7 +321,7 @@ export default function HtmlDevCanvasPreview({
         })
         setMountedPayload({
           kind: 'module',
-          entryKey,
+          articleKey,
           EntryView: resolved.EntryView,
           css: payload.css,
         })
@@ -339,7 +329,7 @@ export default function HtmlDevCanvasPreview({
       } catch (err) {
         if (isCancelled) return
         const detail = err instanceof Error ? defaultErrorMessage(err) : String(err)
-        setPayloadError(`执行远端条目工厂失败：${detail}`)
+        setPayloadError(`执行远端文章工厂失败：${detail}`)
         setIsLoadingPayload(false)
       } finally {
         URL.revokeObjectURL(blobUrl)
@@ -350,14 +340,14 @@ export default function HtmlDevCanvasPreview({
     return () => {
       isCancelled = true
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- 切换条目、点「刷新预览」或收到服务端文件变更时重新拉取编译载荷
-  }, [entryKey, endpoint?.baseUrl, endpoint?.token, ticket, connectionStatus, previewRefreshNonce, hotUpdateNonce])
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- 切换文章、点「刷新预览」或刷新来源时重新拉取正文载荷
+  }, [articleKey, endpoint?.baseUrl, connectionStatus, previewRefreshNonce, reconnectNonce])
 
-  const activePayload = isNotNil(mountedPayload) && mountedPayload.entryKey === entryKey ? mountedPayload : null
+  const activePayload = isNotNil(mountedPayload) && mountedPayload.articleKey === articleKey ? mountedPayload : null
 
-  // 同步原版 ActionPanel 的 xrayLive 来源状态（开启 XRay 透视模式时提示当前是活组件还是纯静态 HTML）
+  // 同步原版 ActionPanel 的 xrayLive 来源状态
   useEffect(() => {
-    if (!isSvgXRay || isNil(entry)) {
+    if (!isSvgXRay || isNil(articleId)) {
       setXrayLive((prev) => (prev.state === 'off' ? prev : { state: 'off', message: '' }))
       return
     }
@@ -374,9 +364,9 @@ export default function HtmlDevCanvasPreview({
     } else {
       setXrayLive({ state: 'static', message: '' })
     }
-  }, [isSvgXRay, entry, isLoadingPayload, activePayload, payloadError, setXrayLive])
+  }, [isSvgXRay, articleId, isLoadingPayload, activePayload, payloadError, setXrayLive])
 
-  // 「刷新预览」的滚动位置还原（与原版 PreviewArea 完全一致）
+  // 「刷新预览」的滚动位置还原
   const lastNonceRef = useRef(previewRefreshNonce)
   useEffect(() => {
     if (lastNonceRef.current === previewRefreshNonce) return
@@ -397,7 +387,7 @@ export default function HtmlDevCanvasPreview({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- 仅在 nonce 变化那一拍消费还原位
   }, [previewRefreshNonce])
 
-  // 「浏览位置记忆」（与原版 PreviewArea 完全一致）
+  // 「浏览位置记忆」
   const suppressSaveUntilRef = useRef(0)
   useEffect(() => {
     if (isRememberScroll) suppressSaveUntilRef.current = Date.now() + 3500
@@ -438,17 +428,12 @@ export default function HtmlDevCanvasPreview({
     return () => clearInterval(timer)
   }, [isRememberScroll])
 
-  const scopeId = isNotNil(entry) ? entry.id.replace(/[^a-zA-Z0-9_-]/g, '_') : 'default'
+  const scopeId = isNotNil(articleId) ? articleId.replace(/[^a-zA-Z0-9_-]/g, '_') : 'default'
   const scopedCssText = useMemo(() => {
     const rawCss = activePayload?.css
     if (!isString(rawCss) || rawCss.trim() === '') return null
     return `@scope ([data-expub-htmldev-scope="${scopeId}"]) {\n${rawCss}\n}`
   }, [activePayload?.css, scopeId])
-
-  const isCurrentBuildError =
-    buildState.status === 'error' &&
-    isNotNil(buildState.error) &&
-    (isNil(buildState.entryId) || buildState.entryId === entry?.id)
 
   return (
     <div className="flex h-auto flex-col items-center pb-0" style={{ marginBottom: 50 }}>
@@ -472,7 +457,7 @@ export default function HtmlDevCanvasPreview({
             transition: 'padding 0.2s ease-out',
           }}
         >
-          {/* 动态虚线内容边框（与原版 PreviewArea 完全同源） */}
+          {/* 动态虚线内容边框 */}
           {previewBorderColor !== 'transparent' && (
             <svg
               style={{
@@ -503,19 +488,15 @@ export default function HtmlDevCanvasPreview({
             </svg>
           )}
 
-          {/* 编译或载荷错误提示卡 */}
-          {(isCurrentBuildError || isNotNil(payloadError)) && (
+          {/* 载荷错误提示卡 */}
+          {isNotNil(payloadError) && (
             <div className="mb-3 rounded-xl border border-rose-500/35 bg-rose-950/92 p-3.5 text-xs text-rose-100 shadow-lg backdrop-blur-md">
               <div className="flex items-center gap-1.5 font-semibold text-rose-300">
                 <AlertTriangle className="size-4 shrink-0" />
-                <span>{isCurrentBuildError ? '开发服务器编译错误' : '加载开发条目失败'}</span>
+                <span>加载文章正文失败</span>
               </div>
               <pre className="mt-2 max-h-56 overflow-auto whitespace-pre-wrap break-all font-mono text-[11px] leading-relaxed text-rose-100/95">
-                {isCurrentBuildError && isNotNil(buildState.error)
-                  ? `${buildState.error.message}${
-                      isNotNil(buildState.error.frame) ? `\n\n${buildState.error.frame}` : ''
-                    }`
-                  : payloadError}
+                {payloadError}
               </pre>
             </div>
           )}
@@ -528,12 +509,12 @@ export default function HtmlDevCanvasPreview({
               <div className="space-y-1">
                 <p className="text-base font-semibold text-foreground">微信高级开发</p>
                 <p className="max-w-sm text-xs leading-relaxed text-muted-foreground">
-                  自行启动本地或远程开发服务器，在 ExPubGo 中填入地址即可零 iframe 直挂原生画布、实时热更新、XRay 框选调参与一键发送至插件。
+                  填入本地开发服或静态 GitHub Pages 订阅地址，即可零 iframe 直挂原生画布、分页浏览、全量搜索、XRay 框选调参与一键发送至插件。
                 </p>
               </div>
               <Button type="button" size="sm" className="mt-1 gap-1.5 text-xs" onClick={onOpenConnectDialog}>
                 <Plug className="size-3.5" />
-                <span>连接开发服务器</span>
+                <span>添加开发服 / 订阅源</span>
               </Button>
             </div>
           ) : connectionStatus === 'error' ? (
@@ -546,26 +527,26 @@ export default function HtmlDevCanvasPreview({
                 </p>
               </div>
               <div className="flex items-center gap-2 pt-1">
-                <Button type="button" size="sm" className="gap-1.5 text-xs" onClick={onReconnect}>
+                <Button type="button" size="sm" className="gap-1.5 text-xs" onClick={onRefreshSource}>
                   <RefreshCw className="size-3.5" />
                   <span>重新连接</span>
                 </Button>
                 <Button type="button" size="sm" variant="outline" className="text-xs" onClick={onOpenConnectDialog}>
-                  <span>切换或添加服务器</span>
+                  <span>切换或添加来源</span>
                 </Button>
               </div>
             </div>
-          ) : isNil(entry) ? (
+          ) : isNil(articleId) ? (
             <div className="flex min-h-[400px] flex-col items-center justify-center gap-2 px-6 py-14 text-center">
               <Code2 className="size-9 text-muted-foreground/35" />
               <p className="text-sm font-medium text-foreground/85">
-                {connectionStatus === 'connecting' ? '正在握手并拉取文章列表…' : '在左侧选择一篇文章'}
+                {connectionStatus === 'connecting' ? '正在拉取账号信息与文章目录…' : '在左侧选择一篇文章'}
               </p>
             </div>
           ) : isNil(activePayload) && isLoadingPayload ? (
             <div className="flex min-h-[400px] flex-col items-center justify-center gap-2.5 px-6 py-14 text-center text-xs text-muted-foreground">
               <Loader2 className="size-6 animate-spin text-primary" />
-              <span>正在从开发服务器编译并挂载「{entry.title}」…</span>
+              <span>正在加载「{articleTitle !== '' ? articleTitle : articleId}」…</span>
             </div>
           ) : isNotNil(activePayload) ? (
             <>
@@ -573,7 +554,7 @@ export default function HtmlDevCanvasPreview({
               <XRayLayoutLayer isActive={isSvgXRay} rootRef={previewContentRef}>
                 {activePayload.kind === 'html' ? (
                   <article
-                    key={`html-${entry.id}-${previewRefreshNonce}`}
+                    key={`html-${articleId}-${previewRefreshNonce}`}
                     ref={previewContentRef}
                     data-expub-htmldev-scope={scopeId}
                     className="prose prose-slate dark:prose-invert max-w-none"
@@ -586,7 +567,7 @@ export default function HtmlDevCanvasPreview({
                   />
                 ) : (
                   <article
-                    key={`mod-${entry.id}-${previewRefreshNonce}`}
+                    key={`mod-${articleId}-${previewRefreshNonce}`}
                     ref={previewContentRef}
                     data-expub-htmldev-scope={scopeId}
                     className="prose prose-slate dark:prose-invert max-w-none"
@@ -597,8 +578,8 @@ export default function HtmlDevCanvasPreview({
                     }}
                   >
                     <CanvasRuntimeErrorBoundary
-                      resetKey={`${entryKey}::${previewRefreshNonce}::${hotUpdateNonce}`}
-                      onRetry={onReconnect}
+                      resetKey={`${articleKey}::${previewRefreshNonce}::${reconnectNonce}`}
+                      onRetry={onRefreshSource}
                     >
                       <activePayload.EntryView />
                     </CanvasRuntimeErrorBoundary>

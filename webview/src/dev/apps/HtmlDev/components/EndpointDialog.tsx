@@ -1,14 +1,14 @@
 /** @jsxImportSource react */
 /**
- * 目标开发服务器端点配置弹窗：新增/编辑端点地址与可选 Token，并内置实时握手连通性自检。
+ * 目标开发服 / 订阅源配置弹窗：纯 HTTP/HTTPS 地址输入 + 一键探测 `/__expub__/info.json`（零 Token 配置）。
  */
 import { useEffect, useState } from 'react'
 import { CheckCircle2, Loader2, Plug, ShieldAlert, Trash2 } from 'lucide-react'
 import { defaultTo } from 'es-toolkit/compat'
 import { isNotNil } from 'es-toolkit/predicate'
 import {
-  buildDevServerUrl,
   normalizeDevServerBaseUrl,
+  resolveDevServerExPubAssetUrl,
   type I_DevServerInfo,
 } from '@guohub8080/expub-tool/protocol'
 import { Button } from '@shadcn/components/ui/button.tsx'
@@ -23,14 +23,14 @@ import {
 import { Input } from '@shadcn/components/ui/input.tsx'
 import { Label } from '@shadcn/components/ui/label.tsx'
 import { Badge } from '@shadcn/components/ui/badge.tsx'
-import { fetchDevServerInfo, requestDevServerTicket } from '../services/htmlDevClient'
+import { fetchDevServerInfo } from '../services/htmlDevClient'
 import type { I_HtmlDevEndpoint } from '../store/useHtmlDevStore'
 
 interface I_EndpointDialogProps {
   isOpen: boolean
   editingEndpoint: I_HtmlDevEndpoint | null
   onOpenChange: (isOpen: boolean) => void
-  onSave: (input: { id?: string; name: string; baseUrl: string; token?: string }) => void
+  onSave: (input: { id?: string; name: string; baseUrl: string }) => void
   onDelete?: (id: string) => void
 }
 
@@ -42,8 +42,7 @@ export default function EndpointDialog({
   onDelete,
 }: I_EndpointDialogProps) {
   const [name, setName] = useState('')
-  const [baseUrl, setBaseUrl] = useState('http://127.0.0.1:5173')
-  const [token, setToken] = useState('')
+  const [baseUrl, setBaseUrl] = useState('http://127.0.0.1:4321')
   const [isTesting, setIsTesting] = useState(false)
   const [testInfo, setTestInfo] = useState<I_DevServerInfo | null>(null)
   const [testError, setTestError] = useState<string | null>(null)
@@ -53,11 +52,9 @@ export default function EndpointDialog({
     if (isNotNil(editingEndpoint)) {
       setName(editingEndpoint.name)
       setBaseUrl(editingEndpoint.baseUrl)
-      setToken(defaultTo(editingEndpoint.token, ''))
     } else {
       setName('')
-      setBaseUrl('http://127.0.0.1:5173')
-      setToken('')
+      setBaseUrl('http://127.0.0.1:4321')
     }
     setTestInfo(null)
     setTestError(null)
@@ -73,23 +70,13 @@ export default function EndpointDialog({
     setTestError(null)
     try {
       const infoRes = await fetchDevServerInfo({ baseUrl: normalized })
-      if (!infoRes.isOk) {
-        setTestError(infoRes.error)
+      if (!infoRes.isOk || isNilInfo(infoRes.value)) {
+        setTestError(defaultTo(infoRes.error, '连接失败'))
         return
-      }
-      if (infoRes.value.capabilities.authRequired) {
-        const ticketRes = await requestDevServerTicket({
-          baseUrl: normalized,
-          token: token.trim() !== '' ? token.trim() : void 0,
-        })
-        if (!ticketRes.isOk) {
-          setTestError(`已握手到「${infoRes.value.project.name}」，但${ticketRes.error}`)
-          return
-        }
       }
       setTestInfo(infoRes.value)
       if (name.trim() === '') {
-        setName(infoRes.value.project.name)
+        setName(infoRes.value.account.name)
       }
     } finally {
       setIsTesting(false)
@@ -100,27 +87,31 @@ export default function EndpointDialog({
     if (!isUrlValid) return
     onSave({
       id: editingEndpoint?.id,
-      name: name.trim() !== '' ? name.trim() : defaultTo(testInfo?.project.name, normalized),
+      name: name.trim() !== '' ? name.trim() : defaultTo(testInfo?.account.name, normalized),
       baseUrl: normalized,
-      token: token.trim() !== '' ? token.trim() : void 0,
     })
     onOpenChange(false)
   }
+
+  const testAvatarUrl =
+    isNotNil(testInfo?.account.avatar) && testInfo.account.avatar.trim() !== ''
+      ? resolveDevServerExPubAssetUrl({ baseUrl: normalized, assetPath: testInfo.account.avatar })
+      : null
 
   return (
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-[460px]">
         <DialogHeader>
-          <DialogTitle>{isNotNil(editingEndpoint) ? '编辑开发服务器' : '连接开发服务器'}</DialogTitle>
+          <DialogTitle>{isNotNil(editingEndpoint) ? '编辑开发服 / 订阅源' : '添加开发服 / 订阅源'}</DialogTitle>
           <DialogDescription>
-            填写你自己的开发服务器地址（如 <code className="rounded bg-muted px-1 py-0.5 font-mono text-[11px]">192.168.1.1:8080</code> 或 <code className="rounded bg-muted px-1 py-0.5 font-mono text-[11px]">127.0.0.1:5173</code>），由 ExPubGo 主动发起握手并拉取条目，不限语言与目录结构。
+            填入符合 <code className="rounded bg-muted px-1 py-0.5 font-mono text-[11px]">/__expub__/info.json</code> 协议的本地开发服或静态订阅地址（如 <code className="rounded bg-muted px-1 py-0.5 font-mono text-[11px]">127.0.0.1:4321</code> 或 GitHub Pages 地址）。
           </DialogDescription>
         </DialogHeader>
 
         <div className="space-y-3.5 py-1">
           <div className="space-y-1.5">
             <Label htmlFor="html-dev-url" className="text-xs">
-              服务器地址（baseUrl）
+              服务或订阅地址（baseUrl）
             </Label>
             <div className="flex items-center gap-2">
               <Input
@@ -131,7 +122,7 @@ export default function EndpointDialog({
                   setTestInfo(null)
                   setTestError(null)
                 }}
-                placeholder="http://127.0.0.1:5173"
+                placeholder="http://127.0.0.1:4321 或 https://user.github.io/repo"
                 className="h-9 flex-1 font-mono text-xs"
               />
               <Button
@@ -156,58 +147,37 @@ export default function EndpointDialog({
               id="html-dev-name"
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder="留空则握手后自动使用服务端工程名"
+              placeholder="留空则连接后自动使用账号名"
               className="h-9 text-xs"
-            />
-          </div>
-
-          <div className="space-y-1.5">
-            <Label htmlFor="html-dev-token" className="text-xs">
-              访问 Token（可选）
-            </Label>
-            <Input
-              id="html-dev-token"
-              type="password"
-              value={token}
-              onChange={(e) => setToken(e.target.value)}
-              placeholder="仅目标服务器启用鉴权时需要填写"
-              className="h-9 font-mono text-xs"
             />
           </div>
 
           {isNotNil(testInfo) && (
             <div className="rounded-lg border border-emerald-500/30 bg-emerald-500/8 px-3 py-2.5 text-xs">
               <div className="flex items-center gap-2 font-medium text-emerald-700 dark:text-emerald-400">
-                {isNotNil(testInfo.project.avatar) && testInfo.project.avatar.trim() !== '' ? (
+                {isNotNil(testAvatarUrl) && testAvatarUrl !== '' ? (
                   <img
-                    src={
-                      /^https?:\/\/|^data:/i.test(testInfo.project.avatar.trim())
-                        ? testInfo.project.avatar.trim()
-                        : buildDevServerUrl({ baseUrl: normalized, path: testInfo.project.avatar.trim() })
-                    }
-                    alt={testInfo.project.name}
+                    src={testAvatarUrl}
+                    alt={testInfo.account.name}
                     className="size-5 shrink-0 rounded object-cover"
                   />
                 ) : (
                   <CheckCircle2 className="size-4 shrink-0" />
                 )}
-                <span>握手成功：{testInfo.project.name}</span>
+                <span>已连通：{testInfo.account.name}</span>
               </div>
               <div className="mt-1.5 flex flex-wrap gap-1.5">
                 <Badge variant="secondary" className="text-[10px]">
-                  {testInfo.serverName} v{testInfo.serverVersion}
+                  {testInfo.protocol} v{testInfo.version}
                 </Badge>
                 <Badge variant="secondary" className="text-[10px]">
-                  协议 v{testInfo.protocolVersion}
+                  共 {testInfo.wechat.total} 篇
                 </Badge>
-                {testInfo.capabilities.hmr && (
-                  <Badge variant="outline" className="text-[10px]">HMR</Badge>
-                )}
-                {testInfo.capabilities.flatten && (
-                  <Badge variant="outline" className="text-[10px]">服务端拍平</Badge>
-                )}
-                {testInfo.capabilities.authRequired && (
-                  <Badge variant="outline" className="text-[10px]">Token 已验证</Badge>
+                <Badge variant="outline" className="text-[10px]">
+                  {testInfo.wechat.pageSize} 篇/页 · {testInfo.wechat.totalPages} 页
+                </Badge>
+                {isNotNil(testInfo.wechat.searchIndex) && (
+                  <Badge variant="outline" className="text-[10px]">支持全量搜索</Badge>
                 )}
               </div>
             </div>
@@ -235,7 +205,7 @@ export default function EndpointDialog({
                 }}
               >
                 <Trash2 className="size-3.5" />
-                <span>删除端点</span>
+                <span>删除源</span>
               </Button>
             )}
           </div>
@@ -251,4 +221,8 @@ export default function EndpointDialog({
       </DialogContent>
     </Dialog>
   )
+}
+
+function isNilInfo(info: I_DevServerInfo | undefined): info is undefined {
+  return !isNotNil(info)
 }

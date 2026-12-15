@@ -1,19 +1,22 @@
 /** @jsxImportSource react */
 /**
- * 微信高级开发左栏：100% 对齐原 ArticleViewer SideList 的头部、切换面板与文章列表项视觉规范。
+ * 微信高级开发 / 订阅源左栏：100% 对齐原 ArticleViewer SideList 的头部、切换面板与文章列表项视觉规范。
  *
- * - 头部：32x32 发布者/服务器头像 + 「文章列表」+ 篇数胶囊 + 当前服务器名称与连接状态点，点击弹出书架式服务器切换对话框；
- * - 列表项：完全对齐 SideList ArticleItem（微信 2.35:1 + 1:1 双封面缩略行、标题、摘要、标签胶囊、日期+星期、作者，联动全局文章列表显示开关）。
+ * - 无 `groups` 冗余层级，书架切号 + 列表文章直接对应账号与分页数据；
+ * - 分页策略「服务端管分包、客户端管展示」：
+ *   - 任意自定义 pageSize 均无缝兼容（首屏未铺满自动续拉下一页、滚到底部自动翻页、按 article.id 自动去重）；
+ *   - 前端独立维护渐进挂载窗口（首屏 50 条、滚底步进 +50），即使服务端单页放数百篇也不卡顿；
+ * - 全量搜索懒加载：平时不请求 `search.json`，仅点开搜索框时按需拉一次极瘦索引；命中未翻到的页也能 O(1) 直取正文。
  */
-import { useEffect, useMemo, useRef, useState } from 'react'
-import { Calendar, Plus, RefreshCw, Search, Server, Settings2, UserRound, X } from 'lucide-react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Calendar, Loader2, Plus, RefreshCw, Search, Server, Settings2, UserRound, X } from 'lucide-react'
 import { defaultTo } from 'es-toolkit/compat'
 import { isNil, isNotNil, isString } from 'es-toolkit/predicate'
 import {
-  buildDevServerUrl,
-  type I_DevServerEntry,
-  type I_DevServerGroup,
+  resolveDevServerExPubAssetUrl,
+  type I_DevServerArticleMeta,
   type I_DevServerInfo,
+  type I_DevServerSearchItem,
 } from '@guohub8080/expub-tool/protocol'
 import { BookCard } from '@apps/Home/PublisherAccountManager/index.tsx'
 import { coverListItemStyle } from '@apps/ArticleViewer/components/ActionPanel/coverCrop'
@@ -32,15 +35,21 @@ interface I_HtmlDevSideListProps {
   connectionStatus: T_HtmlDevConnectionStatus
   connectionError: string | null
   serverInfo: I_DevServerInfo | null
-  groups: I_DevServerGroup[]
-  entries: I_DevServerEntry[]
-  activeEntryId: string | null
+  articles: I_DevServerArticleMeta[]
+  loadedPageCount: number
+  isLoadingMorePages: boolean
+  searchIndex: I_DevServerSearchItem[] | null
+  isLoadingSearchIndex: boolean
+  isSearchIndexUnavailable: boolean
+  activeArticleId: string | null
   isInDrawer?: boolean
   onSelectEndpoint: (endpointId: string) => void
-  onSelectEntry: (entryId: string) => void
+  onSelectArticle: (articleId: string) => void
+  onLoadNextPage: () => void
+  onRequestSearchIndex: () => void
   onOpenAddEndpoint: () => void
   onOpenEditEndpoint: (endpoint: I_HtmlDevEndpoint) => void
-  onReconnect: () => void
+  onRefreshSource: () => void
   onCloseDrawer?: () => void
 }
 
@@ -48,9 +57,8 @@ const STATUS_META: Readonly<
   Record<T_HtmlDevConnectionStatus, { label: string; dotClass: string }>
 > = {
   disconnected: { label: '未连接', dotClass: 'bg-slate-400' },
-  connecting: { label: '连接中', dotClass: 'bg-blue-500 animate-pulse' },
-  connected: { label: '已连接', dotClass: 'bg-emerald-500' },
-  reconnecting: { label: '重连中', dotClass: 'bg-amber-500 animate-pulse' },
+  connecting: { label: '加载中', dotClass: 'bg-blue-500 animate-pulse' },
+  connected: { label: '已连通', dotClass: 'bg-emerald-500' },
   error: { label: '连接失败', dotClass: 'bg-rose-500' },
 }
 
@@ -63,6 +71,12 @@ const BOOK_THEMES: ReadonlyArray<{ spine: [string, string]; cover: [string, stri
 ]
 
 const WEEKDAYS = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'] as const
+const DOM_RENDER_STEP = 50
+const SCROLL_LOAD_THRESHOLD_PX = 240
+
+type T_RenderableArticleItem = I_DevServerArticleMeta & {
+  text?: string
+}
 
 export default function HtmlDevSideList({
   endpoints,
@@ -70,37 +84,142 @@ export default function HtmlDevSideList({
   connectionStatus,
   connectionError,
   serverInfo,
-  groups,
-  entries,
-  activeEntryId,
+  articles,
+  loadedPageCount,
+  isLoadingMorePages,
+  searchIndex,
+  isLoadingSearchIndex,
+  isSearchIndexUnavailable,
+  activeArticleId,
   isInDrawer = false,
   onSelectEndpoint,
-  onSelectEntry,
+  onSelectArticle,
+  onLoadNextPage,
+  onRequestSearchIndex,
   onOpenAddEndpoint,
   onOpenEditEndpoint,
-  onReconnect,
+  onRefreshSource,
   onCloseDrawer,
 }: I_HtmlDevSideListProps) {
   const [searchQuery, setSearchQuery] = useState('')
   const [isSearchOpen, setIsSearchOpen] = useState(false)
-  const [selectedGroupId, setSelectedGroupId] = useState<string>('__all__')
   const [isShowServerDialog, setIsShowServerDialog] = useState(false)
+  const [visibleDomCount, setVisibleDomCount] = useState(DOM_RENDER_STEP)
   const listContainerRef = useRef<HTMLDivElement>(null)
 
-  // 切换服务器时若旧分组不存在则自动归回「全部」
-  useEffect(() => {
-    if (selectedGroupId !== '__all__' && !groups.some((g) => g.id === selectedGroupId)) {
-      setSelectedGroupId('__all__')
-    }
-  }, [groups, selectedGroupId])
+  const totalPages = defaultTo(serverInfo?.wechat.totalPages, 0)
+  const totalCount = defaultTo(serverInfo?.wechat.total, articles.length)
+  const isHasMorePages = loadedPageCount < totalPages
+  const trimmedQuery = searchQuery.trim().toLowerCase()
+  const isSearching = trimmedQuery !== ''
 
-  // 选中文章变化后，列表容器内部平滑滚动到可视区（对齐原版 SideList）
+  // 切换源或搜索词变更时重置渐进 DOM 挂载窗口
   useEffect(() => {
-    if (isNil(activeEntryId) || isNil(listContainerRef.current)) return
+    setVisibleDomCount(DOM_RENDER_STEP)
+  }, [activeEndpoint?.id, trimmedQuery])
+
+  // 点开搜索框或开始输入时按需懒加载一次 search.json
+  useEffect(() => {
+    if (!isSearchOpen && !isSearching) return
+    if (isNil(activeEndpoint) || isNil(serverInfo?.wechat.searchIndex)) return
+    if (isNotNil(searchIndex) || isLoadingSearchIndex || isSearchIndexUnavailable) return
+    onRequestSearchIndex()
+  }, [
+    isSearchOpen,
+    isSearching,
+    activeEndpoint,
+    serverInfo?.wechat.searchIndex,
+    searchIndex,
+    isLoadingSearchIndex,
+    isSearchIndexUnavailable,
+    onRequestSearchIndex,
+  ])
+
+  const loadedArticleMap = useMemo(() => {
+    const map = new Map<string, I_DevServerArticleMeta>()
+    for (const item of articles) {
+      map.set(item.id, item)
+    }
+    return map
+  }, [articles])
+
+  const displayList = useMemo<T_RenderableArticleItem[]>(() => {
+    if (!isSearching) return articles
+
+    // 优先使用全量极瘦 search.json 搜索；若已翻页载入过完整 Meta，自动合并封面缩略图
+    if (isNotNil(searchIndex)) {
+      const matched: T_RenderableArticleItem[] = []
+      for (const item of searchIndex) {
+        const isHit =
+          item.title.toLowerCase().includes(trimmedQuery) ||
+          item.id.toLowerCase().includes(trimmedQuery) ||
+          (isNotNil(item.subtitle) && item.subtitle.toLowerCase().includes(trimmedQuery)) ||
+          (isNotNil(item.author) && item.author.toLowerCase().includes(trimmedQuery)) ||
+          (isNotNil(item.category) && item.category.toLowerCase().includes(trimmedQuery)) ||
+          (isNotNil(item.tags) && item.tags.some((t) => t.toLowerCase().includes(trimmedQuery))) ||
+          (isNotNil(item.text) && item.text.toLowerCase().includes(trimmedQuery))
+        if (!isHit) continue
+        const loaded = loadedArticleMap.get(item.id)
+        matched.push(
+          isNotNil(loaded)
+            ? { ...loaded, text: item.text }
+            : { ...item },
+        )
+      }
+      return matched
+    }
+
+    // 服务端未提供 search.json 时降级搜索已加载的分页列表
+    return articles.filter(
+      (item) =>
+        item.title.toLowerCase().includes(trimmedQuery) ||
+        item.id.toLowerCase().includes(trimmedQuery) ||
+        (isNotNil(item.subtitle) && item.subtitle.toLowerCase().includes(trimmedQuery)) ||
+        (isNotNil(item.author) && item.author.toLowerCase().includes(trimmedQuery)) ||
+        (isNotNil(item.category) && item.category.toLowerCase().includes(trimmedQuery)) ||
+        (isNotNil(item.tags) && item.tags.some((t) => t.toLowerCase().includes(trimmedQuery))),
+    )
+  }, [isSearching, articles, searchIndex, trimmedQuery, loadedArticleMap])
+
+  const visibleItems = useMemo(
+    () => displayList.slice(0, visibleDomCount),
+    [displayList, visibleDomCount],
+  )
+  const isHasMoreDom = visibleItems.length < displayList.length
+
+  // 若服务端 pageSize 很小、首屏未铺满左栏，自动补拉下一页
+  useEffect(() => {
+    if (isSearching || !isHasMorePages || isLoadingMorePages || connectionStatus !== 'connected') return
+    const container = listContainerRef.current
+    if (isNil(container) || container.clientHeight <= 0) return
+    if (container.scrollHeight <= container.clientHeight + 80) {
+      onLoadNextPage()
+    }
+  }, [isSearching, isHasMorePages, isLoadingMorePages, connectionStatus, articles.length, visibleItems.length, onLoadNextPage])
+
+  // 滚动容器触底：优先展开前端渐进窗口，窗口触顶后再向服务端翻下一页
+  const handleListScroll = useCallback(() => {
+    const container = listContainerRef.current
+    if (isNil(container)) return
+    const distanceToBottom = container.scrollHeight - container.scrollTop - container.clientHeight
+    if (distanceToBottom > SCROLL_LOAD_THRESHOLD_PX) return
+
+    if (isHasMoreDom) {
+      setVisibleDomCount((prev) => prev + DOM_RENDER_STEP)
+      return
+    }
+    if (!isSearching && isHasMorePages && !isLoadingMorePages) {
+      onLoadNextPage()
+    }
+  }, [isHasMoreDom, isSearching, isHasMorePages, isLoadingMorePages, onLoadNextPage])
+
+  // 选中文章变化后平滑滚入可视区（对齐原版 SideList）
+  useEffect(() => {
+    if (isNil(activeArticleId) || isNil(listContainerRef.current)) return
     const timer = setTimeout(() => {
       const container = listContainerRef.current
       if (isNil(container)) return
-      const el = container.querySelector(`[data-article-key="${CSS.escape(activeEntryId)}"]`)
+      const el = container.querySelector(`[data-article-key="${CSS.escape(activeArticleId)}"]`)
       if (el instanceof HTMLElement) {
         const elTop = el.offsetTop
         const containerScrollTop = container.scrollTop
@@ -112,47 +231,27 @@ export default function HtmlDevSideList({
       }
     }, 80)
     return () => clearTimeout(timer)
-  }, [activeEntryId])
-
-  const filteredEntries = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase()
-    return entries.filter((entry) => {
-      if (selectedGroupId !== '__all__' && entry.groupId !== selectedGroupId) return false
-      if (q === '') return true
-      return (
-        entry.title.toLowerCase().includes(q) ||
-        entry.id.toLowerCase().includes(q) ||
-        entry.previewPath.toLowerCase().includes(q) ||
-        (isNotNil(entry.subtitle) && entry.subtitle.toLowerCase().includes(q)) ||
-        (isNotNil(entry.author) && entry.author.toLowerCase().includes(q)) ||
-        (isNotNil(entry.tags) && entry.tags.some((t) => t.toLowerCase().includes(q))) ||
-        (isNotNil(entry.sourcePath) && entry.sourcePath.toLowerCase().includes(q))
-      )
-    })
-  }, [entries, selectedGroupId, searchQuery])
+  }, [activeArticleId])
 
   const statusMeta = STATUS_META[connectionStatus]
   const displayServerTitle = isNotNil(activeEndpoint)
     ? isNotNil(serverInfo)
-      ? serverInfo.project.name
+      ? serverInfo.account.name
       : activeEndpoint.name
-    : '未连接服务器'
-  const rawAvatar = serverInfo?.project.avatar
+    : '未连接来源'
+  const rawAvatar = serverInfo?.account.avatar
   const resolvedAvatarUrl =
-    isNotNil(rawAvatar) && rawAvatar.trim() !== ''
-      ? /^https?:\/\/|^data:/i.test(rawAvatar.trim())
-        ? rawAvatar.trim()
-        : isNotNil(activeEndpoint)
-          ? buildDevServerUrl({ baseUrl: activeEndpoint.baseUrl, path: rawAvatar.trim() })
-          : null
+    isNotNil(activeEndpoint) && isNotNil(rawAvatar) && rawAvatar.trim() !== ''
+      ? resolveDevServerExPubAssetUrl({ baseUrl: activeEndpoint.baseUrl, assetPath: rawAvatar })
       : null
   const avatarInitial = displayServerTitle.trim() !== '' ? displayServerTitle.trim()[0] : '?'
+  const badgeCount = isSearching ? displayList.length : totalCount
 
   return (
     <>
       <Card className={cn('h-full overflow-hidden p-0', isInDrawer && 'rounded-none border-0 shadow-none')}>
         <div className="flex h-full flex-col">
-          {/* 顶部：完全对齐原版 SideList（bg-muted/60 px-3 py-2 + 32x32 头像 + 文章列表 + 篇数胶囊） */}
+          {/* 顶部：完全对齐原版 SideList（bg-muted/60 px-3 py-2 + 32x32 头像 + 文章列表 + 总篇数胶囊） */}
           <div className="flex-shrink-0 bg-muted/60 px-3 py-2">
             <div className="flex items-center justify-between gap-1">
               <button
@@ -163,7 +262,7 @@ export default function HtmlDevSideList({
                 }}
                 className="-ml-1.5 flex min-w-0 cursor-pointer items-center gap-2 rounded-xl px-3 py-1.5 transition-colors duration-200 hover:bg-foreground/5"
               >
-                {isNotNil(resolvedAvatarUrl) ? (
+                {isNotNil(resolvedAvatarUrl) && resolvedAvatarUrl !== '' ? (
                   <img
                     src={resolvedAvatarUrl}
                     alt={displayServerTitle}
@@ -178,7 +277,7 @@ export default function HtmlDevSideList({
                   <div className="flex items-center gap-2">
                     <h2 className="truncate text-base font-semibold">文章列表</h2>
                     <span className="inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-primary/10 px-1.5 py-0 text-[10px] font-medium text-primary">
-                      {filteredEntries.length}
+                      {badgeCount}
                     </span>
                   </div>
                   <span className="flex items-center gap-1.5 truncate text-left text-[11px] font-medium text-muted-foreground">
@@ -192,15 +291,15 @@ export default function HtmlDevSideList({
                 {isNotNil(activeEndpoint) && (
                   <button
                     type="button"
-                    onClick={onReconnect}
-                    title="重新连接并刷新列表"
-                    aria-label="重新连接"
+                    onClick={onRefreshSource}
+                    title="刷新账号信息与列表"
+                    aria-label="刷新列表"
                     className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-md p-0 transition-all duration-200 hover:bg-foreground/10"
                   >
                     <RefreshCw
                       className={cn(
                         'h-3.5 w-3.5 text-foreground/70 hover:text-foreground',
-                        connectionStatus === 'connecting' || connectionStatus === 'reconnecting' ? 'animate-spin' : '',
+                        connectionStatus === 'connecting' ? 'animate-spin' : '',
                       )}
                     />
                   </button>
@@ -236,89 +335,71 @@ export default function HtmlDevSideList({
 
           <div className="border-t border-border" />
 
-          {/* 搜索框与分组筛选条（仅开启搜索或存在多个分类目录时渲染） */}
-          {(isSearchOpen || groups.length > 1) && (
-            <div className="flex-shrink-0 space-y-2 border-b border-border bg-muted/25 px-3 py-2">
-              {isSearchOpen && (
-                <div className="relative">
-                  <Input
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder="搜索标题、标签、作者或路径…"
-                    className="h-7.5 pr-7 text-xs"
-                    autoFocus
-                  />
-                  {searchQuery !== '' && (
-                    <button
-                      type="button"
-                      onClick={() => setSearchQuery('')}
-                      className="absolute top-1/2 right-2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
-                    >
-                      <X className="size-3.5" />
-                    </button>
-                  )}
-                </div>
-              )}
-              {groups.length > 1 && (
-                <div className="flex flex-wrap gap-1">
+          {/* 搜索框（仅开启搜索时渲染；自动按需拉取极瘦 search.json 全量秒搜） */}
+          {isSearchOpen && (
+            <div className="flex-shrink-0 space-y-1.5 border-b border-border bg-muted/25 px-3 py-2">
+              <div className="relative">
+                <Input
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder={isNotNil(searchIndex) ? `在全部 ${searchIndex.length} 篇中搜索…` : '搜索标题、标签、分类或作者…'}
+                  className="h-7.5 pr-7 text-xs"
+                  autoFocus
+                />
+                {searchQuery !== '' && (
                   <button
                     type="button"
-                    onClick={() => setSelectedGroupId('__all__')}
-                    className={cn(
-                      'cursor-pointer rounded px-2 py-0.5 text-xs transition-colors',
-                      selectedGroupId === '__all__'
-                        ? 'bg-primary text-primary-foreground'
-                        : 'bg-primary/10 text-primary hover:bg-primary/20',
-                    )}
+                    onClick={() => setSearchQuery('')}
+                    className="absolute top-1/2 right-2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
                   >
-                    全部
+                    <X className="size-3.5" />
                   </button>
-                  {groups.map((g) => (
-                    <button
-                      key={g.id}
-                      type="button"
-                      onClick={() => setSelectedGroupId(g.id)}
-                      className={cn(
-                        'cursor-pointer rounded px-2 py-0.5 text-xs transition-colors',
-                        selectedGroupId === g.id
-                          ? 'bg-primary text-primary-foreground'
-                          : 'bg-muted text-muted-foreground hover:text-foreground',
-                      )}
-                    >
-                      {g.name}
-                    </button>
-                  ))}
+                )}
+              </div>
+              {isLoadingSearchIndex && (
+                <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
+                  <Loader2 className="size-3 animate-spin" />
+                  <span>正在加载全量搜索索引…</span>
                 </div>
+              )}
+              {!isLoadingSearchIndex && isNil(searchIndex) && isHasMorePages && (
+                <p className="text-[11px] text-muted-foreground">
+                  当前源未提供全量搜索索引，仅在已载入的 {articles.length} / {totalCount} 篇中搜索
+                </p>
               )}
             </div>
           )}
 
-          {/* 文章列表滚动区（零内边距贴边分割线，与原版 SideList 完全一致） */}
-          <div ref={listContainerRef} className="min-h-0 flex-1 overflow-y-auto">
+          {/* 文章列表滚动区 */}
+          <div
+            ref={listContainerRef}
+            onScroll={handleListScroll}
+            className="min-h-0 flex-1 overflow-y-auto"
+          >
             {isNil(activeEndpoint) ? (
               <div className="flex h-full flex-col items-center justify-center gap-3 px-4 py-12 text-center">
                 <div className="flex h-12 w-12 items-center justify-center rounded-full bg-muted">
                   <Server className="size-5 text-muted-foreground" />
                 </div>
                 <div className="space-y-1">
-                  <p className="text-sm font-medium text-foreground">尚未连接开发服务器</p>
+                  <p className="text-sm font-medium text-foreground">尚未添加开发服 / 订阅源</p>
                   <p className="text-xs leading-relaxed text-muted-foreground">
-                    启动你的本地或局域网开发服务后，添加地址即可实时预览与调参
+                    填入本地开发服或静态 GitHub Pages 地址即可浏览与调试
                   </p>
                 </div>
                 <Button type="button" size="sm" className="gap-1.5" onClick={onOpenAddEndpoint}>
                   <Plus className="size-3.5" />
-                  <span>连接开发服务器</span>
+                  <span>添加开发服 / 订阅源</span>
                 </Button>
               </div>
             ) : connectionStatus === 'error' ? (
               <div className="m-3 space-y-2.5 rounded-lg border border-destructive/25 bg-destructive/6 p-3 text-xs">
                 <p className="font-medium text-destructive">连接失败</p>
                 <p className="leading-relaxed text-destructive/90">
-                  {isNotNil(connectionError) ? connectionError : '请检查服务器是否已启动'}
+                  {isNotNil(connectionError) ? connectionError : '请检查目标地址是否可访问'}
                 </p>
                 <div className="flex gap-1.5 pt-1">
-                  <Button type="button" size="sm" variant="outline" className="h-7 flex-1 text-xs" onClick={onReconnect}>
+                  <Button type="button" size="sm" variant="outline" className="h-7 flex-1 text-xs" onClick={onRefreshSource}>
                     重试连接
                   </Button>
                   <Button
@@ -332,38 +413,81 @@ export default function HtmlDevSideList({
                   </Button>
                 </div>
               </div>
-            ) : filteredEntries.length === 0 ? (
+            ) : connectionStatus === 'connecting' && articles.length === 0 ? (
+              <div className="flex items-center justify-center gap-2 py-12 px-4 text-xs text-muted-foreground">
+                <Loader2 className="size-4 animate-spin" />
+                <span>正在拉取文章目录…</span>
+              </div>
+            ) : visibleItems.length === 0 ? (
               <div className="py-12 px-4 text-center text-sm text-muted-foreground">
-                {entries.length === 0 ? '当前服务器暂无文章' : '没有匹配的文章'}
+                {totalCount === 0 ? '当前来源暂无文章' : '没有匹配的文章'}
               </div>
             ) : (
               <div>
-                {filteredEntries.map((entry) => (
+                {visibleItems.map((article) => (
                   <DevArticleItem
-                    key={entry.id}
-                    entry={entry}
-                    isSelected={activeEntryId === entry.id}
-                    defaultAuthor={isNotNil(serverInfo) ? serverInfo.project.name : void 0}
-                    onClick={() => onSelectEntry(entry.id)}
+                    key={article.id}
+                    article={article}
+                    isSelected={activeArticleId === article.id}
+                    defaultAuthor={isNotNil(serverInfo) ? serverInfo.account.name : void 0}
+                    onClick={() => onSelectArticle(article.id)}
                   />
                 ))}
+
+                {/* 底部渐进加载 / 翻页提示 */}
+                {isLoadingMorePages ? (
+                  <div className="flex items-center justify-center gap-1.5 py-3 text-xs text-muted-foreground">
+                    <Loader2 className="size-3.5 animate-spin" />
+                    <span>
+                      正在加载第 {Math.min(loadedPageCount + 1, totalPages)} / {totalPages} 页…
+                    </span>
+                  </div>
+                ) : !isSearching && isHasMorePages ? (
+                  <div className="p-2.5 text-center">
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      className="h-7 w-full text-xs text-muted-foreground hover:text-foreground"
+                      onClick={onLoadNextPage}
+                    >
+                      加载下一页（已载 {articles.length} / {totalCount} 篇）
+                    </Button>
+                  </div>
+                ) : isHasMoreDom ? (
+                  <div className="p-2.5 text-center">
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      className="h-7 w-full text-xs text-muted-foreground hover:text-foreground"
+                      onClick={() => setVisibleDomCount((prev) => prev + DOM_RENDER_STEP)}
+                    >
+                      展开更多（已展示 {visibleItems.length} / {displayList.length} 篇）
+                    </Button>
+                  </div>
+                ) : totalCount > 0 ? (
+                  <div className="py-3 text-center text-[11px] text-muted-foreground/65">
+                    {isSearching ? `共命中 ${displayList.length} 篇` : `已加载全部 ${totalCount} 篇`}
+                  </div>
+                ) : null}
               </div>
             )}
           </div>
         </div>
       </Card>
 
-      {/* 切换开发服务器面板（100% 沿用 SideList「切换发布者」BookCard 书架弹窗） */}
+      {/* 切换开发服 / 订阅源面板（100% 沿用 SideList BookCard 书架弹窗） */}
       <Dialog open={isShowServerDialog} onOpenChange={setIsShowServerDialog}>
         <DialogContent
           aria-describedby={void 0}
           className="w-[calc(100%-32px)] max-w-[900px] gap-0 p-0"
           onOpenAutoFocus={(e) => e.preventDefault()}
         >
-          <DialogTitle className="sr-only">切换开发服务器</DialogTitle>
+          <DialogTitle className="sr-only">切换开发服 / 订阅源</DialogTitle>
           <div className="flex flex-col">
             <div className="flex flex-shrink-0 items-center justify-between border-b border-border px-6 py-3">
-              <h3 className="text-base font-semibold">切换开发服务器</h3>
+              <h3 className="text-base font-semibold">切换开发服 / 订阅源</h3>
               <div className="flex items-center gap-2 pr-6">
                 {isNotNil(activeEndpoint) && (
                   <Button
@@ -390,7 +514,7 @@ export default function HtmlDevSideList({
                   }}
                 >
                   <Plus className="size-3.5" />
-                  <span>添加服务器</span>
+                  <span>添加来源</span>
                 </Button>
               </div>
             </div>
@@ -402,9 +526,10 @@ export default function HtmlDevSideList({
               {endpoints.map((ep, index) => {
                 const theme = BOOK_THEMES[index % BOOK_THEMES.length]
                 const isCurrent = activeEndpoint?.id === ep.id
-                const displayName = isCurrent && isNotNil(serverInfo) ? serverInfo.project.name : ep.name
-                const avatarForBook = isCurrent && isNotNil(resolvedAvatarUrl) ? resolvedAvatarUrl : void 0
-                const countForBook = isCurrent ? entries.length : 0
+                const displayName = isCurrent && isNotNil(serverInfo) ? serverInfo.account.name : ep.name
+                const avatarForBook =
+                  isCurrent && isNotNil(resolvedAvatarUrl) && resolvedAvatarUrl !== '' ? resolvedAvatarUrl : void 0
+                const countForBook = isCurrent ? totalCount : 0
                 return (
                   <div
                     key={ep.id}
@@ -441,12 +566,12 @@ export default function HtmlDevSideList({
 
 /** 单篇文章列表项：与原版 SideList ArticleItem 像素级同构 */
 function DevArticleItem({
-  entry,
+  article,
   isSelected,
   defaultAuthor,
   onClick,
 }: {
-  entry: I_DevServerEntry
+  article: T_RenderableArticleItem
   isSelected: boolean
   defaultAuthor?: string
   onClick: () => void
@@ -460,15 +585,15 @@ function DevArticleItem({
     isSideListStampDetail,
   } = useArticleViewerStore()
 
-  const authorText = isString(entry.author) && entry.author !== '' ? entry.author : defaultAuthor
+  const authorText = isString(article.author) && article.author !== '' ? article.author : defaultAuthor
   const parsedDay = useMemo(() => {
-    const d = getDayjs(entry.stamp)
+    const d = getDayjs(article.stamp)
     return d.isValid() ? d : null
-  }, [entry.stamp])
+  }, [article.stamp])
 
   return (
     <div
-      data-article-key={entry.id}
+      data-article-key={article.id}
       className={cn(
         'cursor-pointer border-b border-border p-3 transition-all duration-200',
         'hover:bg-accent',
@@ -477,9 +602,9 @@ function DevArticleItem({
       onClick={onClick}
     >
       <div className="min-w-0 flex-1 space-y-2">
-        {/* 微信 2.35:1 + 1:1 双封面缩略行（3.35:1 组合比例，与原版 SideList 完全一致） */}
-        {isSideListShowCover && isNotNil(entry.cover) && entry.cover.url !== '' && (() => {
-          const cover = entry.cover
+        {/* 微信 2.35:1 + 1:1 双封面缩略行 */}
+        {isSideListShowCover && isNotNil(article.cover) && article.cover.url !== '' && (() => {
+          const cover = article.cover
           const isHas235 = isNotNil(cover.crops?.['picCrop_235_1'])
           const isHas11 = isNotNil(cover.crops?.['picCrop_1_1'])
           const isDeclared = isHas235 || isHas11
@@ -513,25 +638,25 @@ function DevArticleItem({
             isSelected && 'text-white',
           )}
         >
-          {entry.title}
+          {article.title}
         </h3>
 
         {/* 副标题 / 摘要 */}
-        {isSideListShowSubtitle && isString(entry.subtitle) && entry.subtitle !== '' && (
+        {isSideListShowSubtitle && isString(article.subtitle) && article.subtitle !== '' && (
           <p
             className={cn(
               'line-clamp-2 text-left text-xs leading-snug',
               isSelected ? 'text-white/80' : 'text-muted-foreground',
             )}
           >
-            {entry.subtitle}
+            {article.subtitle}
           </p>
         )}
 
         {/* 标签胶囊 */}
-        {isSideListShowTag && isNotNil(entry.tags) && entry.tags.length > 0 && (
+        {isSideListShowTag && isNotNil(article.tags) && article.tags.length > 0 && (
           <div className="flex flex-wrap gap-1">
-            {entry.tags.map((tag, index) => (
+            {article.tags.map((tag, index) => (
               <span
                 key={`${tag}-${index}`}
                 className={cn(
@@ -547,7 +672,7 @@ function DevArticleItem({
 
         {/* 日期+星期 与 作者 */}
         <div className="space-y-1 text-xs">
-          {isSideListShowStamp && entry.stamp !== '' && (
+          {isSideListShowStamp && article.stamp !== '' && (
             <div
               className={cn(
                 'flex items-center gap-1',
@@ -561,7 +686,7 @@ function DevArticleItem({
                   <span className="ml-2">{defaultTo(WEEKDAYS[parsedDay.day()], '')}</span>
                 </span>
               ) : (
-                <span>{entry.stamp}</span>
+                <span>{article.stamp}</span>
               )}
             </div>
           )}
