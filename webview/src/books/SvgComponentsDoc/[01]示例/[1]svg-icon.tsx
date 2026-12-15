@@ -3,7 +3,7 @@
  * 展示如何使用 SVG 图标，并提供效果预览
  */
 
-import { defineExPubBookArticle } from '@guohub8080/expub-book';
+import { defineExPubBookArticle } from '@guohub8080/expub-suitekit/book';
 
 const SvgIconExample = () => {
     return (

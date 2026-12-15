@@ -2,8 +2,8 @@
 @plugin "tailwindcss-animate";
 /* 家族统一设计系统（8 套主题 + Tailwind 色彩/dark(含 midnight) 变体 + @layer components 全部组件样式） */
 @import "@guohub8080/expub-suitekit/styles.css";
-/* 独立书页系统样式（@layer components，自动消费 --expub-book-* 与 4 套文章皮肤） */
-@import "@guohub8080/expub-book/styles.css";
+/* ExBookGo 书页系统样式（@layer components，自动消费 --expub-book-* 与 6 套文章皮肤） */
+@import "@guohub8080/expub-suitekit/book.css";
 
 @theme {
   --radius: 0.625rem;

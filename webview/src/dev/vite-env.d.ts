@@ -6,7 +6,7 @@ declare module '*.jsx'
 declare module '*.js'
 declare module '*.ts'
 declare module 'virtual:expub-book-local' {
-  import type { ExPubBookSource } from '@guohub8080/expub-book'
+  import type { ExPubBookSource } from '@guohub8080/expub-suitekit/book'
   export const localExPubBooks: ExPubBookSource[]
   export default localExPubBooks
 }

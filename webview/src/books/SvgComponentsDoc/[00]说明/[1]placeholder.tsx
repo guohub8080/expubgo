@@ -3,7 +3,7 @@
  * 本书将系统文档化 @guohub8080/expub-tool/svg 的全部交互组件，施工中。
  */
 
-import { defineExPubBookArticle } from '@guohub8080/expub-book';
+import { defineExPubBookArticle } from '@guohub8080/expub-suitekit/book';
 
 const cardStyle = {
     padding: "14px 18px",

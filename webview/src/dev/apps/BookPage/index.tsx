@@ -1,12 +1,12 @@
 /**
- * 本地书籍阅读页：消费 virtual:expub-book-local 注入的书源，交给 @guohub8080/expub-book
+ * 本地书籍阅读页：消费 virtual:expub-book-local 注入的书源，交给 @guohub8080/expub-suitekit/book
  * 的路由无关 <ExPubBookReader> 渲染。路由切换、滚动重置与锚点定位由站点在这里接管。
  */
 import { useEffect, useRef } from 'react'
 import { useLocation, useNavigate, useParams } from 'react-router'
 import { defaultTo } from 'es-toolkit/compat'
 import { isNil, isNotNil } from 'es-toolkit/predicate'
-import { ExPubBookReader, type ExPubBookNavigateTarget } from '@guohub8080/expub-book'
+import { ExPubBookReader, type ExPubBookNavigateTarget } from '@guohub8080/expub-suitekit/book'
 import { localExPubBooks } from 'virtual:expub-book-local'
 
 export interface BookPageProps {
