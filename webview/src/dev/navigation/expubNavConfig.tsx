@@ -153,7 +153,7 @@ const docsGroup: ExPubNavGroup = {
       description: '通过服务器预览图书内容',
       href: `/${routerPaths.bookDev}`,
       icon: <BookDevIcon className="w-full h-full" />,
-      color: '#0EA5E9',
+      color: '#1976D2',
     },
     {
       id: 'svg-components-doc',

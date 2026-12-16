@@ -157,7 +157,7 @@ export const initialCards: CardData[] = [
     description: '通过服务器预览图书内容',
     icon: <BookDevIcon className="w-9 h-9" />,
     href: routerPaths.bookDev,
-    color: '#0EA5E9'
+    color: '#1976D2'
   },
   {
     id: 'color',
