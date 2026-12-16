@@ -153,8 +153,8 @@ export const initialCards: CardData[] = [
   {
     id: 'book-dev',
     column: 'tools',
-    title: '图书开发',
-    description: '通过开发的 ExPubBook 效果预览',
+    title: 'ExBookGo开发',
+    description: '通过服务器预览图书内容',
     icon: <BookDevIcon className="w-9 h-9" />,
     href: routerPaths.bookDev,
     color: '#0EA5E9'
