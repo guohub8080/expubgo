@@ -206,7 +206,7 @@ export default function BookDev() {
               未找到已连接的图书源：{decodedId}
             </p>
             <p className="mt-2 text-sm text-muted-foreground">
-              请返回 ExBookGo开发 工作台重新连接对应的静态书包地址。
+              请返回 ExPubBook开发 工作台重新连接对应的静态书包地址。
             </p>
             <button
               type="button"
@@ -214,7 +214,7 @@ export default function BookDev() {
               className="mt-6 inline-flex cursor-pointer items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-opacity hover:opacity-90"
             >
               <ArrowLeft className="h-4 w-4" />
-              返回 ExBookGo开发
+              返回 ExPubBook开发
             </button>
           </div>
         </div>
@@ -276,7 +276,7 @@ export default function BookDev() {
           <BookDevIcon className="h-9 w-9" />
         </div>
         <div className="min-w-0 flex-1">
-          <h1 className="text-xl font-semibold tracking-tight text-foreground">ExBookGo开发</h1>
+          <h1 className="text-xl font-semibold tracking-tight text-foreground">ExPubBook开发</h1>
           <p className="mt-0.5 text-sm text-muted-foreground">
             通过服务器预览图书内容 — 接入本地或远端静态书包（dist-book/），零 iframe 实时联动主题、皮肤与交互组件
           </p>

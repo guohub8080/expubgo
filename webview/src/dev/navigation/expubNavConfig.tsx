@@ -149,7 +149,7 @@ const docsGroup: ExPubNavGroup = {
     },
     {
       id: 'book-dev',
-      title: 'ExBookGo开发',
+      title: 'ExPubBook开发',
       description: '通过服务器预览图书内容',
       href: `/${routerPaths.bookDev}`,
       icon: <BookDevIcon className="w-full h-full" />,
