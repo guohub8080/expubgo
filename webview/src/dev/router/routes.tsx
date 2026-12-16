@@ -12,6 +12,7 @@ import { wechatDraftRoutes } from '../apps/WechatDraft/routes'
 import { wechatLocalDraftRoutes } from '../apps/WechatLocalDraft/routes'
 import { wechatMaterialRoutes } from '../apps/WechatMaterial/routes'
 import { htmlDevRoutes } from '../apps/HtmlDev/routes'
+import { bookDevRoutes } from '../apps/BookDev/routes'
 import { EXPUBGO_ROUTE_META_KEY } from './routeMeta'
 
 // 直接加载：Home、Settings、MainLayout（含 Navigation）首屏必须就位
@@ -45,6 +46,7 @@ export const mainRoutes: RouteObject[] = [
                 element: <Home />
             },
             ...bookRoutes,
+            ...bookDevRoutes,
             ...generatePluginRoutes(),
             {
                 path: "settings",

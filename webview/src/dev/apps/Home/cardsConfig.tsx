@@ -6,6 +6,7 @@ import React from "react"
 import { WechatDraftIcon } from "@apps/WechatDraft/icon"
 import { WechatLocalDraftIcon } from "@apps/WechatLocalDraft/icon"
 import { HtmlDevIcon } from "@apps/HtmlDev/icon"
+import { BookDevIcon } from "@apps/BookDev/icon"
 import { userDocumentConfig } from "@books/UserDocument/data/info.tsx"
 import { svgComponentsDocConfig } from "@books/SvgComponentsDoc/data/info.tsx"
 import { WechatCoverIcon } from "@apps/WechatCoverMaker/icon"
@@ -148,6 +149,15 @@ export const initialCards: CardData[] = [
     ),
     href: routerPaths.userDoc,
     color: '#4585F5'
+  },
+  {
+    id: 'book-dev',
+    column: 'tools',
+    title: '图书开发',
+    description: '通过开发的 ExPubBook 效果预览',
+    icon: <BookDevIcon className="w-9 h-9" />,
+    href: routerPaths.bookDev,
+    color: '#0EA5E9'
   },
   {
     id: 'color',

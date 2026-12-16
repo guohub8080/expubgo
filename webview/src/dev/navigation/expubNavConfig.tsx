@@ -34,6 +34,7 @@ import { WechatMaterialIcon } from '@apps/WechatMaterial/icon'
 import { WechatDraftIcon } from '@apps/WechatDraft/icon'
 import { WechatLocalDraftIcon } from '@apps/WechatLocalDraft/icon'
 import { HtmlDevIcon } from '@apps/HtmlDev/icon'
+import { BookDevIcon } from '@apps/BookDev/icon'
 import { pluginNavItems } from '@dev/plugins/pluginsLoader.tsx'
 import routerPaths from '@dev/router/paths.ts'
 
@@ -145,6 +146,14 @@ const docsGroup: ExPubNavGroup = {
       href: `/${routerPaths.userDoc}`,
       icon: userDocumentConfig.icon,
       color: '#4585F5',
+    },
+    {
+      id: 'book-dev',
+      title: '图书开发',
+      description: '通过开发的 ExPubBook 效果预览',
+      href: `/${routerPaths.bookDev}`,
+      icon: <BookDevIcon className="w-full h-full" />,
+      color: '#0EA5E9',
     },
     {
       id: 'svg-components-doc',

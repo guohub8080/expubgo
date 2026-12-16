@@ -15,6 +15,9 @@ const routerPaths = {
   // SVG组件文档
   svgComponentsDoc: "svg_components_doc",
 
+  // 图书开发（ExPubBook 远端静态书包效果预览）
+  bookDev: "book-dev",
+
   // 工具
   shadowTool: "shadow-tool",
   rotate3d: "rotate3d",
