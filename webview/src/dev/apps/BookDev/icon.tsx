@@ -70,14 +70,14 @@ export function BookDevIcon({ className = 'w-9 h-9' }: { className?: string }) {
         fill={`url(#${ribbonGradId})`}
       />
 
-      {/* 封面视觉中心：放大版原生 ExPubGo favicon 蓝青六边形品牌徽章（scale 1.12） */}
-      <g transform="translate(250.4 299.1) scale(1.12)" opacity="0.15">
+      {/* 封面视觉中心：原生 ExPubGo favicon 蓝青六边形品牌徽章（scale 0.96，四周留白均衡） */}
+      <g transform="translate(298 338.8) scale(0.96)" opacity="0.15">
         <path
           fill="#0B2E66"
           d="M297.6,20.3L51.6,162.3v284.1l246,142,246-142V162.3L297.6,20.3Z"
         />
       </g>
-      <g transform="translate(250.4 283.1) scale(1.12)">
+      <g transform="translate(298 323.8) scale(0.96)">
         <path
           fill="#FFFFFF"
           d="M297.6,20.3L51.6,162.3v284.1l246,142,246-142V162.3L297.6,20.3Z"
