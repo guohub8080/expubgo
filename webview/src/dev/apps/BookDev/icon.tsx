@@ -1,8 +1,7 @@
 /** @jsxImportSource react */
 /**
  * ExPubBook开发（BookDev）专属图标：
- * 清爽浅天蓝精装封面 + 品牌钴蓝独立书脊 + 品牌青色书签 + 放大版原生 ExPubGo 蓝青品牌徽章，
- * 延续 ExPubGo 蓝青同色系品牌基因，在亮/暗主题与小尺寸下均清晰饱满。
+ * 清爽浅天蓝精装封面 + 品牌钴蓝独立书脊 + 原版金色书签（#EBBA50）+ 居中原生 ExPubGo 蓝青品牌徽章。
  */
 import { useId } from 'react'
 
@@ -31,9 +30,9 @@ export function BookDevIcon({ className = 'w-9 h-9' }: { className?: string }) {
           <stop offset="100%" stopColor="#1565C0" />
         </linearGradient>
         <linearGradient id={ribbonGradId} x1="0%" y1="0%" x2="0%" y2="100%">
-          <stop offset="0%" stopColor="#5CE1EE" />
-          <stop offset="55%" stopColor="#36C5D6" />
-          <stop offset="100%" stopColor="#1CA4B8" />
+          <stop offset="0%" stopColor="#FFD666" />
+          <stop offset="55%" stopColor="#EBBA50" />
+          <stop offset="100%" stopColor="#D49A2A" />
         </linearGradient>
         <clipPath id={coverClipId}>
           <path d="M225.28 0h665.6a51.2 51.2 0 0 1 51.2 51.2v921.6a51.2 51.2 0 0 1-51.2 51.2H225.28V0z" />
@@ -59,11 +58,11 @@ export function BookDevIcon({ className = 'w-9 h-9' }: { className?: string }) {
         fill={`url(#${spineGradId})`}
       />
 
-      {/* 右上角品牌青色书签（呼应 ExPubGo 徽章左上青色切面） */}
+      {/* 右上角金色书签绶带（保留原版 #EBBA50 暖金质感 + 柔和底影） */}
       <path
         d="M573.44 16h204.8v204.8a20.48 20.48 0 0 1-20.48 20.48l-82.5344-30.72L593.92 241.28a20.48 20.48 0 0 1-20.48-20.48V16z"
-        fill="#0C4A6E"
-        opacity="0.14"
+        fill="#1E3A8A"
+        opacity="0.16"
       />
       <path
         d="M573.44 0h204.8v204.8a20.48 20.48 0 0 1-20.48 20.48l-82.5344-30.72L593.92 225.28a20.48 20.48 0 0 1-20.48-20.48V0z"
