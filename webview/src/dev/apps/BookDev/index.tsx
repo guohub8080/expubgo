@@ -1,32 +1,45 @@
 /** @jsxImportSource react */
 /**
- * 图书开发（BookDev）：连接任意 ExPubBook 静态产物（dist-book/），
- * 零 iframe 实时预览主题、皮肤、章节图标、共享依赖与交互组件效果。
+ * ExPubBook开发（BookDev）：连接本地或远端 ExPubBook 静态产物（dist-book/），
+ * 以 ExPubGo 立体精装书展架陈列已接入书包，零 iframe 实时联动主题、皮肤与交互组件。
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useLocation, useNavigate, useParams } from 'react-router'
+import toast from 'react-hot-toast'
 import { defaultTo } from 'es-toolkit/compat'
 import { isNil, isNotNil, isString } from 'es-toolkit/predicate'
 import {
+  AlertCircle,
   ArrowLeft,
-  BookOpen,
-  ExternalLink,
-  Layers,
+  Check,
+  Copy,
+  Globe,
+  Pencil,
   Plus,
   RefreshCw,
-  Shield,
-  ShieldCheck,
   Terminal,
   Trash2,
+  X,
 } from 'lucide-react'
 import {
   ExPubBookReader,
   createRemoteExPubBookSource,
-  resolveBookRelativeUrl,
   type ExPubBookNavigateTarget,
 } from '@guohub8080/expub-suitekit/book'
 import { ExPubNavbarButton, ExPubNavbarSlot } from '@guohub8080/expub-suitekit/layout'
+import { Button } from '@shadcn/components/ui/button.tsx'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@shadcn/components/ui/dialog.tsx'
+import { Input } from '@shadcn/components/ui/input.tsx'
+import { Label } from '@shadcn/components/ui/label.tsx'
 import { BookDevIcon } from './icon'
+import { BookSpecimenCover } from './components/BookSpecimenCover'
 import {
   probeExPubBookManifest,
   useBookDevStore,
@@ -34,29 +47,24 @@ import {
   type I_BookDevSource,
 } from './store/useBookDevStore'
 
-function renderSourceIcon(item: I_BookDevSource) {
-  const rawIcon = item.icon
-  if (isString(rawIcon) && rawIcon.trim().length > 0) {
-    const trimmed = rawIcon.trim()
-    if (trimmed.startsWith('<svg')) {
-      return (
-        <span
-          className="inline-flex h-6 w-6 items-center justify-center [&>svg]:h-full [&>svg]:w-full"
-          aria-hidden
-          dangerouslySetInnerHTML={{ __html: trimmed }}
-        />
-      )
-    }
-    const src = resolveBookRelativeUrl({ baseUrl: item.baseUrl, relativePath: trimmed })
-    return <img src={src} alt="" className="h-6 w-6 object-contain" />
-  }
-  return <BookOpen className="h-5 w-5 text-sky-500" />
-}
+const DEFAULT_LOCAL_BOOK_URL = 'http://127.0.0.1:4173/'
+const PREVIEW_CLI_COMMAND = 'pnpm build && pnpm preview'
 
 function appendCacheBust(url: string, nonce: number): string {
   if (nonce <= 0) return url
   const sep = url.includes('?') ? '&' : '?'
   return `${url}${sep}_r=${nonce}`
+}
+
+/** 将完整 URL 规整为紧凑可读的主机与路径（用于 jb-mono 展台铭牌） */
+function formatDisplayOrigin(baseUrl: string): string {
+  try {
+    const parsed = new URL(baseUrl)
+    const cleanPath = parsed.pathname === '/' ? '' : parsed.pathname.replace(/\/$/, '')
+    return `${parsed.host}${cleanPath}`
+  } catch {
+    return baseUrl
+  }
 }
 
 function BookDevReaderView(props: {
@@ -140,7 +148,7 @@ function BookDevReaderView(props: {
           onClick={() => navigate('/book-dev')}
         >
           <span className="inline-flex items-center gap-1.5 text-xs">
-            <ArrowLeft className="h-3.5 w-3.5" />
+            <ArrowLeft className="size-3.5" />
             <span>书源列表</span>
           </span>
         </ExPubNavbarButton>
@@ -151,7 +159,7 @@ function BookDevReaderView(props: {
           isDisabled={isRefreshing}
         >
           <span className="inline-flex items-center gap-1.5 text-xs">
-            <RefreshCw className={`h-3.5 w-3.5 ${isRefreshing ? 'animate-spin' : ''}`} />
+            <RefreshCw className={`size-3.5 ${isRefreshing ? 'animate-spin' : ''}`} />
             <span>刷新书包</span>
           </span>
         </ExPubNavbarButton>
@@ -168,16 +176,156 @@ function BookDevReaderView(props: {
   )
 }
 
+/** 展架上的单本书：立体 3D 精装书 + 下方通透展台铭牌（书名、jb-mono 源地址、轻量胶囊操控条） */
+function BookShelfExhibit(props: {
+  item: I_BookDevSource
+  paletteIndex: number
+  isBusy: boolean
+  onOpen: () => void
+  onReprobe: () => void
+  onToggleModules: () => void
+  onEdit: () => void
+  onRemove: () => void
+}) {
+  const {
+    item,
+    paletteIndex,
+    isBusy,
+    onOpen,
+    onReprobe,
+    onToggleModules,
+    onEdit,
+    onRemove,
+  } = props
+  const [isUrlCopied, setIsUrlCopied] = useState(false)
+
+  const displayTitle = defaultTo(item.label, defaultTo(item.title, item.id))
+  const originLabel = formatDisplayOrigin(item.baseUrl)
+
+  const handleCopyUrl = async () => {
+    try {
+      await navigator.clipboard.writeText(item.baseUrl)
+      setIsUrlCopied(true)
+      toast.success('已复制书包地址')
+      setTimeout(() => setIsUrlCopied(false), 1600)
+    } catch {
+      toast.error('复制失败')
+    }
+  }
+
+  return (
+    <div className="flex w-[184px] flex-col items-center">
+      <BookSpecimenCover
+        paletteIndex={paletteIndex}
+        title={displayTitle}
+        baseUrl={item.baseUrl}
+        icon={item.icon}
+        chapterCount={defaultTo(item.chapterCount, 0)}
+        articleCount={defaultTo(item.articleCount, 0)}
+        sharedCount={defaultTo(item.sharedCount, 0)}
+        isInteractive={item.isRemoteModulesAllowed}
+        onClick={onOpen}
+      />
+
+      {/* 展台书名与 jb-mono 源地址 */}
+      <div className="mt-4 flex w-full flex-col items-center text-center">
+        <button
+          type="button"
+          onClick={onOpen}
+          title={defaultTo(item.description, displayTitle)}
+          className="max-w-full cursor-pointer truncate text-[14.5px] leading-snug font-semibold tracking-tight text-foreground transition-colors hover:text-primary focus-visible:outline-none focus-visible:underline"
+        >
+          {displayTitle}
+        </button>
+
+        <button
+          type="button"
+          onClick={() => void handleCopyUrl()}
+          title={`点击复制完整地址：${item.baseUrl}`}
+          className="group/url relative mt-1 inline-flex max-w-full cursor-pointer items-center justify-center rounded-md px-2 py-0.5 text-muted-foreground/85 transition-colors hover:bg-muted/60 hover:text-foreground"
+        >
+          <span className="code-font-family truncate text-[11.5px]">{originLabel}</span>
+          {isUrlCopied ? (
+            <Check className="absolute -right-3.5 size-3 shrink-0 text-emerald-500" />
+          ) : (
+            <Copy className="absolute -right-3.5 size-2.5 shrink-0 opacity-0 transition-opacity group-hover/url:opacity-75" />
+          )}
+        </button>
+
+        {/* 轻质玻璃操控胶囊：模式开关 + 刷新 / 备注 / 移除 */}
+        <div className="mt-2.5 inline-flex items-center gap-0.5 rounded-full border border-border/70 bg-card/80 px-1.5 py-0.5 shadow-2xs backdrop-blur-xs">
+          <button
+            type="button"
+            onClick={onToggleModules}
+            title={
+              item.isRemoteModulesAllowed
+                ? '交互组件已开启（红书签）；点击切回仅静态 JSON'
+                : '仅静态 JSON 模式（灰书签）；点击开启交互组件'
+            }
+            className="inline-flex h-6 cursor-pointer items-center gap-1.5 rounded-full px-2 text-[11px] font-medium text-foreground/85 transition-colors hover:bg-muted/80"
+          >
+            <span
+              aria-hidden
+              className={`size-1.5 rounded-full ${
+                item.isRemoteModulesAllowed ? 'bg-emerald-500' : 'bg-amber-500'
+              }`}
+            />
+            <span>{item.isRemoteModulesAllowed ? '交互' : '静态'}</span>
+          </button>
+
+          <span className="mx-0.5 h-3 w-px bg-border/80" aria-hidden />
+
+          <button
+            type="button"
+            disabled={isBusy}
+            onClick={onReprobe}
+            title="刷新 manifest.json 目录统计"
+            aria-label={`刷新「${displayTitle}」目录`}
+            className="inline-flex size-6 cursor-pointer items-center justify-center rounded-full text-muted-foreground/75 transition-colors hover:bg-muted/80 hover:text-foreground disabled:opacity-50"
+          >
+            <RefreshCw className={`size-3 ${isBusy ? 'animate-spin' : ''}`} />
+          </button>
+
+          <button
+            type="button"
+            onClick={onEdit}
+            title="编辑显示名称"
+            aria-label={`编辑「${displayTitle}」备注`}
+            className="inline-flex size-6 cursor-pointer items-center justify-center rounded-full text-muted-foreground/75 transition-colors hover:bg-muted/80 hover:text-foreground"
+          >
+            <Pencil className="size-3" />
+          </button>
+
+          <button
+            type="button"
+            onClick={onRemove}
+            title="从书架移除"
+            aria-label={`移除「${displayTitle}」`}
+            className="inline-flex size-6 cursor-pointer items-center justify-center rounded-full text-muted-foreground/75 transition-colors hover:bg-destructive/10 hover:text-destructive"
+          >
+            <Trash2 className="size-3" />
+          </button>
+        </div>
+      </div>
+    </div>
+  )
+}
+
 export default function BookDev() {
   const { sourceId, chapterSlug, articleSlug } = useParams()
   const navigate = useNavigate()
-  const { sources, upsertFromProbe, toggleRemoteModules, removeSource } = useBookDevStore()
+  const urlInputRef = useRef<HTMLInputElement>(null)
+  const { sources, upsertFromProbe, toggleRemoteModules, updateLabel, removeSource } =
+    useBookDevStore()
 
-  const [urlInput, setUrlInput] = useState('http://127.0.0.1:4173/')
-  const [labelInput, setLabelInput] = useState('')
+  const [urlInput, setUrlInput] = useState('')
   const [isConnecting, setIsConnecting] = useState(false)
+  const [isRefreshingAll, setIsRefreshingAll] = useState(false)
   const [connectError, setConnectError] = useState<string | null>(null)
   const [probingId, setProbingId] = useState<string | null>(null)
+  const [isCliCopied, setIsCliCopied] = useState(false)
+  const [editingItem, setEditingItem] = useState<I_BookDevSource | null>(null)
+  const [editingLabel, setEditingLabel] = useState('')
 
   const activeItem = isNotNil(sourceId)
     ? sources.find((item) => item.id === decodeURIComponent(sourceId))
@@ -194,30 +342,54 @@ export default function BookDev() {
     [activeItem?.isRemoteModulesAllowed, activeItem?.label, upsertFromProbe],
   )
 
+  const connectUrl = useCallback(
+    async (rawUrl: string) => {
+      setConnectError(null)
+      setIsConnecting(true)
+      try {
+        const probe = await probeExPubBookManifest(rawUrl)
+        const saved = upsertFromProbe({
+          probe,
+          isRemoteModulesAllowed: true,
+        })
+        setUrlInput('')
+        navigate(`/book-dev/${encodeURIComponent(saved.id)}`)
+      } catch (err: unknown) {
+        setConnectError(err instanceof Error ? err.message : String(err))
+      } finally {
+        setIsConnecting(false)
+      }
+    },
+    [navigate, upsertFromProbe],
+  )
+
   // 阅读预览态：/book-dev/:sourceId/...
   if (isNotNil(sourceId)) {
     const decodedId = decodeURIComponent(sourceId)
 
     if (isNil(activeItem)) {
       return (
-        <div className="container mx-auto max-w-2xl px-4 py-16">
-          <div className="rounded-xl border border-border bg-card p-8 text-center shadow-sm">
-            <p className="text-base font-medium text-foreground">
-              未找到已连接的图书源：{decodedId}
+        <section className="w-full px-4 py-20">
+          <div className="mx-auto flex max-w-sm flex-col items-center text-center">
+            <div className="flex size-16 items-center justify-center rounded-2xl border border-border/80 bg-card/85 shadow-xs backdrop-blur-xs">
+              <BookDevIcon className="size-10" />
+            </div>
+            <p className="mt-4 text-base font-semibold text-foreground">
+              未找到书包「{decodedId}」
             </p>
-            <p className="mt-2 text-sm text-muted-foreground">
-              请返回 ExPubBook开发 工作台重新连接对应的静态书包地址。
+            <p className="mt-1.5 text-[13px] leading-relaxed text-muted-foreground">
+              该书包可能已被移除，请返回 ExPubBook开发 书架重新接入。
             </p>
             <button
               type="button"
               onClick={() => navigate('/book-dev')}
-              className="mt-6 inline-flex cursor-pointer items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-opacity hover:opacity-90"
+              className="mt-6 inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full bg-primary px-5 text-xs font-medium text-primary-foreground shadow-xs transition-opacity hover:opacity-90"
             >
-              <ArrowLeft className="h-4 w-4" />
-              返回 ExPubBook开发
+              <ArrowLeft className="size-3.5" />
+              <span>返回 ExPubBook开发</span>
             </button>
           </div>
-        </div>
+        </section>
       )
     }
 
@@ -231,24 +403,9 @@ export default function BookDev() {
     )
   }
 
-  const handleConnectSubmit = async (event: React.FormEvent) => {
+  const handleConnectSubmit = (event: React.FormEvent) => {
     event.preventDefault()
-    setConnectError(null)
-    setIsConnecting(true)
-    try {
-      const probe = await probeExPubBookManifest(urlInput)
-      const saved = upsertFromProbe({
-        probe,
-        label: labelInput,
-        isRemoteModulesAllowed: true,
-      })
-      setLabelInput('')
-      navigate(`/book-dev/${encodeURIComponent(saved.id)}`)
-    } catch (err: unknown) {
-      setConnectError(err instanceof Error ? err.message : String(err))
-    } finally {
-      setIsConnecting(false)
-    }
+    void connectUrl(urlInput.trim().length > 0 ? urlInput : DEFAULT_LOCAL_BOOK_URL)
   }
 
   const handleReprobeCard = async (item: I_BookDevSource) => {
@@ -261,6 +418,7 @@ export default function BookDev() {
         label: item.label,
         isRemoteModulesAllowed: item.isRemoteModulesAllowed,
       })
+      toast.success(`已刷新「${defaultTo(item.label, defaultTo(item.title, item.id))}」`)
     } catch (err: unknown) {
       setConnectError(err instanceof Error ? err.message : String(err))
     } finally {
@@ -268,215 +426,304 @@ export default function BookDev() {
     }
   }
 
-  return (
-    <div className="container mx-auto max-w-5xl px-4 py-8 pb-20">
-      {/* 顶部标题区 */}
-      <div className="flex flex-wrap items-center gap-4">
-        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-border bg-card shadow-xs">
-          <BookDevIcon className="h-9 w-9" />
-        </div>
-        <div className="min-w-0 flex-1">
-          <h1 className="text-xl font-semibold tracking-tight text-foreground">ExPubBook开发</h1>
-          <p className="mt-0.5 text-sm text-muted-foreground">
-            通过服务器预览图书内容 — 接入本地或远端静态书包（dist-book/），零 iframe 实时联动主题、皮肤与交互组件
-          </p>
-        </div>
-      </div>
+  const handleRefreshAll = async () => {
+    if (sources.length === 0 || isRefreshingAll) return
+    setConnectError(null)
+    setIsRefreshingAll(true)
+    let successCount = 0
+    let failCount = 0
+    await Promise.all(
+      sources.map(async (item) => {
+        try {
+          const probe = await probeExPubBookManifest(item.baseUrl)
+          upsertFromProbe({
+            probe,
+            label: item.label,
+            isRemoteModulesAllowed: item.isRemoteModulesAllowed,
+          })
+          successCount += 1
+        } catch {
+          failCount += 1
+        }
+      }),
+    )
+    setIsRefreshingAll(false)
+    if (failCount === 0) {
+      toast.success(`已刷新全部 ${successCount} 本书包`)
+    } else {
+      toast.error(`刷新完成：${successCount} 本成功，${failCount} 本失败`)
+    }
+  }
 
-      {/* 连接新书源表单 */}
-      <form
-        onSubmit={(e) => void handleConnectSubmit(e)}
-        className="mt-6 rounded-xl border border-border bg-card p-5 shadow-xs"
-      >
-        <div className="grid grid-cols-1 gap-3 md:grid-cols-[1fr_200px_auto]">
-          <div>
-            <label
-              htmlFor="book-dev-url"
-              className="mb-1.5 block text-xs font-medium text-muted-foreground"
-            >
-              ExPubBook 静态产物地址（含 manifest.json 的根目录）
-            </label>
+  const handleCopyCli = async () => {
+    try {
+      await navigator.clipboard.writeText(PREVIEW_CLI_COMMAND)
+      setIsCliCopied(true)
+      toast.success('已复制启动命令')
+      setTimeout(() => setIsCliCopied(false), 1600)
+    } catch {
+      toast.error('复制失败')
+    }
+  }
+
+  const handleOpenEdit = (item: I_BookDevSource) => {
+    setEditingItem(item)
+    setEditingLabel(defaultTo(item.label, ''))
+  }
+
+  const handleSaveEdit = (event: React.FormEvent) => {
+    event.preventDefault()
+    if (isNil(editingItem)) return
+    updateLabel({ sourceId: editingItem.id, label: editingLabel })
+    toast.success('已更新显示名称')
+    setEditingItem(null)
+  }
+
+  const handleRemoveItem = (item: I_BookDevSource) => {
+    const title = defaultTo(item.label, defaultTo(item.title, item.id))
+    removeSource(item.id)
+    toast.success(`已移除「${title}」`)
+  }
+
+  const handleFocusConnectBar = () => {
+    urlInputRef.current?.focus()
+    urlInputRef.current?.select()
+  }
+
+  return (
+    <section className="w-full px-4 pt-8 pb-24">
+      <div className="mx-auto flex w-full max-w-4xl flex-col items-center">
+        {/* 顶部通透悬浮地址栏（链接与输入一律使用 guohub-fonts jb-mono） */}
+        <form
+          onSubmit={handleConnectSubmit}
+          className="w-full max-w-xl"
+        >
+          <div className="flex items-center gap-2 rounded-2xl border border-border/85 bg-card/85 p-1.5 pl-4 shadow-xs backdrop-blur-md transition-all focus-within:border-primary/50 focus-within:bg-card focus-within:ring-4 focus-within:ring-primary/10">
+            <Globe className="size-4 shrink-0 text-muted-foreground/70" aria-hidden />
             <input
+              ref={urlInputRef}
               id="book-dev-url"
               type="text"
+              spellCheck={false}
               value={urlInput}
               onChange={(e) => setUrlInput(e.target.value)}
-              placeholder="http://127.0.0.1:4173/ 或 https://xxx.github.io/my-book/"
-              className="h-10 w-full rounded-lg border border-input bg-background px-3 text-sm text-foreground outline-none transition-colors focus:border-primary"
+              placeholder={DEFAULT_LOCAL_BOOK_URL}
+              aria-label="ExPubBook 静态产物地址"
+              className="code-font-family h-9 min-w-0 flex-1 bg-transparent text-[13.5px] text-foreground outline-none placeholder:text-muted-foreground/55"
             />
-          </div>
-          <div>
-            <label
-              htmlFor="book-dev-label"
-              className="mb-1.5 block text-xs font-medium text-muted-foreground"
-            >
-              自定义备注（可选）
-            </label>
-            <input
-              id="book-dev-label"
-              type="text"
-              value={labelInput}
-              onChange={(e) => setLabelInput(e.target.value)}
-              placeholder="留空则使用书名"
-              className="h-10 w-full rounded-lg border border-input bg-background px-3 text-sm text-foreground outline-none transition-colors focus:border-primary"
-            />
-          </div>
-          <div className="flex items-end">
+            {urlInput.length > 0 ? (
+              <button
+                type="button"
+                onClick={() => setUrlInput('')}
+                aria-label="清空地址"
+                className="inline-flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-lg text-muted-foreground/65 transition-colors hover:bg-muted hover:text-foreground"
+              >
+                <X className="size-3.5" />
+              </button>
+            ) : null}
             <button
               type="submit"
               disabled={isConnecting}
-              className="inline-flex h-10 w-full cursor-pointer items-center justify-center gap-1.5 rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60 md:w-auto"
+              className="inline-flex h-9 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-primary px-4 text-xs font-medium text-primary-foreground shadow-2xs transition-opacity hover:opacity-92 disabled:cursor-not-allowed disabled:opacity-60"
             >
               {isConnecting ? (
-                <RefreshCw className="h-4 w-4 animate-spin" />
+                <RefreshCw className="size-3.5 animate-spin" />
               ) : (
-                <Plus className="h-4 w-4" />
+                <Plus className="size-3.5" />
               )}
-              <span>{isConnecting ? '检测中...' : '连接并预览'}</span>
+              <span>{isConnecting ? '连接中' : '连接'}</span>
             </button>
           </div>
-        </div>
 
+          {/* 轻声指令行：浮在通透底图上，无沉重底栏 */}
+          <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 px-2 text-xs text-muted-foreground/85">
+            <button
+              type="button"
+              onClick={() => void handleCopyCli()}
+              title="点击复制书仓本地静态预览启动命令"
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-md py-0.5 transition-colors hover:text-foreground"
+            >
+              <Terminal className="size-3.5 shrink-0 opacity-65" />
+              <span>本地起服</span>
+              <code className="code-font-family rounded-md bg-card/75 px-1.5 py-0.5 text-[11.5px] text-foreground/90 ring-1 ring-border/70">
+                {PREVIEW_CLI_COMMAND}
+              </code>
+              {isCliCopied ? (
+                <Check className="size-3.5 text-emerald-500" />
+              ) : (
+                <Copy className="size-3 opacity-55" />
+              )}
+            </button>
+
+            <div className="flex items-center gap-3">
+              {sources.length > 0 ? (
+                <button
+                  type="button"
+                  disabled={isRefreshingAll}
+                  onClick={() => void handleRefreshAll()}
+                  className="inline-flex cursor-pointer items-center gap-1 text-xs text-muted-foreground/85 transition-colors hover:text-foreground disabled:opacity-50"
+                >
+                  <RefreshCw className={`size-3 ${isRefreshingAll ? 'animate-spin' : ''}`} />
+                  <span>刷新全部</span>
+                </button>
+              ) : null}
+              {sources.length > 0 && urlInput.trim().length === 0 ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setUrlInput(DEFAULT_LOCAL_BOOK_URL)
+                    urlInputRef.current?.focus()
+                  }}
+                  className="code-font-family cursor-pointer text-[11.5px] text-primary/85 transition-colors hover:text-primary"
+                >
+                  127.0.0.1:4173
+                </button>
+              ) : null}
+            </div>
+          </div>
+        </form>
+
+        {/* 连接失败诊断提示 */}
         {isNotNil(connectError) ? (
           <div
             role="alert"
-            className="mt-3 rounded-lg border border-destructive/30 bg-destructive/10 px-3.5 py-2.5 text-xs leading-relaxed text-destructive"
+            className="mt-4 flex w-full max-w-xl items-start gap-2.5 rounded-xl border border-destructive/25 bg-destructive/8 px-3.5 py-2.5 text-xs leading-relaxed text-destructive backdrop-blur-xs"
           >
-            {connectError}
+            <AlertCircle className="mt-0.5 size-4 shrink-0" />
+            <p className="min-w-0 flex-1 break-all">{connectError}</p>
+            <button
+              type="button"
+              onClick={() => setConnectError(null)}
+              aria-label="关闭错误提示"
+              className="shrink-0 cursor-pointer rounded p-0.5 opacity-75 transition-opacity hover:opacity-100"
+            >
+              <X className="size-3.5" />
+            </button>
           </div>
         ) : null}
 
-        <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
-          <span className="inline-flex items-center gap-1.5">
-            <Terminal className="h-3.5 w-3.5 shrink-0" />
-            <span>本地快速起静态预览：</span>
-            <code className="rounded bg-muted px-1.5 py-0.5 font-mono text-[11px] text-foreground">
-              pnpm build &amp;&amp; pnpm preview
-            </code>
-          </span>
-        </div>
-      </form>
-
-      {/* 已接入书源列表 */}
-      <div className="mt-8">
-        <div className="mb-3 flex items-center justify-between">
-          <h2 className="text-sm font-semibold text-foreground">
-            已接入书源（{sources.length}）
-          </h2>
-        </div>
-
+        {/* 立体精装书展架区：与首页 BookCard 一脉相承的留白与质感 */}
         {sources.length === 0 ? (
-          <div className="rounded-xl border border-dashed border-border bg-card/50 px-6 py-12 text-center">
-            <BookOpen className="mx-auto h-8 w-8 text-muted-foreground/60" />
-            <p className="mt-3 text-sm font-medium text-foreground">还没有连接任何 ExPubBook 书源</p>
-            <p className="mt-1 text-xs text-muted-foreground">
-              在上方填入本地构建的静态服务地址或已部署的 GitHub Pages / Cloudflare Pages / R2 地址即可实时预览。
+          <div className="mt-14 flex flex-col items-center">
+            <button
+              type="button"
+              disabled={isConnecting}
+              onClick={() => {
+                setUrlInput(DEFAULT_LOCAL_BOOK_URL)
+                void connectUrl(DEFAULT_LOCAL_BOOK_URL)
+              }}
+              title="快速探测并打开本地 http://127.0.0.1:4173/ 静态书包"
+              className="group relative flex h-[196px] w-[152px] cursor-pointer flex-col items-center justify-center gap-3 rounded-[14px] border-2 border-dashed border-border/85 bg-card/55 px-3 text-center text-muted-foreground backdrop-blur-xs transition-all duration-300 hover:-translate-y-1 hover:border-primary/50 hover:bg-card/85 hover:text-foreground hover:shadow-md disabled:opacity-60"
+            >
+              <span className="flex size-11 items-center justify-center rounded-full bg-primary/10 text-primary transition-transform duration-300 group-hover:scale-110">
+                {isConnecting ? (
+                  <RefreshCw className="size-5 animate-spin" />
+                ) : (
+                  <Plus className="size-5" />
+                )}
+              </span>
+              <span className="text-[13.5px] font-medium leading-tight text-foreground/90">
+                接入本地书包
+              </span>
+              <span className="code-font-family rounded-full bg-muted/80 px-2.5 py-0.5 text-[11px] text-muted-foreground">
+                127.0.0.1:4173
+              </span>
+            </button>
+            <p className="mt-5 max-w-sm text-center text-xs leading-relaxed text-muted-foreground/80">
+              点击直连本地预览，或在上方填入 GitHub Pages、Cloudflare Pages、R2 静态书包地址。
             </p>
           </div>
         ) : (
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-            {sources.map((item) => {
-              const displayTitle = defaultTo(item.label, defaultTo(item.title, item.id))
-              const isBusy = probingId === item.id
-              return (
-                <div
-                  key={item.id}
-                  className="flex flex-col justify-between rounded-xl border border-border bg-card p-5 shadow-xs transition-colors hover:border-primary/40"
-                >
-                  <div>
-                    <div className="flex items-start gap-3">
-                      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-border bg-muted/40 text-foreground">
-                        {renderSourceIcon(item)}
-                      </div>
-                      <div className="min-w-0 flex-1">
-                        <div className="flex items-center gap-2">
-                          <h3 className="truncate text-base font-semibold text-foreground">
-                            {displayTitle}
-                          </h3>
-                          {isNotNil(item.slug) ? (
-                            <span className="shrink-0 rounded bg-muted px-1.5 py-0.5 font-mono text-[11px] text-muted-foreground">
-                              {item.slug}
-                            </span>
-                          ) : null}
-                        </div>
-                        <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-muted-foreground">
-                          {defaultTo(item.description, 'ExPubBook v1 独立静态书包')}
-                        </p>
-                      </div>
-                    </div>
+          <div className="mt-12 flex w-full flex-wrap items-start justify-center gap-x-10 gap-y-12">
+            {sources.map((item, index) => (
+              <BookShelfExhibit
+                key={item.id}
+                item={item}
+                paletteIndex={index}
+                isBusy={probingId === item.id || isRefreshingAll}
+                onOpen={() => navigate(`/book-dev/${encodeURIComponent(item.id)}`)}
+                onReprobe={() => void handleReprobeCard(item)}
+                onToggleModules={() => toggleRemoteModules(item.id)}
+                onEdit={() => handleOpenEdit(item)}
+                onRemove={() => handleRemoveItem(item)}
+              />
+            ))}
 
-                    <div className="mt-3 flex flex-wrap items-center gap-2 text-[11px] text-muted-foreground">
-                      <span className="inline-flex items-center gap-1 rounded-md bg-muted/70 px-2 py-0.5">
-                        <BookOpen className="h-3 w-3" />
-                        {defaultTo(item.chapterCount, 0)} 章 · {defaultTo(item.articleCount, 0)} 篇
-                      </span>
-                      {defaultTo(item.sharedCount, 0) > 0 ? (
-                        <span className="inline-flex items-center gap-1 rounded-md bg-sky-500/10 px-2 py-0.5 text-sky-600 dark:text-sky-400">
-                          <Layers className="h-3 w-3" />
-                          {item.sharedCount} 个共享模块
-                        </span>
-                      ) : null}
-                      <button
-                        type="button"
-                        onClick={() => toggleRemoteModules(item.id)}
-                        title="切换是否允许执行远端交互 .mjs 模块（关闭后仅渲染静态 JSON）"
-                        className="inline-flex cursor-pointer items-center gap-1 rounded-md border border-border px-2 py-0.5 transition-colors hover:bg-muted"
-                      >
-                        {item.isRemoteModulesAllowed ? (
-                          <>
-                            <ShieldCheck className="h-3 w-3 text-emerald-500" />
-                            <span>交互 JS 开启</span>
-                          </>
-                        ) : (
-                          <>
-                            <Shield className="h-3 w-3 text-amber-500" />
-                            <span>仅静态 JSON</span>
-                          </>
-                        )}
-                      </button>
-                    </div>
-
-                    <div className="mt-2.5 truncate font-mono text-[11px] text-muted-foreground/80">
-                      {item.baseUrl}
-                    </div>
-                  </div>
-
-                  <div className="mt-4 flex items-center justify-between gap-2 border-t border-border/60 pt-3">
-                    <button
-                      type="button"
-                      onClick={() => navigate(`/book-dev/${encodeURIComponent(item.id)}`)}
-                      className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-primary px-3.5 py-1.5 text-xs font-medium text-primary-foreground transition-opacity hover:opacity-90"
-                    >
-                      <ExternalLink className="h-3.5 w-3.5" />
-                      <span>打开预览</span>
-                    </button>
-                    <div className="flex items-center gap-1.5">
-                      <button
-                        type="button"
-                        onClick={() => void handleReprobeCard(item)}
-                        disabled={isBusy}
-                        title="重新拉取 manifest.json 更新目录统计"
-                        className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-border px-2.5 py-1.5 text-xs text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:opacity-50"
-                      >
-                        <RefreshCw className={`h-3.5 w-3.5 ${isBusy ? 'animate-spin' : ''}`} />
-                        <span>检测</span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => removeSource(item.id)}
-                        title="从列表移除此书源"
-                        className="inline-flex cursor-pointer items-center rounded-lg border border-border p-1.5 text-muted-foreground transition-colors hover:border-destructive/40 hover:bg-destructive/10 hover:text-destructive"
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              )
-            })}
+            {/* 书架末尾轻量虚线加书位 */}
+            <div className="flex w-[184px] flex-col items-center">
+              <button
+                type="button"
+                onClick={handleFocusConnectBar}
+                title="在上方地址栏接入另一本 ExPubBook"
+                className="group flex h-[196px] w-[152px] cursor-pointer flex-col items-center justify-center gap-2.5 rounded-[14px] border-2 border-dashed border-border/75 bg-card/40 px-3 text-center text-muted-foreground/80 backdrop-blur-xs transition-all duration-300 hover:-translate-y-0.5 hover:border-primary/45 hover:bg-card/75 hover:text-foreground"
+              >
+                <span className="flex size-10 items-center justify-center rounded-full bg-muted/80 text-muted-foreground transition-all duration-300 group-hover:scale-110 group-hover:bg-primary/10 group-hover:text-primary">
+                  <Plus className="size-4.5" />
+                </span>
+                <span className="text-xs font-medium">接入新书包</span>
+              </button>
+            </div>
           </div>
         )}
       </div>
-    </div>
+
+      {/* 编辑书包显示备注对话框 */}
+      <Dialog
+        open={isNotNil(editingItem)}
+        onOpenChange={(isOpen) => {
+          if (!isOpen) setEditingItem(null)
+        }}
+      >
+        <DialogContent className="sm:max-w-md">
+          <form onSubmit={handleSaveEdit}>
+            <DialogHeader>
+              <DialogTitle>编辑书包备注</DialogTitle>
+              <DialogDescription>
+                自定义书架上的显示标题，留空将自动沿用{' '}
+                <code className="code-font-family rounded bg-muted px-1 py-0.5 text-[11px]">
+                  manifest.json
+                </code>{' '}
+                中的原书名。
+              </DialogDescription>
+            </DialogHeader>
+            <div className="mt-4 space-y-3.5">
+              <div className="space-y-1.5">
+                <Label htmlFor="book-dev-edit-label" className="text-xs">
+                  显示名称
+                </Label>
+                <Input
+                  id="book-dev-edit-label"
+                  value={editingLabel}
+                  onChange={(e) => setEditingLabel(e.target.value)}
+                  placeholder={defaultTo(editingItem?.title, '输入自定义备注名')}
+                  autoFocus
+                />
+              </div>
+              {isNotNil(editingItem) ? (
+                <div className="space-y-1 rounded-lg bg-muted/50 px-3 py-2.5">
+                  <div className="flex items-center justify-between gap-2 text-[11px] text-muted-foreground">
+                    <span>书包地址</span>
+                    {isString(editingItem.slug) ? (
+                      <span className="code-font-family text-[10.5px] opacity-80">
+                        {editingItem.slug}
+                      </span>
+                    ) : null}
+                  </div>
+                  <p className="code-font-family truncate text-xs text-foreground/90">
+                    {editingItem.baseUrl}
+                  </p>
+                </div>
+              ) : null}
+            </div>
+            <DialogFooter className="mt-5">
+              <Button type="button" variant="outline" onClick={() => setEditingItem(null)}>
+                取消
+              </Button>
+              <Button type="submit">保存名称</Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+    </section>
   )
 }

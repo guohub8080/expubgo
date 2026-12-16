@@ -210,6 +210,20 @@ export function useBookDevStore() {
     [setSources],
   )
 
+  const updateLabel = useCallback(
+    (options: { sourceId: string; label: string }) => {
+      const trimmed = options.label.trim()
+      setSources((prev) =>
+        defaultTo(prev, []).map((item) =>
+          item.id === options.sourceId
+            ? { ...item, label: trimmed.length > 0 ? trimmed : void 0 }
+            : item,
+        ),
+      )
+    },
+    [setSources],
+  )
+
   const removeSource = useCallback(
     (sourceId: string) => {
       setSources((prev) => defaultTo(prev, []).filter((item) => item.id !== sourceId))
@@ -221,6 +235,7 @@ export function useBookDevStore() {
     sources: defaultTo(sources, []),
     upsertFromProbe,
     toggleRemoteModules,
+    updateLabel,
     removeSource,
   }
 }
