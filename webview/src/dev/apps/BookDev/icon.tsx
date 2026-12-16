@@ -1,7 +1,7 @@
 /** @jsxImportSource react */
 /**
  * ExPubBook开发（BookDev）专属图标：
- * 清爽浅天蓝精装封面 + 品牌钴蓝独立书脊 + 原版金色书签（#EBBA50）+ 居中原生 ExPubGo 蓝青品牌徽章。
+ * 清爽浅天蓝精装封面 + 品牌钴蓝独立书脊 + 纯色朱砂红丝带书签（#E5484D）+ 居中原生 ExPubGo 蓝青品牌徽章。
  */
 import { useId } from 'react'
 
@@ -9,7 +9,6 @@ export function BookDevIcon({ className = 'w-9 h-9' }: { className?: string }) {
   const uid = useId().replace(/:/g, '')
   const coverGradId = `expub-book-dev-cover-${uid}`
   const spineGradId = `expub-book-dev-spine-${uid}`
-  const ribbonGradId = `expub-book-dev-ribbon-${uid}`
   const coverClipId = `expub-book-dev-clip-${uid}`
 
   return (
@@ -28,11 +27,6 @@ export function BookDevIcon({ className = 'w-9 h-9' }: { className?: string }) {
         <linearGradient id={spineGradId} x1="0%" y1="0%" x2="100%" y2="100%">
           <stop offset="0%" stopColor="#2196F3" />
           <stop offset="100%" stopColor="#1565C0" />
-        </linearGradient>
-        <linearGradient id={ribbonGradId} x1="0%" y1="0%" x2="0%" y2="100%">
-          <stop offset="0%" stopColor="#FFD666" />
-          <stop offset="55%" stopColor="#EBBA50" />
-          <stop offset="100%" stopColor="#D49A2A" />
         </linearGradient>
         <clipPath id={coverClipId}>
           <path d="M225.28 0h665.6a51.2 51.2 0 0 1 51.2 51.2v921.6a51.2 51.2 0 0 1-51.2 51.2H225.28V0z" />
@@ -58,15 +52,15 @@ export function BookDevIcon({ className = 'w-9 h-9' }: { className?: string }) {
         fill={`url(#${spineGradId})`}
       />
 
-      {/* 右上角金色书签绶带（保留原版 #EBBA50 暖金质感 + 柔和底影） */}
+      {/* 右上角纯色朱砂红书签绶带（无渐变，与浅蓝封面形成利落对比） */}
       <path
-        d="M573.44 16h204.8v204.8a20.48 20.48 0 0 1-20.48 20.48l-82.5344-30.72L593.92 241.28a20.48 20.48 0 0 1-20.48-20.48V16z"
+        d="M573.44 14h204.8v204.8a20.48 20.48 0 0 1-20.48 20.48l-82.5344-30.72L593.92 239.28a20.48 20.48 0 0 1-20.48-20.48V14z"
         fill="#1E3A8A"
-        opacity="0.16"
+        opacity="0.13"
       />
       <path
         d="M573.44 0h204.8v204.8a20.48 20.48 0 0 1-20.48 20.48l-82.5344-30.72L593.92 225.28a20.48 20.48 0 0 1-20.48-20.48V0z"
-        fill={`url(#${ribbonGradId})`}
+        fill="#E5484D"
       />
 
       {/* 封面视觉中心：原生 ExPubGo favicon 蓝青六边形品牌徽章（scale 0.96，四周留白均衡） */}
