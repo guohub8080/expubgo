@@ -351,7 +351,7 @@ export default function BookDev() {
             <Terminal className="h-3.5 w-3.5 shrink-0" />
             <span>本地快速起静态预览：</span>
             <code className="rounded bg-muted px-1.5 py-0.5 font-mono text-[11px] text-foreground">
-              pnpm build &amp;&amp; npx vite preview --outDir dist-book --port 4173 --cors
+              pnpm build &amp;&amp; pnpm preview
             </code>
           </span>
         </div>
