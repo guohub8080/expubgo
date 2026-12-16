@@ -1,14 +1,15 @@
 /** @jsxImportSource react */
 /**
  * ExBookGo开发（BookDev）专属图标：
- * 以经典精装书轮廓为底，搭配 ExPubGo 品牌钴蓝渐变封面、侧/底书页浅底与居中带白边徽章的 ExPubGo favicon。
+ * 以分离书脊 + 金色书签的精装书轮廓为底，搭配 ExPubGo 品牌钴蓝渐变封面与居中白边 ExPubGo favicon 徽章。
  */
 import { useId } from 'react'
 
 export function BookDevIcon({ className = 'w-9 h-9' }: { className?: string }) {
   const uid = useId().replace(/:/g, '')
   const coverGradId = `expub-book-dev-cover-${uid}`
-  const pageGradId = `expub-book-dev-page-${uid}`
+  const spineGradId = `expub-book-dev-spine-${uid}`
+  const ribbonGradId = `expub-book-dev-ribbon-${uid}`
 
   return (
     <svg
@@ -18,40 +19,47 @@ export function BookDevIcon({ className = 'w-9 h-9' }: { className?: string }) {
       aria-hidden
     >
       <defs>
-        <linearGradient id={coverGradId} x1="12%" y1="6%" x2="88%" y2="94%">
+        <linearGradient id={coverGradId} x1="8%" y1="4%" x2="92%" y2="96%">
           <stop offset="0%" stopColor="#2196F3" />
-          <stop offset="52%" stopColor="#1976D2" />
+          <stop offset="50%" stopColor="#1976D2" />
           <stop offset="100%" stopColor="#0D47A1" />
         </linearGradient>
-        <linearGradient id={pageGradId} x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stopColor="#F5FAFF" />
-          <stop offset="100%" stopColor="#DCEEFF" />
+        <linearGradient id={spineGradId} x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stopColor="#1565C0" />
+          <stop offset="100%" stopColor="#0A3478" />
+        </linearGradient>
+        <linearGradient id={ribbonGradId} x1="0%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" stopColor="#FFD666" />
+          <stop offset="55%" stopColor="#EBBA50" />
+          <stop offset="100%" stopColor="#D49A2A" />
         </linearGradient>
       </defs>
 
-      {/* 侧边 + 底部连续书页浅底（在亮/暗主题下都呈现干净的纸页厚度） */}
+      {/* 主封面外框（原始路径） */}
       <path
-        d="M780 184 H870 V850 C870 894 836 926 792 926 H232 C182 926 148 890 148 846 V750 C148 726 180 712 224 712 H780 Z"
-        fill={`url(#${pageGradId})`}
-      />
-
-      {/* 精装书外轮廓与底页横纹（保留原始矢量几何） */}
-      <path
-        d="M889.856 172.032a29.696 29.696 0 0 0-31.744 31.744v635.392a68.096 68.096 0 0 1-62.976 63.488H241.152c-37.888 0-81.92-31.744-81.92-63.488V768c0-31.744 37.888-51.2 75.776-51.2h528.896a29.696 29.696 0 0 0 31.744-31.744V165.888A113.152 113.152 0 0 0 669.696 51.2H241.152C171.52 51.2 102.4 89.6 102.4 165.888v698.88A134.656 134.656 0 0 0 222.208 972.8h573.44A125.952 125.952 0 0 0 921.6 851.968V204.8a33.792 33.792 0 0 0-31.744-31.744zM768 781.824H256a31.744 31.744 0 0 0 0 63.488h512a31.744 31.744 0 0 0 0-63.488z"
+        d="M225.28 0h665.6a51.2 51.2 0 0 1 51.2 51.2v921.6a51.2 51.2 0 0 1-51.2 51.2H225.28V0z"
         fill={`url(#${coverGradId})`}
       />
 
-      {/* 左侧书脊微高光，增强精装质感 */}
+      {/* 左侧独立书脊（深一阶钴蓝，拉开层次） */}
       <path
-        d="M188 94 V684"
-        stroke="#81D4FA"
-        strokeOpacity="0.34"
-        strokeWidth="16"
-        strokeLinecap="round"
+        d="M133.12 0h51.2v1024h-51.2a51.2 51.2 0 0 1-51.2-51.2V51.2a51.2 51.2 0 0 1 51.2-51.2z"
+        fill={`url(#${spineGradId})`}
       />
 
-      {/* 封面光学居中：ExPubGo favicon 白边珐琅徽章（带轻微压印投影） */}
-      <g transform="translate(258 184) scale(0.70)" opacity="0.24">
+      {/* 右上角金色书签（带极轻微底影） */}
+      <path
+        d="M573.44 16h204.8v204.8a20.48 20.48 0 0 1-20.48 20.48l-82.5344-30.72L593.92 241.28a20.48 20.48 0 0 1-20.48-20.48V16z"
+        fill="#061D42"
+        opacity="0.22"
+      />
+      <path
+        d="M573.44 0h204.8v204.8a20.48 20.48 0 0 1-20.48 20.48l-82.5344-30.72L593.92 225.28a20.48 20.48 0 0 1-20.48-20.48V0z"
+        fill={`url(#${ribbonGradId})`}
+      />
+
+      {/* 封面居中偏下：ExPubGo favicon 白边珐琅徽章 */}
+      <g transform="translate(339.6 358) scale(0.82)" opacity="0.24">
         <path
           fill="#061D42"
           stroke="#061D42"
@@ -60,7 +68,7 @@ export function BookDevIcon({ className = 'w-9 h-9' }: { className?: string }) {
           d="M297.6,20.3L51.6,162.3v284.1l246,142,246-142V162.3L297.6,20.3Z"
         />
       </g>
-      <g transform="translate(258 170) scale(0.70)">
+      <g transform="translate(339.6 342) scale(0.82)">
         <path
           fill="#FFFFFF"
           stroke="#FFFFFF"
