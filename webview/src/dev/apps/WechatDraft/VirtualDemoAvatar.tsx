@@ -1,7 +1,7 @@
 /** @jsxImportSource react */
 /**
  * 微信公众号专区内置「虚拟模拟样例」专属矢量头像：
- * 以 ExPubGo 原生蓝青六边形立方体 favicon 为视觉主体（离线零外链，独立拆分以支持 Fast Refresh）。
+ * 深海钴蓝底板与浅天蓝书封形成清晰明暗层次，居中凸显 ExPubGo 原生蓝青六边形立方体 favicon。
  */
 import { useId } from 'react'
 
@@ -16,22 +16,27 @@ export function VirtualDemoAvatar({ className = 'h-full w-full' }: { className?:
     >
       <defs>
         <linearGradient id={`${prefix}-bg`} x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stopColor="#F2F8FF" />
-          <stop offset="55%" stopColor="#E1F0FF" />
-          <stop offset="100%" stopColor="#C8E3FF" />
+          <stop offset="0%" stopColor="#163E7A" />
+          <stop offset="55%" stopColor="#0F2A54" />
+          <stop offset="100%" stopColor="#091A36" />
         </linearGradient>
+        <radialGradient id={`${prefix}-glow`} cx="50%" cy="46%" r="48%">
+          <stop offset="0%" stopColor="#4DD0E1" stopOpacity="0.28" />
+          <stop offset="100%" stopColor="#4DD0E1" stopOpacity="0" />
+        </radialGradient>
       </defs>
       <rect width="120" height="120" fill={`url(#${prefix}-bg)`} />
-      {/* 极轻的建筑十字底纹与角落六边形线框 */}
-      <g stroke="#1976D2" strokeOpacity="0.09" strokeWidth="1" fill="none">
-        <line x1="60" y1="0" x2="60" y2="120" />
-        <line x1="0" y1="60" x2="120" y2="60" />
+      <rect width="120" height="120" fill={`url(#${prefix}-glow)`} />
+      {/* 极克制的浅青线框圆环，增强深底空间层次 */}
+      <g stroke="#7DD3FC" strokeOpacity="0.14" strokeWidth="1" fill="none">
         <circle cx="60" cy="60" r="46" />
+        <line x1="60" y1="0" x2="60" y2="120" strokeOpacity="0.07" />
+        <line x1="0" y1="60" x2="120" y2="60" strokeOpacity="0.07" />
       </g>
       {/* 柔和投影 + 原生 ExPubGo 蓝青六边形 favicon 居中 */}
-      <g transform="translate(15.3 16.4) scale(0.15)" opacity="0.14">
+      <g transform="translate(15.3 16.6) scale(0.15)" opacity="0.34">
         <path
-          fill="#0B2E66"
+          fill="#020B18"
           d="M297.6,20.3L51.6,162.3v284.1l246,142,246-142V162.3L297.6,20.3Z"
         />
       </g>
