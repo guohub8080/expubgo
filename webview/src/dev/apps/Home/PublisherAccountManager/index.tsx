@@ -10,11 +10,17 @@ import { fetchDraftCount } from '@dev/wechatApi'
 import NetworkStatusCard from '@dev/apps/Home/NetworkStatusCard'
 import { WechatMpIcon } from '@apps/WechatSettings/icon'
 import {
+  VIRTUAL_DEMO_WECHAT_ACCOUNT,
+  VIRTUAL_DEMO_WECHAT_ACCOUNT_ID,
   activeWechatAccountIdAtom,
+  isVirtualWechatDemoHiddenAtom,
+  isVirtualWechatDemoVisible,
   resolveWechatBookAppearance,
   wechatApiAccountsAtom,
   wechatDraftCountCacheAtom,
 } from '@apps/WechatSettings/store/configStore'
+import { VirtualDemoAvatar } from '@apps/WechatDraft/VirtualDemoAvatar'
+import { VIRTUAL_DEMO_DRAFT_COUNT } from '@apps/WechatDraft/virtualDemo'
 import routerPaths from '@dev/router/paths'
 import googleColors from '@dev/styles/static/googleColors.ts'
 import { wechatManageCards } from '../cardsConfig'
@@ -35,6 +41,7 @@ function isDarkHexColor(hex: string): boolean {
 export default function PublisherAccountManager() {
   const navigate = useNavigate()
   const accounts = useAtomValue(wechatApiAccountsAtom)
+  const isVirtualDemoHidden = useAtomValue(isVirtualWechatDemoHiddenAtom)
   const setActiveAccountId = useSetAtom(activeWechatAccountIdAtom)
   const draftCountCache = useAtomValue(wechatDraftCountCacheAtom)
   const setDraftCountCache = useSetAtom(wechatDraftCountCacheAtom)
@@ -74,7 +81,14 @@ export default function PublisherAccountManager() {
     navigate(`/${routerPaths.wechatDraft}`)
   }
 
-  const isEmpty = accounts.length === 0
+  const isShowVirtualDemo = isVirtualWechatDemoVisible({
+    realAccountCount: accounts.length,
+    isHidden: isVirtualDemoHidden,
+  })
+  const virtualAppearance = resolveWechatBookAppearance({
+    account: VIRTUAL_DEMO_WECHAT_ACCOUNT,
+    fallbackIndex: 0,
+  })
 
   return (
     <div className="flex flex-col items-center gap-8 mt-8">
@@ -87,14 +101,62 @@ export default function PublisherAccountManager() {
         <NetworkStatusCard />
       </div>
 
-      {/* 微信账号书本卡片（恢复 125×155 竖版比例）：封面内上方头像 + 下方小篇数，书底展台铭牌展示账号名称；0 账号时显示纯虚线引导卡 */}
-      <div
-        className={cn(
-          'flex flex-wrap justify-center gap-x-12 gap-y-16',
-          !isEmpty && 'pb-10',
+      {/* 微信账号书本卡片（125×155 竖版比例）：虚拟模拟样例默认排在第一位，有真实账号（总数 > 1）后可点进隐藏 */}
+      <div className="flex flex-wrap justify-center gap-x-12 gap-y-16 pb-10">
+        {isShowVirtualDemo && (
+          <BookCard
+            key={VIRTUAL_DEMO_WECHAT_ACCOUNT_ID}
+            variant="account"
+            onClick={() => handleOpenAccountDraft(VIRTUAL_DEMO_WECHAT_ACCOUNT_ID)}
+            initial="示"
+            name={VIRTUAL_DEMO_WECHAT_ACCOUNT.name}
+            avatar={
+              <div className="h-full w-full overflow-hidden" style={{ borderRadius: virtualAppearance.avatarRadius }}>
+                <VirtualDemoAvatar />
+              </div>
+            }
+            avatarRadius={virtualAppearance.avatarRadius}
+            spineColors={virtualAppearance.spine}
+            coverColors={virtualAppearance.cover}
+            textColor={virtualAppearance.textColor}
+            coverCount={VIRTUAL_DEMO_DRAFT_COUNT}
+            bottomLabel={`${VIRTUAL_DEMO_WECHAT_ACCOUNT.name} · 模拟`}
+            title={
+              accounts.length > 0
+                ? '点击查看虚拟模拟样例（进入后可隐藏）'
+                : '点击体验虚拟模拟样例草稿箱'
+            }
+          />
         )}
-      >
-        {isEmpty ? (
+
+        {accounts.map((account, index) => {
+          const appearance = resolveWechatBookAppearance({ account, fallbackIndex: index })
+          const avatarUrl = defaultTo(account.avatarUrl, '').trim()
+          const usableAvatar = avatarUrl !== '' && isWebImageUrl(avatarUrl) ? avatarUrl : void 0
+          const displayName = account.name.trim() !== '' ? account.name : account.appId
+          const initial = defaultTo(displayName[0], '微')
+          const draftCount = has(draftCountCache, account.id) ? draftCountCache[account.id] : null
+
+          return (
+            <BookCard
+              key={account.id}
+              variant="account"
+              onClick={() => handleOpenAccountDraft(account.id)}
+              initial={initial}
+              name={displayName}
+              avatar={usableAvatar}
+              avatarRadius={appearance.avatarRadius}
+              spineColors={appearance.spine}
+              coverColors={appearance.cover}
+              textColor={appearance.textColor}
+              coverCount={draftCount}
+              bottomLabel={displayName}
+              title={`进入「${displayName}」草稿箱`}
+            />
+          )
+        })}
+
+        {accounts.length === 0 && (
           <button
             type="button"
             onClick={() => navigate(`/${routerPaths.wechatSettings}`)}
@@ -108,33 +170,6 @@ export default function PublisherAccountManager() {
             <span className="text-xs font-medium leading-tight">添加公众号</span>
             <span className="text-[11px] text-muted-foreground/80 leading-tight">配置后直达草稿箱</span>
           </button>
-        ) : (
-          accounts.map((account, index) => {
-            const appearance = resolveWechatBookAppearance({ account, fallbackIndex: index })
-            const avatarUrl = defaultTo(account.avatarUrl, '').trim()
-            const usableAvatar = avatarUrl !== '' && isWebImageUrl(avatarUrl) ? avatarUrl : void 0
-            const displayName = account.name.trim() !== '' ? account.name : account.appId
-            const initial = defaultTo(displayName[0], '微')
-            const draftCount = has(draftCountCache, account.id) ? draftCountCache[account.id] : null
-
-            return (
-              <BookCard
-                key={account.id}
-                variant="account"
-                onClick={() => handleOpenAccountDraft(account.id)}
-                initial={initial}
-                name={displayName}
-                avatar={usableAvatar}
-                avatarRadius={appearance.avatarRadius}
-                spineColors={appearance.spine}
-                coverColors={appearance.cover}
-                textColor={appearance.textColor}
-                coverCount={draftCount}
-                bottomLabel={displayName}
-                title={`进入「${displayName}」草稿箱`}
-              />
-            )
-          })
         )}
       </div>
 

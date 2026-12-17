@@ -85,6 +85,43 @@ export function resolveWechatBookAppearance({
 /** 单 key 落盘；列表项删除 = 从数组移除 */
 export const wechatApiAccountsAtom = atomWithStorage<I_WechatApiAccount[]>('wechat-api-accounts', [])
 
+/** 首页「微信公众号专区」内置虚拟模拟样例的固定标识（不写入真实账号列表，不触发微信接口） */
+export const VIRTUAL_DEMO_WECHAT_ACCOUNT_ID = '__expub_virtual_demo_wechat__'
+
+export function isVirtualDemoWechatAccountId(id: string | null | undefined): boolean {
+  return id === VIRTUAL_DEMO_WECHAT_ACCOUNT_ID
+}
+
+/** 虚拟模拟样例账号定义：仅用于本地前端演示与体验，绝不连接真实微信后台 */
+export const VIRTUAL_DEMO_WECHAT_ACCOUNT: I_WechatApiAccount = {
+  id: VIRTUAL_DEMO_WECHAT_ACCOUNT_ID,
+  name: '示例公众号',
+  appId: 'wx000000000000demo',
+  appSecret: '',
+  bookTheme: {
+    spine: ['#2EAE7C', '#1D845D'],
+    cover: ['#F0FAF6', '#DCEFE7'],
+  },
+  avatarRadius: '14px',
+}
+
+/** 是否隐藏首页与切换器里的虚拟模拟样例（仅在用户至少配置 1 个真实公众号，即专区总数 > 1 时生效） */
+export const isVirtualWechatDemoHiddenAtom = atomWithStorage<boolean>(
+  'wechat-demo.hidden.v1',
+  false,
+  void 0,
+  { getOnInit: true },
+)
+
+/** 计算虚拟模拟样例当前是否可见：0 真实账号时始终展示，有真实账号（总数 > 1）后可由用户隐藏 */
+export function isVirtualWechatDemoVisible(options: {
+  realAccountCount: number
+  isHidden: boolean
+}): boolean {
+  if (options.realAccountCount === 0) return true
+  return !options.isHidden
+}
+
 /** 各公众号最近一次拉取到的草稿篇数缓存（accountId → totalCount），供首页首帧无闪烁显示 */
 export const wechatDraftCountCacheAtom = atomWithStorage<Record<string, number>>(
   'wechat-draft.countCache',

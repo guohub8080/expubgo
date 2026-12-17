@@ -20,7 +20,7 @@
  */
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router'
-import { Check, ChevronDown, FileStack, Loader2, Plus, RefreshCw, Search, Settings2, Sparkles, X } from 'lucide-react'
+import { Check, ChevronDown, EyeOff, FileStack, Loader2, Plus, RefreshCw, Search, Settings2, Sparkles, X } from 'lucide-react'
 import { Card } from '@shadcn/components/ui/card.tsx'
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger,
@@ -34,7 +34,8 @@ import { isDesktopRuntime } from '@dev/desktop'
 import routerPaths from '@dev/router/paths.ts'
 import type { I_DraftArticle, I_DraftSummary } from '@dev/wechatApi'
 import { AvatarView } from '@apps/WechatSettings'
-import type { I_WechatApiAccount } from '@apps/WechatSettings/store/configStore'
+import { isVirtualDemoWechatAccountId, type I_WechatApiAccount } from '@apps/WechatSettings/store/configStore'
+import { VirtualDemoAvatar } from '../../VirtualDemoAvatar'
 import type { T_DraftBox } from '../../hooks/useDraftBox'
 import { useMaterialImage } from '../../hooks/materialImage'
 import { coverSourceOf, draftCoverStyle } from '../../draftCover'
@@ -262,7 +263,7 @@ export default function DraftList({ box, mediaId, articleIndex, isInDrawer = fal
 
   /** 列表区的主体：按场景分占位 */
   const renderBody = () => {
-    if (!isDesktopRuntime()) {
+    if (!box.isVirtualDemo && !isDesktopRuntime()) {
       return <p className="px-6 py-10 text-center text-sm leading-relaxed text-muted-foreground">浏览器里无法直连微信接口，请在桌面版应用里打开</p>
     }
     if (accounts.length === 0) {
@@ -329,19 +330,31 @@ export default function DraftList({ box, mediaId, articleIndex, isInDrawer = fal
             {isNotNil(activeAccount) ? (
               <div className="flex min-w-0 items-center justify-between gap-2">
                 <div className="flex min-w-0 items-center gap-2.5">
-                  <AvatarView url={defaultTo(activeAccount.avatarUrl, '')} className="size-10 rounded-lg ring-1 ring-foreground/10">
-                    <span className="flex h-full w-full items-center justify-center bg-primary/10 text-base font-semibold text-primary">{activeAccount.name.slice(0, 1)}</span>
-                  </AvatarView>
+                  {box.isVirtualDemo ? (
+                    <span className="inline-flex size-10 shrink-0 overflow-hidden rounded-lg ring-1 ring-foreground/10">
+                      <VirtualDemoAvatar />
+                    </span>
+                  ) : (
+                    <AvatarView url={defaultTo(activeAccount.avatarUrl, '')} className="size-10 rounded-lg ring-1 ring-foreground/10">
+                      <span className="flex h-full w-full items-center justify-center bg-primary/10 text-base font-semibold text-primary">{activeAccount.name.slice(0, 1)}</span>
+                    </AvatarView>
+                  )}
                   <div className="min-w-0 leading-tight">
                     <div className="flex min-w-0 items-center gap-1.5">
                       <h2 className="min-w-0 truncate text-[15px] font-semibold tracking-tight">{activeAccount.name}</h2>
-                      {draftList.totalCount > 0 && (
+                      {box.isVirtualDemo ? (
+                        <span className="inline-flex h-[18px] shrink-0 items-center justify-center rounded-full bg-emerald-500/12 px-1.5 py-0 text-[10px] font-medium text-emerald-700 dark:text-emerald-300">
+                          模拟
+                        </span>
+                      ) : draftList.totalCount > 0 ? (
                         <span className="inline-flex h-[18px] shrink-0 min-w-[18px] items-center justify-center rounded-full bg-primary/10 px-1.5 py-0 text-[10px] font-medium tabular-nums text-primary">
                           {draftList.totalCount}
                         </span>
-                      )}
+                      ) : null}
                     </div>
-                    <p className="mt-px truncate font-mono text-[11px] leading-4 text-muted-foreground">{activeAccount.appId}</p>
+                    <p className="mt-px truncate font-mono text-[11px] leading-4 text-muted-foreground">
+                      {box.isVirtualDemo ? '本地虚拟样例 · 不连微信' : activeAccount.appId}
+                    </p>
                   </div>
                 </div>
                 <DropdownMenu>
@@ -358,14 +371,30 @@ export default function DraftList({ box, mediaId, articleIndex, isInDrawer = fal
                   <DropdownMenuContent align="start" className="w-64 p-1.5">
                     {accounts.map((account) => {
                       const isCurrent = account.id === activeAccount.id
+                      const isItemDemo = isVirtualDemoWechatAccountId(account.id)
                       return (
                         <DropdownMenuItem key={account.id} onSelect={() => box.selectAccount(account.id)} className="gap-3 px-2 py-2">
-                          <AvatarView url={defaultTo(account.avatarUrl, '')} className="size-9 rounded-lg">
-                            <span className="flex h-full w-full items-center justify-center bg-primary/10 text-sm font-semibold text-primary">{account.name.slice(0, 1)}</span>
-                          </AvatarView>
+                          {isItemDemo ? (
+                            <span className="inline-flex size-9 shrink-0 overflow-hidden rounded-lg">
+                              <VirtualDemoAvatar />
+                            </span>
+                          ) : (
+                            <AvatarView url={defaultTo(account.avatarUrl, '')} className="size-9 rounded-lg">
+                              <span className="flex h-full w-full items-center justify-center bg-primary/10 text-sm font-semibold text-primary">{account.name.slice(0, 1)}</span>
+                            </AvatarView>
+                          )}
                           <span className="min-w-0 flex-1">
-                            <span className="block truncate text-sm font-medium">{account.name}</span>
-                            <span className="block truncate font-mono text-[11px] text-muted-foreground">{account.appId}</span>
+                            <span className="flex items-center gap-1.5 text-sm font-medium">
+                              <span className="truncate">{account.name}</span>
+                              {isItemDemo && (
+                                <span className="shrink-0 rounded bg-emerald-500/12 px-1 py-px text-[10px] font-medium text-emerald-700 dark:text-emerald-300">
+                                  模拟
+                                </span>
+                              )}
+                            </span>
+                            <span className="block truncate font-mono text-[11px] text-muted-foreground">
+                              {isItemDemo ? '本地虚拟演示数据' : account.appId}
+                            </span>
                           </span>
                           {isCurrent && <Check className="shrink-0 text-primary" aria-hidden />}
                           {isCurrent && <span className="sr-only">当前</span>}
@@ -391,6 +420,33 @@ export default function DraftList({ box, mediaId, articleIndex, isInDrawer = fal
               </button>
             )}
           </div>
+          {/* 虚拟模拟样例专属轻量条：有真实公众号（专区总数 > 1）时提供一键隐藏入口 */}
+          {box.isVirtualDemo && (
+            <div className="flex flex-shrink-0 items-center justify-between gap-2 border-b border-border bg-emerald-500/6 px-3 py-2 text-[11.5px]">
+              <span className="min-w-0 truncate text-muted-foreground">
+                {box.isCanHideVirtualDemo ? '虚拟演示账号，随时可隐藏' : '虚拟演示 · 添加账号后可隐藏'}
+              </span>
+              {box.isCanHideVirtualDemo ? (
+                <button
+                  type="button"
+                  onClick={box.hideVirtualDemo}
+                  className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-md border border-border/80 bg-background px-2 py-1 text-[11px] font-medium text-foreground transition-colors hover:bg-accent"
+                >
+                  <EyeOff className="size-3" />
+                  <span>隐藏样例</span>
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={goAddAccount}
+                  className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-md bg-primary/10 px-2 py-1 text-[11px] font-medium text-primary transition-colors hover:bg-primary/18"
+                >
+                  <Plus className="size-3" />
+                  <span>添加账号</span>
+                </button>
+              )}
+            </div>
+          )}
           {/* 第二行：标题搜索 + 新建 / 刷新（抽屉形态再多个关闭） */}
           <div className="flex-shrink-0 border-b border-border px-3 py-2">
             <div className="flex items-center gap-1">
@@ -410,8 +466,8 @@ export default function DraftList({ box, mediaId, articleIndex, isInDrawer = fal
                 onClick={() => { box.openNewPush(); setMobileDraftList(false) }}
                 className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md transition-all duration-200 hover:bg-foreground/10 disabled:opacity-40"
                 aria-label="新建推送"
-                title="新建推送"
-                disabled={accounts.length === 0}
+                title={box.isVirtualDemo ? '虚拟样例暂不支持新建推送' : '新建推送'}
+                disabled={accounts.length === 0 || box.isVirtualDemo}
               >
                 <Plus className="h-4 w-4 text-foreground/70 hover:text-foreground" />
               </button>

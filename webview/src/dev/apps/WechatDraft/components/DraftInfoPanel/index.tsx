@@ -9,7 +9,9 @@
  * 写入全部要用户明确点，接口拒绝时把原话显示出来。
  */
 import { useState } from 'react'
-import { Loader2, Trash2 } from 'lucide-react'
+import { useNavigate } from 'react-router'
+import { EyeOff, Loader2, Plus, Trash2 } from 'lucide-react'
+import { Button } from '@shadcn/components/ui/button.tsx'
 import { Slider } from '@shadcn/components/ui/slider.tsx'
 import { ButtonGroupItem, ButtonTable, ButtonTableRow } from '@shadcn/components/ui/button-group.tsx'
 import {
@@ -17,6 +19,7 @@ import {
 } from '@shadcn/components/ui/alert-dialog.tsx'
 import { defaultTo } from 'es-toolkit/compat'
 import { isNil, isNotNil } from 'es-toolkit/predicate'
+import routerPaths from '@dev/router/paths.ts'
 import PanelTabBar, { DocPenIcon } from '@apps/ArticleViewer/components/ActionPanel/PanelTabBar'
 import PanelCard from '@apps/ArticleViewer/components/ActionPanel/PanelCard'
 import { useArticleViewerStore } from '@apps/ArticleViewer/store/useArticleViewerStore'
@@ -58,6 +61,7 @@ const INFO_PANEL_TAB_ICONS: Readonly<Record<string, React.ReactNode>> = {
 }
 
 export default function DraftInfoPanel({ box, mediaId, articleIndex, isInDrawer = false }: I_DraftInfoPanelProps) {
+  const navigate = useNavigate()
   const { setMobileInfoPanel, infoPanelTab, setInfoPanelTab } = useWechatDraftStore()
   // 预览宽度与文章预览页是同一个设置：两页的分栏大小始终一致
   const { previewWidth, setPreviewWidth } = useArticleViewerStore()
@@ -71,7 +75,7 @@ export default function DraftInfoPanel({ box, mediaId, articleIndex, isInDrawer 
   const article = articles[index]
   const articleCount = articles.length > 0 ? articles.length : defaultTo(summary?.articles.length, 0)
 
-  const isCanDelete = isNotNil(mediaId) && !box.isNewPush && isNotNil(summary)
+  const isCanDelete = !box.isVirtualDemo && isNotNil(mediaId) && !box.isNewPush && isNotNil(summary)
 
   /** 只有几句话的状态（未选中 / 取数中 / 没有篇）：占一个区块的位置，底下照常留分线，操作表才接得上 */
   const renderState = ({ node }: { node: React.ReactNode }) => (
@@ -80,6 +84,91 @@ export default function DraftInfoPanel({ box, mediaId, articleIndex, isInDrawer 
 
   /** 当前 Tab 的内容。每个状态都以带分线的区块收尾 */
   const renderBody = (): React.ReactNode => {
+    if (box.isVirtualDemo) {
+      return (
+        <>
+          <div className="space-y-3 border-b px-4 pb-4">
+            <div className="rounded-lg border border-emerald-500/25 bg-emerald-500/8 p-3 text-xs leading-relaxed">
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-semibold text-emerald-700 dark:text-emerald-300">
+                  虚拟模拟样例（只读预览）
+                </span>
+                <span
+                  className="rounded bg-emerald-500/15 px-1.5 py-0.5 text-[10px] text-emerald-700 dark:text-emerald-300"
+                  style={{ fontFamily: 'var(--expub-code-font-family)' }}
+                >
+                  DEMO
+                </span>
+              </div>
+              <p className="mt-1.5 text-muted-foreground">
+                当前展示本地内置的虚拟公众号与模拟推送，不连接真实微信后台，也不会写入任何数据。
+              </p>
+            </div>
+
+            {isNotNil(article) && (
+              <div className="space-y-1.5 rounded-lg bg-muted/45 p-3 text-xs">
+                <p className="font-medium text-foreground">{article.title}</p>
+                {article.author !== '' && (
+                  <p className="text-[11px] text-muted-foreground">作者：{article.author}</p>
+                )}
+                {article.digest !== '' && (
+                  <p className="text-[11.5px] leading-relaxed text-muted-foreground">{article.digest}</p>
+                )}
+              </div>
+            )}
+
+            <div className="flex flex-col gap-2 pt-1">
+              {box.isCanHideVirtualDemo ? (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  onClick={box.hideVirtualDemo}
+                  className="w-full cursor-pointer justify-center gap-1.5 text-xs"
+                >
+                  <EyeOff className="size-3.5" />
+                  <span>隐藏首页模拟样例</span>
+                </Button>
+              ) : (
+                <p className="rounded-md bg-muted/50 px-2.5 py-2 text-[11px] leading-relaxed text-muted-foreground">
+                  当前尚未配置真实公众号。添加至少 1 个真实账号后（首页专区数量 &gt; 1），即可在此隐藏本模拟样例。
+                </p>
+              )}
+              <Button
+                type="button"
+                size="sm"
+                variant={box.isCanHideVirtualDemo ? 'ghost' : 'default'}
+                onClick={() => navigate(`/${routerPaths.wechatSettings}`)}
+                className="w-full cursor-pointer justify-center gap-1.5 text-xs"
+              >
+                <Plus className="size-3.5" />
+                <span>{box.isCanHideVirtualDemo ? '管理真实公众号' : '前往添加真实公众号'}</span>
+              </Button>
+            </div>
+          </div>
+
+          {/* 模拟样例也保留实时内容宽度调节滑杆 */}
+          <PanelBlock blockKey="width" title="内容宽度" value={previewWidth}>
+            <Slider
+              value={[previewWidth]}
+              onValueChange={(value: number[]) => setPreviewWidth(value[0])}
+              min={WECHAT_DRAFT_LAYOUT.PREVIEW_MIN_WIDTH}
+              max={WECHAT_DRAFT_LAYOUT.PREVIEW_MAX_WIDTH}
+              step={10}
+              className="w-full"
+              aria-label="预览宽度"
+            />
+            <div
+              className="flex items-center justify-between text-xs text-muted-foreground"
+              style={{ fontFamily: 'var(--expub-code-font-family)' }}
+            >
+              <span>{WECHAT_DRAFT_LAYOUT.PREVIEW_MIN_WIDTH}</span>
+              <span>{WECHAT_DRAFT_LAYOUT.PREVIEW_MAX_WIDTH}</span>
+            </div>
+          </PanelBlock>
+        </>
+      )
+    }
     if (isNil(mediaId)) {
       return renderState({ node: '未选中草稿' })
     }

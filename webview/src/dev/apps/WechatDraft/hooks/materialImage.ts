@@ -8,7 +8,7 @@
 import { useEffect, useState } from 'react'
 import { isNil, isNotNil } from 'es-toolkit/predicate'
 import { fetchWechatMaterialBytes } from '@dev/wechatApi'
-import type { I_WechatApiAccount } from '@apps/WechatSettings/store/configStore'
+import { isVirtualDemoWechatAccountId, type I_WechatApiAccount } from '@apps/WechatSettings/store/configStore'
 
 const objectUrlCache = new Map<string, Promise<string | null>>()
 
@@ -47,7 +47,7 @@ export function useMaterialImage(props: { account: I_WechatApiAccount | undefine
 
   useEffect(() => {
     const account = props.account
-    if (isNil(account) || props.mediaId === '') {
+    if (isNil(account) || props.mediaId === '' || isVirtualDemoWechatAccountId(account.id)) {
       setState(IDLE)
       return
     }

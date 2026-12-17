@@ -8,7 +8,7 @@
  */
 import { useEffect, useState, type ReactNode } from 'react'
 import { useSearchParams } from 'react-router'
-import { useAtomValue, useSetAtom } from 'jotai'
+import { useAtom, useAtomValue, useSetAtom } from 'jotai'
 import { AlertCircle, ArrowUpRight, CheckCircle2, Copy, Eye, EyeOff, Fingerprint, KeyRound, Loader2, Lock, Network, Pencil, Plus, Trash2 } from 'lucide-react'
 import { HexColorPicker } from 'react-colorful'
 import toast from 'react-hot-toast'
@@ -28,6 +28,7 @@ import { BookCard } from '@apps/Home/PublisherAccountManager'
 import {
   DEFAULT_BOOK_AVATAR_RADIUS,
   DEFAULT_WECHAT_BOOK_PRESETS,
+  isVirtualWechatDemoHiddenAtom,
   resolveWechatBookAppearance,
   wechatApiAccountsAtom,
   wechatDraftCountCacheAtom,
@@ -574,6 +575,7 @@ const WechatSettings = () => {
   }
 
   const { groups: localGroups } = useLocalDraftGroups()
+  const [isVirtualDemoHidden, setIsVirtualDemoHidden] = useAtom(isVirtualWechatDemoHiddenAtom)
   const [searchParams, setSearchParams] = useSearchParams()
   const activeSettingsTab = searchParams.get('tab') === 'local-groups' ? 'local-groups' : 'accounts'
   const handleSettingsTabChange = (nextTab: string) => {
@@ -697,7 +699,22 @@ const WechatSettings = () => {
               ))}
             </div>
           )}
-          <p className="px-1 text-xs text-muted-foreground">添加时经官方接口验证，凭据仅保存在本机</p>
+          <div className="flex flex-wrap items-center justify-between gap-2 px-1 text-xs text-muted-foreground">
+            <p>添加时经官方接口验证，凭据仅保存在本机</p>
+            {accounts.length > 0 && isVirtualDemoHidden && (
+              <button
+                type="button"
+                onClick={() => {
+                  setIsVirtualDemoHidden(false)
+                  toast.success('已恢复首页模拟样例显示')
+                }}
+                className="inline-flex cursor-pointer items-center gap-1 text-primary/90 transition-colors hover:text-primary"
+              >
+                <Eye className="size-3.5" />
+                <span>恢复首页模拟样例</span>
+              </button>
+            )}
+          </div>
         </div>
           </TabsContent>
 
