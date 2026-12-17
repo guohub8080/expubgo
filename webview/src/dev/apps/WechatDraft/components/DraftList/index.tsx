@@ -331,7 +331,7 @@ export default function DraftList({ box, mediaId, articleIndex, isInDrawer = fal
               <div className="flex min-w-0 items-center justify-between gap-2">
                 <div className="flex min-w-0 items-center gap-2.5">
                   {box.isVirtualDemo ? (
-                    <span className="inline-flex size-10 shrink-0 overflow-hidden rounded-lg ring-1 ring-foreground/10">
+                    <span className="inline-flex size-10 shrink-0 items-center justify-center">
                       <VirtualDemoAvatar />
                     </span>
                   ) : (
