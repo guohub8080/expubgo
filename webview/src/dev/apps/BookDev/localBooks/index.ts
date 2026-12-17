@@ -19,6 +19,8 @@ import {
   createLocalExPubBookSource,
   defineExPubBookArticle,
   type ExPubBookManifest,
+  type ExPubBookSearchIndex,
+  type ExPubBookSearchItem,
   type ExPubBookSource,
 } from '@guohub8080/expub-suitekit/book'
 import {
@@ -79,6 +81,7 @@ function buildLocalBookEntry(options: {
   CoverComponent: ComponentType<I_LocalBookCoverArtProps>
   chapters: ExPubBookManifest['chapters']
   loaders: Readonly<Record<string, () => Promise<unknown>>>
+  searchArticles?: readonly ExPubBookSearchItem[]
   chapterIcons?: Readonly<Record<string, ComponentType<{ className?: string }>>>
 }): I_LocalBookDevEntry {
   const manifest: ExPubBookManifest = {
@@ -92,9 +95,20 @@ function buildLocalBookEntry(options: {
     chapters: options.chapters,
   }
 
+  const searchIndex: ExPubBookSearchIndex | undefined =
+    options.searchArticles && options.searchArticles.length > 0
+      ? {
+          protocol: EXPUB_BOOK_PROTOCOL,
+          protocolVersion: EXPUB_BOOK_PROTOCOL_VERSION,
+          bookSlug: options.slug,
+          articles: options.searchArticles,
+        }
+      : void 0
+
   const source = createLocalExPubBookSource({
     manifest,
     loaders: options.loaders,
+    searchIndex,
     chapterIcons: options.chapterIcons,
   })
 
@@ -181,6 +195,49 @@ export const LOCAL_BOOK_DEV_ENTRIES: readonly I_LocalBookDevEntry[] = [
         }),
       }),
     },
+    searchArticles: [
+      {
+        chapterSlug: 'grid-rhythm',
+        chapterTitle: '网格与阅读节奏',
+        articleSlug: 'vertical-cadence',
+        title: '版面网格与阅读节奏',
+        headings: ['垂直节拍与行宽控制', '标题层级与留白秩序'],
+        text: '优秀的电子书让字号、行距、段间距与留白形成稳定的垂直节拍。中文正文在 650px–735px 的阅读幅面内配合 1.75 倍行高回扫负担最低。',
+        sections: [
+          {
+            headingId: 'vertical-cadence',
+            headingText: '垂直节拍与行宽控制',
+            text: '中文正文在 650px–735px 的阅读幅面内、配合 1.75 倍行高与适度段间距，眼睛换行时的回扫负担最低。',
+            code: '--expub-book-content-max-width: 720px; --expub-prose-line-height: 1.8;',
+          },
+          {
+            headingId: 'visual-hierarchy',
+            headingText: '标题层级与留白秩序',
+            text: '二级标题承担章节切片职责，三级标题负责要点收束，段前留白大于段后留白自然绑定视觉群组。',
+          },
+        ],
+      },
+      {
+        chapterSlug: 'paper-ink',
+        chapterTitle: '纸墨与暗色层次',
+        articleSlug: 'contrast-and-dark',
+        title: '纸墨对比与暗色阅读',
+        headings: ['柔和对比度预算', '代码块与正文协调'],
+        text: '屏幕自发光与纸张反射光的物理差异决定了暗色模式绝不能简单反色。正文墨色对比度控制在 7:1 至 11:1，代码块采用 JetBrains Mono 等宽字族。',
+        sections: [
+          {
+            headingId: 'contrast-budget',
+            headingText: '柔和对比度预算',
+            text: '正文墨色保持在背景对比度 7:1 至 11:1 之间，降低纯白眩光、保留柔和暖灰层级。',
+          },
+          {
+            headingId: 'code-harmony',
+            headingText: '代码块与正文协调',
+            text: '代码区块采用独立高亮配色线与 JetBrains Mono 等宽字族，使技术片段与中文散文并排时不显突兀。',
+          },
+        ],
+      },
+    ],
   }),
 
   buildLocalBookEntry({
@@ -248,6 +305,48 @@ export const LOCAL_BOOK_DEV_ENTRIES: readonly I_LocalBookDevEntry[] = [
         }),
       }),
     },
+    searchArticles: [
+      {
+        chapterSlug: 'tokens',
+        chapterTitle: '语义色彩原语',
+        articleSlug: 'semantic-tiers',
+        title: '语义色彩令牌体系',
+        headings: ['三层令牌分工', '零闪烁主题同步'],
+        text: '颜色命名描述用途而非色相，消费 --background、--foreground 与 --primary 即可无缝切换 8 套主题；首屏内联防闪烁脚本消除白屏闪动。',
+        sections: [
+          {
+            headingId: 'three-tiers',
+            headingText: '三层令牌分工',
+            text: '基础色阶 Palette、语义层 Semantic 与组件层 Component 三层分工清晰解耦。',
+          },
+          {
+            headingId: 'theme-sync',
+            headingText: '零闪烁主题同步',
+            text: '通过首屏内联防闪烁脚本在 DOM 绘制前写入主题标记，静态预渲染与桌面端零闪烁。',
+          },
+        ],
+      },
+      {
+        chapterSlug: 'motion',
+        chapterTitle: '微交互与动效物理',
+        articleSlug: 'motion-physics',
+        title: '微交互物理与克制动效',
+        headings: ['合成层安全边界', '跨页面共享元素过渡'],
+        text: '优先只驱动 transform 与 opacity，避免在 3D 透视上下文内叠加动态 filter blur 或外投阴影动画；通过单实例桥接 layoutId 实现共享元素过渡。',
+        sections: [
+          {
+            headingId: 'compositor-safety',
+            headingText: '合成层安全边界',
+            text: '避免在 3D 透视上下文内叠加动态 filter blur 或外投阴影动画，以防 WebKit 结束退层时出现画面跳变。',
+          },
+          {
+            headingId: 'shared-elements',
+            headingText: '跨页面共享元素过渡',
+            text: '通过单实例桥接的共享 layoutId 容器，书架立体封面可平滑过渡为阅读页头图，兼容 SSR 水合。',
+          },
+        ],
+      },
+    ],
   }),
 
   buildLocalBookEntry({
@@ -315,6 +414,48 @@ export const LOCAL_BOOK_DEV_ENTRIES: readonly I_LocalBookDevEntry[] = [
         }),
       }),
     },
+    searchArticles: [
+      {
+        chapterSlug: 'interactive-lab',
+        chapterTitle: '互动标本实验台',
+        articleSlug: 'live-layout-lab',
+        title: '互动标本：版面参数实时推演',
+        headings: ['实时排布实验台', 'Donut 隔离原则'],
+        text: '直接运行在 ExPubBookReader 内的本地 TSX 交互文章，通过 ExPubProseIgnore Donut 保护罩隔离交互控件与正文排版皮肤。',
+        sections: [
+          {
+            headingId: 'live-playground',
+            headingText: '实时排布实验台',
+            text: '支持实时调节栏数（1/2/3 列）与行高滑块，演示原生 TSX 交互与 ExPubProseIgnore 样式隔离。',
+          },
+          {
+            headingId: 'isolation-principle',
+            headingText: 'Donut 隔离原则',
+            text: '正文继续享受统一字体、行高与标题编号，嵌入交互组件通过 Donut 保护罩跳过正文选择器。',
+          },
+        ],
+      },
+      {
+        chapterSlug: 'plates',
+        chapterTitle: '古典图录与注记',
+        articleSlug: 'botanical-plates',
+        title: '标本图录与双栏注释',
+        headings: ['图注的秩序感', '布面精装的色彩情绪'],
+        text: '古典植物志将高精度线稿置左、拉丁学名与采集笔记置右，深墨绿配香槟金在亮暗模式下均沉静温润。',
+        sections: [
+          {
+            headingId: 'caption-craft',
+            headingText: '图注的秩序感',
+            text: '图注字号比正文小一阶，采用等宽或小型大写字母标明编号与比例尺。',
+          },
+          {
+            headingId: 'cloth-binding',
+            headingText: '布面精装的色彩情绪',
+            text: '深墨绿配香槟金是出版史上的经典组合，亮暗展架均保持温润质感。',
+          },
+        ],
+      },
+    ],
   }),
 
   buildLocalBookEntry({
@@ -382,6 +523,43 @@ export const LOCAL_BOOK_DEV_ENTRIES: readonly I_LocalBookDevEntry[] = [
         }),
       }),
     },
+    searchArticles: [
+      {
+        chapterSlug: 'space',
+        chapterTitle: '空间与光影切片',
+        articleSlug: 'proportion-light',
+        title: '空间比例与光影切片',
+        headings: ['光影即材质', '留白承载重量'],
+        text: '建筑画册封面保留一道拱门、一块体量与索引编号，克制的 1px 顶部高光与 7px 窄书脊折缝更接近真实纸张触感。',
+        sections: [
+          {
+            headingId: 'light-as-material',
+            headingText: '光影即材质',
+            text: '克制的 1px 顶部高光与 7px 窄书脊折缝，比厚重渐变高光更接近真实纸张与硬壳触感。',
+          },
+          {
+            headingId: 'negative-space',
+            headingText: '留白承载重量',
+            text: '留出宽裕四周边界，高饱和度朱红反而显得沉稳克制。',
+          },
+        ],
+      },
+      {
+        chapterSlug: 'composition',
+        chapterTitle: '构图轴线法则',
+        articleSlug: 'visual-axis',
+        title: '构图轴线与视觉重心',
+        headings: ['底部锚定信息栏'],
+        text: '左侧书脊是天然垂直锚点，主体元素与左折缝拉开 20px 呼吸距，书名与统计统一沉底对齐。',
+        sections: [
+          {
+            headingId: 'golden-anchor',
+            headingText: '底部锚定信息栏',
+            text: '书名、细分隔线与章节计数统一沉底对齐，使书架上不同画风精装书横向并列秩序井然。',
+          },
+        ],
+      },
+    ],
   }),
 
   buildLocalBookEntry({
@@ -449,6 +627,49 @@ export const LOCAL_BOOK_DEV_ENTRIES: readonly I_LocalBookDevEntry[] = [
         }),
       }),
     },
+    searchArticles: [
+      {
+        chapterSlug: 'architecture',
+        chapterTitle: '零 iframe 架构',
+        articleSlug: 'zero-iframe',
+        title: '零 iframe 静态书包架构',
+        headings: ['本地直包与远端挂载同构', '书内共享依赖剪枝'],
+        text: '把一本书独立构建成纯静态 dist-book 目录：纯文本 MDX 编译为静态 JSON，交互 TSX 编译为工厂 ESM 模块，由宿主注入 React 运行，并自动剪枝未引用共享模块。',
+        sections: [
+          {
+            headingId: 'local-and-remote',
+            headingText: '本地直包与远端挂载同构',
+            text: 'createLocalExPubBookSource 与 createRemoteExPubBookSource 共享同一套 ExPubBookSource 协议与 ExPubBookReader。',
+            code: 'createLocalExPubBookSource({ manifest, loaders })',
+          },
+          {
+            headingId: 'shared-pruning',
+            headingText: '书内共享依赖剪枝',
+            text: 'shared/ 目录天然共享，three.js 等重依赖按声明提升至全书共享池，未引用模块构建期自动剪枝。',
+          },
+        ],
+      },
+      {
+        chapterSlug: 'deployment',
+        chapterTitle: '静态分发与缓存',
+        articleSlug: 'static-deploy',
+        title: '静态托管与缓存策略',
+        headings: ['内容哈希防旧缓存', '跨域头配置'],
+        text: 'dist-book 产物可直接部署到 GitHub Pages、Cloudflare Pages 或 R2，通过 ?v=hash 缓存防过期并配置 Access-Control-Allow-Origin: * 实现零 iframe 跨域读取。',
+        sections: [
+          {
+            headingId: 'content-hash',
+            headingText: '内容哈希防旧缓存',
+            text: 'manifest.json 用短缓存或 no-store，文章正文与共享模块通过 ?v=hash 长效缓存。',
+          },
+          {
+            headingId: 'cors-ready',
+            headingText: '跨域头配置',
+            text: '开启 Access-Control-Allow-Origin: * 即可在任意宿主站与本地 ExPubGo 桌面端零 iframe 读取。',
+          },
+        ],
+      },
+    ],
   }),
 ]
 

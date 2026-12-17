@@ -27,8 +27,8 @@ importers:
         specifier: ^11.14.0
         version: 11.14.0(@types/react@19.2.15)(react@19.2.6)
       '@guohub8080/expub-suitekit':
-        specifier: 0.3.3
-        version: 0.3.3(@mdx-js/mdx@3.1.1)(react-dom@19.2.6(react@19.2.6))(react@19.2.6)(rehype-stringify@10.0.1)(remark-frontmatter@5.0.0)(remark-gfm@4.0.1)(remark-parse@11.0.0)(remark-rehype@11.1.1)(shiki@4.6.0)(unified@11.0.5)(vite@8.3.2(@types/node@20.19.26)(jiti@2.6.1)(terser@5.44.1))
+        specifier: 0.3.4
+        version: 0.3.4(@mdx-js/mdx@3.1.1)(react-dom@19.2.6(react@19.2.6))(react@19.2.6)(rehype-stringify@10.0.1)(remark-frontmatter@5.0.0)(remark-gfm@4.0.1)(remark-parse@11.0.0)(remark-rehype@11.1.1)(shiki@4.6.0)(unified@11.0.5)(vite@8.3.2(@types/node@20.19.26)(jiti@2.6.1)(terser@5.44.1))
       '@guohub8080/expub-tool':
         specifier: 0.8.0
         version: 0.8.0(react-dom@19.2.6(react@19.2.6))(react@19.2.6)(vite@8.3.2(@types/node@20.19.26)(jiti@2.6.1)(terser@5.44.1))
@@ -659,8 +659,8 @@ packages:
   '@floating-ui/utils@0.2.12':
     resolution: {integrity: sha512-HpCo8tmWzLVad5s2d19EhAz5zqrrQ6s69qd6moPMQvkOuSwDT1YgRfWSVuc4ennqrgv3OHppiOGMQ7oC13yIww==}
 
-  '@guohub8080/expub-suitekit@0.3.3':
-    resolution: {integrity: sha512-QeT0BeOHXeuwVw4iwL6ho/9tEVGdT4RaLswSqhA7FFDw4c1rrpKmGA5PYxZTcT+OrwHcpxfHCvU0R/HHb8/NiQ==}
+  '@guohub8080/expub-suitekit@0.3.4':
+    resolution: {integrity: sha512-Z6Wdh29lCJ5Dj770y1p+3x1HIeocSQFY7RTvA7a30aefKWifSFKhZZ67yjDZCrwLvF8dJ6F4yzbrHWYE8dr4Tw==}
     peerDependencies:
       '@mdx-js/mdx': '>=3.0.0'
       react: '>=19.0.0'
@@ -3320,6 +3320,9 @@ packages:
     resolution: {integrity: sha512-G6T0ZX48xgozx7587koeX9Ys2NYy6Gmv//P89sEte9V9whIapMNF4idKxnW2QtCcLiTWlb/wfCabAtAFWhhBow==}
     engines: {node: '>=16 || 14 >=14.17'}
 
+  minisearch@7.2.0:
+    resolution: {integrity: sha512-dqT2XBYUOZOiC5t2HRnwADjhNS2cecp9u+TJRiJ1Qp/f5qjkeT5APcGPjHw+bz89Ms8Jp+cG4AlE+QZ/QnDglg==}
+
   monaco-editor@0.54.0:
     resolution: {integrity: sha512-hx45SEUoLatgWxHKCmlLJH81xBo0uXP4sRkESUpmDQevfi+e7K1VuiSprK6UpQ8u4zOcKNiH0pMvHvlMWA/4cw==}
 
@@ -4807,9 +4810,10 @@ snapshots:
 
   '@floating-ui/utils@0.2.12': {}
 
-  '@guohub8080/expub-suitekit@0.3.3(@mdx-js/mdx@3.1.1)(react-dom@19.2.6(react@19.2.6))(react@19.2.6)(rehype-stringify@10.0.1)(remark-frontmatter@5.0.0)(remark-gfm@4.0.1)(remark-parse@11.0.0)(remark-rehype@11.1.1)(shiki@4.6.0)(unified@11.0.5)(vite@8.3.2(@types/node@20.19.26)(jiti@2.6.1)(terser@5.44.1))':
+  '@guohub8080/expub-suitekit@0.3.4(@mdx-js/mdx@3.1.1)(react-dom@19.2.6(react@19.2.6))(react@19.2.6)(rehype-stringify@10.0.1)(remark-frontmatter@5.0.0)(remark-gfm@4.0.1)(remark-parse@11.0.0)(remark-rehype@11.1.1)(shiki@4.6.0)(unified@11.0.5)(vite@8.3.2(@types/node@20.19.26)(jiti@2.6.1)(terser@5.44.1))':
     dependencies:
       es-toolkit: 1.52.0
+      minisearch: 7.2.0
     optionalDependencies:
       '@mdx-js/mdx': 3.1.1
       react: 19.2.6
@@ -7740,6 +7744,8 @@ snapshots:
   minimatch@9.0.5:
     dependencies:
       brace-expansion: 2.0.2
+
+  minisearch@7.2.0: {}
 
   monaco-editor@0.54.0:
     dependencies:

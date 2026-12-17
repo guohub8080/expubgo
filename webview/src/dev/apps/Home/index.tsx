@@ -98,13 +98,11 @@ export default function Home() {
             {/* 区域1: 品牌介绍 */}
             <span className="text-sm font-semibold text-neutral-200 tracking-wide">ExPubGo</span>
             <span className="text-center leading-relaxed max-w-xs text-neutral-500">
-              基于 React + TypeScript + Vite 的可扩展内容定制化框架
+              基于 React + TypeScript + Vite 的内容创作与出版工作台
               <br />
-              通过 Publisher 机制接入多个内容源，
+              覆盖微信公众号文章预览、草稿素材与封面制作，
               <br />
-              提供文章预览、创作者工具箱等一站式服务
-              <br />
-              定制你的微信公众号发布模块
+              同时提供 ExPubBook 静态书页预览与创作者工具箱
             </span>
 
             {/* 区域2: 五条功能特性 */}
@@ -112,28 +110,28 @@ export default function Home() {
               {[
                 {
                   icon: <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect><line x1="8" y1="21" x2="16" y2="21"></line><line x1="12" y1="17" x2="12" y2="21"></line></svg>,
-                  title: '文章预览与编辑',
-                  desc: '实时预览，一键复制 HTML 发布'
+                  title: '公众号工作台',
+                  desc: '文章预览、云端与本地草稿箱、素材库及封面制作'
                 },
                 {
-                  icon: <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>,
-                  title: 'Publisher 扩展',
-                  desc: '多账号独立管理，内容隔离'
+                  icon: <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 7v14"></path><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"></path></svg>,
+                  title: 'ExPubBook 预览',
+                  desc: '零 iframe 挂载本地与远端静态书包，主题排版实时联动'
                 },
                 {
                   icon: <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"></path></svg>,
                   title: '创作者工具箱',
-                  desc: '色彩、阴影、样式转换等辅助工具'
+                  desc: '色彩、阴影、3D 旋转与 SVG / 样式转换等辅助工具'
                 },
                 {
                   icon: <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>,
-                  title: '一键导出',
-                  desc: '复制 HTML 直接粘贴到公众号编辑器'
+                  title: '微信高级开发与导出',
+                  desc: '实时连接本地服务与 XRay 调参，一键复制 HTML 发布'
                 },
                 {
                   icon: <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>,
-                  title: '开放可定制',
-                  desc: '开源框架，自由扩展和二次开发'
+                  title: '开放插件与多端运行',
+                  desc: '支持本地插件自由扩展，兼顾桌面端与多镜像 Web 部署'
                 },
               ].map((item, i) => (
                 <div key={i} className="flex flex-col items-center gap-0.5">
