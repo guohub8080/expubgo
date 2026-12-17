@@ -362,15 +362,15 @@ export function BookCard({
           className="absolute top-2 bottom-2 left-[12px] w-[2px] pointer-events-none z-[3]"
           style={{ background: 'repeating-linear-gradient(to bottom, rgba(0,0,0,0.08) 0px, rgba(0,0,0,0.08) 5px, transparent 5px, transparent 10px)' }}
         />
-        {/* 微信书封右下角半透明灰色微信图标水印（全部微信账号书通用） */}
+        {/* 微信书封右下角半透明灰色微信图标（紧贴右下角安全区，不遮挡居中篇数与头像） */}
         {isAccount && (
           <svg
             aria-hidden
             viewBox="40 260 840 700"
             xmlns="http://www.w3.org/2000/svg"
-            className="pointer-events-none absolute -right-1.5 -bottom-1.5 z-[4] h-[44px] w-[52px] -rotate-6 select-none"
+            className="pointer-events-none absolute right-[7px] bottom-[7px] z-[4] h-[18px] w-[21px] select-none"
             style={{
-              color: isDarkCover ? 'rgba(226, 232, 240, 0.15)' : 'rgba(100, 116, 139, 0.16)',
+              color: isDarkCover ? 'rgba(226, 232, 240, 0.22)' : 'rgba(100, 116, 139, 0.22)',
             }}
           >
             <path
