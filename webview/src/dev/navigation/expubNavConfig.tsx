@@ -109,7 +109,7 @@ const wechatGroup: ExPubNavGroup = {
     {
       id: 'html-dev',
       title: '微信高级开发',
-      description: '连接开发服务器实时预览与 XRay 调参',
+      description: '连接服务器实时预览图文',
       href: `/${routerPaths.htmlDev}`,
       icon: <HtmlDevIcon className="w-full h-full" />,
       color: '#6366F1',

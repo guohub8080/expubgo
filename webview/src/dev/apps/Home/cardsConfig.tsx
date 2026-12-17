@@ -118,7 +118,7 @@ export const wechatManageCards: CardData[] = [
     id: 'html-dev',
     column: 'wechat',
     title: '微信高级开发',
-    description: '连接开发服务器实时预览与 XRay 调参',
+    description: '连接服务器实时预览图文',
     icon: <HtmlDevIcon className="w-9 h-9" />,
     href: routerPaths.htmlDev,
     color: '#6366F1'
