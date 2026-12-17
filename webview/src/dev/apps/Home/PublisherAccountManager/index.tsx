@@ -362,27 +362,6 @@ export function BookCard({
           className="absolute top-2 bottom-2 left-[12px] w-[2px] pointer-events-none z-[3]"
           style={{ background: 'repeating-linear-gradient(to bottom, rgba(0,0,0,0.08) 0px, rgba(0,0,0,0.08) 5px, transparent 5px, transparent 10px)' }}
         />
-        {/* 微信书封右下角半透明灰色微信图标（紧贴右下角安全区，不遮挡居中篇数与头像） */}
-        {isAccount && (
-          <svg
-            aria-hidden
-            viewBox="40 260 840 700"
-            xmlns="http://www.w3.org/2000/svg"
-            className="pointer-events-none absolute right-[7px] bottom-[7px] z-[4] h-[18px] w-[21px] select-none"
-            style={{
-              color: isDarkCover ? 'rgba(226, 232, 240, 0.22)' : 'rgba(100, 116, 139, 0.22)',
-            }}
-          >
-            <path
-              fill="currentColor"
-              d="M614.4 461.129143C589.933714 343.771429 470.454857 267.849143 328.667429 267.849143 170.605714 267.849143 40.228571 377.014857 40.228571 513.901714c0 79.872 43.885714 145.042286 115.712 193.828572l-29.257142 87.990857 101.010285-50.541714c35.876571 6.546286 65.206857 14.628571 101.046857 14.628571a159.890286 159.890286 0 0 0 27.684572-1.609143 246.052571 246.052571 0 0 1-8.118857-60.306286c-1.645714-127.085714 129.28-236.909714 266.166857-236.909714m-178.176-69.485714a35.876571 35.876571 0 0 1 0 71.716571c-21.174857 0-43.885714-14.628571-43.885714-35.84 1.609143-22.820571 22.820571-35.876571 43.885714-35.876571zM234.057143 463.396571c-21.211429 0-43.885714-14.628571-43.885714-35.84s21.174857-35.876571 43.885714-35.876571a34.230857 34.230857 0 0 1 35.84 35.876571c1.609143 21.174857-13.056 35.84-35.84 35.84z"
-            />
-            <path
-              fill="currentColor"
-              d="M873.289143 702.171429c0-115.712-115.675429-208.457143-244.443429-208.457143-136.850286 0-246.052571 94.500571-246.052571 208.457143 0 115.712 107.556571 208.457143 246.052571 208.457142 29.257143 0 57.051429-6.509714 86.381715-14.628571l79.835428 43.885714-21.174857-71.716571c57.051429-43.885714 99.401143-102.656 99.401143-166.217143z m-324.278857-37.485715c-14.628571 0-29.257143-14.628571-29.257143-29.257143s14.628571-29.257143 29.257143-29.257142c21.174857 0 35.84 14.628571 35.84 29.257142 0 16.310857-14.628571 29.257143-35.84 29.257143z m158.061714 0c-14.628571 0-29.257143-14.628571-29.257143-29.257143s14.628571-29.257143 29.257143-29.257142c21.174857 0 35.84 14.628571 35.84 29.257142 0 16.310857-14.628571 29.257143-35.84 29.257143z"
-            />
-          </svg>
-        )}
         {/* 头像 */}
         <div
           className={cn(
@@ -419,26 +398,18 @@ export function BookCard({
             </div>
           )}
         </div>
-        {/* 封面下半区：account 形态靠下放草稿箱图标与篇数数字；classic 形态继续显示发布者名称 */}
+        {/* 封面下半区：account 形态展示加大的公众号原色图标 + 篇数胶囊；classic 形态继续显示发布者名称 */}
         {isAccount ? (
           <div className="flex-1 flex items-end justify-center relative z-10 pl-[8px] pb-3">
             <span
-              className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium tabular-nums"
+              className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[12.5px] leading-none font-medium tabular-nums shadow-2xs"
               style={{
-                color: isDarkCover ? 'rgba(248, 250, 252, 0.88)' : 'rgba(51, 65, 85, 0.82)',
-                backgroundColor: isDarkCover ? 'rgba(255, 255, 255, 0.14)' : 'rgba(15, 23, 42, 0.06)',
+                color: isDarkCover ? 'rgba(248, 250, 252, 0.92)' : 'rgba(30, 41, 59, 0.88)',
+                backgroundColor: isDarkCover ? 'rgba(255, 255, 255, 0.14)' : 'rgba(255, 255, 255, 0.78)',
+                border: isDarkCover ? '1px solid rgba(255, 255, 255, 0.14)' : '1px solid rgba(15, 23, 42, 0.08)',
               }}
             >
-              <svg
-                className="size-3 shrink-0 opacity-80"
-                viewBox="0 0 1024 1024"
-                fill="currentColor"
-                xmlns="http://www.w3.org/2000/svg"
-                aria-hidden
-              >
-                <path d="M833.5 608V65H191.9v543H64.3v351.7h896V608H833.5zM255.9 129h513.6v479H657.4l-68.9 127.8h-152l-67-127.8H255.9V129z m640.4 766.7h-768V672h202.5l66.9 127.8h228.9l69-127.8h200.8v223.7z" />
-                <path d="M355 228.7h319.2v64H355zM355 416.2h253.6v64H355z" />
-              </svg>
+              <WechatMpIcon className="size-4 shrink-0" fill="#07C160" />
               <span>{formattedCoverCount}</span>
             </span>
           </div>
