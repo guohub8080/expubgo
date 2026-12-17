@@ -11,6 +11,7 @@ import { isNil, isNotNil, isString } from 'es-toolkit/predicate'
 import {
   AlertCircle,
   ArrowLeft,
+  BookOpen,
   Check,
   Copy,
   Globe,
@@ -40,6 +41,11 @@ import { Input } from '@shadcn/components/ui/input.tsx'
 import { Label } from '@shadcn/components/ui/label.tsx'
 import { BookDevIcon } from './icon'
 import { BookSpecimenCover } from './components/BookSpecimenCover'
+import {
+  LOCAL_BOOK_DEV_ENTRIES,
+  findLocalBookDevEntry,
+  type I_LocalBookDevEntry,
+} from './localBooks/index.ts'
 import {
   probeExPubBookManifest,
   useBookDevStore,
@@ -176,6 +182,145 @@ function BookDevReaderView(props: {
   )
 }
 
+/** 本地内置书阅读视图：消费 createLocalExPubBookSource 书源，零外部服务器即开即读 */
+function LocalBookDevReaderView(props: {
+  entry: I_LocalBookDevEntry
+  chapterSlug?: string
+  articleSlug?: string
+}) {
+  const { entry, chapterSlug, articleSlug } = props
+  const navigate = useNavigate()
+  const location = useLocation()
+
+  const lastKeyRef = useRef<string | null>(null)
+  useEffect(() => {
+    const viewKey = `${entry.id}:${defaultTo(chapterSlug, '')}:${defaultTo(articleSlug, '')}:${location.hash}`
+    if (lastKeyRef.current === viewKey) return
+    const isFirstMount = isNil(lastKeyRef.current)
+    lastKeyRef.current = viewKey
+
+    if (location.hash.length > 1) {
+      const targetId = decodeURIComponent(location.hash.slice(1))
+      const el = document.getElementById(targetId)
+      if (isNotNil(el)) {
+        el.scrollIntoView({ behavior: isFirstMount ? 'auto' : 'smooth', block: 'start' })
+        return
+      }
+    }
+
+    if (!isFirstMount) {
+      window.scrollTo({ top: 0 })
+    }
+  }, [entry.id, chapterSlug, articleSlug, location.hash])
+
+  const handleNavigate = useCallback(
+    (target: ExPubBookNavigateTarget) => {
+      const hashPart = isNotNil(target.hash) && target.hash.length > 0 ? `#${target.hash}` : ''
+      navigate(
+        `/book-dev/${encodeURIComponent(entry.id)}/${encodeURIComponent(target.chapterSlug)}/${encodeURIComponent(target.articleSlug)}${hashPart}`,
+      )
+    },
+    [entry.id, navigate],
+  )
+
+  return (
+    <>
+      <ExPubNavbarSlot name="actions">
+        <ExPubNavbarButton
+          label="返回图书开发列表"
+          variant="pill"
+          onClick={() => navigate('/book-dev')}
+        >
+          <span className="inline-flex items-center gap-1.5 text-xs">
+            <ArrowLeft className="size-3.5" />
+            <span>书源列表</span>
+          </span>
+        </ExPubNavbarButton>
+      </ExPubNavbarSlot>
+
+      <ExPubBookReader
+        key={entry.id}
+        source={entry.source}
+        chapterSlug={chapterSlug}
+        articleSlug={articleSlug}
+        onNavigate={handleNavigate}
+      />
+    </>
+  )
+}
+
+/** 展架上的本地内置书：定制精装封面 + 下方对齐铭牌与 local 徽标胶囊 */
+function LocalBookShelfExhibit(props: {
+  entry: I_LocalBookDevEntry
+  paletteIndex: number
+  onOpen: () => void
+}) {
+  const { entry, paletteIndex, onOpen } = props
+  const { CoverComponent } = entry
+  const shortSlug = entry.slug.replace(/^local-/, '')
+
+  return (
+    <div className="flex w-[184px] flex-col items-center">
+      <BookSpecimenCover
+        paletteIndex={paletteIndex}
+        title={entry.title}
+        chapterCount={entry.chapterCount}
+        articleCount={entry.articleCount}
+        coverBg={entry.coverBg}
+        backBg={entry.backBg}
+        isLightCover={entry.isLightCover}
+        coverArt={
+          <CoverComponent
+            title={entry.title}
+            subtitle={entry.subtitle}
+            edition={entry.edition}
+            chapterCount={entry.chapterCount}
+            articleCount={entry.articleCount}
+          />
+        }
+        onClick={onOpen}
+      />
+
+      {/* 展台书名与 jb-mono 本地标识 */}
+      <div className="mt-4 flex w-full flex-col items-center text-center">
+        <button
+          type="button"
+          onClick={onOpen}
+          title={entry.description}
+          className="max-w-full cursor-pointer truncate text-[14.5px] leading-snug font-semibold tracking-tight text-foreground transition-colors hover:text-primary focus-visible:outline-none focus-visible:underline"
+        >
+          {entry.title}
+        </button>
+
+        <span
+          title={`本地随站打包书源：${entry.slug}`}
+          className="code-font-family mt-1 inline-flex max-w-full items-center justify-center rounded-md px-2 py-0.5 text-[11.5px] text-muted-foreground/85"
+        >
+          <span className="truncate">local://{shortSlug}</span>
+        </span>
+
+        {/* 与远端书等高的轻质玻璃状态胶囊 */}
+        <div className="mt-2.5 inline-flex items-center gap-0.5 rounded-full border border-border/70 bg-card/80 px-1.5 py-0.5 shadow-2xs backdrop-blur-xs">
+          <span className="inline-flex h-6 items-center gap-1.5 rounded-full px-2 text-[11px] font-medium text-foreground/85">
+            <span aria-hidden className="size-1.5 rounded-full bg-sky-500" />
+            <span>本地</span>
+          </span>
+          <span className="mx-0.5 h-3 w-px bg-border/80" aria-hidden />
+          <button
+            type="button"
+            onClick={onOpen}
+            title={`打开「${entry.title}」`}
+            className="inline-flex h-6 cursor-pointer items-center gap-1 rounded-full px-2 text-[11px] text-muted-foreground/85 transition-colors hover:bg-muted/80 hover:text-foreground"
+          >
+            <BookOpen className="size-3" />
+            <span>阅读</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  )
+}
+
 /** 展架上的单本书：立体 3D 精装书 + 下方通透展台铭牌（书名、jb-mono 源地址、轻量胶囊操控条） */
 function BookShelfExhibit(props: {
   item: I_BookDevSource
@@ -222,8 +367,7 @@ function BookShelfExhibit(props: {
         icon={item.icon}
         chapterCount={defaultTo(item.chapterCount, 0)}
         articleCount={defaultTo(item.articleCount, 0)}
-        sharedCount={defaultTo(item.sharedCount, 0)}
-        isInteractive={item.isRemoteModulesAllowed}
+        badgeText={item.isRemoteModulesAllowed ? 'REMOTE' : 'STATIC'}
         onClick={onOpen}
       />
 
@@ -259,8 +403,8 @@ function BookShelfExhibit(props: {
             onClick={onToggleModules}
             title={
               item.isRemoteModulesAllowed
-                ? '交互组件已开启（红书签）；点击切回仅静态 JSON'
-                : '仅静态 JSON 模式（灰书签）；点击开启交互组件'
+                ? '交互组件已开启；点击切回仅静态 JSON'
+                : '仅静态 JSON 模式；点击开启交互组件'
             }
             className="inline-flex h-6 cursor-pointer items-center gap-1.5 rounded-full px-2 text-[11px] font-medium text-foreground/85 transition-colors hover:bg-muted/80"
           >
@@ -327,8 +471,12 @@ export default function BookDev() {
   const [editingItem, setEditingItem] = useState<I_BookDevSource | null>(null)
   const [editingLabel, setEditingLabel] = useState('')
 
-  const activeItem = isNotNil(sourceId)
-    ? sources.find((item) => item.id === decodeURIComponent(sourceId))
+  const decodedSourceId = isNotNil(sourceId) ? decodeURIComponent(sourceId) : void 0
+  const activeLocalEntry = isNotNil(decodedSourceId)
+    ? findLocalBookDevEntry(decodedSourceId)
+    : void 0
+  const activeItem = isNotNil(decodedSourceId)
+    ? sources.find((item) => item.id === decodedSourceId)
     : void 0
 
   const handleProbeSuccess = useCallback(
@@ -363,9 +511,19 @@ export default function BookDev() {
     [navigate, upsertFromProbe],
   )
 
-  // 阅读预览态：/book-dev/:sourceId/...
+  // 阅读预览态：/book-dev/:sourceId/...（优先匹配内置本地书，再匹配已接入远端书源）
   if (isNotNil(sourceId)) {
     const decodedId = decodeURIComponent(sourceId)
+
+    if (isNotNil(activeLocalEntry)) {
+      return (
+        <LocalBookDevReaderView
+          entry={activeLocalEntry}
+          chapterSlug={chapterSlug}
+          articleSlug={articleSlug}
+        />
+      )
+    }
 
     if (isNil(activeItem)) {
       return (
@@ -492,7 +650,7 @@ export default function BookDev() {
 
   return (
     <section className="w-full px-4 pt-8 pb-24">
-      <div className="mx-auto flex w-full max-w-4xl flex-col items-center">
+      <div className="mx-auto flex w-full max-w-5xl flex-col items-center">
         {/* 顶部通透悬浮地址栏（链接与输入一律使用 guohub-fonts jb-mono） */}
         <form
           onSubmit={handleConnectSubmit}
@@ -567,7 +725,7 @@ export default function BookDev() {
                   <span>刷新全部</span>
                 </button>
               ) : null}
-              {sources.length > 0 && urlInput.trim().length === 0 ? (
+              {urlInput.trim().length === 0 ? (
                 <button
                   type="button"
                   onClick={() => {
@@ -602,69 +760,69 @@ export default function BookDev() {
           </div>
         ) : null}
 
-        {/* 立体精装书展架区：与首页 BookCard 一脉相承的留白与质感 */}
-        {sources.length === 0 ? (
-          <div className="mt-14 flex flex-col items-center">
+        {/* 立体精装书展架区：已接入远端书源 + 内置本地书（local）同台陈列 */}
+        <div className="mt-12 flex w-full flex-wrap items-start justify-center gap-x-10 gap-y-12">
+          {sources.map((item, index) => (
+            <BookShelfExhibit
+              key={item.id}
+              item={item}
+              paletteIndex={index}
+              isBusy={probingId === item.id || isRefreshingAll}
+              onOpen={() => navigate(`/book-dev/${encodeURIComponent(item.id)}`)}
+              onReprobe={() => void handleReprobeCard(item)}
+              onToggleModules={() => toggleRemoteModules(item.id)}
+              onEdit={() => handleOpenEdit(item)}
+              onRemove={() => handleRemoveItem(item)}
+            />
+          ))}
+
+          {LOCAL_BOOK_DEV_ENTRIES.map((entry, index) => (
+            <LocalBookShelfExhibit
+              key={entry.id}
+              entry={entry}
+              paletteIndex={sources.length + index}
+              onOpen={() => navigate(`/book-dev/${encodeURIComponent(entry.id)}`)}
+            />
+          ))}
+
+          {/* 书架末尾轻量虚线加书位：无远端书时点击直连本地 127.0.0.1:4173，否则聚焦地址栏 */}
+          <div className="flex w-[184px] flex-col items-center">
             <button
               type="button"
               disabled={isConnecting}
               onClick={() => {
-                setUrlInput(DEFAULT_LOCAL_BOOK_URL)
-                void connectUrl(DEFAULT_LOCAL_BOOK_URL)
+                if (sources.length === 0) {
+                  setUrlInput(DEFAULT_LOCAL_BOOK_URL)
+                  void connectUrl(DEFAULT_LOCAL_BOOK_URL)
+                } else {
+                  handleFocusConnectBar()
+                }
               }}
-              title="快速探测并打开本地 http://127.0.0.1:4173/ 静态书包"
-              className="group relative flex h-[206px] w-[158px] cursor-pointer flex-col items-center justify-center gap-3 rounded-l-[4px] rounded-r-[8px] border border-dashed border-border bg-card/55 px-3 text-center text-muted-foreground backdrop-blur-xs transition-all duration-300 hover:-translate-y-1 hover:border-primary/50 hover:bg-card/85 hover:text-foreground hover:shadow-sm disabled:opacity-60"
+              title={
+                sources.length === 0
+                  ? '快速探测并打开本地 http://127.0.0.1:4173/ 静态书包'
+                  : '在上方地址栏接入另一本 ExPubBook'
+              }
+              className="group flex h-[206px] w-[156px] cursor-pointer flex-col items-center justify-center gap-2.5 rounded-l-[2px] rounded-r-[7px] border border-dashed border-border/85 bg-card/40 px-3 text-center text-muted-foreground/80 backdrop-blur-xs transition-all duration-300 hover:-translate-y-0.5 hover:border-primary/45 hover:bg-card/75 hover:text-foreground disabled:opacity-60"
             >
-              <span className="flex size-11 items-center justify-center rounded-full bg-primary/10 text-primary transition-transform duration-300 group-hover:scale-110">
+              <span className="flex size-10 items-center justify-center rounded-full bg-muted/80 text-muted-foreground transition-all duration-300 group-hover:scale-110 group-hover:bg-primary/10 group-hover:text-primary">
                 {isConnecting ? (
-                  <RefreshCw className="size-5 animate-spin" />
+                  <RefreshCw className="size-4.5 animate-spin" />
                 ) : (
-                  <Plus className="size-5" />
+                  <Plus className="size-4.5" />
                 )}
               </span>
-              <span className="text-[13.5px] font-medium leading-tight text-foreground/90">
-                接入本地书包
+              <span className="text-xs font-medium">
+                {sources.length === 0 ? '接入本地服务' : '接入新书包'}
               </span>
-              <span className="code-font-family rounded-full bg-muted/80 px-2.5 py-0.5 text-[11px] text-muted-foreground">
-                127.0.0.1:4173
-              </span>
-            </button>
-            <p className="mt-5 max-w-sm text-center text-xs leading-relaxed text-muted-foreground/80">
-              点击直连本地预览，或在上方填入 GitHub Pages、Cloudflare Pages、R2 静态书包地址。
-            </p>
-          </div>
-        ) : (
-          <div className="mt-12 flex w-full flex-wrap items-start justify-center gap-x-10 gap-y-12">
-            {sources.map((item, index) => (
-              <BookShelfExhibit
-                key={item.id}
-                item={item}
-                paletteIndex={index}
-                isBusy={probingId === item.id || isRefreshingAll}
-                onOpen={() => navigate(`/book-dev/${encodeURIComponent(item.id)}`)}
-                onReprobe={() => void handleReprobeCard(item)}
-                onToggleModules={() => toggleRemoteModules(item.id)}
-                onEdit={() => handleOpenEdit(item)}
-                onRemove={() => handleRemoveItem(item)}
-              />
-            ))}
-
-            {/* 书架末尾轻量虚线加书位 */}
-            <div className="flex w-[184px] flex-col items-center">
-              <button
-                type="button"
-                onClick={handleFocusConnectBar}
-                title="在上方地址栏接入另一本 ExPubBook"
-                className="group flex h-[206px] w-[158px] cursor-pointer flex-col items-center justify-center gap-2.5 rounded-l-[4px] rounded-r-[8px] border border-dashed border-border/85 bg-card/40 px-3 text-center text-muted-foreground/80 backdrop-blur-xs transition-all duration-300 hover:-translate-y-0.5 hover:border-primary/45 hover:bg-card/75 hover:text-foreground"
-              >
-                <span className="flex size-10 items-center justify-center rounded-full bg-muted/80 text-muted-foreground transition-all duration-300 group-hover:scale-110 group-hover:bg-primary/10 group-hover:text-primary">
-                  <Plus className="size-4.5" />
+              {sources.length === 0 ? (
+                <span className="code-font-family rounded-full bg-muted/80 px-2 py-0.5 text-[10.5px] text-muted-foreground">
+                  127.0.0.1:4173
                 </span>
-                <span className="text-xs font-medium">接入新书包</span>
-              </button>
-            </div>
+              ) : null}
+            </button>
           </div>
-        )}
+        </div>
       </div>
 
       {/* 编辑书包显示备注对话框 */}
