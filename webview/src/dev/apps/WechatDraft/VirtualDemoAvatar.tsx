@@ -1,6 +1,7 @@
 /** @jsxImportSource react */
 /**
- * 微信公众号专区内置「虚拟模拟样例」专属矢量头像（离线零外链，独立拆分以支持 Fast Refresh）。
+ * 微信公众号专区内置「虚拟模拟样例」专属矢量头像：
+ * 以 ExPubGo 原生蓝青六边形立方体 favicon 为视觉主体（离线零外链，独立拆分以支持 Fast Refresh）。
  */
 import { useId } from 'react'
 
@@ -15,23 +16,36 @@ export function VirtualDemoAvatar({ className = 'h-full w-full' }: { className?:
     >
       <defs>
         <linearGradient id={`${prefix}-bg`} x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stopColor="#34C08A" />
-          <stop offset="100%" stopColor="#177A57" />
+          <stop offset="0%" stopColor="#F2F8FF" />
+          <stop offset="55%" stopColor="#E1F0FF" />
+          <stop offset="100%" stopColor="#C8E3FF" />
         </linearGradient>
       </defs>
       <rect width="120" height="120" fill={`url(#${prefix}-bg)`} />
-      <circle cx="94" cy="26" r="24" fill="#FFFFFF" fillOpacity="0.14" />
-      <circle cx="24" cy="98" r="18" fill="#0B3B2A" fillOpacity="0.18" />
-      <g fill="#FFFFFF">
-        <rect x="26" y="34" width="46" height="34" rx="10" fillOpacity="0.96" />
-        <path d="M36 66 L32 76 L45 68 Z" fillOpacity="0.96" />
-        <rect x="50" y="54" width="44" height="32" rx="9" fill="#D1FAE5" />
-        <path d="M84 84 L88 93 L76 86 Z" fill="#D1FAE5" />
+      {/* 极轻的建筑十字底纹与角落六边形线框 */}
+      <g stroke="#1976D2" strokeOpacity="0.09" strokeWidth="1" fill="none">
+        <line x1="60" y1="0" x2="60" y2="120" />
+        <line x1="0" y1="60" x2="120" y2="60" />
+        <circle cx="60" cy="60" r="46" />
       </g>
-      <circle cx="43" cy="51" r="3.2" fill="#177A57" />
-      <circle cx="55" cy="51" r="3.2" fill="#177A57" />
-      <rect x="60" y="66" width="24" height="3.2" rx="1.6" fill="#177A57" fillOpacity="0.72" />
-      <rect x="60" y="73" width="16" height="3.2" rx="1.6" fill="#177A57" fillOpacity="0.48" />
+      {/* 柔和投影 + 原生 ExPubGo 蓝青六边形 favicon 居中 */}
+      <g transform="translate(15.3 16.4) scale(0.15)" opacity="0.14">
+        <path
+          fill="#0B2E66"
+          d="M297.6,20.3L51.6,162.3v284.1l246,142,246-142V162.3L297.6,20.3Z"
+        />
+      </g>
+      <g transform="translate(15.3 14.2) scale(0.15)">
+        <path
+          fill="#FFFFFF"
+          d="M297.6,20.3L51.6,162.3v284.1l246,142,246-142V162.3L297.6,20.3Z"
+        />
+        <path
+          fill="#1976D2"
+          d="M106.3,225.4v189.4l164,94.7v-189.4l-164-94.7ZM243,51.8l54.7-31.6,246,142v31.6l-218.7,126.3v189.4s164-94.7,164-94.7v-63.1l-109.3,63.1v-63.1l164-94.7v189.4s-246,142-246,142L51.6,446.4V162.3l27.3-15.8,218.7,126.3,164-94.7L243,51.8Z"
+        />
+        <polygon fill="#4DD0E1" points="79 146.5 297.6 20.3 297.6 272.8 79 146.5" />
+      </g>
     </svg>
   )
 }

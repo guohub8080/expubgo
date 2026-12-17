@@ -25,6 +25,7 @@ import PanelCard from '@apps/ArticleViewer/components/ActionPanel/PanelCard'
 import { useArticleViewerStore } from '@apps/ArticleViewer/store/useArticleViewerStore'
 import type { T_DraftBox } from '../../hooks/useDraftBox'
 import { WECHAT_DRAFT_LAYOUT, useWechatDraftStore } from '../../store/useWechatDraftStore'
+import { VirtualDemoAvatar } from '../../VirtualDemoAvatar'
 import { WechatApiErrorCard } from '../WechatApiErrorCard'
 import ArticleEditor from './ArticleEditor'
 import PushStructure from './PushStructure'
@@ -88,13 +89,16 @@ export default function DraftInfoPanel({ box, mediaId, articleIndex, isInDrawer 
       return (
         <>
           <div className="space-y-3 border-b px-4 pb-4">
-            <div className="rounded-lg border border-emerald-500/25 bg-emerald-500/8 p-3 text-xs leading-relaxed">
+            <div className="rounded-lg border border-primary/20 bg-primary/6 p-3 text-xs leading-relaxed">
               <div className="flex items-center justify-between gap-2">
-                <span className="font-semibold text-emerald-700 dark:text-emerald-300">
-                  虚拟模拟样例（只读预览）
+                <span className="inline-flex items-center gap-2 font-semibold text-primary">
+                  <span className="inline-flex size-5 shrink-0 overflow-hidden rounded">
+                    <VirtualDemoAvatar />
+                  </span>
+                  <span>ExPubGo 模拟样例</span>
                 </span>
                 <span
-                  className="rounded bg-emerald-500/15 px-1.5 py-0.5 text-[10px] text-emerald-700 dark:text-emerald-300"
+                  className="rounded bg-primary/12 px-1.5 py-0.5 text-[10px] text-primary"
                   style={{ fontFamily: 'var(--expub-code-font-family)' }}
                 >
                   DEMO

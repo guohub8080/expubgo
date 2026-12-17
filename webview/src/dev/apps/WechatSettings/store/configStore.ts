@@ -99,8 +99,8 @@ export const VIRTUAL_DEMO_WECHAT_ACCOUNT: I_WechatApiAccount = {
   appId: 'wx000000000000demo',
   appSecret: '',
   bookTheme: {
-    spine: ['#2EAE7C', '#1D845D'],
-    cover: ['#F0FAF6', '#DCEFE7'],
+    spine: ['#2196F3', '#1565C0'],
+    cover: ['#F0F7FF', '#DCEEFF'],
   },
   avatarRadius: '14px',
 }

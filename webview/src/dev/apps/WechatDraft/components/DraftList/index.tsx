@@ -343,7 +343,7 @@ export default function DraftList({ box, mediaId, articleIndex, isInDrawer = fal
                     <div className="flex min-w-0 items-center gap-1.5">
                       <h2 className="min-w-0 truncate text-[15px] font-semibold tracking-tight">{activeAccount.name}</h2>
                       {box.isVirtualDemo ? (
-                        <span className="inline-flex h-[18px] shrink-0 items-center justify-center rounded-full bg-emerald-500/12 px-1.5 py-0 text-[10px] font-medium text-emerald-700 dark:text-emerald-300">
+                        <span className="inline-flex h-[18px] shrink-0 items-center justify-center rounded-full bg-primary/12 px-1.5 py-0 text-[10px] font-medium text-primary">
                           模拟
                         </span>
                       ) : draftList.totalCount > 0 ? (
@@ -387,7 +387,7 @@ export default function DraftList({ box, mediaId, articleIndex, isInDrawer = fal
                             <span className="flex items-center gap-1.5 text-sm font-medium">
                               <span className="truncate">{account.name}</span>
                               {isItemDemo && (
-                                <span className="shrink-0 rounded bg-emerald-500/12 px-1 py-px text-[10px] font-medium text-emerald-700 dark:text-emerald-300">
+                                <span className="shrink-0 rounded bg-primary/12 px-1 py-px text-[10px] font-medium text-primary">
                                   模拟
                                 </span>
                               )}
@@ -422,7 +422,7 @@ export default function DraftList({ box, mediaId, articleIndex, isInDrawer = fal
           </div>
           {/* 虚拟模拟样例专属轻量条：有真实公众号（专区总数 > 1）时提供一键隐藏入口 */}
           {box.isVirtualDemo && (
-            <div className="flex flex-shrink-0 items-center justify-between gap-2 border-b border-border bg-emerald-500/6 px-3 py-2 text-[11.5px]">
+            <div className="flex flex-shrink-0 items-center justify-between gap-2 border-b border-border bg-primary/6 px-3 py-2 text-[11.5px]">
               <span className="min-w-0 truncate text-muted-foreground">
                 {box.isCanHideVirtualDemo ? '虚拟演示账号，随时可隐藏' : '虚拟演示 · 添加账号后可隐藏'}
               </span>
