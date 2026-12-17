@@ -1,88 +1,122 @@
 /** @jsxImportSource react */
 /**
- * 立体精装书封组件（BookSpecimenCover）：
- * 延续 ExPubGo 首页书架的 3D 翻页精装书语言（156×200 竖版黄金比例），
- * 融合真实纸页厚度、悬停探出的横线内页、布面书脊压纹、纯色状态书签与 manifest 书徽章。
- * 书签色编码交互状态：纯朱砂红 #E5484D = 交互组件开启，静默灰 #94A3B8 = 仅静态 JSON。
+ * 美术馆精装画册书封组件（BookSpecimenCover）：
+ * 纯 CSS 3D + 内联 SVG 纸纹滤镜 + 指针跟随掌上微倾与流动镜面光泽（零 Three.js / WebGL）。
+ * - 统一纤薄精装轮廓（厚度固定，与篇数无关）；
+ * - 物理层次：微露纸页切边 + 压纹布脊 + 双线折沟压痕 + 微弱特种纸肌理 + 流动镜面光泽 + 纯色丝带书签；
+ * - 顶层质感与折沟独立成覆盖层，后续可直接无缝承载响应式 TSX 活封面（<ExPubBookCover>）。
  */
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type CSSProperties, type PointerEvent } from 'react'
 import { defaultTo } from 'es-toolkit/compat'
 import { isString } from 'es-toolkit/predicate'
 import { Layers } from 'lucide-react'
 import { resolveBookRelativeUrl } from '@guohub8080/expub-suitekit/book'
 
-interface I_ClothPalette {
+/** 极细特种纸/细布纹内联 SVG 纹理（纯背景贴图，避免 CSS filter 在 3D 倾斜时触发低分辨率栅格化） */
+const PAPER_GRAIN_DATA_URI = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)' opacity='0.55'/%3E%3C/svg%3E")`
+
+interface I_MonographPalette {
   coverFrom: string
+  coverMid: string
   coverTo: string
   border: string
-  spineFrom: string
-  spineTo: string
+  frameStroke: string
+  spineDark: string
+  spineMid: string
+  spineLight: string
   inkColor: string
-  pillBg: string
+  mutedInkColor: string
 }
 
-/** 清雅出版布面色盘：首档固定沿用 ExPubBook 浅天蓝主视觉，多本书籍按序自然区分 */
-const CLOTH_PALETTES: readonly I_ClothPalette[] = [
+/** 精装画册色盘：首档固定沿用 ExPubBook 浅天蓝主视觉，多本书籍按序呈现克制的出版布面 */
+const MONOGRAPH_PALETTES: readonly I_MonographPalette[] = [
   {
-    coverFrom: '#E6F4FF',
-    coverTo: '#C2E2FF',
-    border: '#8BC5F7',
-    spineFrom: '#2196F3',
-    spineTo: '#1565C0',
-    inkColor: '#1565C0',
-    pillBg: 'rgba(21, 101, 192, 0.10)',
+    coverFrom: '#EAF5FF',
+    coverMid: '#D4EAFF',
+    coverTo: '#BBDDFD',
+    border: 'rgba(116, 178, 240, 0.72)',
+    frameStroke: 'rgba(21, 101, 192, 0.14)',
+    spineDark: '#1254A8',
+    spineMid: '#1E80DF',
+    spineLight: '#49A6F8',
+    inkColor: '#155DB1',
+    mutedInkColor: 'rgba(21, 93, 177, 0.72)',
   },
   {
-    coverFrom: '#E4F8FA',
-    coverTo: '#BEEDF3',
-    border: '#7ED7E4',
-    spineFrom: '#00ACC1',
-    spineTo: '#007C91',
-    inkColor: '#007C91',
-    pillBg: 'rgba(0, 124, 145, 0.10)',
+    coverFrom: '#E8FAFC',
+    coverMid: '#CFF1F6',
+    coverTo: '#B4E5ED',
+    border: 'rgba(104, 196, 212, 0.72)',
+    frameStroke: 'rgba(0, 124, 145, 0.14)',
+    spineDark: '#00687A',
+    spineMid: '#0095AD',
+    spineLight: '#33BDD2',
+    inkColor: '#007084',
+    mutedInkColor: 'rgba(0, 112, 132, 0.72)',
   },
   {
-    coverFrom: '#EAEFFF',
-    coverTo: '#CEDAFE',
-    border: '#A2B7FA',
-    spineFrom: '#5468E7',
-    spineTo: '#3949AB',
-    inkColor: '#3949AB',
-    pillBg: 'rgba(57, 73, 171, 0.10)',
+    coverFrom: '#EDF1FF',
+    coverMid: '#DBE3FE',
+    coverTo: '#C5D3FD',
+    border: 'rgba(143, 165, 245, 0.72)',
+    frameStroke: 'rgba(57, 73, 171, 0.14)',
+    spineDark: '#2E3B8E',
+    spineMid: '#4A5CD2',
+    spineLight: '#7686ED',
+    inkColor: '#3646A6',
+    mutedInkColor: 'rgba(54, 70, 166, 0.72)',
   },
   {
-    coverFrom: '#E4F7EF',
-    coverTo: '#C2EBDA',
-    border: '#8AD4B7',
-    spineFrom: '#16A37A',
-    spineTo: '#0F7657',
-    inkColor: '#0F7657',
-    pillBg: 'rgba(15, 118, 87, 0.10)',
+    coverFrom: '#E8F8F1',
+    coverMid: '#CFEFE1',
+    coverTo: '#B6E4D0',
+    border: 'rgba(118, 200, 166, 0.72)',
+    frameStroke: 'rgba(15, 118, 87, 0.14)',
+    spineDark: '#0B5E45',
+    spineMid: '#138D68',
+    spineLight: '#3BB892',
+    inkColor: '#0E6E51',
+    mutedInkColor: 'rgba(14, 110, 81, 0.72)',
   },
   {
-    coverFrom: '#F1ECFD',
-    coverTo: '#DED3F9',
-    border: '#BEAEEB',
-    spineFrom: '#7E57C2',
-    spineTo: '#5E35B1',
-    inkColor: '#5E35B1',
-    pillBg: 'rgba(94, 53, 177, 0.10)',
+    coverFrom: '#F3EEFD',
+    coverMid: '#E5DCFA',
+    coverTo: '#D5C7F6',
+    border: 'rgba(176, 156, 232, 0.72)',
+    frameStroke: 'rgba(94, 53, 177, 0.14)',
+    spineDark: '#4B2896',
+    spineMid: '#6E46C2',
+    spineLight: '#9774DF',
+    inkColor: '#5831A8',
+    mutedInkColor: 'rgba(88, 49, 168, 0.72)',
   },
   {
-    coverFrom: '#EEF2F7',
-    coverTo: '#D9E1EC',
-    border: '#B5C2D4',
-    spineFrom: '#4B5A70',
-    spineTo: '#2C3748',
-    inkColor: '#2C3748',
-    pillBg: 'rgba(44, 55, 72, 0.10)',
+    coverFrom: '#F1F4F8',
+    coverMid: '#E3E9F1',
+    coverTo: '#D2DCE8',
+    border: 'rgba(164, 179, 200, 0.75)',
+    frameStroke: 'rgba(44, 55, 72, 0.13)',
+    spineDark: '#242F3F',
+    spineMid: '#405068',
+    spineLight: '#667892',
+    inkColor: '#2C384B',
+    mutedInkColor: 'rgba(44, 56, 75, 0.70)',
   },
 ]
 
-function pickPaletteByIndex(index: number): I_ClothPalette {
+function pickPaletteByIndex(index: number): I_MonographPalette {
   const safeIndex = index >= 0 ? index : 0
-  return CLOTH_PALETTES[safeIndex % CLOTH_PALETTES.length]
+  return MONOGRAPH_PALETTES[safeIndex % MONOGRAPH_PALETTES.length]
 }
+
+interface I_TiltState {
+  isActive: boolean
+  /** 归一化指针位置 (-1 ~ 1) */
+  nx: number
+  ny: number
+}
+
+const REST_TILT: I_TiltState = { isActive: false, nx: 0, ny: 0 }
 
 export function BookSpecimenCover(props: {
   paletteIndex: number
@@ -107,12 +141,25 @@ export function BookSpecimenCover(props: {
     onClick,
   } = props
   const palette = pickPaletteByIndex(paletteIndex)
-  const [isHovered, setIsHovered] = useState(false)
+  const [tilt, setTilt] = useState<I_TiltState>(REST_TILT)
   const [isImgBroken, setIsImgBroken] = useState(false)
 
   useEffect(() => {
     setIsImgBroken(false)
   }, [icon, baseUrl])
+
+  const handlePointerMove = (event: PointerEvent<HTMLButtonElement>) => {
+    if (event.pointerType === 'touch') return
+    const rect = event.currentTarget.getBoundingClientRect()
+    if (rect.width <= 0 || rect.height <= 0) return
+    const nx = Math.max(-1, Math.min(1, ((event.clientX - rect.left) / rect.width - 0.5) * 2))
+    const ny = Math.max(-1, Math.min(1, ((event.clientY - rect.top) / rect.height - 0.5) * 2))
+    setTilt({ isActive: true, nx, ny })
+  }
+
+  const handlePointerLeave = () => {
+    setTilt(REST_TILT)
+  }
 
   const trimmedIcon = isString(icon) ? icon.trim() : ''
   const isInlineSvg = trimmedIcon.startsWith('<svg')
@@ -122,152 +169,186 @@ export function BookSpecimenCover(props: {
       : ''
   const initial = defaultTo(Array.from(title.trim())[0], '书').toUpperCase()
 
+  // 克制的掌上微倾角与反向光斑位置
+  const rotateY = tilt.isActive ? tilt.nx * 8.5 : 0
+  const rotateX = tilt.isActive ? -tilt.ny * 5.5 : 0
+  const translateY = tilt.isActive ? -5 : 0
+  const glareX = tilt.isActive ? 50 + tilt.nx * 38 : 26
+  const glareY = tilt.isActive ? 50 + tilt.ny * 38 : 18
+  const shadowShiftX = tilt.isActive ? -tilt.nx * 9 : 0
+
+  const stageTransformStyle: CSSProperties = {
+    transform: `perspective(920px) translateY(${translateY}px) rotateX(${rotateX.toFixed(2)}deg) rotateY(${rotateY.toFixed(2)}deg)`,
+    transition: tilt.isActive
+      ? 'transform 140ms cubic-bezier(0.22, 1, 0.36, 1)'
+      : 'transform 460ms cubic-bezier(0.22, 1, 0.36, 1)',
+  }
+
   return (
     <button
       type="button"
       onClick={onClick}
-      onMouseEnter={() => setIsHovered(true)}
-      onMouseLeave={() => setIsHovered(false)}
+      onPointerMove={handlePointerMove}
+      onPointerLeave={handlePointerLeave}
+      onBlur={handlePointerLeave}
       aria-label={`打开「${title}」阅读预览`}
-      className="group/book relative block h-[196px] w-[152px] cursor-pointer text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-4 rounded-[14px]"
+      className="group/book relative block h-[206px] w-[158px] cursor-pointer rounded-[12px] text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-4"
     >
-      {/* 底层书页梯形（左窄右宽透视） */}
+      {/* 双层美术馆展台落地影（贴地深接触影 + 随倾角反向微移的柔和环境漫射影） */}
       <span
         aria-hidden
-        className="pointer-events-none absolute top-[3px] left-0 block h-[190px] w-[157px] rounded-[13px] border border-border/90 transition-all duration-300"
+        className="pointer-events-none absolute right-[8px] bottom-[-6px] left-[6px] block h-[18px] rounded-full transition-all duration-300"
         style={{
-          background:
-            'linear-gradient(to bottom right, rgba(255,255,255,0.95), rgba(241,245,249,0.75))',
-          boxShadow: isHovered
-            ? '6px 10px 22px rgba(15,23,42,0.13)'
-            : '2px 5px 12px rgba(15,23,42,0.07)',
-          transform: isHovered
-            ? 'perspective(620px) rotateY(-6deg) translateX(6px)'
-            : 'perspective(620px) rotateY(-4deg) translateY(2px)',
-          transformOrigin: '0% 50%',
+          background: 'rgba(15, 23, 42, 0.22)',
+          filter: tilt.isActive ? 'blur(14px)' : 'blur(9px)',
+          opacity: tilt.isActive ? 0.52 : 0.38,
+          transform: `translateX(${shadowShiftX.toFixed(1)}px) scaleX(${tilt.isActive ? 0.94 : 0.96})`,
+        }}
+      />
+      <span
+        aria-hidden
+        className="pointer-events-none absolute inset-x-[4px] top-[14px] bottom-[-2px] block rounded-[12px] transition-all duration-300"
+        style={{
+          boxShadow: tilt.isActive
+            ? `${(shadowShiftX * 1.1).toFixed(1)}px 22px 34px -10px rgba(15, 23, 42, 0.22)`
+            : '0 10px 22px -10px rgba(15, 23, 42, 0.14)',
         }}
       />
 
-      {/* 中间横线内页：悬停时从封面与底页间自然探出 */}
-      <span
-        aria-hidden
-        className="pointer-events-none absolute top-[2px] left-[1px] z-[6] block h-[192px] w-[155px] rounded-[13px] border border-border/80 bg-white transition-all duration-300"
-        style={{
-          transform: isHovered
-            ? 'perspective(480px) rotateY(-14deg) rotateZ(5deg) scale(0.92) translateX(20px) translateY(-7px)'
-            : 'perspective(620px) rotateY(-2deg) rotateZ(0.25deg)',
-          transformOrigin: '0% 50%',
-          boxShadow: isHovered
-            ? '3px 5px 12px rgba(15,23,42,0.10)'
-            : '1px 1px 4px rgba(15,23,42,0.04)',
-        }}
-      >
-        <span
-          className="absolute top-[14px] right-[10px] bottom-[14px] left-[18px] block"
-          style={{
-            backgroundImage:
-              'repeating-linear-gradient(to bottom, rgba(100, 116, 139, 0.16) 0px, rgba(100, 116, 139, 0.16) 1px, transparent 1px, transparent 15px)',
-          }}
-        />
-        <span
-          className="absolute top-0 bottom-0 left-[9px] block w-px"
-          style={{ background: 'rgba(229, 72, 77, 0.24)' }}
-        />
-      </span>
-
-      {/* 精装前封面 */}
-      <span
-        className="relative z-10 flex h-[196px] w-[152px] flex-col overflow-hidden rounded-[13px] transition-all duration-300 ease-out"
-        style={{
-          background: `linear-gradient(148deg, ${palette.coverFrom} 0%, ${palette.coverTo} 100%)`,
-          boxShadow: isHovered
-            ? `inset 0 0 0 1px ${palette.border}, 0 6px 18px rgba(15,23,42,0.14)`
-            : `inset 0 0 0 1px ${palette.border}, 0 2px 6px rgba(15,23,42,0.06)`,
-          transform: isHovered ? 'perspective(760px) rotateY(-22deg)' : 'none',
-          transformOrigin: '0% 50%',
-        }}
-      >
-        {/* 左侧精装布脊 + 三道压纹线 */}
+      {/* 整本画册的微倾舞台 */}
+      <span className="relative block h-full w-full" style={stageTransformStyle}>
+        {/* 统一纤薄的纸页微露边（固定 3px 精装切边，不随篇数变厚） */}
         <span
           aria-hidden
-          className="absolute top-0 bottom-0 left-0 z-10 block w-[12px]"
+          className="pointer-events-none absolute top-[4px] right-0 bottom-[4px] left-[8px] block rounded-r-[11px] border border-border/75"
           style={{
-            background: `linear-gradient(to bottom, ${palette.spineFrom}, ${palette.spineTo})`,
+            background:
+              'linear-gradient(to right, rgba(226,232,240,0.92), rgba(255,255,255,0.98) 55%, rgba(226,232,240,0.94))',
+            backgroundImage:
+              'repeating-linear-gradient(to bottom, rgba(100, 116, 139, 0.11) 0px, rgba(100, 116, 139, 0.11) 1px, transparent 1px, transparent 4px)',
+          }}
+        />
+
+        {/* 精装前封面主体（左贴齐、右留 3px 给纸页切边） */}
+        <span
+          className="relative z-10 flex h-full w-[154px] flex-col overflow-hidden rounded-l-[6px] rounded-r-[11px]"
+          style={{
+            background: `linear-gradient(148deg, ${palette.coverFrom} 0%, ${palette.coverMid} 52%, ${palette.coverTo} 100%)`,
+            boxShadow: `inset 0 0 0 1px ${palette.border}, inset 0 1px 0 rgba(255, 255, 255, 0.72), inset -1px 0 0 rgba(15, 23, 42, 0.06)`,
           }}
         >
-          <span className="absolute top-[20%] right-[2px] left-[2px] block h-px bg-white/30" />
-          <span className="absolute top-[50%] right-[2px] left-[2px] block h-px bg-white/30" />
-          <span className="absolute top-[80%] right-[2px] left-[2px] block h-px bg-white/30" />
-        </span>
-
-        {/* 书脊折痕与内衬虚线 */}
-        <span aria-hidden className="absolute top-0 bottom-0 left-[12px] z-[2] block w-px bg-black/10" />
-        <span
-          aria-hidden
-          className="pointer-events-none absolute top-[10px] bottom-[10px] left-[17px] z-[3] block w-[1.5px] opacity-30"
-          style={{
-            backgroundImage:
-              'repeating-linear-gradient(to bottom, rgba(15,23,42,0.45) 0px, rgba(15,23,42,0.45) 4px, transparent 4px, transparent 8px)',
-          }}
-        />
-
-        {/* 右上角纯色丝带书签：朱砂红 = 交互开启，静默灰 = 仅静态 */}
-        <svg
-          aria-hidden
-          viewBox="0 0 18 28"
-          className="absolute top-0 right-[18px] z-20 h-[28px] w-[18px] drop-shadow-[0_1.5px_1.5px_rgba(15,23,42,0.16)]"
-        >
-          <path
-            d="M0 0h18v25.6a1.6 1.6 0 0 1-2.26 1.46L9 24.2l-6.74 2.86A1.6 1.6 0 0 1 0 25.6V0z"
-            fill={isInteractive ? '#E5484D' : '#94A3B8'}
+          {/* 1. 封面版面内容层（未来接入响应式 TSX 活封面时可直接替换此层） */}
+          <span
+            aria-hidden
+            className="pointer-events-none absolute top-[11px] right-[11px] bottom-[11px] left-[25px] block rounded-[6px]"
+            style={{ boxShadow: `inset 0 0 0 1px ${palette.frameStroke}` }}
           />
-        </svg>
 
-        {/* 居中压印纸白徽章 */}
-        <span className="relative z-10 flex flex-1 flex-col items-center justify-center pl-[12px] pt-[18px]">
-          <span
-            className="flex size-[64px] items-center justify-center rounded-[16px] bg-white/95 shadow-xs ring-1 ring-black/6 transition-transform duration-300 group-hover/book:scale-105"
-            style={{ color: palette.inkColor }}
-          >
-            {isInlineSvg ? (
-              <span
-                className="inline-flex size-9 items-center justify-center [&>svg]:h-full [&>svg]:w-full"
-                aria-hidden
-                dangerouslySetInnerHTML={{ __html: trimmedIcon }}
-              />
-            ) : imgSrc.length > 0 ? (
-              <img
-                src={imgSrc}
-                alt=""
-                className="size-9 object-contain"
-                draggable={false}
-                onError={() => setIsImgBroken(true)}
-              />
-            ) : (
-              <span className="text-2xl font-semibold tracking-tight select-none">{initial}</span>
-            )}
+          {/* 居中压印纸白徽章 */}
+          <span className="relative z-10 flex flex-1 flex-col items-center justify-center pl-[14px] pt-[18px]">
+            <span
+              className="flex size-[66px] items-center justify-center rounded-[17px] bg-white/95 transition-transform duration-300 group-hover/book:scale-[1.03]"
+              style={{
+                color: palette.inkColor,
+                boxShadow:
+                  '0 4px 14px -4px rgba(15, 23, 42, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.9), inset 0 0 0 1px rgba(15, 23, 42, 0.06)',
+              }}
+            >
+              {isInlineSvg ? (
+                <span
+                  className="inline-flex size-9 items-center justify-center [&>svg]:h-full [&>svg]:w-full"
+                  aria-hidden
+                  dangerouslySetInnerHTML={{ __html: trimmedIcon }}
+                />
+              ) : imgSrc.length > 0 ? (
+                <img
+                  src={imgSrc}
+                  alt=""
+                  className="size-9 object-contain"
+                  draggable={false}
+                  onError={() => setIsImgBroken(true)}
+                />
+              ) : (
+                <span className="text-2xl font-semibold tracking-tight select-none">{initial}</span>
+              )}
+            </span>
           </span>
-        </span>
 
-        {/* 封面底部版记胶囊（使用 guohub-fonts jb-mono 等宽数字） */}
-        <span className="relative z-10 flex items-center justify-center gap-1.5 pl-[12px] pb-[14px]">
+          {/* 底部克制版记（jb-mono 无胶囊纯排印） */}
           <span
-            className="code-font-family inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-medium tabular-nums"
-            style={{ color: palette.inkColor, backgroundColor: palette.pillBg }}
+            className="code-font-family relative z-10 flex items-center justify-center gap-1.5 pl-[14px] pb-[18px] text-[10.5px] font-medium tracking-tight tabular-nums"
+            style={{ color: palette.mutedInkColor }}
           >
             <span>{chapterCount}章</span>
             <span className="opacity-40">/</span>
             <span>{articleCount}篇</span>
             {sharedCount > 0 ? (
               <>
-                <span className="opacity-40">·</span>
-                <span className="inline-flex items-center gap-0.5" title={`${sharedCount} 个共享模块`}>
-                  <Layers className="size-2.5" />
+                <span className="opacity-35">·</span>
+                <span
+                  className="inline-flex items-center gap-0.5"
+                  title={`${sharedCount} 个共享模块`}
+                >
+                  <Layers className="size-2.5 opacity-80" />
                   {sharedCount}
                 </span>
               </>
             ) : null}
           </span>
+
+          {/* 2. 左侧弧面布脊（圆柱光影过渡 + 三道盲压横纹） */}
+          <span
+            aria-hidden
+            className="pointer-events-none absolute top-0 bottom-0 left-0 z-20 block w-[13px]"
+            style={{
+              background: `linear-gradient(90deg, ${palette.spineDark} 0%, ${palette.spineLight} 34%, ${palette.spineMid} 74%, ${palette.spineDark} 100%)`,
+              boxShadow: 'inset 0 1px 0 rgba(255, 255, 255, 0.28)',
+            }}
+          >
+            <span className="absolute top-[19%] right-[2px] left-[2px] block h-px bg-white/25" />
+            <span className="absolute top-[50%] right-[2px] left-[2px] block h-px bg-white/25" />
+            <span className="absolute top-[81%] right-[2px] left-[2px] block h-px bg-white/25" />
+          </span>
+
+          {/* 3. 双线实体铰链压痕（暗槽 + 紧贴高光唇边，形成真实的硬壳折沟触感） */}
+          <span
+            aria-hidden
+            className="pointer-events-none absolute top-0 bottom-0 left-[13px] z-20 block w-[5px]"
+            style={{
+              background:
+                'linear-gradient(90deg, rgba(15,23,42,0.22) 0%, rgba(15,23,42,0.06) 45%, rgba(255,255,255,0.62) 72%, rgba(255,255,255,0) 100%)',
+            }}
+          />
+
+          {/* 4. 极微弱特种纸/布纹肌理层（去塑料渐变感，纯贴图零模糊） */}
+          <span
+            aria-hidden
+            className="pointer-events-none absolute inset-0 z-20 block opacity-[0.07] mix-blend-overlay"
+            style={{ backgroundImage: PAPER_GRAIN_DATA_URI, backgroundSize: '120px 120px' }}
+          />
+
+          {/* 5. 指针跟随流动镜面光泽（斜向环境微光 + 指针追踪高光斑） */}
+          <span
+            aria-hidden
+            className="pointer-events-none absolute inset-0 z-30 block mix-blend-soft-light transition-opacity duration-300"
+            style={{
+              opacity: tilt.isActive ? 1 : 0.45,
+              background: `radial-gradient(circle at ${glareX.toFixed(1)}% ${glareY.toFixed(1)}%, rgba(255,255,255,0.75) 0%, rgba(255,255,255,0.20) 34%, transparent 66%), linear-gradient(125deg, rgba(255,255,255,0.26) 0%, transparent 44%, rgba(15,23,42,0.06) 100%)`,
+            }}
+          />
+
+          {/* 6. 右上角纯色丝带书签（无渐变，顶部微折光 + 柔和纸面投影） */}
+          <svg
+            aria-hidden
+            viewBox="0 0 18 28"
+            className="pointer-events-none absolute top-0 right-[18px] z-30 h-[28px] w-[18px] drop-shadow-[0_1.5px_1.5px_rgba(15,23,42,0.16)]"
+          >
+            <path
+              d="M0 0h18v25.6a1.6 1.6 0 0 1-2.26 1.46L9 24.2l-6.74 2.86A1.6 1.6 0 0 1 0 25.6V0z"
+              fill={isInteractive ? '#E5484D' : '#94A3B8'}
+            />
+            <rect x="0" y="0" width="18" height="1.5" fill="#FFFFFF" opacity="0.28" />
+          </svg>
         </span>
       </span>
     </button>

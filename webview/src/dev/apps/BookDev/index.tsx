@@ -613,7 +613,7 @@ export default function BookDev() {
                 void connectUrl(DEFAULT_LOCAL_BOOK_URL)
               }}
               title="快速探测并打开本地 http://127.0.0.1:4173/ 静态书包"
-              className="group relative flex h-[196px] w-[152px] cursor-pointer flex-col items-center justify-center gap-3 rounded-[14px] border-2 border-dashed border-border/85 bg-card/55 px-3 text-center text-muted-foreground backdrop-blur-xs transition-all duration-300 hover:-translate-y-1 hover:border-primary/50 hover:bg-card/85 hover:text-foreground hover:shadow-md disabled:opacity-60"
+              className="group relative flex h-[206px] w-[158px] cursor-pointer flex-col items-center justify-center gap-3 rounded-l-[7px] rounded-r-[12px] border-2 border-dashed border-border/85 bg-card/55 px-3 text-center text-muted-foreground backdrop-blur-xs transition-all duration-300 hover:-translate-y-1 hover:border-primary/50 hover:bg-card/85 hover:text-foreground hover:shadow-md disabled:opacity-60"
             >
               <span className="flex size-11 items-center justify-center rounded-full bg-primary/10 text-primary transition-transform duration-300 group-hover:scale-110">
                 {isConnecting ? (
@@ -655,7 +655,7 @@ export default function BookDev() {
                 type="button"
                 onClick={handleFocusConnectBar}
                 title="在上方地址栏接入另一本 ExPubBook"
-                className="group flex h-[196px] w-[152px] cursor-pointer flex-col items-center justify-center gap-2.5 rounded-[14px] border-2 border-dashed border-border/75 bg-card/40 px-3 text-center text-muted-foreground/80 backdrop-blur-xs transition-all duration-300 hover:-translate-y-0.5 hover:border-primary/45 hover:bg-card/75 hover:text-foreground"
+                className="group flex h-[206px] w-[158px] cursor-pointer flex-col items-center justify-center gap-2.5 rounded-l-[7px] rounded-r-[12px] border-2 border-dashed border-border/75 bg-card/40 px-3 text-center text-muted-foreground/80 backdrop-blur-xs transition-all duration-300 hover:-translate-y-0.5 hover:border-primary/45 hover:bg-card/75 hover:text-foreground"
               >
                 <span className="flex size-10 items-center justify-center rounded-full bg-muted/80 text-muted-foreground transition-all duration-300 group-hover:scale-110 group-hover:bg-primary/10 group-hover:text-primary">
                   <Plus className="size-4.5" />
