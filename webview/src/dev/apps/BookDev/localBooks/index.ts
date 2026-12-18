@@ -3,12 +3,16 @@
  * 无需外部服务器即可直接在展架上预览多套精装封面与 3D 翻页效果，点击即进入 <ExPubBookReader> 阅读与交互。
  */
 import type { ComponentType } from 'react'
+import { isNotNil } from 'es-toolkit/predicate'
 import {
   BookOpen,
   Compass,
   Grid,
+  KeyRound,
   Layers,
+  Lock,
   Palette,
+  ShieldAlert,
   Sliders,
   Sparkles,
   Terminal,
@@ -17,7 +21,9 @@ import {
   EXPUB_BOOK_PROTOCOL,
   EXPUB_BOOK_PROTOCOL_VERSION,
   createLocalExPubBookSource,
+  createRemoteExPubBookSource,
   defineExPubBookArticle,
+  type ExPubBookFetchResponseLike,
   type ExPubBookManifest,
   type ExPubBookSearchIndex,
   type ExPubBookSearchItem,
@@ -38,11 +44,31 @@ import {
 import {
   BotanicalEmeraldCover,
   CobaltGeometryCover,
+  CrimsonSealCover,
+  ObsidianVaultCover,
   SkyBlueprintCover,
+  SlateCipherCover,
   SwissIvoryCover,
   VermilionPrintCover,
   type I_LocalBookCoverArtProps,
 } from './covers'
+import {
+  ARTICLE_CIPHER_BASE_URL,
+  ARTICLE_CIPHER_ENC_BASE64_FILES,
+  ARTICLE_CIPHER_JSON_FILES,
+  ARTICLE_CIPHER_MANIFEST,
+} from './encryptedArticleData'
+import {
+  FULL_LOCKED_BOOK_BASE_URL,
+  FULL_LOCKED_BOOK_ENC_BASE64_FILES,
+  FULL_LOCKED_BOOK_MANIFEST,
+} from './encryptedFullBookData'
+import {
+  ENCRYPTED_VAULT_BASE_URL,
+  ENCRYPTED_VAULT_ENC_BASE64_FILES,
+  ENCRYPTED_VAULT_JSON_FILES,
+  ENCRYPTED_VAULT_MANIFEST,
+} from './encryptedVaultData'
 
 export interface I_LocalBookDevEntry {
   id: string
@@ -56,8 +82,216 @@ export interface I_LocalBookDevEntry {
   coverBg: string
   backBg: string
   isLightCover: boolean
+  isEncrypted?: boolean
+  encryptionScope?: 'book' | 'chapter' | 'article'
   CoverComponent: ComponentType<I_LocalBookCoverArtProps>
   source: ExPubBookSource
+}
+
+function decodeBase64ToArrayBuffer(b64: string): ArrayBuffer {
+  const binary = globalThis.atob(b64)
+  const buf = new ArrayBuffer(binary.length)
+  const view = new Uint8Array(buf)
+  for (let idx = 0; idx < binary.length; idx += 1) {
+    view[idx] = binary.charCodeAt(idx)
+  }
+  return buf
+}
+
+function buildLocalEncryptedVaultEntry(): I_LocalBookDevEntry {
+  const fetchImpl = async (url: string): Promise<ExPubBookFetchResponseLike> => {
+    const cleanUrl = url.split('?')[0]
+    const relPath = cleanUrl.startsWith(ENCRYPTED_VAULT_BASE_URL)
+      ? cleanUrl.slice(ENCRYPTED_VAULT_BASE_URL.length)
+      : cleanUrl
+
+    if (Object.prototype.hasOwnProperty.call(ENCRYPTED_VAULT_JSON_FILES, relPath)) {
+      const payload = ENCRYPTED_VAULT_JSON_FILES[relPath]
+      return {
+        ok: true,
+        status: 200,
+        json: async () => payload,
+      }
+    }
+
+    if (Object.prototype.hasOwnProperty.call(ENCRYPTED_VAULT_ENC_BASE64_FILES, relPath)) {
+      const b64 = ENCRYPTED_VAULT_ENC_BASE64_FILES[relPath]
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({}),
+        arrayBuffer: async () => decodeBase64ToArrayBuffer(b64),
+      }
+    }
+
+    return {
+      ok: false,
+      status: 404,
+      json: async () => ({}),
+      arrayBuffer: async () => new ArrayBuffer(0),
+    }
+  }
+
+  const source = createRemoteExPubBookSource({
+    id: ENCRYPTED_VAULT_MANIFEST.slug,
+    baseUrl: ENCRYPTED_VAULT_BASE_URL,
+    manifest: ENCRYPTED_VAULT_MANIFEST,
+    fetchImpl,
+    chapterIcons: {
+      trial: BookOpen,
+      vault: Lock,
+    },
+  })
+
+  return {
+    id: ENCRYPTED_VAULT_MANIFEST.slug,
+    slug: ENCRYPTED_VAULT_MANIFEST.slug,
+    title: ENCRYPTED_VAULT_MANIFEST.title,
+    subtitle: 'EPBK V1 VAULT',
+    edition: 'VOL. 06',
+    description: isNotNil(ENCRYPTED_VAULT_MANIFEST.description)
+      ? ENCRYPTED_VAULT_MANIFEST.description
+      : ENCRYPTED_VAULT_MANIFEST.title,
+    chapterCount: ENCRYPTED_VAULT_MANIFEST.chapters.length,
+    articleCount: countArticles(ENCRYPTED_VAULT_MANIFEST),
+    coverBg: '#141926',
+    backBg: '#0A0D14',
+    isLightCover: false,
+    isEncrypted: true,
+    encryptionScope: 'chapter',
+    CoverComponent: ObsidianVaultCover,
+    source,
+  }
+}
+
+function buildLocalFullLockedBookEntry(): I_LocalBookDevEntry {
+  const fetchImpl = async (url: string): Promise<ExPubBookFetchResponseLike> => {
+    const cleanUrl = url.split('?')[0]
+    const relPath = cleanUrl.startsWith(FULL_LOCKED_BOOK_BASE_URL)
+      ? cleanUrl.slice(FULL_LOCKED_BOOK_BASE_URL.length)
+      : cleanUrl
+
+    if (relPath === 'manifest.json') {
+      return {
+        ok: true,
+        status: 200,
+        json: async () => FULL_LOCKED_BOOK_MANIFEST,
+      }
+    }
+
+    if (Object.prototype.hasOwnProperty.call(FULL_LOCKED_BOOK_ENC_BASE64_FILES, relPath)) {
+      const b64 = FULL_LOCKED_BOOK_ENC_BASE64_FILES[relPath]
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({}),
+        arrayBuffer: async () => decodeBase64ToArrayBuffer(b64),
+      }
+    }
+
+    return {
+      ok: false,
+      status: 404,
+      json: async () => ({}),
+      arrayBuffer: async () => new ArrayBuffer(0),
+    }
+  }
+
+  const source = createRemoteExPubBookSource({
+    id: FULL_LOCKED_BOOK_MANIFEST.slug,
+    baseUrl: FULL_LOCKED_BOOK_BASE_URL,
+    manifest: FULL_LOCKED_BOOK_MANIFEST,
+    fetchImpl,
+    chapterIcons: {
+      briefing: ShieldAlert,
+      rotation: KeyRound,
+    },
+  })
+
+  return {
+    id: FULL_LOCKED_BOOK_MANIFEST.slug,
+    slug: FULL_LOCKED_BOOK_MANIFEST.slug,
+    title: FULL_LOCKED_BOOK_MANIFEST.title,
+    subtitle: 'FULL LOCKED',
+    edition: 'VOL. 07',
+    description: isNotNil(FULL_LOCKED_BOOK_MANIFEST.description)
+      ? FULL_LOCKED_BOOK_MANIFEST.description
+      : FULL_LOCKED_BOOK_MANIFEST.title,
+    chapterCount: FULL_LOCKED_BOOK_MANIFEST.chapters.length,
+    articleCount: countArticles(FULL_LOCKED_BOOK_MANIFEST),
+    coverBg: '#2B1218',
+    backBg: '#17090C',
+    isLightCover: false,
+    isEncrypted: true,
+    encryptionScope: 'book',
+    CoverComponent: CrimsonSealCover,
+    source,
+  }
+}
+
+function buildLocalArticleCipherEntry(): I_LocalBookDevEntry {
+  const fetchImpl = async (url: string): Promise<ExPubBookFetchResponseLike> => {
+    const cleanUrl = url.split('?')[0]
+    const relPath = cleanUrl.startsWith(ARTICLE_CIPHER_BASE_URL)
+      ? cleanUrl.slice(ARTICLE_CIPHER_BASE_URL.length)
+      : cleanUrl
+
+    if (Object.prototype.hasOwnProperty.call(ARTICLE_CIPHER_JSON_FILES, relPath)) {
+      const payload = ARTICLE_CIPHER_JSON_FILES[relPath]
+      return {
+        ok: true,
+        status: 200,
+        json: async () => payload,
+      }
+    }
+
+    if (Object.prototype.hasOwnProperty.call(ARTICLE_CIPHER_ENC_BASE64_FILES, relPath)) {
+      const b64 = ARTICLE_CIPHER_ENC_BASE64_FILES[relPath]
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({}),
+        arrayBuffer: async () => decodeBase64ToArrayBuffer(b64),
+      }
+    }
+
+    return {
+      ok: false,
+      status: 404,
+      json: async () => ({}),
+      arrayBuffer: async () => new ArrayBuffer(0),
+    }
+  }
+
+  const source = createRemoteExPubBookSource({
+    id: ARTICLE_CIPHER_MANIFEST.slug,
+    baseUrl: ARTICLE_CIPHER_BASE_URL,
+    manifest: ARTICLE_CIPHER_MANIFEST,
+    fetchImpl,
+    chapterIcons: {
+      'mixed-notes': KeyRound,
+    },
+  })
+
+  return {
+    id: ARTICLE_CIPHER_MANIFEST.slug,
+    slug: ARTICLE_CIPHER_MANIFEST.slug,
+    title: ARTICLE_CIPHER_MANIFEST.title,
+    subtitle: 'ARTICLE KEYS',
+    edition: 'VOL. 08',
+    description: isNotNil(ARTICLE_CIPHER_MANIFEST.description)
+      ? ARTICLE_CIPHER_MANIFEST.description
+      : ARTICLE_CIPHER_MANIFEST.title,
+    chapterCount: ARTICLE_CIPHER_MANIFEST.chapters.length,
+    articleCount: countArticles(ARTICLE_CIPHER_MANIFEST),
+    coverBg: '#10212B',
+    backBg: '#081218',
+    isLightCover: false,
+    isEncrypted: true,
+    encryptionScope: 'article',
+    CoverComponent: SlateCipherCover,
+    source,
+  }
 }
 
 function countArticles(manifest: ExPubBookManifest): number {
@@ -671,6 +905,10 @@ export const LOCAL_BOOK_DEV_ENTRIES: readonly I_LocalBookDevEntry[] = [
       },
     ],
   }),
+
+  buildLocalEncryptedVaultEntry(),
+  buildLocalFullLockedBookEntry(),
+  buildLocalArticleCipherEntry(),
 ]
 
 export function findLocalBookDevEntry(sourceId: string): I_LocalBookDevEntry | undefined {

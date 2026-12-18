@@ -1,7 +1,7 @@
 /** @jsxImportSource react */
 /**
- * 5 套差异化精装书封设计（用于 ExPubBook开发 内置本地书展架）：
- * 深海钴蓝几何 / 暖白瑞士国际网格 / 森林墨绿烫金 / 朱红极简画册 / 天青蓝工程蓝图。
+ * 8 套差异化精装书封设计（用于 ExPubBook开发 内置本地书展架）：
+ * 深海钴蓝几何 / 暖白瑞士国际网格 / 森林墨绿烫金 / 朱红极简画册 / 天青蓝工程蓝图 / 黑曜石鎏金密匣 / 酒红火漆档案 / 石板青银分钥密笺。
  * 所有 SVG 渐变均通过 useId() 隔离命名，多本同屏零冲突；左侧预留 20px 避开 7px 窄书脊竖条。
  */
 import { useId } from 'react'
@@ -347,6 +347,259 @@ export function SkyBlueprintCover(props: I_LocalBookCoverArtProps) {
             {chapterCount}章 / {articleCount}篇
           </span>
           <span>LOCAL</span>
+        </span>
+      </span>
+    </span>
+  )
+}
+
+/** 6. 黑曜石鎏金密匣精装（用于本地 EPBK v1 静态加密预览样书） */
+export function ObsidianVaultCover(props: I_LocalBookCoverArtProps) {
+  const { title, subtitle, edition, chapterCount, articleCount } = props
+  const prefix = useId().replace(/:/g, '')
+  return (
+    <span className="relative flex h-full w-full flex-col justify-between overflow-hidden bg-[#141926] text-[#F5EFE4]">
+      <svg
+        aria-hidden
+        viewBox="0 0 156 206"
+        className="pointer-events-none absolute inset-0 h-full w-full"
+        preserveAspectRatio="xMidYMid slice"
+      >
+        <defs>
+          <linearGradient id={`${prefix}-bg`} x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stopColor="#1D2436" />
+            <stop offset="55%" stopColor="#141926" />
+            <stop offset="100%" stopColor="#0C101A" />
+          </linearGradient>
+          <radialGradient id={`${prefix}-glow`} cx="54%" cy="38%" r="44%">
+            <stop offset="0%" stopColor="#E2B96F" stopOpacity="0.22" />
+            <stop offset="100%" stopColor="#E2B96F" stopOpacity="0" />
+          </radialGradient>
+        </defs>
+        <rect width="156" height="206" fill={`url(#${prefix}-bg)`} />
+        <rect width="156" height="206" fill={`url(#${prefix}-glow)`} />
+        {/* 细密坐标暗网 */}
+        <g stroke="#E2B96F" strokeOpacity="0.08" strokeWidth="0.7">
+          <line x1="20" y1="40" x2="144" y2="40" />
+          <line x1="20" y1="118" x2="144" y2="118" />
+          <line x1="82" y1="14" x2="82" y2="132" />
+        </g>
+        {/* 精密同心密码盘与中央挂锁徽章 */}
+        <g transform="translate(82 78)" fill="none" stroke="#E2B96F">
+          <circle r="33" strokeOpacity="0.52" strokeWidth="0.95" />
+          <circle r="25" strokeOpacity="0.28" strokeWidth="0.75" strokeDasharray="3 3" />
+          <circle r="17" strokeOpacity="0.45" strokeWidth="0.85" />
+          {/* 刻度短线 */}
+          <line x1="0" y1="-37" x2="0" y2="-33" strokeOpacity="0.75" strokeWidth="1.1" />
+          <line x1="0" y1="33" x2="0" y2="37" strokeOpacity="0.75" strokeWidth="1.1" />
+          <line x1="-37" y1="0" x2="-33" y2="0" strokeOpacity="0.75" strokeWidth="1.1" />
+          <line x1="33" y1="0" x2="37" y2="0" strokeOpacity="0.75" strokeWidth="1.1" />
+          {/* 挂锁几何主体 */}
+          <path
+            d="M-5.5 -2 V-6.5 A5.5 5.5 0 0 1 5.5 -6.5 V-2"
+            strokeOpacity="0.92"
+            strokeWidth="1.6"
+            strokeLinecap="round"
+          />
+          <rect
+            x="-8.5"
+            y="-2"
+            width="17"
+            height="12.5"
+            rx="2.4"
+            fill="#E2B96F"
+            fillOpacity="0.16"
+            strokeOpacity="0.92"
+            strokeWidth="1.4"
+          />
+          <circle cx="0" cy="4.2" r="1.6" fill="#E2B96F" stroke="none" />
+        </g>
+      </svg>
+
+      <span className="relative z-10 flex items-center justify-between pt-[16px] pr-[15px] pl-[20px]">
+        <span className="code-font-family text-[9px] font-semibold tracking-wider text-[#E2B96F]/90">
+          {edition}
+        </span>
+        <span className="code-font-family rounded border border-[#E2B96F]/40 bg-[#E2B96F]/12 px-1.5 py-0.5 text-[8px] font-medium tracking-wider text-[#F2D59B]">
+          EPBK
+        </span>
+      </span>
+
+      <span className="relative z-10 mt-auto flex flex-col gap-1.5 pr-[15px] pb-[15px] pl-[20px]">
+        <span className="code-font-family text-[9px] font-medium tracking-widest text-[#E2B96F]/78 uppercase">
+          {subtitle}
+        </span>
+        <span className="line-clamp-2 text-[14.5px] leading-[1.3] font-semibold tracking-tight text-[#FAF6EE]">
+          {title}
+        </span>
+        <span className="mt-0.5 h-px w-full bg-[#E2B96F]/25" aria-hidden />
+        <span className="code-font-family flex items-center justify-between text-[10px] text-[#E6DCC8]/72 tabular-nums">
+          <span>
+            {chapterCount}章 / {articleCount}篇
+          </span>
+          <span>LOCKED</span>
+        </span>
+      </span>
+    </span>
+  )
+}
+
+/** 7. 酒红火漆档案精装（用于本地全书锁定 scope=book 加密预览样书） */
+export function CrimsonSealCover(props: I_LocalBookCoverArtProps) {
+  const { title, subtitle, edition, chapterCount, articleCount } = props
+  const prefix = useId().replace(/:/g, '')
+  return (
+    <span className="relative flex h-full w-full flex-col justify-between overflow-hidden bg-[#2B1218] text-[#FBF4EE]">
+      <svg
+        aria-hidden
+        viewBox="0 0 156 206"
+        className="pointer-events-none absolute inset-0 h-full w-full"
+        preserveAspectRatio="xMidYMid slice"
+      >
+        <defs>
+          <linearGradient id={`${prefix}-bg`} x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stopColor="#3B1821" />
+            <stop offset="55%" stopColor="#2B1218" />
+            <stop offset="100%" stopColor="#1B0A0E" />
+          </linearGradient>
+          <radialGradient id={`${prefix}-seal`} cx="45%" cy="40%" r="55%">
+            <stop offset="0%" stopColor="#E05263" />
+            <stop offset="100%" stopColor="#991B2E" />
+          </radialGradient>
+        </defs>
+        <rect width="156" height="206" fill={`url(#${prefix}-bg)`} />
+        {/* 档案封签双线框 */}
+        <rect
+          x="19"
+          y="12"
+          width="124"
+          height="182"
+          rx="2"
+          fill="none"
+          stroke="#F3D8C7"
+          strokeOpacity="0.28"
+          strokeWidth="0.8"
+        />
+        {/* 横向封带 */}
+        <rect x="19" y="69" width="124" height="18" fill="#17080C" fillOpacity="0.58" />
+        <line x1="19" y1="69" x2="143" y2="69" stroke="#F3D8C7" strokeOpacity="0.35" strokeWidth="0.7" />
+        <line x1="19" y1="87" x2="143" y2="87" stroke="#F3D8C7" strokeOpacity="0.35" strokeWidth="0.7" />
+        {/* 中心火漆封章与锁芯 */}
+        <g transform="translate(82 78)">
+          <circle r="24" fill={`url(#${prefix}-seal)`} stroke="#F3D8C7" strokeOpacity="0.6" strokeWidth="1" />
+          <circle r="19" fill="none" stroke="#F3D8C7" strokeOpacity="0.45" strokeWidth="0.7" strokeDasharray="2.5 2.5" />
+          <path
+            d="M-5 -1.5 V-5.5 A5 5 0 0 1 5 -5.5 V-1.5"
+            fill="none"
+            stroke="#FFF4EC"
+            strokeWidth="1.6"
+            strokeLinecap="round"
+          />
+          <rect
+            x="-7.5"
+            y="-1.5"
+            width="15"
+            height="11"
+            rx="2"
+            fill="#FFF4EC"
+            fillOpacity="0.18"
+            stroke="#FFF4EC"
+            strokeWidth="1.35"
+          />
+          <circle cx="0" cy="4" r="1.5" fill="#FFF4EC" />
+        </g>
+      </svg>
+
+      <span className="relative z-10 flex items-center justify-between pt-[18px] pr-[18px] pl-[24px]">
+        <span className="code-font-family text-[8.5px] font-semibold tracking-wider text-[#F3D8C7]/85">
+          {edition}
+        </span>
+        <span className="code-font-family rounded border border-[#F3D8C7]/40 bg-[#E05263]/25 px-1.5 py-0.5 text-[7.5px] font-medium tracking-wider text-[#FFE4D9]">
+          SEALED
+        </span>
+      </span>
+
+      <span className="relative z-10 mt-auto flex flex-col gap-1.5 pr-[18px] pb-[18px] pl-[24px]">
+        <span className="code-font-family text-[9px] font-medium tracking-widest text-[#F3D8C7]/75 uppercase">
+          {subtitle}
+        </span>
+        <span className="line-clamp-2 text-[14px] leading-[1.3] font-semibold tracking-tight text-[#FFF8F3]">
+          {title}
+        </span>
+        <span className="mt-0.5 h-px w-full bg-[#F3D8C7]/25" aria-hidden />
+        <span className="code-font-family flex items-center justify-between text-[9.5px] text-[#F3D8C7]/72 tabular-nums">
+          <span>
+            {chapterCount > 0 ? `${chapterCount}章 / ${articleCount}篇` : '目录已加密'}
+          </span>
+          <span>ALL LOCK</span>
+        </span>
+      </span>
+    </span>
+  )
+}
+
+/** 8. 石板青银分钥密笺精装（用于本地单篇独立加密 scope=article 样书） */
+export function SlateCipherCover(props: I_LocalBookCoverArtProps) {
+  const { title, subtitle, edition, chapterCount, articleCount } = props
+  const prefix = useId().replace(/:/g, '')
+  return (
+    <span className="relative flex h-full w-full flex-col justify-between overflow-hidden bg-[#10212B] text-[#EBF6FA]">
+      <svg
+        aria-hidden
+        viewBox="0 0 156 206"
+        className="pointer-events-none absolute inset-0 h-full w-full"
+        preserveAspectRatio="xMidYMid slice"
+      >
+        <defs>
+          <linearGradient id={`${prefix}-bg`} x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stopColor="#16303F" />
+            <stop offset="55%" stopColor="#10212B" />
+            <stop offset="100%" stopColor="#09141B" />
+          </linearGradient>
+          <radialGradient id={`${prefix}-glow`} cx="55%" cy="38%" r="46%">
+            <stop offset="0%" stopColor="#67E8F9" stopOpacity="0.20" />
+            <stop offset="100%" stopColor="#67E8F9" stopOpacity="0" />
+          </radialGradient>
+        </defs>
+        <rect width="156" height="206" fill={`url(#${prefix}-bg)`} />
+        <rect width="156" height="206" fill={`url(#${prefix}-glow)`} />
+        {/* 三层错落密笺卡片几何结构（隐喻公开 / 仅锁正文 / 连标题隐身三态单篇） */}
+        <g stroke="#7DD3FC" fill="none">
+          <rect x="44" y="46" width="52" height="62" rx="3" strokeOpacity="0.22" strokeWidth="0.85" />
+          <rect x="56" y="54" width="52" height="62" rx="3" fill="#0F2633" fillOpacity="0.72" strokeOpacity="0.48" strokeWidth="0.95" />
+          <rect x="68" y="62" width="52" height="62" rx="3" fill="#133142" fillOpacity="0.88" stroke="#67E8F9" strokeOpacity="0.78" strokeWidth="1.05" />
+          {/* 顶部密笺文本线 */}
+          <line x1="77" y1="74" x2="110" y2="74" stroke="#A5F3FC" strokeOpacity="0.55" strokeWidth="1.1" />
+          <line x1="77" y1="81" x2="101" y2="81" stroke="#A5F3FC" strokeOpacity="0.35" strokeWidth="0.95" />
+          {/* 单篇独立钥匙徽章 */}
+          <circle cx="94" cy="97" r="6" fill="#67E8F9" fillOpacity="0.16" stroke="#67E8F9" strokeWidth="1.35" />
+          <circle cx="94" cy="97" r="1.8" fill="#67E8F9" stroke="none" />
+          <path d="M94 103 V113 M94 109 H98.5 M94 112.5 H97.5" stroke="#67E8F9" strokeWidth="1.35" strokeLinecap="round" />
+        </g>
+      </svg>
+
+      <span className="relative z-10 flex items-center justify-between pt-[16px] pr-[15px] pl-[20px]">
+        <span className="code-font-family text-[9px] font-semibold tracking-wider text-cyan-200/90">
+          {edition}
+        </span>
+        <span className="code-font-family rounded border border-cyan-300/40 bg-cyan-300/12 px-1.5 py-0.5 text-[7.5px] font-medium tracking-wider text-cyan-100">
+          PER-KEY
+        </span>
+      </span>
+
+      <span className="relative z-10 mt-auto flex flex-col gap-1.5 pr-[15px] pb-[15px] pl-[20px]">
+        <span className="code-font-family text-[9px] font-medium tracking-widest text-cyan-200/75 uppercase">
+          {subtitle}
+        </span>
+        <span className="line-clamp-2 text-[14.5px] leading-[1.3] font-semibold tracking-tight text-[#F0FAFD]">
+          {title}
+        </span>
+        <span className="mt-0.5 h-px w-full bg-cyan-200/22" aria-hidden />
+        <span className="code-font-family flex items-center justify-between text-[10px] text-cyan-100/72 tabular-nums">
+          <span>
+            {chapterCount}章 / {articleCount}篇
+          </span>
+          <span>KEY GROUP</span>
         </span>
       </span>
     </span>

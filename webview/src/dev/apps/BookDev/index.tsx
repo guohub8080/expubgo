@@ -15,6 +15,7 @@ import {
   Check,
   Copy,
   Globe,
+  Lock,
   Pencil,
   Plus,
   RefreshCw,
@@ -302,8 +303,32 @@ function LocalBookShelfExhibit(props: {
         {/* 与远端书等高的轻质玻璃状态胶囊 */}
         <div className="mt-2.5 inline-flex items-center gap-0.5 rounded-full border border-border/70 bg-card/80 px-1.5 py-0.5 shadow-2xs backdrop-blur-xs">
           <span className="inline-flex h-6 items-center gap-1.5 rounded-full px-2 text-[11px] font-medium text-foreground/85">
-            <span aria-hidden className="size-1.5 rounded-full bg-sky-500" />
-            <span>本地</span>
+            {entry.isEncrypted === true ? (
+              <>
+                <Lock
+                  aria-hidden
+                  className={`size-3 ${
+                    entry.encryptionScope === 'book'
+                      ? 'text-rose-500'
+                      : entry.encryptionScope === 'article'
+                        ? 'text-cyan-500'
+                        : 'text-amber-500'
+                  }`}
+                />
+                <span>
+                  {entry.encryptionScope === 'book'
+                    ? '全书锁'
+                    : entry.encryptionScope === 'article'
+                      ? '单篇锁'
+                      : '分章锁'}
+                </span>
+              </>
+            ) : (
+              <>
+                <span aria-hidden className="size-1.5 rounded-full bg-sky-500" />
+                <span>本地</span>
+              </>
+            )}
           </span>
           <span className="mx-0.5 h-3 w-px bg-border/80" aria-hidden />
           <button
