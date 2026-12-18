@@ -2,9 +2,11 @@
 /**
  * 精装书封组件（BookSpecimenCover）：
  * - 常态（rotateY(0deg)）：严格正对零倾斜，外硬壳采用温润圆角，内页隐藏于封面之后；
- * - 悬停（scale(1.03) + 前封面绕左侧书脊轴平滑掀开 -30deg）：封底 0deg 纹丝不动，
- *   4 张严格 0px 纯直角白纸按透视等距（-14/-18/-21/-24deg）自然层叠展开；
- * - 独立 2D 静态底座阴影层位于 [perspective] 外部，无 blur() 滤镜与 opacity 动画，杜绝 WKWebView 阴影跳变；
+ * - 悬停（scale(1.03) + 1100px 立体透视下前封面绕左侧书脊轴平滑掀开 -32deg）：
+ *   封底与平躺书芯 0deg 纹丝不动，4 张 0px 纯直角冷白纸页按 1100px 透视精确五等分（-15.8/-20.3/-23.7/-26.6deg，
+ *   五道开距均匀 3.06px），采用纯左右横向渐变（封面下左侧深邃凹影 → 向右逐页提亮至纯白纸面，每页左暗右亮，
+ *   上下通体均匀无顶底脏影），还原真实精装书口的清透立体层次；
+ * - 独立 2D 静态底座阴影层位于 [perspective] 外部，无 blur() 滤镜，杜绝 WKWebView 阴影跳变；
  * - 支持传入任意满版自定义 coverArt（内置本地书精装封面或未来的响应式 TSX 封面），未传时呈现克制的默认出版封面。
  */
 import { useEffect, useId, useState, type ReactNode } from 'react'
@@ -85,14 +87,67 @@ const DARK_SPINE_STRIP_BG =
 const LIGHT_SPINE_STRIP_BG =
   'linear-gradient(90deg, rgba(15,23,42,0.18) 0%, rgba(15,23,42,0.07) 38%, rgba(255,255,255,0.45) 70%, rgba(15,23,42,0.16) 100%)'
 
-/** 扉页内侧折痕柔和压影 */
-const INNER_PAGE_SHADOW =
-  'linear-gradient(90deg, rgba(15,23,42,0.14) 0%, rgba(15,23,42,0.04) 12%, rgba(15,23,42,0) 34%, rgba(15,23,42,0) 92%, rgba(15,23,42,0.10) 100%)'
+/**
+ * 纯左右横向冷白纸页构造器（严格零上下渐变，上下通体均匀清透）：
+ * 方向 270deg（从右切口 0px 向左侧阴影处过渡）：
+ * 0~0.65px 柔和冷银切口边线 → 0.65~1.7px 受光纯白纸面 → 1.7~3.25px 左侧上页/封面投下的横向接触阴影
+ */
+function buildHorizontalCoolLeafBg(options: {
+  edgeRgba: string
+  crestHex: string
+  bodyHex: string
+  creviceHex: string
+  deepHex: string
+  crevicePx?: number
+}): string {
+  const crevicePx = defaultTo(options.crevicePx, 3.2)
+  return `linear-gradient(270deg, ${options.edgeRgba} 0px, ${options.crestHex} 0.65px, ${options.bodyHex} 1.7px, ${options.creviceHex} ${crevicePx}px, ${options.deepHex} 6px, ${options.bodyHex} 18%)`
+}
 
-/** 静止书芯底层细密纸纹（每 2px 一道纸张分层） */
+/** 第 4 层（-26.6deg，最左侧、紧贴 -32deg 硬壳封面之下）：承接硬壳投影，构成左右渐变最左侧的深邃起始面 */
+const LEAF_4_BG = buildHorizontalCoolLeafBg({
+  edgeRgba: 'rgba(100,116,139,0.20)',
+  crestHex: '#F4F8FC',
+  bodyHex: '#E9EFF7',
+  creviceHex: '#C8D3E3',
+  deepHex: '#BFCBDA',
+  crevicePx: 3.25,
+})
+
+/** 第 3 层（-23.7deg，左中段过渡）：由封面投影区向右平滑提亮 */
+const LEAF_3_BG = buildHorizontalCoolLeafBg({
+  edgeRgba: 'rgba(100,116,139,0.19)',
+  crestHex: '#FBFDFF',
+  bodyHex: '#F1F5FB',
+  creviceHex: '#D5DFEC',
+  deepHex: '#CDD8E7',
+  crevicePx: 3.2,
+})
+
+/** 第 2 层（-20.3deg，中段受光区）：进入清亮纯白，页间左暗右亮层次分明 */
+const LEAF_2_BG = buildHorizontalCoolLeafBg({
+  edgeRgba: 'rgba(100,116,139,0.18)',
+  crestHex: '#FFFFFF',
+  bodyHex: '#F7FAFE',
+  creviceHex: '#DCE5F0',
+  deepHex: '#D5DFEB',
+  crevicePx: 3.15,
+})
+
+/** 第 1 层（-15.8deg，靠右侧外缘）：明亮纯白，与最外侧静止书芯平顺衔接 */
+const LEAF_1_BG = buildHorizontalCoolLeafBg({
+  edgeRgba: 'rgba(100,116,139,0.18)',
+  crestHex: '#FFFFFF',
+  bodyHex: '#FAFCFF',
+  creviceHex: '#E0E8F2',
+  deepHex: '#D9E2EE',
+  crevicePx: 3.1,
+})
+
+/** 静止平躺书芯（0deg，最右侧紧贴封底，露出 3.06px）：纯左右横向光影 + 极细纵向纸叠丝纹，零上下渐变 */
 const PAGE_STACK_RIGHT_EDGE = [
-  'linear-gradient(90deg, rgba(15,23,42,0.12) 0%, rgba(15,23,42,0) 18%, rgba(15,23,42,0) 86%, rgba(15,23,42,0.12) 100%)',
-  'repeating-linear-gradient(90deg, #FFFFFF 0px, #FFFFFF 1px, #D3DBE6 1px, #D3DBE6 2px)',
+  'linear-gradient(270deg, rgba(100,116,139,0.18) 0px, rgba(255,255,255,0.92) 0.65px, rgba(250,252,255,0.78) 1.65px, rgba(220,229,240,0.96) 3.1px, rgba(213,223,235,0.95) 6px, rgba(248,250,252,0) 14px)',
+  'repeating-linear-gradient(270deg, #FFFFFF 0px, #FFFFFF 1.1px, #E7EEF6 1.1px, #E7EEF6 1.55px)',
 ].join(', ')
 
 function DefaultHardcoverArtwork(props: {
@@ -279,7 +334,7 @@ export function BookSpecimenCover(props: I_BookSpecimenCoverProps) {
           }}
         />
 
-        {/* 独立 3D 翻页舞台（内部所有层均无外 box-shadow 与 filter，杜绝 WKWebView 动画结束退层时的阴影突变） */}
+        {/* 独立 3D 翻页舞台（保持 1100px 立体透视张力，通过克制的页间开口与封面落影区分静止书芯与掀起封面） */}
         <span className="relative block h-full w-full [perspective:1100px]">
           {/* 1. 静止封底（0deg 纹丝不动，外硬壳采用 7px 温润圆角） */}
           <span
@@ -288,43 +343,58 @@ export function BookSpecimenCover(props: I_BookSpecimenCoverProps) {
             style={{ backgroundColor: resolvedBackBg }}
           />
 
-          {/* 2. 静止白色书芯底层（严格 0px 纯直角裁切纸页，内缩 4px 漂口，0deg 纹丝不动） */}
+          {/* 2. 静止平躺书芯（严格 0px 纯直角冷白纸页，内缩 4px 漂口，0deg 贴合封底纹丝不动） */}
           <span
             aria-hidden
-            className="pointer-events-none absolute top-[4px] right-[4px] bottom-[4px] left-[2px] z-[1] block rounded-none border-y border-r border-slate-300/85"
-            style={{ background: PAGE_STACK_RIGHT_EDGE, borderRadius: 0 }}
+            className="pointer-events-none absolute top-[4px] right-[4px] bottom-[4px] left-[2px] z-[1] block rounded-none border-y border-slate-200/75"
+            style={{
+              background: PAGE_STACK_RIGHT_EDGE,
+              borderRadius: 0,
+            }}
           />
 
-          {/* 3. 紧密层叠的多层白色纯直角内页（按 -30deg 透视等距校准 -14/-18/-21/-24deg，每层均匀露出 ~2.2px 齐切纸边） */}
+          {/* 3. 4 张精确等距纯左右渐变冷白纸页（-15.8/-20.3/-23.7/-26.6deg，连同 0deg 书芯与 -32deg 封面五道开距严格均匀 3.06px） */}
           <span
             aria-hidden
-            className="pointer-events-none absolute top-[4px] right-[4px] bottom-[4px] left-[1px] z-[2] block rounded-none border-y border-r border-slate-300/70 bg-[#F4F6FA] transition-transform duration-350 ease-out will-change-transform [transform-origin:0%_50%] [transform:translateZ(0)_rotateY(0deg)] group-hover/book:[transform:translateZ(0)_rotateY(-14deg)] group-focus-visible/book:[transform:translateZ(0)_rotateY(-14deg)]"
-            style={{ backgroundImage: INNER_PAGE_SHADOW, borderRadius: 0 }}
+            className="pointer-events-none absolute top-[4px] right-[4px] bottom-[4px] left-[1px] z-[2] block rounded-none border-y border-slate-200/70 bg-white transition-transform duration-350 ease-out will-change-transform [transform-origin:0%_50%] [transform:translateZ(0)_rotateY(0deg)] group-hover/book:[transform:translateZ(0)_rotateY(-15.8deg)] group-focus-visible/book:[transform:translateZ(0)_rotateY(-15.8deg)]"
+            style={{
+              backgroundImage: LEAF_1_BG,
+              borderRadius: 0,
+            }}
           />
           <span
             aria-hidden
-            className="pointer-events-none absolute top-[4px] right-[4px] bottom-[4px] left-[1px] z-[3] block rounded-none border-y border-r border-slate-300/70 bg-[#F8FAFC] transition-transform duration-350 ease-out will-change-transform [transform-origin:0%_50%] [transform:translateZ(0)_rotateY(0deg)] group-hover/book:[transform:translateZ(0)_rotateY(-18deg)] group-focus-visible/book:[transform:translateZ(0)_rotateY(-18deg)]"
-            style={{ backgroundImage: INNER_PAGE_SHADOW, borderRadius: 0 }}
+            className="pointer-events-none absolute top-[4px] right-[4px] bottom-[4px] left-[1px] z-[3] block rounded-none border-y border-slate-200/70 bg-white transition-transform duration-350 ease-out will-change-transform [transform-origin:0%_50%] [transform:translateZ(0)_rotateY(0deg)] group-hover/book:[transform:translateZ(0)_rotateY(-20.3deg)] group-focus-visible/book:[transform:translateZ(0)_rotateY(-20.3deg)]"
+            style={{
+              backgroundImage: LEAF_2_BG,
+              borderRadius: 0,
+            }}
           />
           <span
             aria-hidden
-            className="pointer-events-none absolute top-[4px] right-[4px] bottom-[4px] left-[1px] z-[4] block rounded-none border-y border-r border-slate-300/75 bg-[#FCFDFF] transition-transform duration-350 ease-out will-change-transform [transform-origin:0%_50%] [transform:translateZ(0)_rotateY(0deg)] group-hover/book:[transform:translateZ(0)_rotateY(-21deg)] group-focus-visible/book:[transform:translateZ(0)_rotateY(-21deg)]"
-            style={{ backgroundImage: INNER_PAGE_SHADOW, borderRadius: 0 }}
+            className="pointer-events-none absolute top-[4px] right-[4px] bottom-[4px] left-[1px] z-[4] block rounded-none border-y border-slate-200/70 bg-[#F4F7FB] transition-transform duration-350 ease-out will-change-transform [transform-origin:0%_50%] [transform:translateZ(0)_rotateY(0deg)] group-hover/book:[transform:translateZ(0)_rotateY(-23.7deg)] group-focus-visible/book:[transform:translateZ(0)_rotateY(-23.7deg)]"
+            style={{
+              backgroundImage: LEAF_3_BG,
+              borderRadius: 0,
+            }}
           />
           <span
             aria-hidden
-            className="pointer-events-none absolute top-[4px] right-[4px] bottom-[4px] left-[1px] z-[5] block rounded-none border-y border-r border-slate-300/80 bg-white transition-transform duration-350 ease-out will-change-transform [transform-origin:0%_50%] [transform:translateZ(0)_rotateY(0deg)] group-hover/book:[transform:translateZ(0)_rotateY(-24deg)] group-focus-visible/book:[transform:translateZ(0)_rotateY(-24deg)]"
-            style={{ backgroundImage: INNER_PAGE_SHADOW, borderRadius: 0 }}
+            className="pointer-events-none absolute top-[4px] right-[4px] bottom-[4px] left-[1px] z-[5] block rounded-none border-y border-slate-200/70 bg-[#EEF3F9] transition-transform duration-350 ease-out will-change-transform [transform-origin:0%_50%] [transform:translateZ(0)_rotateY(0deg)] group-hover/book:[transform:translateZ(0)_rotateY(-26.6deg)] group-focus-visible/book:[transform:translateZ(0)_rotateY(-26.6deg)]"
+            style={{
+              backgroundImage: LEAF_4_BG,
+              borderRadius: 0,
+            }}
           />
 
-          {/* 4. 前封面（外硬壳 7px 温润圆角，常态严格 0deg 正对零倾斜；悬停绕左侧书脊轴平滑掀开 -30deg） */}
+          {/* 4. 前封面（外硬壳 7px 温润圆角，常态严格 0deg 正对零倾斜；悬停绕左侧书脊轴平滑掀开 -32deg） */}
           <span
-            className="relative z-10 flex h-full w-full flex-col justify-between overflow-hidden rounded-l-[2px] rounded-r-[7px] transition-transform duration-350 ease-out will-change-transform [transform-origin:0%_50%] [transform:translateZ(0)_rotateY(0deg)] [backface-visibility:hidden] group-hover/book:[transform:translateZ(0)_rotateY(-30deg)] group-focus-visible/book:[transform:translateZ(0)_rotateY(-30deg)]"
+            className="relative z-10 flex h-full w-full flex-col justify-between overflow-hidden rounded-l-[2px] rounded-r-[7px] transition-transform duration-350 ease-out will-change-transform [transform-origin:0%_50%] [transform:translateZ(0)_rotateY(0deg)] [backface-visibility:hidden] group-hover/book:[transform:translateZ(0)_rotateY(-32deg)] group-focus-visible/book:[transform:translateZ(0)_rotateY(-32deg)]"
             style={{
               backgroundColor: resolvedCoverBg,
               boxShadow: resolvedIsLight
-                ? 'inset 0 1px 0 rgba(255,255,255,0.85), inset 0 -1px 0 rgba(15,23,42,0.14), inset -1px 0 0 rgba(15,23,42,0.12)'
-                : 'inset 0 1px 0 rgba(255,255,255,0.24), inset 0 -1px 0 rgba(0,0,0,0.32), inset -1px 0 0 rgba(0,0,0,0.22)',
+                ? 'inset 0 1px 0 rgba(255,255,255,0.9), inset 0 -1px 0 rgba(15,23,42,0.16), inset -1.5px 0 0 rgba(15,23,42,0.16), inset -2.5px 0 0 rgba(255,255,255,0.65)'
+                : 'inset 0 1px 0 rgba(255,255,255,0.26), inset 0 -1px 0 rgba(0,0,0,0.34), inset -1.5px 0 0 rgba(0,0,0,0.38), inset -2.5px 0 0 rgba(255,255,255,0.16)',
             }}
           >
             {/* 极克制的摄影棚斜向环境光（仅在常态给正对硬壳添微弱体积光感，零塑料眩光） */}
