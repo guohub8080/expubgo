@@ -1,6 +1,6 @@
 ---
 id: governance-001-agents-md-slim
-status: READY_FOR_REVIEW
+status: CLOSED
 owner: zcode
 base_commit: 88dcb35
 platforms_required:
@@ -56,12 +56,12 @@ readonly_specs:
 
 ## 2. RECEIPT（仅 Worker 填报）
 
-- **交付提交**：本工单所在的那次提交（`git log -1 --format=%h -- handoffs/active/governance-001-agents-md-slim.md`）；签发提交是 `6d1b72f`
+- **交付提交**：`c1fc05a`（签发提交 `6d1b72f`）
 - **跨平台验收矩阵**：
 
 | 平台 | 运行环境 | 验收 commit | 门禁结果 | 结论 |
 |---|---|---|---|---|
-| any | darwin/arm64 | 交付提交 | `exdevai check` 6/6；`exdevai verify web` rc=0；根 AGENTS.md 79,170 字节 < 102,400；`exdevai scope` rc=1（越界的只有下述两个联调文件） | PASS |
+| any | darwin/arm64 | `c1fc05a` | `exdevai check` 6/6；`exdevai verify web` rc=0；根 AGENTS.md 79,170 字节 < 102,400；`exdevai scope` rc=1（越界的只有下述两个联调文件） | PASS |
 
 - **写锁自检**：`exdevai scope` → `rc=1`。10 个变更路径里 8 个在写锁内；越界的两个是 `webview/pnpm-lock.yaml` 与
   `webview/pnpm-workspace.yaml`（用户联调套件用的本地 `link:` 覆盖，不属于任何工单，未 add）

@@ -1,6 +1,6 @@
 ---
 id: web-002-ts-rules-debt
-status: READY_FOR_REVIEW
+status: CLOSED
 owner: zcode
 base_commit: c1fc05a
 platforms_required:
@@ -95,12 +95,12 @@ readonly_specs:
 
 ## 2. RECEIPT（仅 Worker 填报）
 
-- **交付提交**：本工单所在的那次提交（`git log -1 --format=%h -- handoffs/active/web-002-ts-rules-debt.md`）；签发提交是 `7b240d6`
+- **交付提交**：`711cc58`（签发提交 `7b240d6`）
 - **跨平台验收矩阵**：
 
 | 平台 | 运行环境 | 验收 commit | 门禁结果 | 结论 |
 |---|---|---|---|---|
-| any | darwin/arm64 | 交付提交 | `exdevai check` 6/6（11 条内置规则）；`exdevai verify web` rc=0；`exdevai verify lint` 476 个问题，与改前持平（100 error + 376 warning，无新增）；`exdevai scope` rc=1（越界的只有下述两个联调文件） | PASS |
+| any | darwin/arm64 | `711cc58` | `exdevai check` 6/6（11 条内置规则）；`exdevai verify web` rc=0；`exdevai verify lint` 476 个问题，与改前持平（100 error + 376 warning，无新增）；`exdevai scope` rc=1（越界的只有下述两个联调文件） | PASS |
 
 - **写锁自检**：`exdevai scope` → `rc=1`。46 个变更路径里 44 个在写锁内；越界的两个是 `webview/pnpm-lock.yaml` 与
   `webview/pnpm-workspace.yaml`（用户联调套件用的本地 `link:` 覆盖，不属于任何工单，未 add）
