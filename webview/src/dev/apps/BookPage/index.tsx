@@ -24,19 +24,9 @@ export default function BookPage(props: BookPageProps) {
   useEffect(() => {
     const viewKey = `${bookId}:${defaultTo(chapterSlug, '')}:${defaultTo(articleSlug, '')}:${location.hash}`
     if (lastKeyRef.current === viewKey) return
-    const isFirstMount = isNil(lastKeyRef.current)
     lastKeyRef.current = viewKey
 
-    if (location.hash.length > 1) {
-      const targetId = decodeURIComponent(location.hash.slice(1))
-      const el = document.getElementById(targetId)
-      if (isNotNil(el)) {
-        el.scrollIntoView({ behavior: isFirstMount ? 'auto' : 'smooth', block: 'start' })
-        return
-      }
-    }
-
-    if (!isFirstMount) {
+    if (location.hash.length <= 1) {
       window.scrollTo({ top: 0 })
     }
   }, [bookId, chapterSlug, articleSlug, location.hash])
@@ -59,6 +49,7 @@ export default function BookPage(props: BookPageProps) {
       source={source}
       chapterSlug={chapterSlug}
       articleSlug={articleSlug}
+      hash={location.hash}
       onNavigate={handleNavigate}
     />
   )

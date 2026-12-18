@@ -106,19 +106,9 @@ function BookDevReaderView(props: {
   useEffect(() => {
     const viewKey = `${item.id}:${defaultTo(chapterSlug, '')}:${defaultTo(articleSlug, '')}:${location.hash}`
     if (lastKeyRef.current === viewKey) return
-    const isFirstMount = isNil(lastKeyRef.current)
     lastKeyRef.current = viewKey
 
-    if (location.hash.length > 1) {
-      const targetId = decodeURIComponent(location.hash.slice(1))
-      const el = document.getElementById(targetId)
-      if (isNotNil(el)) {
-        el.scrollIntoView({ behavior: isFirstMount ? 'auto' : 'smooth', block: 'start' })
-        return
-      }
-    }
-
-    if (!isFirstMount) {
+    if (location.hash.length <= 1) {
       window.scrollTo({ top: 0 })
     }
   }, [item.id, chapterSlug, articleSlug, location.hash])
@@ -177,6 +167,7 @@ function BookDevReaderView(props: {
         source={source}
         chapterSlug={chapterSlug}
         articleSlug={articleSlug}
+        hash={location.hash}
         onNavigate={handleNavigate}
       />
     </>
@@ -197,19 +188,9 @@ function LocalBookDevReaderView(props: {
   useEffect(() => {
     const viewKey = `${entry.id}:${defaultTo(chapterSlug, '')}:${defaultTo(articleSlug, '')}:${location.hash}`
     if (lastKeyRef.current === viewKey) return
-    const isFirstMount = isNil(lastKeyRef.current)
     lastKeyRef.current = viewKey
 
-    if (location.hash.length > 1) {
-      const targetId = decodeURIComponent(location.hash.slice(1))
-      const el = document.getElementById(targetId)
-      if (isNotNil(el)) {
-        el.scrollIntoView({ behavior: isFirstMount ? 'auto' : 'smooth', block: 'start' })
-        return
-      }
-    }
-
-    if (!isFirstMount) {
+    if (location.hash.length <= 1) {
       window.scrollTo({ top: 0 })
     }
   }, [entry.id, chapterSlug, articleSlug, location.hash])
@@ -244,6 +225,7 @@ function LocalBookDevReaderView(props: {
         source={entry.source}
         chapterSlug={chapterSlug}
         articleSlug={articleSlug}
+        hash={location.hash}
         onNavigate={handleNavigate}
       />
     </>
