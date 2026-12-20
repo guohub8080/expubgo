@@ -1,11 +1,20 @@
 /**
- * 左侧「形状」面板：17 款数学公式形状 + 「使用文字」转形状（描边/字间距/反向）+ 上传自定义 PNG/SVG/JPG + 亮度阈值与 Canny 边缘模式。
+ * 左侧「形状」面板（全 shadcn/ui 改造）：
+ * - Tabs / Button / Card / Input / Label / Slider / Switch / Separator / ScrollArea / Badge。
  */
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { ImagePlus, Type } from 'lucide-react'
 import { isNotNil } from 'es-toolkit/predicate'
+import { Badge } from '@shadcn/components/ui/badge'
 import { Button } from '@shadcn/components/ui/button'
+import { Card, CardContent } from '@shadcn/components/ui/card'
 import { Input } from '@shadcn/components/ui/input'
+import { Label } from '@shadcn/components/ui/label'
+import { ScrollArea } from '@shadcn/components/ui/scroll-area'
+import { Separator } from '@shadcn/components/ui/separator'
+import { Slider } from '@shadcn/components/ui/slider'
+import { Switch } from '@shadcn/components/ui/switch'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@shadcn/components/ui/tabs'
 import { makeMask } from '../engine/mask'
 import { MASK_SIDE, SHAPE_ITEMS } from '../presets'
 import type { CustomShapeState, ShapeKind } from '../types'
@@ -37,6 +46,7 @@ export function ShapePanel({
   onEdgesChange,
   onNegativeChange,
 }: ShapePanelProps) {
+  const fileInputRef = useRef<HTMLInputElement>(null)
   const [subTab, setSubTab] = useState<ShapeSubTab>('gallery')
   const [shapeText, setShapeText] = useState('2026')
   const [strokeWidth, setStrokeWidth] = useState(0)
@@ -62,7 +72,10 @@ export function ShapePanel({
     const measureTotalWidth = (fs: number) => {
       ctx.font = `900 ${fs}px "PingFang SC", "Microsoft YaHei", sans-serif`
       const widths = chars.map((ch) => ctx.measureText(ch).width)
-      return widths.reduce((sum, item) => sum + item, 0) + Math.max(0, chars.length - 1) * letterSpacing
+      return (
+        widths.reduce((sum, item) => sum + item, 0) +
+        Math.max(0, chars.length - 1) * letterSpacing
+      )
     }
     while (measureTotalWidth(fontSize) > w * 0.88 && fontSize > 24) {
       fontSize -= 6
@@ -89,7 +102,8 @@ export function ShapePanel({
     const imgData = ctx.getImageData(0, 0, w, h)
     const mask = makeMask(w, h)
     for (let i = 0; i < w * h; i += 1) {
-      const lum = (imgData.data[i * 4] * 2 + imgData.data[i * 4 + 2] + imgData.data[i * 4 + 1] * 3) / 6
+      const lum =
+        (imgData.data[i * 4] * 2 + imgData.data[i * 4 + 2] + imgData.data[i * 4 + 1] * 3) / 6
       if (lum < 160) {
         mask.data[i * 4] = 0x1d
         mask.data[i * 4 + 1] = 0x35
@@ -126,7 +140,6 @@ export function ShapePanel({
         ctx.drawImage(img, (w - dw) / 2, (h - dh) / 2, dw, dh)
         const imgData = ctx.getImageData(0, 0, w, h)
         const mask = makeMask(w, h)
-        // 若上传图带透明通道，直接保留原图 RGB+Alpha（供「默认原图取色」使用）；否则按亮度去白底
         let hasTransparency = false
         for (let i = 3; i < imgData.data.length; i += 4) {
           if (imgData.data[i] < 128) {
@@ -157,203 +170,221 @@ export function ShapePanel({
   }
 
   return (
-    <div className="p-3 space-y-4 overflow-y-auto h-full">
-      {/* 子页签 */}
-      <div className="grid grid-cols-3 gap-1 rounded-lg bg-muted p-1">
-        {(
-          [
-            ['gallery', '内置形状'],
-            ['text', '使用文字'],
-            ['upload', '自定义图'],
-          ] as const
-        ).map(([k, label]) => (
-          <button
-            key={k}
-            type="button"
-            onClick={() => setSubTab(k)}
-            className={`py-1.5 text-xs rounded-md transition-colors ${
-              subTab === k
-                ? 'bg-background text-foreground font-medium shadow-xs'
-                : 'text-muted-foreground hover:text-foreground'
-            }`}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
+    <ScrollArea className="h-full">
+      <div className="p-3.5 space-y-4">
+        <Tabs value={subTab} onValueChange={(v) => setSubTab(v as ShapeSubTab)}>
+          <TabsList className="w-full grid grid-cols-3 h-9">
+            <TabsTrigger value="gallery" className="text-xs">
+              内置形状
+            </TabsTrigger>
+            <TabsTrigger value="text" className="text-xs">
+              使用文字
+            </TabsTrigger>
+            <TabsTrigger value="upload" className="text-xs">
+              自定义图
+            </TabsTrigger>
+          </TabsList>
 
-      {subTab === 'gallery' && (
-        <div className="grid grid-cols-3 gap-2">
-          {SHAPE_ITEMS.map((item) => {
-            const isActive = shape === item.kind
-            return (
-              <button
-                key={item.kind}
-                type="button"
-                onClick={() => onSelectShape(item.kind)}
-                className={`flex flex-col items-center justify-center gap-1.5 p-2.5 rounded-lg border transition-all ${
-                  isActive
-                    ? 'border-primary bg-primary/10 text-primary'
-                    : 'border-border bg-card/50 text-muted-foreground hover:border-primary/50 hover:text-foreground'
-                }`}
-              >
-                <svg viewBox="0 0 32 32" className="w-8 h-8 fill-current">
-                  <path d={item.thumbPath} />
-                </svg>
-                <span className="text-[11px]">{item.label}</span>
-              </button>
-            )
-          })}
-        </div>
-      )}
-
-      {subTab === 'text' && (
-        <div className="space-y-3 rounded-lg border border-border bg-card/50 p-3">
-          <div className="space-y-1.5">
-            <label className="text-xs text-muted-foreground flex items-center gap-1.5">
-              <Type className="w-3.5 h-3.5" />
-              作为形状轮廓的文字
-            </label>
-            <Input
-              value={shapeText}
-              onChange={(e) => setShapeText(e.target.value)}
-              placeholder="如 2026、LOVE、AI"
-              className="h-8 text-xs"
-            />
-          </div>
-          <div className="space-y-1">
-            <div className="flex justify-between text-xs text-muted-foreground">
-              <span>笔画加粗描边</span>
-              <span>{strokeWidth}px</span>
+          <TabsContent value="gallery" className="mt-3">
+            <div className="grid grid-cols-3 gap-2">
+              {SHAPE_ITEMS.map((item) => {
+                const isActive = shape === item.kind
+                return (
+                  <Button
+                    key={item.kind}
+                    type="button"
+                    variant={isActive ? 'secondary' : 'outline'}
+                    onClick={() => onSelectShape(item.kind)}
+                    className={`h-auto flex-col gap-1.5 py-2.5 px-2 ${
+                      isActive
+                        ? 'border-primary bg-primary/10 text-primary hover:bg-primary/15'
+                        : 'text-muted-foreground hover:text-foreground'
+                    }`}
+                  >
+                    <svg viewBox="0 0 32 32" className="size-8 fill-current">
+                      <path d={item.thumbPath} />
+                    </svg>
+                    <span className="text-[11px] font-normal">{item.label}</span>
+                  </Button>
+                )
+              })}
             </div>
-            <input
-              type="range"
-              min={0}
-              max={24}
-              step={2}
-              value={strokeWidth}
-              onChange={(e) => setStrokeWidth(Number(e.target.value))}
-              className="w-full accent-primary"
-            />
-          </div>
-          <div className="space-y-1">
-            <div className="flex justify-between text-xs text-muted-foreground">
-              <span>字间距</span>
-              <span>{letterSpacing}px</span>
-            </div>
-            <input
-              type="range"
-              min={0}
-              max={36}
-              step={2}
-              value={letterSpacing}
-              onChange={(e) => setLetterSpacing(Number(e.target.value))}
-              className="w-full accent-primary"
-            />
-          </div>
-          <label className="flex items-center gap-2 text-xs text-foreground cursor-pointer">
-            <input
-              type="checkbox"
-              checked={isTextInverted}
-              onChange={(e) => setIsTextInverted(e.target.checked)}
-              className="accent-primary"
-            />
-            反向镂空（文字外填词、文字本身留白）
-          </label>
-          <Button size="sm" className="w-full h-8 text-xs" onClick={handleApplyTextShape}>
-            使用此文字作为形状
-          </Button>
-        </div>
-      )}
+          </TabsContent>
 
-      {subTab === 'upload' && (
-        <div className="space-y-3">
-          <label className="flex flex-col items-center justify-center gap-2 p-5 border-2 border-dashed border-border rounded-lg cursor-pointer hover:border-primary/60 hover:bg-muted/30 transition-colors text-center">
-            <ImagePlus className="w-6 h-6 text-primary" />
-            <span className="text-xs font-medium text-foreground">点击上传本地形状图</span>
-            <span className="text-[11px] text-muted-foreground">
-              支持 PNG / SVG / JPG；透明底保留原图色彩，白底自动抠剪影
-            </span>
-            <input
-              type="file"
-              accept="image/png,image/svg+xml,image/jpeg,image/webp"
-              className="hidden"
-              onChange={(e) => {
-                const f = e.target.files?.[0]
-                if (isNotNil(f)) handleFileUpload(f)
-                e.currentTarget.value = ''
-              }}
-            />
-          </label>
-          {isNotNil(customShape) && (
-            <div className="rounded-lg border border-border p-3 bg-card flex items-center gap-3">
-              <img
-                src={customShape.href}
-                alt={customShape.label}
-                className="w-14 h-14 object-contain rounded border border-border bg-white shrink-0"
-              />
-              <div className="flex-1 min-w-0">
-                <div className="text-xs font-medium truncate">{customShape.label}</div>
-                <div className="text-[11px] text-muted-foreground">
-                  {customShape.mask.width} × {customShape.mask.height}
+          <TabsContent value="text" className="mt-3">
+            <Card className="py-3 gap-3 shadow-none">
+              <CardContent className="px-3.5 space-y-3.5">
+                <div className="space-y-1.5">
+                  <Label className="text-xs flex items-center gap-1.5">
+                    <Type className="size-3.5 text-muted-foreground" />
+                    作为形状轮廓的文字
+                  </Label>
+                  <Input
+                    value={shapeText}
+                    onChange={(e) => setShapeText(e.target.value)}
+                    placeholder="如 2026、LOVE、AI"
+                    className="h-8 text-xs md:text-xs"
+                  />
                 </div>
-              </div>
-              <Button
-                size="sm"
-                variant={shape === 'custom' ? 'default' : 'outline'}
-                className="h-7 text-xs"
-                onClick={() => onSelectShape('custom')}
-              >
-                {shape === 'custom' ? '使用中' : '使用'}
-              </Button>
-            </div>
-          )}
-        </div>
-      )}
 
-      {/* 遮罩滤镜区（适用于所有形状与上传图片） */}
-      <div className="pt-3 border-t border-border space-y-3">
-        <div className="text-xs font-medium text-foreground">遮罩预处理</div>
-        <div className="space-y-1">
-          <div className="flex justify-between text-xs text-muted-foreground">
-            <span>去白底亮度阈值</span>
-            <span className="tabular-nums">{Math.round(shapeThreshold * 100)}%</span>
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between">
+                    <Label className="text-xs text-muted-foreground">笔画加粗描边</Label>
+                    <Badge variant="secondary" className="font-mono text-[10px] px-1.5 py-0">
+                      {strokeWidth}px
+                    </Badge>
+                  </div>
+                  <Slider
+                    min={0}
+                    max={24}
+                    step={2}
+                    value={[strokeWidth]}
+                    onValueChange={([v]) => setStrokeWidth(v)}
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between">
+                    <Label className="text-xs text-muted-foreground">字间距</Label>
+                    <Badge variant="secondary" className="font-mono text-[10px] px-1.5 py-0">
+                      {letterSpacing}px
+                    </Badge>
+                  </div>
+                  <Slider
+                    min={0}
+                    max={36}
+                    step={2}
+                    value={[letterSpacing]}
+                    onValueChange={([v]) => setLetterSpacing(v)}
+                  />
+                </div>
+
+                <div className="flex items-center justify-between gap-2 pt-1">
+                  <Label htmlFor="wc-text-invert" className="text-xs cursor-pointer">
+                    反向镂空（文字外填词、文字本身留白）
+                  </Label>
+                  <Switch
+                    id="wc-text-invert"
+                    checked={isTextInverted}
+                    onCheckedChange={setIsTextInverted}
+                  />
+                </div>
+
+                <Button size="sm" className="w-full h-8 text-xs" onClick={handleApplyTextShape}>
+                  使用此文字作为形状
+                </Button>
+              </CardContent>
+            </Card>
+          </TabsContent>
+
+          <TabsContent value="upload" className="mt-3 space-y-3">
+            <Card className="border-dashed border-2 shadow-none py-5 hover:border-primary/60 transition-colors">
+              <CardContent className="px-4 flex flex-col items-center gap-2 text-center">
+                <ImagePlus className="size-6 text-primary" />
+                <div className="text-xs font-medium text-foreground">上传本地形状图片</div>
+                <p className="text-[11px] text-muted-foreground leading-relaxed">
+                  支持 PNG / SVG / JPG；透明底保留原图色彩，白底自动抠剪影
+                </p>
+                <Button
+                  type="button"
+                  size="xs"
+                  variant="outline"
+                  className="mt-1"
+                  onClick={() => fileInputRef.current?.click()}
+                >
+                  选择图片文件
+                </Button>
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept="image/png,image/svg+xml,image/jpeg,image/webp"
+                  className="sr-only"
+                  onChange={(e) => {
+                    const f = e.target.files?.[0]
+                    if (isNotNil(f)) handleFileUpload(f)
+                    e.currentTarget.value = ''
+                  }}
+                />
+              </CardContent>
+            </Card>
+
+            {isNotNil(customShape) && (
+              <Card className="py-2.5 shadow-none">
+                <CardContent className="px-3 flex items-center gap-3">
+                  <img
+                    src={customShape.href}
+                    alt={customShape.label}
+                    className="size-12 object-contain rounded border border-border bg-white shrink-0"
+                  />
+                  <div className="flex-1 min-w-0">
+                    <div className="text-xs font-medium truncate">{customShape.label}</div>
+                    <div className="text-[11px] text-muted-foreground tabular-nums">
+                      {customShape.mask.width} × {customShape.mask.height}
+                    </div>
+                  </div>
+                  <Button
+                    size="xs"
+                    variant={shape === 'custom' ? 'default' : 'outline'}
+                    onClick={() => onSelectShape('custom')}
+                  >
+                    {shape === 'custom' ? '使用中' : '使用'}
+                  </Button>
+                </CardContent>
+              </Card>
+            )}
+          </TabsContent>
+        </Tabs>
+
+        <Separator />
+
+        {/* 遮罩预处理 */}
+        <div className="space-y-3.5">
+          <Label className="text-xs font-semibold">遮罩预处理</Label>
+
+          <div className="space-y-2">
+            <div className="flex items-center justify-between">
+              <Label className="text-xs text-muted-foreground">去白底亮度阈值</Label>
+              <Badge variant="secondary" className="font-mono text-[10px] px-1.5 py-0">
+                {Math.round(shapeThreshold * 100)}%
+              </Badge>
+            </div>
+            <Slider
+              min={30}
+              max={100}
+              step={5}
+              value={[Math.round(shapeThreshold * 100)]}
+              onValueChange={([v]) => onThresholdChange(v / 100)}
+            />
           </div>
-          <input
-            type="range"
-            min={0.3}
-            max={1}
-            step={0.05}
-            value={shapeThreshold}
-            onChange={(e) => onThresholdChange(Number(e.target.value))}
-            className="w-full accent-primary"
-          />
-        </div>
-        <div className="space-y-1">
-          <div className="flex justify-between text-xs text-muted-foreground">
-            <span>Canny 边缘镂空（0 = 关闭）</span>
-            <span className="tabular-nums">{shapeEdges}</span>
+
+          <div className="space-y-2">
+            <div className="flex items-center justify-between">
+              <Label className="text-xs text-muted-foreground">Canny 边缘镂空（0 = 关闭）</Label>
+              <Badge variant="secondary" className="font-mono text-[10px] px-1.5 py-0">
+                {shapeEdges}
+              </Badge>
+            </div>
+            <Slider
+              min={0}
+              max={17}
+              step={1}
+              value={[shapeEdges]}
+              onValueChange={([v]) => onEdgesChange(v)}
+            />
           </div>
-          <input
-            type="range"
-            min={0}
-            max={17}
-            step={1}
-            value={shapeEdges}
-            onChange={(e) => onEdgesChange(Number(e.target.value))}
-            className="w-full accent-primary"
-          />
+
+          <div className="flex items-center justify-between gap-2 pt-0.5">
+            <Label htmlFor="wc-shape-negative" className="text-xs cursor-pointer">
+              反相遮罩（在形状外部排词）
+            </Label>
+            <Switch
+              id="wc-shape-negative"
+              checked={isShapeNegative}
+              onCheckedChange={onNegativeChange}
+            />
+          </div>
         </div>
-        <label className="flex items-center gap-2 text-xs text-foreground cursor-pointer">
-          <input
-            type="checkbox"
-            checked={isShapeNegative}
-            onChange={(e) => onNegativeChange(e.target.checked)}
-            className="accent-primary"
-          />
-          反相遮罩（在形状外部排词）
-        </label>
       </div>
-    </div>
+    </ScrollArea>
   )
 }

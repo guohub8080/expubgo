@@ -1,13 +1,22 @@
 /**
- * 左侧「配置」面板：计算模式、大小、背景色/透明、文字配色（默认/多套颜色组+自定义/渐变色）、
- * 单词间距、镂空防钻词（fillCounters）、占用间隙、单词数量、遮罩透明度、颜色突出程度与旋转角度。
+ * 左侧「配置」面板（全 shadcn/ui 改造）：
+ * - Tabs / Slider / Switch / Button / Badge / Card / Input / Label / Separator / ScrollArea / ColorPickerButton。
  */
 import { useState } from 'react'
 import { Plus, X } from 'lucide-react'
+import { Badge } from '@shadcn/components/ui/badge'
 import { Button } from '@shadcn/components/ui/button'
+import { Card, CardContent } from '@shadcn/components/ui/card'
 import { Input } from '@shadcn/components/ui/input'
+import { Label } from '@shadcn/components/ui/label'
+import { ScrollArea } from '@shadcn/components/ui/scroll-area'
+import { Separator } from '@shadcn/components/ui/separator'
+import { Slider } from '@shadcn/components/ui/slider'
+import { Switch } from '@shadcn/components/ui/switch'
+import { Tabs, TabsList, TabsTrigger } from '@shadcn/components/ui/tabs'
 import { PALETTE_PRESETS, QUICK_BG_COLORS } from '../presets'
 import type { AngleMode, CalcMode, ColorMode, GapMode, WordsCountMode } from '../types'
+import { ColorPickerButton } from './ColorPickerButton'
 
 interface ConfigPanelProps {
   calcMode: CalcMode
@@ -46,13 +55,6 @@ interface ConfigPanelProps {
   onAngleModeChange: (v: AngleMode) => void
   onAngleSetChange: (v: number[]) => void
 }
-
-const pillBtn = (isActive: boolean) =>
-  `px-2.5 py-1 text-xs rounded-md border transition-colors ${
-    isActive
-      ? 'border-primary bg-primary text-primary-foreground font-medium'
-      : 'border-border bg-muted/40 text-foreground hover:border-primary/60'
-  }`
 
 export function ConfigPanel({
   calcMode,
@@ -105,369 +107,391 @@ export function ConfigPanel({
   }
 
   return (
-    <div className="p-3.5 space-y-4 overflow-y-auto h-full">
-      {/* 计算模式 + 大小 */}
-      <div className="space-y-2">
-        <div className="text-xs font-medium text-foreground">计算模式</div>
-        <div className="grid grid-cols-3 gap-1.5">
-          {(
-            [
-              ['default', '默认'],
-              ['strict', '严格比例'],
-              ['max', '大小相近'],
-            ] as const
-          ).map(([m, label]) => (
-            <button key={m} type="button" className={pillBtn(calcMode === m)} onClick={() => onCalcModeChange(m)}>
-              {label}
-            </button>
-          ))}
-        </div>
-        <div className="flex items-center gap-2 pt-0.5">
-          <span className="text-[11px] text-muted-foreground">小</span>
-          <input
-            type="range"
-            min={0.35}
-            max={1.25}
-            step={0.05}
-            value={sizeScale}
-            onChange={(e) => onSizeScaleChange(Number(e.target.value))}
-            className="flex-1 accent-primary"
-          />
-          <span className="text-[11px] text-muted-foreground">大</span>
-          <span className="text-[11px] font-mono tabular-nums w-9 text-right text-muted-foreground">
-            {Math.round(sizeScale * 100)}%
-          </span>
-        </div>
-      </div>
+    <ScrollArea className="h-full">
+      <div className="p-3.5 space-y-4">
+        {/* 计算模式 + 大小 */}
+        <div className="space-y-2.5">
+          <Label className="text-xs font-semibold">计算模式</Label>
+          <Tabs value={calcMode} onValueChange={(v) => onCalcModeChange(v as CalcMode)}>
+            <TabsList className="w-full grid grid-cols-3 h-8">
+              <TabsTrigger value="default" className="text-xs py-1">
+                默认
+              </TabsTrigger>
+              <TabsTrigger value="strict" className="text-xs py-1">
+                严格比例
+              </TabsTrigger>
+              <TabsTrigger value="max" className="text-xs py-1">
+                大小相近
+              </TabsTrigger>
+            </TabsList>
+          </Tabs>
 
-      {/* 背景色 */}
-      <div className="space-y-2 pt-2 border-t border-border/70">
-        <div className="flex items-center justify-between">
-          <span className="text-xs font-medium text-foreground">画布背景</span>
-          <label className="flex items-center gap-1.5 text-xs text-muted-foreground cursor-pointer">
-            <input
-              type="checkbox"
-              checked={isBgTransparent}
-              onChange={(e) => onBgTransparentChange(e.target.checked)}
-              className="accent-primary"
-            />
-            透明底
-          </label>
-        </div>
-        <div className="flex items-center gap-1.5 flex-wrap">
-          {QUICK_BG_COLORS.map((c) => (
-            <button
-              key={c}
-              type="button"
-              disabled={isBgTransparent}
-              onClick={() => onBgChange(c)}
-              className={`w-6 h-6 rounded border transition-transform disabled:opacity-40 ${
-                !isBgTransparent && bg.toLowerCase() === c
-                  ? 'ring-2 ring-primary ring-offset-1 scale-105'
-                  : 'border-border'
-              }`}
-              style={{ backgroundColor: c }}
-              title={c}
-            />
-          ))}
-          <input
-            type="color"
-            value={bg}
-            disabled={isBgTransparent}
-            onChange={(e) => onBgChange(e.target.value)}
-            className="w-7 h-6 rounded border border-border cursor-pointer disabled:opacity-40"
-            title="自定义背景色"
-          />
-        </div>
-      </div>
-
-      {/* 文字颜色 */}
-      <div className="space-y-2.5 pt-2 border-t border-border/70">
-        <div className="text-xs font-medium text-foreground">文字颜色</div>
-        <div className="grid grid-cols-3 gap-1.5">
-          {(
-            [
-              ['colors', '颜色组'],
-              ['gradient', '渐变色'],
-              ['default', '形状取色'],
-            ] as const
-          ).map(([m, label]) => (
-            <button key={m} type="button" className={pillBtn(colorMode === m)} onClick={() => onColorModeChange(m)}>
-              {label}
-            </button>
-          ))}
-        </div>
-
-        {colorMode === 'colors' && (
-          <div className="space-y-2.5">
-            {/* 当前自定义色条 */}
-            <div className="flex items-center gap-1 flex-wrap">
-              {palette.map((c, idx) => (
-                <span
-                  key={`${c}-${idx}`}
-                  className="group relative inline-flex items-center justify-center w-6 h-6 rounded border border-border/70"
-                  style={{ backgroundColor: c }}
-                  title={c}
-                >
-                  {palette.length > 1 && (
-                    <button
-                      type="button"
-                      onClick={() => onPaletteChange(palette.filter((_, i) => i !== idx))}
-                      className="opacity-0 group-hover:opacity-100 absolute -top-1.5 -right-1.5 w-3.5 h-3.5 rounded-full bg-destructive text-white flex items-center justify-center"
-                    >
-                      <X className="w-2.5 h-2.5" />
-                    </button>
-                  )}
-                </span>
-              ))}
-              <input
-                type="color"
-                value={newPaletteColor}
-                onChange={(e) => setNewPaletteColor(e.target.value)}
-                className="w-6 h-6 rounded border border-border cursor-pointer ml-1"
-              />
-              <Button
-                size="sm"
-                variant="outline"
-                className="h-6 px-1.5 text-[11px]"
-                onClick={() => onPaletteChange([...palette, newPaletteColor])}
-              >
-                <Plus className="w-3 h-3" />
-              </Button>
+          <div className="space-y-2 pt-1">
+            <div className="flex items-center justify-between">
+              <Label className="text-xs text-muted-foreground">字号缩放</Label>
+              <Badge variant="secondary" className="font-mono text-[10px] px-1.5 py-0">
+                {Math.round(sizeScale * 100)}%
+              </Badge>
             </div>
+            <Slider
+              min={35}
+              max={125}
+              step={5}
+              value={[Math.round(sizeScale * 100)]}
+              onValueChange={([v]) => onSizeScaleChange(v / 100)}
+            />
+          </div>
+        </div>
 
-            {/* 8 套预设色盘 */}
-            <div className="grid grid-cols-2 gap-1.5">
-              {PALETTE_PRESETS.map((preset) => (
-                <button
-                  key={preset.id}
+        <Separator />
+
+        {/* 背景色 */}
+        <div className="space-y-2.5">
+          <div className="flex items-center justify-between">
+            <Label className="text-xs font-semibold">画布背景</Label>
+            <div className="flex items-center gap-2">
+              <Label htmlFor="wc-bg-transparent" className="text-xs text-muted-foreground cursor-pointer">
+                透明底
+              </Label>
+              <Switch
+                id="wc-bg-transparent"
+                checked={isBgTransparent}
+                onCheckedChange={onBgTransparentChange}
+              />
+            </div>
+          </div>
+
+          <div className="flex items-center gap-1.5 flex-wrap">
+            {QUICK_BG_COLORS.map((c) => {
+              const isSelected = !isBgTransparent && bg.toLowerCase() === c
+              return (
+                <Button
+                  key={c}
                   type="button"
-                  onClick={() => onPaletteChange([...preset.colors])}
-                  className="rounded-md border border-border p-1.5 hover:border-primary/70 transition-colors text-left space-y-1 bg-card/50"
+                  variant="outline"
+                  size="icon-xs"
+                  disabled={isBgTransparent}
+                  onClick={() => onBgChange(c)}
+                  title={c}
+                  className={`size-6 p-0.5 ${isSelected ? 'ring-2 ring-primary ring-offset-1' : ''}`}
                 >
-                  <div className="flex h-3.5 rounded overflow-hidden">
-                    {preset.colors.map((c) => (
-                      <span key={c} className="flex-1" style={{ backgroundColor: c }} />
-                    ))}
-                  </div>
-                  <div className="text-[10px] text-muted-foreground">{preset.name}</div>
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
-
-        {colorMode === 'gradient' && (
-          <div className="space-y-2 rounded-md border border-border p-2.5 bg-muted/20">
-            <div className="flex items-center gap-2 text-xs">
-              <span className="text-muted-foreground">起止色</span>
-              <input
-                type="color"
-                value={gradientFrom}
-                onChange={(e) => onGradientChange({ from: e.target.value })}
-                className="w-8 h-6 rounded border border-border cursor-pointer"
-              />
-              <span className="text-muted-foreground">→</span>
-              <input
-                type="color"
-                value={gradientTo}
-                onChange={(e) => onGradientChange({ to: e.target.value })}
-                className="w-8 h-6 rounded border border-border cursor-pointer"
-              />
-              <span className="ml-auto font-mono text-[11px] tabular-nums">{gradientDeg}°</span>
-            </div>
-            <input
-              type="range"
-              min={0}
-              max={360}
-              step={15}
-              value={gradientDeg}
-              onChange={(e) => onGradientChange({ deg: Number(e.target.value) })}
-              className="w-full accent-primary"
+                  <span
+                    className="block w-full h-full rounded-[3px] border border-border/50"
+                    style={{ backgroundColor: c }}
+                  />
+                </Button>
+              )
+            })}
+            <ColorPickerButton
+              value={bg}
+              disabled={isBgTransparent}
+              title="自定义画布背景色"
+              onChange={onBgChange}
             />
           </div>
-        )}
-      </div>
-
-      {/* 单词间距 + 镂空防钻词 + 占用间隙 */}
-      <div className="space-y-3 pt-2 border-t border-border/70">
-        <div className="space-y-1">
-          <div className="flex justify-between text-xs">
-            <span className="font-medium text-foreground">单词间距</span>
-            <span className="text-muted-foreground font-mono tabular-nums">
-              {Math.round(density * 100)}%
-            </span>
-          </div>
-          <input
-            type="range"
-            min={0}
-            max={0.5}
-            step={0.05}
-            value={density}
-            onChange={(e) => onDensityChange(Number(e.target.value))}
-            className="w-full accent-primary"
-          />
         </div>
 
-        <label className="flex items-center gap-2 text-xs text-foreground cursor-pointer">
-          <input
-            type="checkbox"
-            checked={isFillCounters}
-            onChange={(e) => onFillCountersChange(e.target.checked)}
-            className="accent-primary"
-          />
-          禁止在文字镂空处放词（O / 口 / 回内部）
-        </label>
+        <Separator />
 
-        <div className="space-y-1.5">
-          <div className="text-xs font-medium text-foreground">占用间隙</div>
-          <div className="grid grid-cols-2 gap-1.5">
-            <button
-              type="button"
-              className={pillBtn(gapMode === 'default')}
-              onClick={() => onGapModeChange('default')}
-            >
-              默认（紧凑轮廓）
-            </button>
-            <button
-              type="button"
-              className={pillBtn(gapMode === 'solo')}
-              onClick={() => onGapModeChange('solo')}
-            >
-              独立文字（外接框）
-            </button>
+        {/* 文字颜色 */}
+        <div className="space-y-2.5">
+          <Label className="text-xs font-semibold">文字颜色</Label>
+          <Tabs value={colorMode} onValueChange={(v) => onColorModeChange(v as ColorMode)}>
+            <TabsList className="w-full grid grid-cols-3 h-8">
+              <TabsTrigger value="colors" className="text-xs py-1">
+                颜色组
+              </TabsTrigger>
+              <TabsTrigger value="gradient" className="text-xs py-1">
+                渐变色
+              </TabsTrigger>
+              <TabsTrigger value="default" className="text-xs py-1">
+                形状取色
+              </TabsTrigger>
+            </TabsList>
+          </Tabs>
+
+          {colorMode === 'colors' && (
+            <div className="space-y-3 pt-0.5">
+              {/* 当前自定义色条 */}
+              <div className="flex items-center gap-1.5 flex-wrap">
+                {palette.map((c, idx) => (
+                  <div key={`${c}-${idx}`} className="group relative">
+                    <span
+                      className="block size-6 rounded-md border border-border/80 shadow-xs"
+                      style={{ backgroundColor: c }}
+                      title={c}
+                    />
+                    {palette.length > 1 && (
+                      <Button
+                        type="button"
+                        variant="destructive"
+                        size="icon-xs"
+                        onClick={() => onPaletteChange(palette.filter((_, i) => i !== idx))}
+                        className="opacity-0 group-hover:opacity-100 absolute -top-1.5 -right-1.5 size-4 rounded-full p-0"
+                        title="移除此颜色"
+                      >
+                        <X className="size-2.5" />
+                      </Button>
+                    )}
+                  </div>
+                ))}
+                <ColorPickerButton
+                  value={newPaletteColor}
+                  title="选择待添加颜色"
+                  onChange={setNewPaletteColor}
+                />
+                <Button
+                  type="button"
+                  size="xs"
+                  variant="outline"
+                  className="h-6 px-2 text-[11px]"
+                  onClick={() => onPaletteChange([...palette, newPaletteColor])}
+                >
+                  <Plus className="size-3" />
+                  加入
+                </Button>
+              </div>
+
+              {/* 8 套预设色盘 */}
+              <div className="grid grid-cols-2 gap-1.5">
+                {PALETTE_PRESETS.map((preset) => (
+                  <Button
+                    key={preset.id}
+                    type="button"
+                    variant="outline"
+                    onClick={() => onPaletteChange([...preset.colors])}
+                    className="h-auto p-1.5 flex-col items-stretch gap-1 shadow-none"
+                  >
+                    <div className="flex h-3.5 w-full rounded-xs overflow-hidden">
+                      {preset.colors.map((c) => (
+                        <span key={c} className="flex-1" style={{ backgroundColor: c }} />
+                      ))}
+                    </div>
+                    <span className="text-[11px] font-normal text-muted-foreground text-left">
+                      {preset.name}
+                    </span>
+                  </Button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {colorMode === 'gradient' && (
+            <Card className="py-2.5 shadow-none bg-muted/20">
+              <CardContent className="px-3 space-y-2.5">
+                <div className="flex items-center gap-2 text-xs">
+                  <Label className="text-xs text-muted-foreground">起止色</Label>
+                  <ColorPickerButton
+                    value={gradientFrom}
+                    title="渐变起始色"
+                    onChange={(hex) => onGradientChange({ from: hex })}
+                  />
+                  <span className="text-muted-foreground">→</span>
+                  <ColorPickerButton
+                    value={gradientTo}
+                    title="渐变结束色"
+                    onChange={(hex) => onGradientChange({ to: hex })}
+                  />
+                  <Badge variant="secondary" className="ml-auto font-mono text-[10px] px-1.5 py-0">
+                    {gradientDeg}°
+                  </Badge>
+                </div>
+                <Slider
+                  min={0}
+                  max={360}
+                  step={15}
+                  value={[gradientDeg]}
+                  onValueChange={([v]) => onGradientChange({ deg: v })}
+                />
+              </CardContent>
+            </Card>
+          )}
+        </div>
+
+        <Separator />
+
+        {/* 单词间距 + 镂空防钻词 + 占用间隙 */}
+        <div className="space-y-3.5">
+          <div className="space-y-2">
+            <div className="flex items-center justify-between">
+              <Label className="text-xs font-semibold">单词间距</Label>
+              <Badge variant="secondary" className="font-mono text-[10px] px-1.5 py-0">
+                {Math.round(density * 100)}%
+              </Badge>
+            </div>
+            <Slider
+              min={0}
+              max={50}
+              step={5}
+              value={[Math.round(density * 100)]}
+              onValueChange={([v]) => onDensityChange(v / 100)}
+            />
+          </div>
+
+          <div className="flex items-center justify-between gap-2">
+            <Label htmlFor="wc-fill-counters" className="text-xs cursor-pointer">
+              禁止在文字镂空处放词（O / 口 / 回内部）
+            </Label>
+            <Switch
+              id="wc-fill-counters"
+              checked={isFillCounters}
+              onCheckedChange={onFillCountersChange}
+            />
+          </div>
+
+          <div className="space-y-1.5">
+            <Label className="text-xs font-semibold">占用间隙</Label>
+            <Tabs value={gapMode} onValueChange={(v) => onGapModeChange(v as GapMode)}>
+              <TabsList className="w-full grid grid-cols-2 h-8">
+                <TabsTrigger value="default" className="text-xs py-1">
+                  默认（紧凑轮廓）
+                </TabsTrigger>
+                <TabsTrigger value="solo" className="text-xs py-1">
+                  独立文字（外接框）
+                </TabsTrigger>
+              </TabsList>
+            </Tabs>
           </div>
         </div>
-      </div>
 
-      {/* 单词数量 */}
-      <div className="space-y-2 pt-2 border-t border-border/70">
-        <div className="text-xs font-medium text-foreground">单词数量</div>
-        <div className="flex items-center gap-1.5">
-          {(
-            [
-              ['auto', '自动'],
-              ['keep', '保持'],
-              ['custom', '自定义'],
-            ] as const
-          ).map(([m, label]) => (
-            <button
-              key={m}
-              type="button"
-              className={pillBtn(wordsMode === m)}
-              onClick={() => {
+        <Separator />
+
+        {/* 单词数量 */}
+        <div className="space-y-2">
+          <Label className="text-xs font-semibold">单词数量</Label>
+          <div className="flex items-center gap-2">
+            <Tabs
+              value={wordsMode}
+              onValueChange={(v) => {
+                const m = v as WordsCountMode
                 if (m === 'keep' && placedCount > 0) onWordsCustomChange(placedCount)
                 onWordsModeChange(m)
               }}
+              className="flex-1"
             >
-              {label}
-            </button>
-          ))}
-          <Input
-            type="number"
-            min={5}
-            max={500}
-            value={wordsMode === 'custom' ? wordsCustom : placedCount}
-            disabled={wordsMode !== 'custom'}
-            onChange={(e) => {
-              const v = Number.parseInt(e.target.value, 10)
-              if (!Number.isNaN(v)) onWordsCustomChange(Math.max(5, Math.min(500, v)))
-            }}
-            className="w-16 h-7 text-xs text-center ml-auto tabular-nums"
-          />
+              <TabsList className="w-full grid grid-cols-3 h-8">
+                <TabsTrigger value="auto" className="text-xs py-1">
+                  自动
+                </TabsTrigger>
+                <TabsTrigger value="keep" className="text-xs py-1">
+                  保持
+                </TabsTrigger>
+                <TabsTrigger value="custom" className="text-xs py-1">
+                  自定义
+                </TabsTrigger>
+              </TabsList>
+            </Tabs>
+            <Input
+              type="number"
+              min={5}
+              max={500}
+              value={wordsMode === 'custom' ? wordsCustom : placedCount}
+              disabled={wordsMode !== 'custom'}
+              onChange={(e) => {
+                const v = Number.parseInt(e.target.value, 10)
+                if (!Number.isNaN(v)) onWordsCustomChange(Math.max(5, Math.min(500, v)))
+              }}
+              className="w-16 h-8 text-xs md:text-xs text-center tabular-nums"
+            />
+          </div>
         </div>
-      </div>
 
-      {/* 遮罩透明度 & 颜色突出程度 */}
-      <div className="space-y-3 pt-2 border-t border-border/70">
-        <div className="space-y-1">
-          <div className="flex justify-between text-xs">
-            <span className="font-medium text-foreground">遮罩透明度</span>
-            <span className="text-muted-foreground font-mono tabular-nums">
-              {Math.round(maskOpacity * 100)}%
-            </span>
-          </div>
-          <input
-            type="range"
-            min={0}
-            max={1}
-            step={0.05}
-            value={maskOpacity}
-            onChange={(e) => onMaskOpacityChange(Number(e.target.value))}
-            className="w-full accent-primary"
-          />
-        </div>
-        <div className="space-y-1">
-          <div className="flex justify-between text-xs">
-            <span className="font-medium text-foreground">颜色突出程度</span>
-            <span className="text-muted-foreground font-mono tabular-nums">{emphasis}</span>
-          </div>
-          <input
-            type="range"
-            min={0}
-            max={100}
-            step={5}
-            value={emphasis}
-            onChange={(e) => onEmphasisChange(Number(e.target.value))}
-            className="w-full accent-primary"
-          />
-        </div>
-      </div>
+        <Separator />
 
-      {/* 旋转角度 */}
-      <div className="space-y-2 pt-2 border-t border-border/70">
-        <div className="text-xs font-medium text-foreground">旋转角度</div>
-        <div className="grid grid-cols-3 gap-1.5">
-          {(
-            [
-              ['zero', '不旋转'],
-              ['random', '随机'],
-              ['custom', '自定义'],
-            ] as const
-          ).map(([m, label]) => (
-            <button key={m} type="button" className={pillBtn(angleMode === m)} onClick={() => onAngleModeChange(m)}>
-              {label}
-            </button>
-          ))}
-        </div>
-        {angleMode === 'custom' && (
-          <div className="space-y-2 pt-1">
-            <div className="flex items-center gap-1.5 flex-wrap">
-              {[0, -45, 45, 90, -90].map((deg) => {
-                const isSelected = angleSet.includes(deg)
-                return (
-                  <button
-                    key={deg}
-                    type="button"
-                    className={pillBtn(isSelected)}
-                    onClick={() =>
-                      onAngleSetChange(
-                        isSelected ? angleSet.filter((x) => x !== deg) : [...angleSet, deg],
-                      )
-                    }
-                  >
-                    {deg}°
-                  </button>
-                )
-              })}
+        {/* 遮罩透明度 & 颜色突出程度 */}
+        <div className="space-y-3.5">
+          <div className="space-y-2">
+            <div className="flex items-center justify-between">
+              <Label className="text-xs font-semibold">遮罩透明度</Label>
+              <Badge variant="secondary" className="font-mono text-[10px] px-1.5 py-0">
+                {Math.round(maskOpacity * 100)}%
+              </Badge>
             </div>
-            <div className="flex items-center gap-1.5">
-              <Input
-                value={customAngleInput}
-                onChange={(e) => setCustomAngleInput(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter') handleAddAngle()
-                }}
-                placeholder="输入角度 (-90~90)"
-                className="h-7 text-xs flex-1"
-              />
-              <Button size="sm" variant="outline" className="h-7 text-xs px-2" onClick={handleAddAngle}>
-                添加
-              </Button>
-            </div>
+            <Slider
+              min={0}
+              max={100}
+              step={5}
+              value={[Math.round(maskOpacity * 100)]}
+              onValueChange={([v]) => onMaskOpacityChange(v / 100)}
+            />
           </div>
-        )}
+
+          <div className="space-y-2">
+            <div className="flex items-center justify-between">
+              <Label className="text-xs font-semibold">颜色突出程度</Label>
+              <Badge variant="secondary" className="font-mono text-[10px] px-1.5 py-0">
+                {emphasis}
+              </Badge>
+            </div>
+            <Slider
+              min={0}
+              max={100}
+              step={5}
+              value={[emphasis]}
+              onValueChange={([v]) => onEmphasisChange(v)}
+            />
+          </div>
+        </div>
+
+        <Separator />
+
+        {/* 旋转角度 */}
+        <div className="space-y-2.5">
+          <Label className="text-xs font-semibold">旋转角度</Label>
+          <Tabs value={angleMode} onValueChange={(v) => onAngleModeChange(v as AngleMode)}>
+            <TabsList className="w-full grid grid-cols-3 h-8">
+              <TabsTrigger value="zero" className="text-xs py-1">
+                不旋转
+              </TabsTrigger>
+              <TabsTrigger value="random" className="text-xs py-1">
+                随机
+              </TabsTrigger>
+              <TabsTrigger value="custom" className="text-xs py-1">
+                自定义
+              </TabsTrigger>
+            </TabsList>
+          </Tabs>
+
+          {angleMode === 'custom' && (
+            <div className="space-y-2 pt-1">
+              <div className="flex items-center gap-1.5 flex-wrap">
+                {[0, -45, 45, 90, -90].map((deg) => {
+                  const isSelected = angleSet.includes(deg)
+                  return (
+                    <Button
+                      key={deg}
+                      type="button"
+                      size="xs"
+                      variant={isSelected ? 'default' : 'outline'}
+                      onClick={() =>
+                        onAngleSetChange(
+                          isSelected ? angleSet.filter((x) => x !== deg) : [...angleSet, deg],
+                        )
+                      }
+                    >
+                      {deg}°
+                    </Button>
+                  )
+                })}
+              </div>
+              <div className="flex items-center gap-1.5">
+                <Input
+                  value={customAngleInput}
+                  onChange={(e) => setCustomAngleInput(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') handleAddAngle()
+                  }}
+                  placeholder="输入角度 (-90~90)"
+                  className="h-8 text-xs md:text-xs flex-1"
+                />
+                <Button size="sm" variant="outline" className="h-8 text-xs px-2.5" onClick={handleAddAngle}>
+                  添加
+                </Button>
+              </div>
+            </div>
+          )}
+        </div>
       </div>
-    </div>
+    </ScrollArea>
   )
 }

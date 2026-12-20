@@ -1,10 +1,14 @@
 /**
- * 导入单词弹窗：简单词表粘贴 + 浏览器原生 Intl.Segmenter 离线中文智能分词 + CSV/TXT 本地文件导入。
+ * 导入单词弹窗（全 shadcn/ui 改造）：
+ * - Dialog / Tabs / Textarea / Checkbox / Label / Input / Card / Badge / ScrollArea / Button。
  */
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { FileText, Sparkles, Upload } from 'lucide-react'
 import { isNotNil } from 'es-toolkit/predicate'
+import { Badge } from '@shadcn/components/ui/badge'
 import { Button } from '@shadcn/components/ui/button'
+import { Card, CardContent } from '@shadcn/components/ui/card'
+import { Checkbox } from '@shadcn/components/ui/checkbox'
 import {
   Dialog,
   DialogContent,
@@ -14,6 +18,10 @@ import {
   DialogTitle,
 } from '@shadcn/components/ui/dialog'
 import { Input } from '@shadcn/components/ui/input'
+import { Label } from '@shadcn/components/ui/label'
+import { ScrollArea } from '@shadcn/components/ui/scroll-area'
+import { Tabs, TabsList, TabsTrigger } from '@shadcn/components/ui/tabs'
+import { Textarea } from '@shadcn/components/ui/textarea'
 import { parseImportedWords, type OfflineSegmentOptions } from '../presets'
 
 interface ImportWordsDialogProps {
@@ -37,6 +45,7 @@ export function ImportWordsDialog({
   onOpenChange,
   onConfirmImport,
 }: ImportWordsDialogProps) {
+  const fileInputRef = useRef<HTMLInputElement>(null)
   const [tab, setTab] = useState<ImportTab>('simple')
   const [rawText, setRawText] = useState('')
   const [isMergeDuplicates, setIsMergeDuplicates] = useState(true)
@@ -79,7 +88,8 @@ export function ImportWordsDialog({
     maxLength,
   ])
 
-  const handleTabSwitch = (next: ImportTab) => {
+  const handleTabSwitch = (raw: string) => {
+    const next = raw as ImportTab
     setTab(next)
     if (next === 'segment') {
       setIsLimitLength(true)
@@ -114,77 +124,82 @@ export function ImportWordsDialog({
           </DialogDescription>
         </DialogHeader>
 
-        {/* 模式切换 */}
-        <div className="grid grid-cols-3 gap-1.5 rounded-lg bg-muted p-1">
-          {(
-            [
-              ['simple', '简单导入', FileText],
-              ['segment', '智能分词', Sparkles],
-              ['file', 'CSV / TXT 文件', Upload],
-            ] as const
-          ).map(([key, label, Icon]) => (
-            <button
-              key={key}
-              type="button"
-              onClick={() => handleTabSwitch(key)}
-              className={`flex items-center justify-center gap-1.5 py-1.5 text-xs rounded-md transition-colors ${
-                tab === key
-                  ? 'bg-background text-foreground font-medium shadow-xs'
-                  : 'text-muted-foreground hover:text-foreground'
-              }`}
-            >
-              <Icon className="w-3.5 h-3.5" />
-              {label}
-            </button>
-          ))}
-        </div>
+        {/* shadcn Tabs 模式切换 */}
+        <Tabs value={tab} onValueChange={handleTabSwitch}>
+          <TabsList className="w-full grid grid-cols-3 h-9">
+            <TabsTrigger value="simple" className="text-xs gap-1.5">
+              <FileText className="size-3.5" />
+              简单导入
+            </TabsTrigger>
+            <TabsTrigger value="segment" className="text-xs gap-1.5">
+              <Sparkles className="size-3.5" />
+              智能分词
+            </TabsTrigger>
+            <TabsTrigger value="file" className="text-xs gap-1.5">
+              <Upload className="size-3.5" />
+              CSV / TXT 文件
+            </TabsTrigger>
+          </TabsList>
+        </Tabs>
 
         {/* 文件选择区 */}
         {tab === 'file' && (
-          <label className="flex items-center justify-between gap-3 px-4 py-3 border-2 border-dashed border-border rounded-lg cursor-pointer hover:border-primary/60 hover:bg-muted/30 transition-colors">
-            <div className="space-y-0.5">
-              <div className="text-xs font-medium text-foreground">
-                {isNotNil(loadedFileName) ? `已载入：${loadedFileName}` : '选择本地 .csv 或 .txt 词表文件'}
+          <Card className="border-dashed border-2 py-3 shadow-none hover:border-primary/60 transition-colors">
+            <CardContent className="px-4 flex items-center justify-between gap-3">
+              <div className="space-y-0.5 min-w-0">
+                <div className="text-xs font-medium text-foreground truncate">
+                  {isNotNil(loadedFileName)
+                    ? `已载入：${loadedFileName}`
+                    : '选择本地 .csv 或 .txt 词表文件'}
+                </div>
+                <div className="text-[11px] text-muted-foreground">
+                  支持 UTF-8 编码，每行「词语,词频」或「词语 词频」
+                </div>
               </div>
-              <div className="text-[11px] text-muted-foreground">
-                支持 UTF-8 编码，每行「词语,词频」或「词语 词频」
-              </div>
-            </div>
-            <span className="px-2.5 py-1 rounded-md bg-primary text-primary-foreground text-xs shrink-0">
-              浏览文件
-            </span>
-            <input
-              type="file"
-              accept=".csv,.txt,text/csv,text/plain"
-              className="hidden"
-              onChange={(e) => {
-                const file = e.target.files?.[0]
-                if (isNotNil(file)) handleReadFile(file)
-                e.currentTarget.value = ''
-              }}
-            />
-          </label>
+              <Button
+                type="button"
+                size="xs"
+                className="shrink-0"
+                onClick={() => fileInputRef.current?.click()}
+              >
+                浏览文件
+              </Button>
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept=".csv,.txt,text/csv,text/plain"
+                className="sr-only"
+                onChange={(e) => {
+                  const file = e.target.files?.[0]
+                  if (isNotNil(file)) handleReadFile(file)
+                  e.currentTarget.value = ''
+                }}
+              />
+            </CardContent>
+          </Card>
         )}
 
-        {/* 文本输入区 */}
+        {/* shadcn Textarea 文本输入区 */}
         <div className="space-y-1.5">
           <div className="flex items-center justify-between">
-            <span className="text-xs text-muted-foreground">
+            <Label className="text-xs text-muted-foreground font-normal">
               {tab === 'segment'
                 ? '粘贴任意中文或中英混排正文（纯浏览器 Intl.Segmenter 本地分词）'
                 : '每行输入一个词（可加空格或逗号指定词频，如：人工智能 80）'}
-            </span>
+            </Label>
             {tab === 'segment' && (
-              <button
+              <Button
                 type="button"
+                variant="link"
+                size="xs"
+                className="h-auto p-0 text-xs"
                 onClick={() => setRawText(SAMPLE_ARTICLE)}
-                className="text-xs text-primary hover:underline"
               >
                 填入示例文章
-              </button>
+              </Button>
             )}
           </div>
-          <textarea
+          <Textarea
             value={rawText}
             onChange={(e) => setRawText(e.target.value)}
             rows={6}
@@ -193,135 +208,155 @@ export function ImportWordsDialog({
                 ? '粘贴文章内容，将自动切分词语并统计词频…'
                 : '词云设计 100\n矢量导出 60\n视觉创意 45\n字体美学, 30'
             }
-            className="w-full rounded-md border border-input bg-background px-3 py-2 text-xs leading-relaxed text-foreground outline-none focus:ring-2 focus:ring-ring resize-y"
+            className="min-h-32 text-xs md:text-xs leading-relaxed resize-y"
           />
         </div>
 
-        {/* 清洗与过滤选项 */}
-        <div className="rounded-lg border border-border bg-muted/20 p-3 space-y-2.5">
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs">
-            <label className="flex items-center gap-1.5 cursor-pointer">
-              <input
-                type="checkbox"
-                checked={isMergeDuplicates}
-                onChange={(e) => setIsMergeDuplicates(e.target.checked)}
-                className="accent-primary"
-              />
-              合并重复词
-            </label>
-            {tab === 'segment' && (
-              <label className="flex items-center gap-1.5 cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={isFilterStopwords}
-                  onChange={(e) => setIsFilterStopwords(e.target.checked)}
-                  className="accent-primary"
+        {/* shadcn Checkbox 清洗与过滤选项 */}
+        <Card className="bg-muted/20 py-3 shadow-none">
+          <CardContent className="px-3.5 space-y-2.5">
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+              <div className="flex items-center gap-1.5">
+                <Checkbox
+                  id="wc-imp-merge"
+                  checked={isMergeDuplicates}
+                  onCheckedChange={(v) => setIsMergeDuplicates(v === true)}
                 />
-                过滤停用词
-              </label>
-            )}
-            <label className="flex items-center gap-1.5 cursor-pointer">
-              <input
-                type="checkbox"
-                checked={isStripDigits}
-                onChange={(e) => setIsStripDigits(e.target.checked)}
-                className="accent-primary"
-              />
-              去除数字
-            </label>
-            <label className="flex items-center gap-1.5 cursor-pointer">
-              <input
-                type="checkbox"
-                checked={isStripEnglish}
-                onChange={(e) => setIsStripEnglish(e.target.checked)}
-                className="accent-primary"
-              />
-              去除英文
-            </label>
-            <label className="flex items-center gap-1.5 cursor-pointer">
-              <input
-                type="checkbox"
-                checked={isStripChinese}
-                onChange={(e) => setIsStripChinese(e.target.checked)}
-                className="accent-primary"
-              />
-              去除中文
-            </label>
-            <label className="flex items-center gap-1.5 cursor-pointer">
-              <input
-                type="checkbox"
-                checked={isStripSpaces}
-                onChange={(e) => setIsStripSpaces(e.target.checked)}
-                className="accent-primary"
-              />
-              去除空格
-            </label>
-          </div>
-          <div className="flex items-center gap-2 text-xs">
-            <label className="flex items-center gap-1.5 cursor-pointer">
-              <input
-                type="checkbox"
-                checked={isLimitLength}
-                onChange={(e) => setIsLimitLength(e.target.checked)}
-                className="accent-primary"
-              />
-              限制字数范围
-            </label>
-            <Input
-              type="number"
-              min={1}
-              max={20}
-              disabled={!isLimitLength}
-              value={minLength}
-              onChange={(e) => {
-                const n = Number.parseInt(e.target.value, 10)
-                if (!Number.isNaN(n)) setMinLength(Math.max(1, Math.min(20, n)))
-              }}
-              className="w-14 h-6 text-xs text-center"
-            />
-            <span className="text-muted-foreground">至</span>
-            <Input
-              type="number"
-              min={1}
-              max={40}
-              disabled={!isLimitLength}
-              value={maxLength}
-              onChange={(e) => {
-                const n = Number.parseInt(e.target.value, 10)
-                if (!Number.isNaN(n)) setMaxLength(Math.max(1, Math.min(40, n)))
-              }}
-              className="w-14 h-6 text-xs text-center"
-            />
-            <span className="text-muted-foreground">字</span>
-          </div>
-        </div>
+                <Label htmlFor="wc-imp-merge" className="text-xs font-normal cursor-pointer">
+                  合并重复词
+                </Label>
+              </div>
 
-        {/* 实时解析预览 */}
+              {tab === 'segment' && (
+                <div className="flex items-center gap-1.5">
+                  <Checkbox
+                    id="wc-imp-stop"
+                    checked={isFilterStopwords}
+                    onCheckedChange={(v) => setIsFilterStopwords(v === true)}
+                  />
+                  <Label htmlFor="wc-imp-stop" className="text-xs font-normal cursor-pointer">
+                    过滤停用词
+                  </Label>
+                </div>
+              )}
+
+              <div className="flex items-center gap-1.5">
+                <Checkbox
+                  id="wc-imp-digits"
+                  checked={isStripDigits}
+                  onCheckedChange={(v) => setIsStripDigits(v === true)}
+                />
+                <Label htmlFor="wc-imp-digits" className="text-xs font-normal cursor-pointer">
+                  去除数字
+                </Label>
+              </div>
+
+              <div className="flex items-center gap-1.5">
+                <Checkbox
+                  id="wc-imp-en"
+                  checked={isStripEnglish}
+                  onCheckedChange={(v) => setIsStripEnglish(v === true)}
+                />
+                <Label htmlFor="wc-imp-en" className="text-xs font-normal cursor-pointer">
+                  去除英文
+                </Label>
+              </div>
+
+              <div className="flex items-center gap-1.5">
+                <Checkbox
+                  id="wc-imp-cn"
+                  checked={isStripChinese}
+                  onCheckedChange={(v) => setIsStripChinese(v === true)}
+                />
+                <Label htmlFor="wc-imp-cn" className="text-xs font-normal cursor-pointer">
+                  去除中文
+                </Label>
+              </div>
+
+              <div className="flex items-center gap-1.5">
+                <Checkbox
+                  id="wc-imp-space"
+                  checked={isStripSpaces}
+                  onCheckedChange={(v) => setIsStripSpaces(v === true)}
+                />
+                <Label htmlFor="wc-imp-space" className="text-xs font-normal cursor-pointer">
+                  去除空格
+                </Label>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <Checkbox
+                id="wc-imp-len"
+                checked={isLimitLength}
+                onCheckedChange={(v) => setIsLimitLength(v === true)}
+              />
+              <Label htmlFor="wc-imp-len" className="text-xs font-normal cursor-pointer">
+                限制字数范围
+              </Label>
+              <Input
+                type="number"
+                min={1}
+                max={20}
+                disabled={!isLimitLength}
+                value={minLength}
+                onChange={(e) => {
+                  const n = Number.parseInt(e.target.value, 10)
+                  if (!Number.isNaN(n)) setMinLength(Math.max(1, Math.min(20, n)))
+                }}
+                className="w-14 h-6 text-xs md:text-xs text-center px-1"
+              />
+              <span className="text-xs text-muted-foreground">至</span>
+              <Input
+                type="number"
+                min={1}
+                max={40}
+                disabled={!isLimitLength}
+                value={maxLength}
+                onChange={(e) => {
+                  const n = Number.parseInt(e.target.value, 10)
+                  if (!Number.isNaN(n)) setMaxLength(Math.max(1, Math.min(40, n)))
+                }}
+                className="w-14 h-6 text-xs md:text-xs text-center px-1"
+              />
+              <span className="text-xs text-muted-foreground">字</span>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* shadcn ScrollArea + Badge 实时解析预览 */}
         <div className="space-y-1.5">
-          <div className="flex items-center justify-between text-xs">
-            <span className="font-medium text-foreground">解析预览</span>
-            <span className="text-muted-foreground tabular-nums">共 {parsed.length} 个词</span>
+          <div className="flex items-center justify-between">
+            <Label className="text-xs font-semibold">解析预览</Label>
+            <Badge variant="secondary" className="text-[11px] tabular-nums">
+              共 {parsed.length} 个词
+            </Badge>
           </div>
-          <div className="min-h-12 max-h-24 overflow-y-auto rounded-md border border-border/70 bg-muted/20 p-2 flex flex-wrap gap-1.5">
-            {parsed.length === 0 ? (
-              <span className="text-[11px] text-muted-foreground">输入文本后将在此实时预览解析结果</span>
-            ) : (
-              parsed.slice(0, 24).map((item, idx) => (
-                <span
-                  key={`${item.text}-${idx}`}
-                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-background border border-border text-[11px]"
-                >
-                  <span className="text-foreground">{item.text}</span>
-                  <span className="text-muted-foreground font-mono">×{item.weight}</span>
+          <ScrollArea className="h-24 rounded-md border border-border/70 bg-muted/20">
+            <div className="p-2.5 flex flex-wrap gap-1.5">
+              {parsed.length === 0 ? (
+                <span className="text-xs text-muted-foreground">
+                  输入文本后将在此实时预览解析结果
                 </span>
-              ))
-            )}
-            {parsed.length > 24 && (
-              <span className="text-[11px] text-muted-foreground self-center">
-                …另 {parsed.length - 24} 词
-              </span>
-            )}
-          </div>
+              ) : (
+                parsed.slice(0, 24).map((item, idx) => (
+                  <Badge
+                    key={`${item.text}-${idx}`}
+                    variant="outline"
+                    className="bg-background font-normal text-[11px] gap-1"
+                  >
+                    <span>{item.text}</span>
+                    <span className="text-muted-foreground font-mono">×{item.weight}</span>
+                  </Badge>
+                ))
+              )}
+              {parsed.length > 24 && (
+                <Badge variant="secondary" className="text-[11px] font-normal">
+                  …另 {parsed.length - 24} 词
+                </Badge>
+              )}
+            </div>
+          </ScrollArea>
         </div>
 
         <DialogFooter className="gap-2 sm:gap-2">

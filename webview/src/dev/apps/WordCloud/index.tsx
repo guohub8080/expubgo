@@ -26,8 +26,19 @@ import {
 import { defaultTo } from 'es-toolkit/compat'
 import { isNil, isNotNil } from 'es-toolkit/predicate'
 import { useExPubSettings } from '@guohub8080/expub-suitekit'
+import { Badge } from '@shadcn/components/ui/badge'
 import { Button } from '@shadcn/components/ui/button'
+import { Label } from '@shadcn/components/ui/label'
 import { Popover, PopoverContent, PopoverTrigger } from '@shadcn/components/ui/popover'
+import { Separator } from '@shadcn/components/ui/separator'
+import { Switch } from '@shadcn/components/ui/switch'
+import { Tabs, TabsList, TabsTrigger } from '@shadcn/components/ui/tabs'
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from '@shadcn/components/ui/tooltip'
 import {
   applyDefaultMaskColors,
   applyGradientLinearColors,
@@ -963,221 +974,246 @@ export default function WordCloud() {
       className="w-full flex flex-col overflow-hidden bg-background/90 border-t border-border/60"
       style={{ height: `calc(100vh - ${navOffset}px)`, minHeight: 560 }}
     >
-      {/* 顶部工作台工具栏 */}
-      <div className="h-12 px-3 border-b border-border bg-card/90 backdrop-blur flex items-center gap-2 shrink-0">
-        <Button
-          size="sm"
-          variant="ghost"
-          className="h-8 w-8 p-0 text-muted-foreground"
-          onClick={() => setIsDrawerOpen((v) => !v)}
-          title={isDrawerOpen ? '收起参数面板' : '展开参数面板'}
-        >
-          {isDrawerOpen ? (
-            <PanelLeftClose className="w-4 h-4" />
-          ) : (
-            <PanelLeftOpen className="w-4 h-4" />
-          )}
-        </Button>
-
-        <div className="hidden sm:flex items-center gap-2 pr-2 border-r border-border">
-          <span className="text-sm font-semibold text-foreground">词云工作台</span>
-          <span className="text-[11px] px-1.5 py-0.5 rounded bg-primary/10 text-primary font-medium">
-            纯前端矢量
-          </span>
-        </div>
-
-        <Button
-          size="sm"
-          className="h-8 gap-1.5 px-3 text-xs font-medium"
-          onClick={() => void generate()}
-          disabled={isGenerating}
-        >
-          <RefreshCw className={`w-3.5 h-3.5 ${isGenerating ? 'animate-spin' : ''}`} />
-          {isGenerating ? `生成中 ${progress}%` : '重新生成'}
-        </Button>
-
-        <Button
-          size="sm"
-          variant="outline"
-          className="h-8 gap-1 px-2.5 text-xs"
-          onClick={handleUndo}
-          disabled={undoStack.length === 0}
-          title="撤销画布微调 (Ctrl/Cmd+Z)"
-        >
-          <Undo2 className="w-3.5 h-3.5" />
-          <span className="hidden md:inline">撤销</span>
-        </Button>
-
-        <div className="ml-auto flex items-center gap-1.5">
-          <Button
-            size="sm"
-            variant="ghost"
-            className="h-8 gap-1 px-2.5 text-xs text-muted-foreground"
-            onClick={handleSaveDraft}
-            title="保存当前词表与参数到本地浏览器"
-          >
-            <BookmarkCheck className="w-3.5 h-3.5" />
-            <span className="hidden lg:inline">存草稿</span>
-          </Button>
-          <Button
-            size="sm"
-            variant="ghost"
-            className="h-8 gap-1 px-2.5 text-xs text-muted-foreground"
-            onClick={handleLoadDraft}
-            title="从本地浏览器恢复上次保存的草稿"
-          >
-            <FolderOpen className="w-3.5 h-3.5" />
-            <span className="hidden lg:inline">读草稿</span>
-          </Button>
-
-          {/* 导出 Popover */}
-          <Popover>
-            <PopoverTrigger asChild>
-              <Button size="sm" variant="default" className="h-8 gap-1.5 px-3 text-xs">
-                <Download className="w-3.5 h-3.5" />
-                导出作品
+      {/* 顶部工作台工具栏（全 shadcn/ui 组件） */}
+      <TooltipProvider delayDuration={200}>
+        <div className="h-12 px-3 border-b border-border bg-card/90 backdrop-blur flex items-center gap-2 shrink-0">
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button
+                size="icon-sm"
+                variant="ghost"
+                className="text-muted-foreground"
+                onClick={() => setIsDrawerOpen((v) => !v)}
+              >
+                {isDrawerOpen ? (
+                  <PanelLeftClose className="size-4" />
+                ) : (
+                  <PanelLeftOpen className="size-4" />
+                )}
               </Button>
-            </PopoverTrigger>
-            <PopoverContent className="w-76 p-3.5 space-y-3" align="end">
-              <div className="text-xs font-semibold text-foreground">高清无水印导出</div>
+            </TooltipTrigger>
+            <TooltipContent>{isDrawerOpen ? '收起参数面板' : '展开参数面板'}</TooltipContent>
+          </Tooltip>
 
-              <div className="space-y-1.5">
-                <div className="text-[11px] text-muted-foreground">输出格式</div>
-                <div className="grid grid-cols-4 gap-1">
-                  {(
-                    [
-                      ['svg', 'SVG'],
-                      ['png', 'PNG'],
-                      ['jpeg', 'JPG'],
-                      ['pdf', 'PDF'],
-                    ] as const
-                  ).map(([fmt, label]) => (
-                    <button
-                      key={fmt}
-                      type="button"
-                      onClick={() => setExportFormat(fmt)}
-                      className={`py-1.5 text-xs rounded border transition-colors ${
-                        exportFormat === fmt
-                          ? 'border-primary bg-primary text-primary-foreground font-medium'
-                          : 'border-border bg-muted/40 text-foreground hover:border-primary/60'
-                      }`}
-                    >
-                      {label}
-                    </button>
-                  ))}
-                </div>
-              </div>
+          <div className="hidden sm:flex items-center gap-2">
+            <span className="text-sm font-semibold text-foreground">词云工作台</span>
+            <Badge variant="secondary" className="text-[11px] font-medium">
+              纯前端矢量
+            </Badge>
+          </div>
 
-              {exportFormat !== 'svg' && (
-                <>
-                  <div className="space-y-1.5">
-                    <div className="text-[11px] text-muted-foreground">目标尺寸预设</div>
-                    <div className="grid grid-cols-2 gap-1">
-                      {(
-                        [
-                          ['original', '原图 1600×1200'],
-                          ['wechat', '公众号封面 900×383'],
-                          ['ppt', 'PPT 1280×720'],
-                          ['wall', '壁纸 1920×1080'],
-                          ['a3', 'A3 印刷 3508×2480'],
-                        ] as const
-                      ).map(([preset, label]) => (
-                        <button
-                          key={preset}
-                          type="button"
-                          onClick={() => setExportPreset(preset)}
-                          className={`py-1 px-2 text-[11px] rounded border text-left truncate transition-colors ${
-                            exportPreset === preset
-                              ? 'border-primary bg-primary/10 text-primary font-medium'
-                              : 'border-border bg-muted/30 text-foreground hover:border-primary/50'
-                          }`}
-                        >
-                          {label}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
+          <Separator className="hidden sm:block h-5 w-[1px]" />
 
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-[11px] text-muted-foreground">像素倍率</span>
-                    <div className="flex items-center gap-1">
-                      {[1, 2, 4].map((q) => (
-                        <button
-                          key={q}
-                          type="button"
-                          onClick={() => setExportQuality(q)}
-                          className={`px-2 py-0.5 text-[11px] rounded border ${
-                            exportQuality === q
-                              ? 'border-primary bg-primary text-primary-foreground'
-                              : 'border-border text-muted-foreground hover:text-foreground'
-                          }`}
-                        >
-                          {q}x
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                </>
-              )}
+          <Button
+            size="sm"
+            className="h-8 gap-1.5 px-3 text-xs font-medium"
+            onClick={() => void generate()}
+            disabled={isGenerating}
+          >
+            <RefreshCw className={`size-3.5 ${isGenerating ? 'animate-spin' : ''}`} />
+            {isGenerating ? `生成中 ${progress}%` : '重新生成'}
+          </Button>
 
-              <label className="flex items-center gap-2 text-xs text-foreground cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={isExportPad}
-                  onChange={(e) => setIsExportPad(e.target.checked)}
-                  className="accent-primary"
-                />
-                四周添加 4% 安全留白
-              </label>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button
+                size="sm"
+                variant="outline"
+                className="h-8 gap-1 px-2.5 text-xs"
+                onClick={handleUndo}
+                disabled={undoStack.length === 0}
+              >
+                <Undo2 className="size-3.5" />
+                <span className="hidden md:inline">撤销</span>
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent>撤销画布微调 (Ctrl/Cmd+Z)</TooltipContent>
+          </Tooltip>
 
-              <div className="space-y-1.5 pt-1">
+          <div className="ml-auto flex items-center gap-1.5">
+            <Tooltip>
+              <TooltipTrigger asChild>
                 <Button
                   size="sm"
-                  className="w-full h-8 text-xs gap-1.5"
-                  onClick={handleDownloadFile}
-                  disabled={editTags.length === 0}
+                  variant="ghost"
+                  className="h-8 gap-1 px-2.5 text-xs text-muted-foreground"
+                  onClick={handleSaveDraft}
                 >
-                  <Download className="w-3.5 h-3.5" />
-                  立即下载 {exportFormat.toUpperCase()}
+                  <BookmarkCheck className="size-3.5" />
+                  <span className="hidden lg:inline">存草稿</span>
                 </Button>
-                <div className="grid grid-cols-2 gap-1.5">
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    className="h-7 text-[11px] gap-1"
-                    onClick={() => void handleCopySvg()}
-                    disabled={editTags.length === 0}
+              </TooltipTrigger>
+              <TooltipContent>保存当前词表与参数到本地浏览器</TooltipContent>
+            </Tooltip>
+
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  className="h-8 gap-1 px-2.5 text-xs text-muted-foreground"
+                  onClick={handleLoadDraft}
+                >
+                  <FolderOpen className="size-3.5" />
+                  <span className="hidden lg:inline">读草稿</span>
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent>从本地浏览器恢复上次保存的草稿</TooltipContent>
+            </Tooltip>
+
+            {/* 导出 Popover（全 shadcn Tabs / Button / Switch / Label / Separator） */}
+            <Popover>
+              <PopoverTrigger asChild>
+                <Button size="sm" variant="default" className="h-8 gap-1.5 px-3 text-xs">
+                  <Download className="size-3.5" />
+                  导出作品
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent className="w-76 p-3.5 space-y-3" align="end">
+                <Label className="text-xs font-semibold">高清无水印导出</Label>
+
+                <div className="space-y-1.5">
+                  <Label className="text-[11px] text-muted-foreground font-normal">输出格式</Label>
+                  <Tabs
+                    value={exportFormat}
+                    onValueChange={(v) => setExportFormat(v as ExportFormat)}
                   >
-                    <Copy className="w-3 h-3" />
-                    复制 SVG
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    className="h-7 text-[11px] gap-1"
-                    onClick={handleExportWebm}
-                    disabled={editTags.length === 0}
-                  >
-                    <Film className="w-3 h-3" />
-                    WebM 动图
-                  </Button>
+                    <TabsList className="w-full grid grid-cols-4 h-8">
+                      <TabsTrigger value="svg" className="text-xs py-1">
+                        SVG
+                      </TabsTrigger>
+                      <TabsTrigger value="png" className="text-xs py-1">
+                        PNG
+                      </TabsTrigger>
+                      <TabsTrigger value="jpeg" className="text-xs py-1">
+                        JPG
+                      </TabsTrigger>
+                      <TabsTrigger value="pdf" className="text-xs py-1">
+                        PDF
+                      </TabsTrigger>
+                    </TabsList>
+                  </Tabs>
                 </div>
-              </div>
-            </PopoverContent>
-          </Popover>
+
+                {exportFormat !== 'svg' && (
+                  <>
+                    <div className="space-y-1.5">
+                      <Label className="text-[11px] text-muted-foreground font-normal">
+                        目标尺寸预设
+                      </Label>
+                      <div className="grid grid-cols-2 gap-1.5">
+                        {(
+                          [
+                            ['original', '原图 1600×1200'],
+                            ['wechat', '公众号封面 900×383'],
+                            ['ppt', 'PPT 1280×720'],
+                            ['wall', '壁纸 1920×1080'],
+                            ['a3', 'A3 印刷 3508×2480'],
+                          ] as const
+                        ).map(([preset, label]) => (
+                          <Button
+                            key={preset}
+                            type="button"
+                            size="xs"
+                            variant={exportPreset === preset ? 'secondary' : 'outline'}
+                            onClick={() => setExportPreset(preset)}
+                            className={`justify-start text-[11px] truncate ${
+                              exportPreset === preset ? 'border-primary text-primary' : ''
+                            }`}
+                          >
+                            {label}
+                          </Button>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div className="flex items-center justify-between gap-2">
+                      <Label className="text-[11px] text-muted-foreground font-normal">
+                        像素倍率
+                      </Label>
+                      <Tabs
+                        value={String(exportQuality)}
+                        onValueChange={(v) => setExportQuality(Number(v))}
+                      >
+                        <TabsList className="h-7 p-0.5">
+                          <TabsTrigger value="1" className="text-[11px] px-2 py-0.5">
+                            1x
+                          </TabsTrigger>
+                          <TabsTrigger value="2" className="text-[11px] px-2 py-0.5">
+                            2x
+                          </TabsTrigger>
+                          <TabsTrigger value="4" className="text-[11px] px-2 py-0.5">
+                            4x
+                          </TabsTrigger>
+                        </TabsList>
+                      </Tabs>
+                    </div>
+                  </>
+                )}
+
+                <div className="flex items-center justify-between gap-2 pt-0.5">
+                  <Label htmlFor="wc-export-pad" className="text-xs font-normal cursor-pointer">
+                    四周添加 4% 安全留白
+                  </Label>
+                  <Switch
+                    id="wc-export-pad"
+                    checked={isExportPad}
+                    onCheckedChange={setIsExportPad}
+                  />
+                </div>
+
+                <Separator />
+
+                <div className="space-y-1.5">
+                  <Button
+                    size="sm"
+                    className="w-full h-8 text-xs gap-1.5"
+                    onClick={handleDownloadFile}
+                    disabled={editTags.length === 0}
+                  >
+                    <Download className="size-3.5" />
+                    立即下载 {exportFormat.toUpperCase()}
+                  </Button>
+                  <div className="grid grid-cols-2 gap-1.5">
+                    <Button
+                      size="xs"
+                      variant="outline"
+                      className="h-7 text-[11px] gap-1"
+                      onClick={() => void handleCopySvg()}
+                      disabled={editTags.length === 0}
+                    >
+                      <Copy className="size-3" />
+                      复制 SVG
+                    </Button>
+                    <Button
+                      size="xs"
+                      variant="outline"
+                      className="h-7 text-[11px] gap-1"
+                      onClick={handleExportWebm}
+                      disabled={editTags.length === 0}
+                    >
+                      <Film className="size-3" />
+                      WebM 动图
+                    </Button>
+                  </div>
+                </div>
+              </PopoverContent>
+            </Popover>
+          </div>
         </div>
-      </div>
+      </TooltipProvider>
 
       {/* 主体：左图标栏 + 可折叠配置抽屉 + 右交互式画布 */}
       <div className="flex-1 min-h-0 flex overflow-hidden">
-        {/* 极窄垂直导航栏 */}
+        {/* 极窄垂直导航栏（shadcn Button） */}
         <div className="w-14 shrink-0 border-r border-border bg-card flex flex-col items-center py-2 gap-1">
           {RAIL_TABS.map(({ key, label, icon: Icon }) => {
             const isActive = isDrawerOpen && activeTab === key
             return (
-              <button
+              <Button
                 key={key}
                 type="button"
+                variant={isActive ? 'secondary' : 'ghost'}
                 onClick={() => {
                   if (isDrawerOpen && activeTab === key) {
                     setIsDrawerOpen(false)
@@ -1186,22 +1222,22 @@ export default function WordCloud() {
                     setIsDrawerOpen(true)
                   }
                 }}
-                className={`w-11 py-2 rounded-lg flex flex-col items-center justify-center gap-1 transition-colors ${
+                className={`w-11 h-auto py-2 px-0 flex-col gap-1 ${
                   isActive
-                    ? 'bg-primary/12 text-primary font-medium'
-                    : 'text-muted-foreground hover:bg-muted/60 hover:text-foreground'
+                    ? 'bg-primary/12 text-primary hover:bg-primary/15'
+                    : 'text-muted-foreground hover:text-foreground'
                 }`}
               >
-                <Icon className="w-4 h-4" />
-                <span className="text-[11px] leading-none">{label}</span>
-              </button>
+                <Icon className="size-4" />
+                <span className="text-[11px] leading-none font-normal">{label}</span>
+              </Button>
             )
           })}
         </div>
 
         {/* 左侧配置抽屉 */}
         {isDrawerOpen && (
-          <div className="w-[27.5rem] max-w-[85vw] shrink-0 border-r border-border bg-card/85 flex flex-col min-h-0">
+          <div className="w-[29.5rem] max-w-[85vw] shrink-0 border-r border-border bg-card/85 flex flex-col min-h-0">
             {activeTab === 'content' && (
               <ContentPanel
                 words={words}
