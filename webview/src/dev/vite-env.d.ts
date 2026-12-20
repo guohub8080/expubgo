@@ -10,3 +10,15 @@ declare module 'virtual:expub-book-local' {
   export const localExPubBooks: ExPubBookSource[]
   export default localExPubBooks
 }
+declare module 'virtual:expub-book-host-shared' {
+  import type {
+    CreateExPubBookSharedPoolOptions,
+    ExPubBookHostSharedRegistration,
+    ExPubBookSharedPool,
+  } from '@guohub8080/expub-suitekit/book'
+  export const hostSharedModules: readonly ExPubBookHostSharedRegistration[]
+  export function createHostExPubBookSharedPool(
+    overrides?: CreateExPubBookSharedPoolOptions,
+  ): ExPubBookSharedPool
+  export default hostSharedModules
+}

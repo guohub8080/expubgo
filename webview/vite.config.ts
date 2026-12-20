@@ -4,7 +4,7 @@ import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import terser from '@rollup/plugin-terser'
-import { expubBookLocal } from '@guohub8080/expub-suitekit/book/vite'
+import { expubBookHostShared, expubBookLocal } from '@guohub8080/expub-suitekit/book/vite'
 import { viteSingleFile } from 'vite-plugin-singlefile'
 import { isNotNil } from 'es-toolkit/predicate'
 import { defaultTo } from 'es-toolkit/compat'
@@ -463,12 +463,18 @@ export const assetFileNames = "assets/[ext]/[name]-[hash][extname]"
  * 书页内容插件（@guohub8080/expub-suitekit/book/vite）：MDX 构建期高亮 + 本地书文件夹扫描。
  * 浏览器构建与预渲染 SSR 构建共用同一份，保证水合树同源。
  */
-export const suiteContentPlugins: Plugin[] = expubBookLocal({
-  books: [
-    'src/books/UserDocument',
-    'src/books/SvgComponentsDoc',
-  ],
-})
+export const suiteContentPlugins: Plugin[] = [
+  ...expubBookLocal({
+    books: [
+      'src/books/UserDocument',
+      'src/books/SvgComponentsDoc',
+    ],
+  }),
+  expubBookHostShared({
+    packages: ['three'],
+    match: 'major',
+  }),
+]
 
 const mainConfig = defineConfig({
   // 统一使用相对路径，兼容所有部署平台（GitHub Pages、Cloudflare、Netlify、Vercel）

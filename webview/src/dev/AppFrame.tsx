@@ -1,6 +1,7 @@
-import React from 'react'
+import React, { useState } from 'react'
 import { Toaster } from 'react-hot-toast'
 import { ExPubProvider } from '@guohub8080/expub-suitekit'
+import { createHostExPubBookSharedPool } from 'virtual:expub-book-host-shared'
 import { webfont } from './siteWebfont.ts'
 
 /** 导航栏的高度（各窗口宽度下都是 56px） */
@@ -27,9 +28,16 @@ const EXPUB_DEFAULTS = {
  * 浏览器端 App.tsx 与预渲染入口 scripts/prerender/entry.server.tsx 共用同一外框，
  * 保证 SSR 与客户端首帧渲染树完全一致（零 #418 水合冲突）。
  */
-export const AppFrame = ({ children }: { children: React.ReactNode }) => (
-    <ExPubProvider webfontKit={webfont} defaults={EXPUB_DEFAULTS}>
-        {children}
-        <Toaster position="top-center" containerStyle={{ top: TOASTER_TOP }} />
-    </ExPubProvider>
-)
+export const AppFrame = ({ children }: { children: React.ReactNode }) => {
+    const [bookSharedPool] = useState(() => createHostExPubBookSharedPool())
+    return (
+        <ExPubProvider
+            webfontKit={webfont}
+            defaults={EXPUB_DEFAULTS}
+            bookSharedPool={bookSharedPool}
+        >
+            {children}
+            <Toaster position="top-center" containerStyle={{ top: TOASTER_TOP }} />
+        </ExPubProvider>
+    )
+}
