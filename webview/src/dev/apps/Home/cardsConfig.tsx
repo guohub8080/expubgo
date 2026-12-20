@@ -13,6 +13,7 @@ import { WechatCoverIcon } from "@apps/WechatCoverMaker/icon"
 import { WechatSettingsIcon } from "@apps/WechatSettings/icon"
 import { WechatMaterialIcon } from "@apps/WechatMaterial/icon"
 import { ColorIcon } from "@apps/Color/icon"
+import { WordCloudIcon } from "@apps/WordCloud/icon"
 import { pluginCards } from "@dev/plugins/pluginsLoader.tsx"
 import routerPaths from "@dev/router/paths.ts"
 import googleColors from "@assets/colors/googleColors.ts";
@@ -167,6 +168,15 @@ export const initialCards: CardData[] = [
     icon: <ColorIcon className="w-9 h-9" />,
     href: routerPaths.color,
     color: '#FF6600'
+  },
+  {
+    id: 'word-cloud',
+    column: 'tools',
+    title: '词云工具',
+    description: '可视化词云设计与生成工具',
+    icon: <WordCloudIcon className="w-9 h-9" />,
+    href: routerPaths.wordCloud,
+    color: '#2F80ED'
   },
   {
     id: 'shadow-tool',

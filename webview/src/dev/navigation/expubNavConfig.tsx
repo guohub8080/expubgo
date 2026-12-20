@@ -28,6 +28,7 @@ import { isString } from 'es-toolkit/predicate'
 import { userDocumentConfig } from '@books/UserDocument/data/info.tsx'
 import { svgComponentsDocConfig } from '@books/SvgComponentsDoc/data/info.tsx'
 import { ColorIcon } from '@apps/Color/icon'
+import { WordCloudIcon } from '@apps/WordCloud/icon'
 import { WechatCoverIcon } from '@apps/WechatCoverMaker/icon'
 import { WechatMpIcon, WechatSettingsIcon } from '@apps/WechatSettings/icon'
 import { WechatMaterialIcon } from '@apps/WechatMaterial/icon'
@@ -179,6 +180,14 @@ const toolsGroup: ExPubNavGroup = {
       href: `/${routerPaths.color}`,
       icon: <ColorIcon className="w-full h-full" />,
       color: '#FF6600',
+    },
+    {
+      id: 'word-cloud',
+      title: '词云工具',
+      description: '可视化词云设计与生成工具',
+      href: `/${routerPaths.wordCloud}`,
+      icon: <WordCloudIcon className="w-full h-full" />,
+      color: '#2F80ED',
     },
     {
       id: 'shadow-tool',

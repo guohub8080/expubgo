@@ -24,6 +24,7 @@ const WechatCoverMaker = resilientLazy(() => import('../apps/WechatCoverMaker'))
 const WechatSettings = resilientLazy(() => import('../apps/WechatSettings'))
 const SvgReactConverter = resilientLazy(() => import('../apps/SvgReactConverter'))
 const ClassToInline = resilientLazy(() => import('../apps/ClassToInline'))
+const WordCloud = resilientLazy(() => import('../apps/WordCloud'))
 
 //
 // 路由树本体（纯数据 + JSX 元素，与运行环境无关）：
@@ -63,6 +64,10 @@ export const mainRoutes: RouteObject[] = [
             {
                 path: "rotate3d",
                 element: <Lazy><Rotate3D /></Lazy>
+            },
+            {
+                path: "word-cloud",
+                element: <Lazy><WordCloud /></Lazy>
             },
             {
                 path: "wechat-cover-maker",

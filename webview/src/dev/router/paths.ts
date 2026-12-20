@@ -21,6 +21,7 @@ const routerPaths = {
   // 工具
   shadowTool: "shadow-tool",
   rotate3d: "rotate3d",
+  wordCloud: "word-cloud",
   wechatCoverMaker: "wechat-cover-maker",
   wechatSettings: "wechat-settings",
 
