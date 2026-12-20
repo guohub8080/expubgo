@@ -1,63 +1,1345 @@
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@shadcn/components/ui/card'
-import { WordCloudIcon } from './icon'
+/**
+ * ExPubGo 词云工作台（/word-cloud）：
+ * - 完整集成 wordcraft 词云排版引擎（FaithfulEngine + fontkit 懒加载矢量字形轮廓 +
+ *   最大空白矩形直方图搜索 + fillCounters 镂空防钻词 + Canny 边缘蒙版 + 单词纯色/田字格背景框）；
+ * - 字体按需直连 guohub-fonts 五层 CDN（unicode-range 分片秒载）并支持本地字体上传；
+ * - 全交互 SVG 舞台（点选/拖拽/Alt+滚轮缩放/R 旋转/方向键微调/Delete/撤销）与无水印多格式导出。
+ */
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import toast from 'react-hot-toast'
+import {
+  BookmarkCheck,
+  Copy,
+  Download,
+  Film,
+  FolderOpen,
+  Image as ImageIcon,
+  ListTree,
+  PanelLeftClose,
+  PanelLeftOpen,
+  RefreshCw,
+  Shapes,
+  SlidersHorizontal,
+  Type as TypeIcon,
+  Undo2,
+} from 'lucide-react'
+import { defaultTo } from 'es-toolkit/compat'
+import { isNil, isNotNil } from 'es-toolkit/predicate'
+import { useExPubSettings } from '@guohub8080/expub-suitekit'
+import { Button } from '@shadcn/components/ui/button'
+import { Popover, PopoverContent, PopoverTrigger } from '@shadcn/components/ui/popover'
+import {
+  applyDefaultMaskColors,
+  applyGradientLinearColors,
+  applyPaletteColors,
+  buildSvg,
+  computeTagsViewBox,
+  ensureGuohubWordFont,
+  exportWordCloudFile,
+  exportWordCloudWebm,
+  FaithfulEngine,
+  getCachedWordFont,
+  makeMask,
+  registerCustomWordFont,
+  transformBBox,
+  type ColorableTag,
+  type EngineResult,
+  type EngineTagInput,
+  type LoadedWordFont,
+  type MaskBitmap,
+  type PlacedTag,
+} from './engine'
+import {
+  buildShapeMask,
+  createRandomPresetWords,
+  DEFAULT_WORDS,
+  GUOHUB_WORDCLOUD_FONTS,
+  PALETTE_PRESETS,
+} from './presets'
+import type {
+  AngleMode,
+  CalcMode,
+  ColorMode,
+  CustomShapeState,
+  ExportFormat,
+  ExportPreset,
+  GapMode,
+  OverlayImageItem,
+  PlacedOverlayImage,
+  ShapeKind,
+  WordCloudFontOption,
+  WordCloudTabKey,
+  WordRow,
+  WordsCountMode,
+} from './types'
+import { CanvasStage } from './components/CanvasStage'
+import { ConfigPanel } from './components/ConfigPanel'
+import { ContentPanel } from './components/ContentPanel'
+import { FontPanel } from './components/FontPanel'
+import { ImagePanel } from './components/ImagePanel'
+import { ImportWordsDialog } from './components/ImportWordsDialog'
+import { ShapePanel } from './components/ShapePanel'
 
-const PLANNED_FEATURES = [
-  {
-    title: '分词与词频权重',
-    description: '支持正文粘贴自动分词、自定义词表导入、权重调节与停用词过滤',
-  },
-  {
-    title: '形状轮廓蒙版',
-    description: '内置常见几何/图标轮廓并支持上传自定义 PNG / SVG 蒙版排布',
-  },
-  {
-    title: '字体与配色方案',
-    description: '直接联动 guohub-fonts CDN 字体库与多套主题色盘、角度与密度控制',
-  },
-  {
-    title: '高清矢量导出',
-    description: '支持透明背景高分 PNG 与矢量 SVG 导出，适配公众号与 ExPubBook 配图',
-  },
-] as const
+const DRAFT_STORAGE_KEY = 'expubgo.wordcloud.draft.v1'
+
+const RAIL_TABS: ReadonlyArray<{
+  key: WordCloudTabKey
+  label: string
+  icon: typeof ListTree
+}> = [
+  { key: 'content', label: '内容', icon: ListTree },
+  { key: 'shape', label: '形状', icon: Shapes },
+  { key: 'config', label: '配置', icon: SlidersHorizontal },
+  { key: 'image', label: '插图', icon: ImageIcon },
+  { key: 'font', label: '字体', icon: TypeIcon },
+]
+
+interface SavedDraft {
+  words: WordRow[]
+  shape: ShapeKind
+  bg: string
+  isBgTransparent: boolean
+  colorMode: ColorMode
+  palette: string[]
+  gradientFrom: string
+  gradientTo: string
+  gradientDeg: number
+  calcMode: CalcMode
+  sizeScale: number
+  density: number
+  isFillCounters: boolean
+  gapMode: GapMode
+  wordsMode: WordsCountMode
+  wordsCustom: number
+  maskOpacity: number
+  emphasis: number
+  angleMode: AngleMode
+  angleSet: number[]
+  primaryFontKey: string
+}
+
+function maskToPreviewDataUrl(mask: MaskBitmap): string {
+  const canvas = document.createElement('canvas')
+  canvas.width = mask.width
+  canvas.height = mask.height
+  const ctx = canvas.getContext('2d')
+  if (isNil(ctx)) return ''
+  const imgData = ctx.createImageData(mask.width, mask.height)
+  imgData.data.set(mask.data)
+  ctx.putImageData(imgData, 0, 0)
+  return canvas.toDataURL('image/png')
+}
+
+async function imageHrefToMask(href: string, width: number, height: number): Promise<MaskBitmap> {
+  return new Promise((resolve) => {
+    const img = new Image()
+    img.onload = () => {
+      const w = Math.max(8, Math.round(width))
+      const h = Math.max(8, Math.round(height))
+      const canvas = document.createElement('canvas')
+      canvas.width = w
+      canvas.height = h
+      const ctx = canvas.getContext('2d')
+      const mask = makeMask(w, h)
+      if (isNotNil(ctx)) {
+        ctx.drawImage(img, 0, 0, w, h)
+        const data = ctx.getImageData(0, 0, w, h).data
+        mask.data.set(data)
+      }
+      resolve(mask)
+    }
+    img.onerror = () => resolve(makeMask(8, 8))
+    img.src = href
+  })
+}
+
+function makeSeededRng(seed: number): () => number {
+  let state = seed >>> 0
+  return () => {
+    state = (state + 0x6d2b79f5) >>> 0
+    let t = Math.imul(state ^ (state >>> 15), 1 | state)
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
+  }
+}
+
+function applyColorStrategy(options: {
+  tags: readonly PlacedTag[]
+  baseFills: readonly string[]
+  colorMode: ColorMode
+  palette: readonly string[]
+  gradientFrom: string
+  gradientTo: string
+  gradientDeg: number
+  viewBox: { x: number; y: number; width: number; height: number }
+  colorSeed: number
+}): PlacedTag[] {
+  const {
+    tags,
+    baseFills,
+    colorMode,
+    palette,
+    gradientFrom,
+    gradientTo,
+    gradientDeg,
+    viewBox,
+    colorSeed,
+  } = options
+  if (tags.length === 0) return []
+
+  const colorables: ColorableTag[] = tags.map((t, i) => ({
+    fill: t.fill,
+    baseFill: defaultTo(baseFills[i], t.fill),
+    color: defaultTo(t.explicitColor, 'auto'),
+    isFixed: t.isLocked,
+    parentId: i,
+  }))
+
+  if (colorMode === 'colors') {
+    applyPaletteColors(palette, colorables, makeSeededRng(colorSeed))
+  } else if (colorMode === 'gradient') {
+    const gw = Math.max(16, Math.round(viewBox.width))
+    const gh = Math.max(16, Math.round(viewBox.height))
+    const boxes = tags.map((t) => {
+      const tb = transformBBox(t.bbox, t.matrix)
+      return {
+        x: tb.x - viewBox.x,
+        y: tb.y - viewBox.y,
+        width: tb.width,
+        height: tb.height,
+      }
+    })
+    applyGradientLinearColors(
+      {
+        deg: gradientDeg,
+        stops: [
+          { color: gradientFrom, per: 0 },
+          { color: gradientTo, per: 100 },
+        ],
+      },
+      gw,
+      gh,
+      colorables,
+      boxes,
+    )
+  } else {
+    applyDefaultMaskColors(colorables)
+  }
+
+  return tags.map((t, i) => ({
+    ...t,
+    fill: defaultTo(colorables[i].fill, t.fill),
+  }))
+}
 
 export default function WordCloud() {
+  const settings = useExPubSettings()
+  const navOffset = settings.values.navbar.isHidden ? 0 : settings.values.navbar.height
+
+  // 面板与弹窗态
+  const [activeTab, setActiveTab] = useState<WordCloudTabKey>('content')
+  const [isDrawerOpen, setIsDrawerOpen] = useState(true)
+  const [isImportOpen, setIsImportOpen] = useState(false)
+
+  // 词表与配置状态
+  const [words, setWords] = useState<WordRow[]>(() => DEFAULT_WORDS.map((w) => ({ ...w })))
+  const [shape, setShape] = useState<ShapeKind | 'custom'>('rect16x9')
+  const [customShape, setCustomShape] = useState<CustomShapeState | null>(null)
+  const [shapeThreshold, setShapeThreshold] = useState(0.9)
+  const [shapeEdges, setShapeEdges] = useState(0)
+  const [isShapeNegative, setIsShapeNegative] = useState(false)
+
+  const [calcMode, setCalcMode] = useState<CalcMode>('default')
+  const [sizeScale, setSizeScale] = useState(1)
+  const [bg, setBg] = useState('#ffffff')
+  const [isBgTransparent, setIsBgTransparent] = useState(false)
+  const [colorMode, setColorMode] = useState<ColorMode>('colors')
+  const [palette, setPalette] = useState<string[]>(() => [...PALETTE_PRESETS[0].colors])
+  const [gradientFrom, setGradientFrom] = useState('#2563eb')
+  const [gradientTo, setGradientTo] = useState('#ec4899')
+  const [gradientDeg, setGradientDeg] = useState(45)
+  const [density, setDensity] = useState(0.12)
+  const [isFillCounters, setIsFillCounters] = useState(true)
+  const [gapMode, setGapMode] = useState<GapMode>('default')
+  const [wordsMode, setWordsMode] = useState<WordsCountMode>('auto')
+  const [wordsCustom, setWordsCustom] = useState(80)
+  const [maskOpacity, setMaskOpacity] = useState(0)
+  const [emphasis, setEmphasis] = useState(10)
+  const [angleMode, setAngleMode] = useState<AngleMode>('zero')
+  const [angleSet, setAngleSet] = useState<number[]>([0, -45, 45, 90])
+
+  const [overlayImages, setOverlayImages] = useState<OverlayImageItem[]>([])
+  const [fontOptions, setFontOptions] = useState<WordCloudFontOption[]>(() => [
+    ...GUOHUB_WORDCLOUD_FONTS,
+  ])
+  const [primaryFontKey, setPrimaryFontKey] = useState('minsans-v')
+  const [loadingFontKey, setLoadingFontKey] = useState<string | null>(null)
+  const [loadedFontKeys, setLoadedFontKeys] = useState<Set<string>>(() => new Set())
+
+  // 导出选项
+  const [exportFormat, setExportFormat] = useState<ExportFormat>('png')
+  const [exportPreset, setExportPreset] = useState<ExportPreset>('original')
+  const [exportQuality, setExportQuality] = useState(2)
+  const [isExportPad, setIsExportPad] = useState(false)
+
+  // 画布实时编辑态
+  const [editTags, setEditTags] = useState<PlacedTag[]>([])
+  const [placedImages, setPlacedImages] = useState<PlacedOverlayImage[]>([])
+  const [canvasViewBox, setCanvasViewBox] = useState({ x: 0, y: 0, width: 320, height: 180 })
+  const [shapePreviewHref, setShapePreviewHref] = useState('')
+  const [selectedIdx, setSelectedIdx] = useState(-1)
+  const [undoStack, setUndoStack] = useState<
+    Array<{ tags: PlacedTag[]; images: PlacedOverlayImage[] }>
+  >([])
+
+  // 引擎状态
+  const [isGenerating, setIsGenerating] = useState(false)
+  const [progress, setProgress] = useState(0)
+  const [loadingLabel, setLoadingLabel] = useState<string | null>(null)
+  const [errorMsg, setErrorMsg] = useState<string | null>(null)
+  const [statsText, setStatsText] = useState('就绪')
+  const [autoRunTick, setAutoRunTick] = useState(0)
+
+  const runIdRef = useRef(0)
+  const colorSeedRef = useRef(1)
+  const canvasViewBoxRef = useRef(canvasViewBox)
+  canvasViewBoxRef.current = canvasViewBox
+  const baseFillsRef = useRef<string[]>([])
+  const presetIndexRef = useRef(0)
+  const nextWordIdRef = useRef(1000)
+
+  const pushUndoSnapshot = useCallback((tags: PlacedTag[], images: PlacedOverlayImage[]) => {
+    setUndoStack((prev) => [...prev.slice(-29), { tags, images }])
+  }, [])
+
+  const handleMutateTags = useCallback(
+    (updater: (prev: PlacedTag[]) => PlacedTag[], isRecordUndo: boolean) => {
+      setEditTags((prev) => {
+        if (isRecordUndo) {
+          pushUndoSnapshot(prev, placedImages)
+        }
+        return updater(prev)
+      })
+    },
+    [placedImages, pushUndoSnapshot],
+  )
+
+  const handleMutateImages = useCallback(
+    (
+      updater: (prev: PlacedOverlayImage[]) => PlacedOverlayImage[],
+      isRecordUndo: boolean,
+    ) => {
+      setPlacedImages((prev) => {
+        if (isRecordUndo) {
+          pushUndoSnapshot(editTags, prev)
+        }
+        return updater(prev)
+      })
+    },
+    [editTags, pushUndoSnapshot],
+  )
+
+  const handleUndo = useCallback(() => {
+    setUndoStack((prev) => {
+      if (prev.length === 0) return prev
+      const last = prev[prev.length - 1]
+      setEditTags(last.tags)
+      setPlacedImages(last.images)
+      setSelectedIdx(-1)
+      return prev.slice(0, -1)
+    })
+  }, [])
+
+  const handleDeleteSelected = useCallback(() => {
+    if (selectedIdx < 0) return
+    if (selectedIdx >= 100000) {
+      const iIdx = selectedIdx - 100000
+      handleMutateImages((prev) => prev.filter((_, i) => i !== iIdx), true)
+    } else {
+      handleMutateTags((prev) => prev.filter((_, i) => i !== selectedIdx), true)
+    }
+    setSelectedIdx(-1)
+  }, [selectedIdx, handleMutateImages, handleMutateTags])
+
+  // 配色切换即时重绘（无需重跑排版引擎，固定 seed 避免闪烁）
+  const recolorEffectSkipRef = useRef(true)
+  useEffect(() => {
+    if (recolorEffectSkipRef.current) {
+      recolorEffectSkipRef.current = false
+      return
+    }
+    colorSeedRef.current += 1
+    const seed = colorSeedRef.current
+    setEditTags((prev) => {
+      if (prev.length === 0) return prev
+      return applyColorStrategy({
+        tags: prev,
+        baseFills: baseFillsRef.current,
+        colorMode,
+        palette,
+        gradientFrom,
+        gradientTo,
+        gradientDeg,
+        viewBox: canvasViewBoxRef.current,
+        colorSeed: seed,
+      })
+    })
+  }, [colorMode, palette, gradientFrom, gradientTo, gradientDeg])
+
+  // 核心异步词云生成管线
+  const generate = useCallback(async () => {
+    const myRunId = runIdRef.current + 1
+    runIdRef.current = myRunId
+    const t0 = performance.now()
+    setErrorMsg(null)
+    setSelectedIdx(-1)
+    setIsGenerating(true)
+    setProgress(0)
+
+    try {
+      const activeWords = words.filter((w) => w.text.trim().length > 0)
+      if (activeWords.length === 0) {
+        setErrorMsg('词表为空，请至少添加一个词语后再生成')
+        setIsGenerating(false)
+        setLoadingLabel(null)
+        return
+      }
+
+      // 1. 收集所需字体并按当前词表字符按需加载 guohub-fonts .woff2 分片
+      const allTexts = activeWords.map((w) => w.text.trim())
+      const textsByFontKey = new Map<string, string[]>()
+      textsByFontKey.set(primaryFontKey, allTexts)
+      for (const w of activeWords) {
+        if (isNotNil(w.fontFamily) && w.fontFamily.length > 0 && w.fontFamily !== primaryFontKey) {
+          const list = defaultTo(textsByFontKey.get(w.fontFamily), [])
+          list.push(w.text.trim())
+          textsByFontKey.set(w.fontFamily, list)
+        }
+      }
+
+      const fontMetaMap = new Map(fontOptions.map((f) => [f.key, f]))
+      const loadedKeysNext = new Set(loadedFontKeys)
+      let primaryFont: LoadedWordFont | undefined = getCachedWordFont(primaryFontKey)
+
+      for (const [fKey, reqTexts] of textsByFontKey.entries()) {
+        const meta = fontMetaMap.get(fKey)
+        if (meta?.group === 'custom') {
+          if (fKey === primaryFontKey) primaryFont = getCachedWordFont(fKey)
+          continue
+        }
+        setLoadingFontKey(fKey)
+        setLoadingLabel(`按需加载字体：${defaultTo(meta?.label, fKey)}…`)
+        const loaded = await ensureGuohubWordFont(fKey, defaultTo(meta?.label, fKey), reqTexts)
+        if (runIdRef.current !== myRunId) return
+        loadedKeysNext.add(fKey)
+        if (fKey === primaryFontKey) primaryFont = loaded
+      }
+
+      setLoadingFontKey(null)
+      setLoadingLabel(null)
+      setLoadedFontKeys(loadedKeysNext)
+
+      if (isNil(primaryFont)) {
+        throw new Error('主字体未能成功加载，请检查网络或上传本地字体文件')
+      }
+
+      // 2. 准备遮罩与底图预览
+      const rawMask =
+        shape === 'custom' && isNotNil(customShape) ? customShape.mask : buildShapeMask(shape === 'custom' ? 'rect16x9' : shape)
+      setShapePreviewHref(
+        shape === 'custom' && isNotNil(customShape)
+          ? customShape.href
+          : maskToPreviewDataUrl(rawMask),
+      )
+
+      const angles =
+        angleMode === 'zero'
+          ? [0]
+          : angleMode === 'random'
+            ? []
+            : angleSet.length > 0
+              ? angleSet
+              : [0]
+
+      const engineInputs: EngineTagInput[] = activeWords.map((w) => ({
+        id: w.id,
+        text: w.text,
+        weight: w.weight,
+        angle: w.angle === 'auto' ? void 0 : w.angle,
+        color: w.color,
+        bgBox: w.bgBox,
+        isVertical: w.isVertical,
+        isRepeat: w.isRepeat,
+        isLocked: w.isLocked,
+        fontWeight: w.fontWeight,
+        fontFamily: w.fontFamily,
+      }))
+
+      const eng = new FaithfulEngine({
+        angles,
+        tagsAmount: wordsMode === 'auto' ? -1 : wordsCustom,
+        density,
+        drawSize: 8,
+        mode: calcMode,
+        sizeScale,
+        placementMode: gapMode === 'solo' ? 1 : 0,
+        isFillCounters,
+        fallbackColor: '334155',
+        imgfilter: {
+          threshold: shapeThreshold,
+          edges: shapeEdges,
+          isNegative: isShapeNegative,
+        },
+      }).prepare(rawMask, engineInputs)
+
+      // 3. 叠加插图预占位（自动居中排布，防止文字压住插图）
+      const placedOverlays: PlacedOverlayImage[] = []
+      if (overlayImages.length > 0) {
+        const cSize = eng.canvasSize
+        const count = overlayImages.length
+        for (let i = 0; i < count; i += 1) {
+          const item = overlayImages[i]
+          const maxDim = Math.min(cSize.width, cSize.height) * (count === 1 ? 0.36 : 0.26)
+          const ratio = Math.min(maxDim / item.width, maxDim / item.height)
+          const iw = Math.max(12, item.width * ratio)
+          const ih = Math.max(12, item.height * ratio)
+          const spreadX = count === 1 ? 0 : (i - (count - 1) / 2) * (cSize.width * 0.28)
+          const ix = (cSize.width - iw) / 2 + spreadX
+          const iy = (cSize.height - ih) / 2
+          const ovMask = await imageHrefToMask(item.href, iw, ih)
+          if (runIdRef.current !== myRunId) return
+          eng.stampExternal(ovMask, [
+            [1, 0, ix],
+            [0, 1, iy],
+          ])
+          placedOverlays.push({ id: item.id, href: item.href, x: ix, y: iy, w: iw, h: ih })
+        }
+      }
+      setPlacedImages(placedOverlays)
+
+      const initVb = { x: 0, y: 0, width: eng.canvasSize.width, height: eng.canvasSize.height }
+      setCanvasViewBox(initVb)
+      setEditTags([])
+      setUndoStack([])
+
+      // 4. 分帧渐进生长动画循环（同一次生成共享 colorSeed，已放词不闪烁）
+      const primaryRef = primaryFont
+      colorSeedRef.current = (Date.now() & 0xffffff) + myRunId
+      const frameColorSeed = colorSeedRef.current
+      const deadline = performance.now() + 7000
+      const stepFrame = () => {
+        if (runIdRef.current !== myRunId) return
+        const { isDone, progress: pct } = eng.step(primaryRef)
+        const currentTags = eng.placedTags
+        const liveFills = currentTags.map((t) => t.fill)
+        baseFillsRef.current = liveFills
+        const liveVb =
+          currentTags.length > 0
+            ? computeTagsViewBox(currentTags, initVb.width, initVb.height)
+            : initVb
+        const colored = applyColorStrategy({
+          tags: currentTags,
+          baseFills: liveFills,
+          colorMode,
+          palette,
+          gradientFrom,
+          gradientTo,
+          gradientDeg,
+          viewBox: liveVb,
+          colorSeed: frameColorSeed,
+        })
+        setEditTags(colored)
+        setCanvasViewBox(liveVb)
+        setProgress(pct)
+
+        if (!isDone && performance.now() < deadline) {
+          globalThis.setTimeout(stepFrame, 0)
+          return
+        }
+
+        const res = eng.finish()
+        const finalFills = res.tags.map((t) => t.fill)
+        baseFillsRef.current = finalFills
+        const finalVb =
+          res.tags.length > 0
+            ? computeTagsViewBox(res.tags, initVb.width, initVb.height)
+            : res.viewBox
+        const finalColored = applyColorStrategy({
+          tags: res.tags,
+          baseFills: finalFills,
+          colorMode,
+          palette,
+          gradientFrom,
+          gradientTo,
+          gradientDeg,
+          viewBox: finalVb,
+          colorSeed: frameColorSeed,
+        })
+        setEditTags(finalColored)
+        setCanvasViewBox(finalVb)
+        setProgress(100)
+        setIsGenerating(false)
+        const elapsed = Math.round(performance.now() - t0)
+        setStatsText(
+          `放置 ${res.placedCount} 词 · 占用 ${(res.occRatio * 100).toFixed(0)}% · ${elapsed}ms`,
+        )
+      }
+
+      globalThis.setTimeout(stepFrame, 0)
+    } catch (err) {
+      if (runIdRef.current !== myRunId) return
+      setLoadingFontKey(null)
+      setLoadingLabel(null)
+      setIsGenerating(false)
+      setErrorMsg(err instanceof Error ? err.message : String(err))
+    }
+  }, [
+    words,
+    primaryFontKey,
+    fontOptions,
+    loadedFontKeys,
+    shape,
+    customShape,
+    angleMode,
+    angleSet,
+    wordsMode,
+    wordsCustom,
+    density,
+    calcMode,
+    sizeScale,
+    gapMode,
+    isFillCounters,
+    shapeThreshold,
+    shapeEdges,
+    isShapeNegative,
+    overlayImages,
+    colorMode,
+    palette,
+    gradientFrom,
+    gradientTo,
+    gradientDeg,
+  ])
+
+  // 首次挂载与显式触发时自动生成
+  const generateRef = useRef(generate)
+  generateRef.current = generate
+  useEffect(() => {
+    void generateRef.current()
+    return () => {
+      runIdRef.current += 1
+    }
+  }, [autoRunTick])
+
+  const triggerRegenerate = useCallback(() => {
+    setAutoRunTick((t) => t + 1)
+  }, [])
+
+  // 构建交互 SVG 与无水印导出 SVG
+  const currentEngineResult = useMemo<EngineResult>(
+    () => ({
+      tags: editTags,
+      viewBox: canvasViewBox,
+      placedSquare: 0,
+      totalSquare: 1,
+      placedCount: editTags.length,
+      isCannotMore: false,
+      colorMap: {},
+      occRatio: 0,
+    }),
+    [editTags, canvasViewBox],
+  )
+
+  const interactiveSvg = useMemo(() => {
+    if (editTags.length === 0 && placedImages.length === 0) return ''
+    return buildSvg(currentEngineResult, {
+      isKeepBackground: false,
+      isKeepShape: maskOpacity > 0 && shapePreviewHref.length > 0,
+      shapeImageHref: shapePreviewHref,
+      shapeImageAlpha: maskOpacity,
+      colorEmphasis: emphasis,
+      overlayImages: placedImages,
+      selectedIdx,
+      isInteractive: true,
+      isIncludePadding: false,
+    })
+  }, [
+    currentEngineResult,
+    editTags.length,
+    placedImages,
+    maskOpacity,
+    shapePreviewHref,
+    emphasis,
+    selectedIdx,
+  ])
+
+  const buildCleanExportSvg = useCallback(
+    (isPad: boolean) =>
+      buildSvg(currentEngineResult, {
+        isKeepBackground: !isBgTransparent,
+        backgroundColor: bg,
+        backgroundColorAlpha: isBgTransparent ? 0 : 1,
+        isKeepShape: maskOpacity > 0 && shapePreviewHref.length > 0,
+        shapeImageHref: shapePreviewHref,
+        shapeImageAlpha: maskOpacity,
+        colorEmphasis: emphasis,
+        overlayImages: placedImages,
+        isInteractive: false,
+        isIncludePadding: isPad,
+      }),
+    [currentEngineResult, isBgTransparent, bg, maskOpacity, shapePreviewHref, emphasis, placedImages],
+  )
+
+  // 词表编辑动作
+  const handleUpdateWord = useCallback((id: number, patch: Partial<WordRow>) => {
+    setWords((prev) => prev.map((w) => (w.id === id ? { ...w, ...patch } : w)))
+  }, [])
+
+  const handleBatchUpdateWords = useCallback(
+    (ids: Set<number>, updater: (row: WordRow) => WordRow) => {
+      setWords((prev) => prev.map((w) => (ids.has(w.id) ? updater(w) : w)))
+    },
+    [],
+  )
+
+  const handleAddWord = useCallback((text: string) => {
+    const id = nextWordIdRef.current
+    nextWordIdRef.current += 1
+    setWords((prev) => [
+      {
+        id,
+        text,
+        weight: 20,
+        color: 'auto',
+        bgBox: { kind: 'none' },
+        angle: 'auto',
+        isVertical: false,
+        isRepeat: true,
+        isLocked: false,
+        fontWeight: 700,
+      },
+      ...prev,
+    ])
+  }, [])
+
+  const handleRemoveWord = useCallback((id: number) => {
+    setWords((prev) => prev.filter((w) => w.id !== id))
+  }, [])
+
+  const handleResetWords = useCallback(() => {
+    setWords(DEFAULT_WORDS.map((w) => ({ ...w })))
+    triggerRegenerate()
+    toast.success('已恢复默认示例词表')
+  }, [triggerRegenerate])
+
+  const handleRandomPreset = useCallback(() => {
+    const { name, rows } = createRandomPresetWords(presetIndexRef.current)
+    presetIndexRef.current += 1
+    setWords(rows)
+    triggerRegenerate()
+    toast.success(`已切换「${name}」主题词表`)
+  }, [triggerRegenerate])
+
+  const handleConfirmImport = useCallback(
+    (items: Array<{ text: string; weight: number }>, mode: 'replace' | 'append') => {
+      const created: WordRow[] = items.map((item, idx) => {
+        const id = nextWordIdRef.current
+        nextWordIdRef.current += 1
+        return {
+          id,
+          text: item.text,
+          weight: item.weight,
+          color: 'auto',
+          bgBox:
+            mode === 'replace' && idx === 0
+              ? { kind: 'grid', bgColor: '#eef8f6', borderColor: '#334155', gridStyle: 'tian' }
+              : { kind: 'none' },
+          angle: 'auto',
+          isVertical: false,
+          isRepeat: idx >= 2,
+          isLocked: false,
+          fontWeight: 700,
+        }
+      })
+      setWords((prev) => (mode === 'replace' ? created : [...created, ...prev]))
+      triggerRegenerate()
+      toast.success(`已${mode === 'replace' ? '替换' : '追加'} ${created.length} 个词语`)
+    },
+    [triggerRegenerate],
+  )
+
+  const handleExportCsv = useCallback(() => {
+    const header = '词语,词频,颜色,背景框,竖排,重复,字体\n'
+    const lines = words
+      .map(
+        (w) =>
+          `"${w.text.replace(/"/g, '""')}",${w.weight},${w.color},${w.bgBox.kind},${w.isVertical ? 1 : 0},${w.isRepeat ? 1 : 0},${defaultTo(w.fontFamily, '')}`,
+      )
+      .join('\n')
+    const blob = new Blob([`\ufeff${header}${lines}`], { type: 'text/csv;charset=utf-8' })
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement('a')
+    link.href = url
+    link.download = 'expub-wordcloud-words.csv'
+    link.click()
+    globalThis.setTimeout(() => URL.revokeObjectURL(url), 1000)
+  }, [words])
+
+  const handleUploadCustomFont = useCallback(
+    async (file: File) => {
+      try {
+        const key = `custom-${Date.now()}`
+        const label = file.name.replace(/\.(ttf|otf|woff2?|TTF|OTF|WOFF2?)$/, '')
+        setLoadingFontKey(key)
+        setLoadingLabel(`正在解析本地字体：${label}…`)
+        const buffer = await file.arrayBuffer()
+        await registerCustomWordFont(key, label, buffer)
+        setFontOptions((prev) => [
+          {
+            key,
+            label,
+            group: 'custom',
+            description: `本地上传 · ${(file.size / 1024).toFixed(0)} KB`,
+            isVariable: false,
+          },
+          ...prev,
+        ])
+        setLoadedFontKeys((prev) => new Set([...prev, key]))
+        setPrimaryFontKey(key)
+        setLoadingFontKey(null)
+        setLoadingLabel(null)
+        triggerRegenerate()
+        toast.success(`已载入本地字体「${label}」`)
+      } catch (err) {
+        setLoadingFontKey(null)
+        setLoadingLabel(null)
+        toast.error(`字体解析失败：${err instanceof Error ? err.message : String(err)}`)
+      }
+    },
+    [triggerRegenerate],
+  )
+
+  // 草稿保存与恢复
+  const handleSaveDraft = useCallback(() => {
+    try {
+      const draft: SavedDraft = {
+        words,
+        shape: shape === 'custom' ? 'rect16x9' : shape,
+        bg,
+        isBgTransparent,
+        colorMode,
+        palette,
+        gradientFrom,
+        gradientTo,
+        gradientDeg,
+        calcMode,
+        sizeScale,
+        density,
+        isFillCounters,
+        gapMode,
+        wordsMode,
+        wordsCustom,
+        maskOpacity,
+        emphasis,
+        angleMode,
+        angleSet,
+        primaryFontKey: fontOptions.some((f) => f.key === primaryFontKey && f.group !== 'custom')
+          ? primaryFontKey
+          : 'minsans-v',
+      }
+      globalThis.localStorage.setItem(DRAFT_STORAGE_KEY, JSON.stringify(draft))
+      toast.success('已保存当前词云草稿到本地')
+    } catch {
+      toast.error('草稿保存失败（可能超出浏览器存储空间）')
+    }
+  }, [
+    words,
+    shape,
+    bg,
+    isBgTransparent,
+    colorMode,
+    palette,
+    gradientFrom,
+    gradientTo,
+    gradientDeg,
+    calcMode,
+    sizeScale,
+    density,
+    isFillCounters,
+    gapMode,
+    wordsMode,
+    wordsCustom,
+    maskOpacity,
+    emphasis,
+    angleMode,
+    angleSet,
+    primaryFontKey,
+    fontOptions,
+  ])
+
+  const handleLoadDraft = useCallback(() => {
+    try {
+      const raw = globalThis.localStorage.getItem(DRAFT_STORAGE_KEY)
+      if (isNil(raw)) {
+        toast('暂无本地已保存的词云草稿')
+        return
+      }
+      const d = JSON.parse(raw) as Partial<SavedDraft>
+      if (Array.isArray(d.words) && d.words.length > 0) setWords(d.words)
+      if (isNotNil(d.shape)) setShape(d.shape)
+      if (isNotNil(d.bg)) setBg(d.bg)
+      if (isNotNil(d.isBgTransparent)) setIsBgTransparent(d.isBgTransparent)
+      if (isNotNil(d.colorMode)) setColorMode(d.colorMode)
+      if (Array.isArray(d.palette) && d.palette.length > 0) setPalette(d.palette)
+      if (isNotNil(d.gradientFrom)) setGradientFrom(d.gradientFrom)
+      if (isNotNil(d.gradientTo)) setGradientTo(d.gradientTo)
+      if (isNotNil(d.gradientDeg)) setGradientDeg(d.gradientDeg)
+      if (isNotNil(d.calcMode)) setCalcMode(d.calcMode)
+      if (isNotNil(d.sizeScale)) setSizeScale(d.sizeScale)
+      if (isNotNil(d.density)) setDensity(d.density)
+      if (isNotNil(d.isFillCounters)) setIsFillCounters(d.isFillCounters)
+      if (isNotNil(d.gapMode)) setGapMode(d.gapMode)
+      if (isNotNil(d.wordsMode)) setWordsMode(d.wordsMode)
+      if (isNotNil(d.wordsCustom)) setWordsCustom(d.wordsCustom)
+      if (isNotNil(d.maskOpacity)) setMaskOpacity(d.maskOpacity)
+      if (isNotNil(d.emphasis)) setEmphasis(d.emphasis)
+      if (isNotNil(d.angleMode)) setAngleMode(d.angleMode)
+      if (Array.isArray(d.angleSet)) setAngleSet(d.angleSet)
+      if (isNotNil(d.primaryFontKey)) setPrimaryFontKey(d.primaryFontKey)
+      triggerRegenerate()
+      toast.success('已加载本地词云草稿')
+    } catch {
+      toast.error('草稿数据损坏，无法加载')
+    }
+  }, [triggerRegenerate])
+
+  const handleCopySvg = useCallback(async () => {
+    const svg = buildCleanExportSvg(isExportPad)
+    if (svg.length === 0) return
+    try {
+      await navigator.clipboard.writeText(svg)
+      toast.success('已复制纯净矢量 SVG 代码到剪贴板')
+    } catch {
+      toast.error('复制失败，请检查剪贴板权限')
+    }
+  }, [buildCleanExportSvg, isExportPad])
+
+  const handleDownloadFile = useCallback(() => {
+    const svg = buildCleanExportSvg(isExportPad)
+    if (svg.length === 0) return
+    exportWordCloudFile({
+      svg,
+      format: exportFormat,
+      preset: exportPreset,
+      quality: exportQuality,
+      isPad: isExportPad,
+      isBgTransparent,
+      backgroundColor: bg,
+    })
+    toast.success(`正在导出 ${exportFormat.toUpperCase()} 文件`)
+  }, [
+    buildCleanExportSvg,
+    exportFormat,
+    exportPreset,
+    exportQuality,
+    isExportPad,
+    isBgTransparent,
+    bg,
+  ])
+
+  const handleExportWebm = useCallback(() => {
+    if (editTags.length === 0) return
+    exportWordCloudWebm({
+      tags: editTags,
+      viewBox: canvasViewBox,
+      isBgTransparent,
+      backgroundColor: bg,
+      colorEmphasis: emphasis,
+    })
+    toast.success('正在录制逐词生长 WebM 动图…')
+  }, [editTags, canvasViewBox, isBgTransparent, bg, emphasis])
+
   return (
-    <div className="w-full px-4 pb-8 pt-2">
-      <div className="w-full max-w-[960px] mx-auto space-y-6">
-        <Card>
-          <CardHeader className="flex flex-row items-center gap-4">
-            <div className="w-12 h-12 rounded-xl bg-primary/10 border border-primary/20 flex items-center justify-center shrink-0">
-              <WordCloudIcon className="w-9 h-9" />
-            </div>
-            <div className="space-y-1">
-              <div className="flex items-center gap-2">
-                <CardTitle className="text-xl">词云工具</CardTitle>
-                <span className="text-xs px-2 py-0.5 rounded-full bg-primary/10 text-primary font-medium">
-                  筹备中
-                </span>
-              </div>
-              <CardDescription>
-                可视化词云设计与生成工作台，支持形状蒙版、词频权重、CDN 字体与高清导出
-              </CardDescription>
-            </div>
-          </CardHeader>
-          <CardContent>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              {PLANNED_FEATURES.map((item) => (
-                <div
-                  key={item.title}
-                  className="rounded-lg border border-border/70 bg-muted/30 p-4 space-y-1"
-                >
-                  <div className="text-sm font-medium text-foreground">{item.title}</div>
-                  <p className="text-xs text-muted-foreground leading-relaxed m-0">
-                    {item.description}
-                  </p>
+    <div
+      className="w-full flex flex-col overflow-hidden bg-background/90 border-t border-border/60"
+      style={{ height: `calc(100vh - ${navOffset}px)`, minHeight: 560 }}
+    >
+      {/* 顶部工作台工具栏 */}
+      <div className="h-12 px-3 border-b border-border bg-card/90 backdrop-blur flex items-center gap-2 shrink-0">
+        <Button
+          size="sm"
+          variant="ghost"
+          className="h-8 w-8 p-0 text-muted-foreground"
+          onClick={() => setIsDrawerOpen((v) => !v)}
+          title={isDrawerOpen ? '收起参数面板' : '展开参数面板'}
+        >
+          {isDrawerOpen ? (
+            <PanelLeftClose className="w-4 h-4" />
+          ) : (
+            <PanelLeftOpen className="w-4 h-4" />
+          )}
+        </Button>
+
+        <div className="hidden sm:flex items-center gap-2 pr-2 border-r border-border">
+          <span className="text-sm font-semibold text-foreground">词云工作台</span>
+          <span className="text-[11px] px-1.5 py-0.5 rounded bg-primary/10 text-primary font-medium">
+            纯前端矢量
+          </span>
+        </div>
+
+        <Button
+          size="sm"
+          className="h-8 gap-1.5 px-3 text-xs font-medium"
+          onClick={() => void generate()}
+          disabled={isGenerating}
+        >
+          <RefreshCw className={`w-3.5 h-3.5 ${isGenerating ? 'animate-spin' : ''}`} />
+          {isGenerating ? `生成中 ${progress}%` : '重新生成'}
+        </Button>
+
+        <Button
+          size="sm"
+          variant="outline"
+          className="h-8 gap-1 px-2.5 text-xs"
+          onClick={handleUndo}
+          disabled={undoStack.length === 0}
+          title="撤销画布微调 (Ctrl/Cmd+Z)"
+        >
+          <Undo2 className="w-3.5 h-3.5" />
+          <span className="hidden md:inline">撤销</span>
+        </Button>
+
+        <div className="ml-auto flex items-center gap-1.5">
+          <Button
+            size="sm"
+            variant="ghost"
+            className="h-8 gap-1 px-2.5 text-xs text-muted-foreground"
+            onClick={handleSaveDraft}
+            title="保存当前词表与参数到本地浏览器"
+          >
+            <BookmarkCheck className="w-3.5 h-3.5" />
+            <span className="hidden lg:inline">存草稿</span>
+          </Button>
+          <Button
+            size="sm"
+            variant="ghost"
+            className="h-8 gap-1 px-2.5 text-xs text-muted-foreground"
+            onClick={handleLoadDraft}
+            title="从本地浏览器恢复上次保存的草稿"
+          >
+            <FolderOpen className="w-3.5 h-3.5" />
+            <span className="hidden lg:inline">读草稿</span>
+          </Button>
+
+          {/* 导出 Popover */}
+          <Popover>
+            <PopoverTrigger asChild>
+              <Button size="sm" variant="default" className="h-8 gap-1.5 px-3 text-xs">
+                <Download className="w-3.5 h-3.5" />
+                导出作品
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent className="w-76 p-3.5 space-y-3" align="end">
+              <div className="text-xs font-semibold text-foreground">高清无水印导出</div>
+
+              <div className="space-y-1.5">
+                <div className="text-[11px] text-muted-foreground">输出格式</div>
+                <div className="grid grid-cols-4 gap-1">
+                  {(
+                    [
+                      ['svg', 'SVG'],
+                      ['png', 'PNG'],
+                      ['jpeg', 'JPG'],
+                      ['pdf', 'PDF'],
+                    ] as const
+                  ).map(([fmt, label]) => (
+                    <button
+                      key={fmt}
+                      type="button"
+                      onClick={() => setExportFormat(fmt)}
+                      className={`py-1.5 text-xs rounded border transition-colors ${
+                        exportFormat === fmt
+                          ? 'border-primary bg-primary text-primary-foreground font-medium'
+                          : 'border-border bg-muted/40 text-foreground hover:border-primary/60'
+                      }`}
+                    >
+                      {label}
+                    </button>
+                  ))}
                 </div>
-              ))}
-            </div>
-          </CardContent>
-        </Card>
+              </div>
+
+              {exportFormat !== 'svg' && (
+                <>
+                  <div className="space-y-1.5">
+                    <div className="text-[11px] text-muted-foreground">目标尺寸预设</div>
+                    <div className="grid grid-cols-2 gap-1">
+                      {(
+                        [
+                          ['original', '原图 1600×1200'],
+                          ['wechat', '公众号封面 900×383'],
+                          ['ppt', 'PPT 1280×720'],
+                          ['wall', '壁纸 1920×1080'],
+                          ['a3', 'A3 印刷 3508×2480'],
+                        ] as const
+                      ).map(([preset, label]) => (
+                        <button
+                          key={preset}
+                          type="button"
+                          onClick={() => setExportPreset(preset)}
+                          className={`py-1 px-2 text-[11px] rounded border text-left truncate transition-colors ${
+                            exportPreset === preset
+                              ? 'border-primary bg-primary/10 text-primary font-medium'
+                              : 'border-border bg-muted/30 text-foreground hover:border-primary/50'
+                          }`}
+                        >
+                          {label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[11px] text-muted-foreground">像素倍率</span>
+                    <div className="flex items-center gap-1">
+                      {[1, 2, 4].map((q) => (
+                        <button
+                          key={q}
+                          type="button"
+                          onClick={() => setExportQuality(q)}
+                          className={`px-2 py-0.5 text-[11px] rounded border ${
+                            exportQuality === q
+                              ? 'border-primary bg-primary text-primary-foreground'
+                              : 'border-border text-muted-foreground hover:text-foreground'
+                          }`}
+                        >
+                          {q}x
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                </>
+              )}
+
+              <label className="flex items-center gap-2 text-xs text-foreground cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={isExportPad}
+                  onChange={(e) => setIsExportPad(e.target.checked)}
+                  className="accent-primary"
+                />
+                四周添加 4% 安全留白
+              </label>
+
+              <div className="space-y-1.5 pt-1">
+                <Button
+                  size="sm"
+                  className="w-full h-8 text-xs gap-1.5"
+                  onClick={handleDownloadFile}
+                  disabled={editTags.length === 0}
+                >
+                  <Download className="w-3.5 h-3.5" />
+                  立即下载 {exportFormat.toUpperCase()}
+                </Button>
+                <div className="grid grid-cols-2 gap-1.5">
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className="h-7 text-[11px] gap-1"
+                    onClick={() => void handleCopySvg()}
+                    disabled={editTags.length === 0}
+                  >
+                    <Copy className="w-3 h-3" />
+                    复制 SVG
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className="h-7 text-[11px] gap-1"
+                    onClick={handleExportWebm}
+                    disabled={editTags.length === 0}
+                  >
+                    <Film className="w-3 h-3" />
+                    WebM 动图
+                  </Button>
+                </div>
+              </div>
+            </PopoverContent>
+          </Popover>
+        </div>
       </div>
+
+      {/* 主体：左图标栏 + 可折叠配置抽屉 + 右交互式画布 */}
+      <div className="flex-1 min-h-0 flex overflow-hidden">
+        {/* 极窄垂直导航栏 */}
+        <div className="w-14 shrink-0 border-r border-border bg-card flex flex-col items-center py-2 gap-1">
+          {RAIL_TABS.map(({ key, label, icon: Icon }) => {
+            const isActive = isDrawerOpen && activeTab === key
+            return (
+              <button
+                key={key}
+                type="button"
+                onClick={() => {
+                  if (isDrawerOpen && activeTab === key) {
+                    setIsDrawerOpen(false)
+                  } else {
+                    setActiveTab(key)
+                    setIsDrawerOpen(true)
+                  }
+                }}
+                className={`w-11 py-2 rounded-lg flex flex-col items-center justify-center gap-1 transition-colors ${
+                  isActive
+                    ? 'bg-primary/12 text-primary font-medium'
+                    : 'text-muted-foreground hover:bg-muted/60 hover:text-foreground'
+                }`}
+              >
+                <Icon className="w-4 h-4" />
+                <span className="text-[11px] leading-none">{label}</span>
+              </button>
+            )
+          })}
+        </div>
+
+        {/* 左侧配置抽屉 */}
+        {isDrawerOpen && (
+          <div className="w-[27.5rem] max-w-[85vw] shrink-0 border-r border-border bg-card/85 flex flex-col min-h-0">
+            {activeTab === 'content' && (
+              <ContentPanel
+                words={words}
+                fontOptions={fontOptions}
+                onUpdateWord={handleUpdateWord}
+                onBatchUpdateWords={handleBatchUpdateWords}
+                onAddWord={handleAddWord}
+                onRemoveWord={handleRemoveWord}
+                onResetWords={handleResetWords}
+                onRandomPreset={handleRandomPreset}
+                onOpenImport={() => setIsImportOpen(true)}
+                onExportCsv={handleExportCsv}
+              />
+            )}
+
+            {activeTab === 'shape' && (
+              <ShapePanel
+                shape={shape}
+                customShape={customShape}
+                shapeThreshold={shapeThreshold}
+                shapeEdges={shapeEdges}
+                isShapeNegative={isShapeNegative}
+                onSelectShape={(next) => {
+                  setShape(next)
+                  triggerRegenerate()
+                }}
+                onCustomShapeChange={(next) => {
+                  setCustomShape(next)
+                  setShape('custom')
+                  triggerRegenerate()
+                }}
+                onThresholdChange={setShapeThreshold}
+                onEdgesChange={setShapeEdges}
+                onNegativeChange={setIsShapeNegative}
+              />
+            )}
+
+            {activeTab === 'config' && (
+              <ConfigPanel
+                calcMode={calcMode}
+                sizeScale={sizeScale}
+                bg={bg}
+                isBgTransparent={isBgTransparent}
+                colorMode={colorMode}
+                palette={palette}
+                gradientFrom={gradientFrom}
+                gradientTo={gradientTo}
+                gradientDeg={gradientDeg}
+                density={density}
+                isFillCounters={isFillCounters}
+                gapMode={gapMode}
+                wordsMode={wordsMode}
+                wordsCustom={wordsCustom}
+                placedCount={editTags.length}
+                maskOpacity={maskOpacity}
+                emphasis={emphasis}
+                angleMode={angleMode}
+                angleSet={angleSet}
+                onCalcModeChange={setCalcMode}
+                onSizeScaleChange={setSizeScale}
+                onBgChange={setBg}
+                onBgTransparentChange={setIsBgTransparent}
+                onColorModeChange={setColorMode}
+                onPaletteChange={setPalette}
+                onGradientChange={(patch) => {
+                  if (isNotNil(patch.from)) setGradientFrom(patch.from)
+                  if (isNotNil(patch.to)) setGradientTo(patch.to)
+                  if (isNotNil(patch.deg)) setGradientDeg(patch.deg)
+                }}
+                onDensityChange={setDensity}
+                onFillCountersChange={setIsFillCounters}
+                onGapModeChange={setGapMode}
+                onWordsModeChange={setWordsMode}
+                onWordsCustomChange={setWordsCustom}
+                onMaskOpacityChange={setMaskOpacity}
+                onEmphasisChange={setEmphasis}
+                onAngleModeChange={setAngleMode}
+                onAngleSetChange={setAngleSet}
+              />
+            )}
+
+            {activeTab === 'image' && (
+              <ImagePanel
+                images={overlayImages}
+                onAddImage={(item) => {
+                  setOverlayImages((prev) => [...prev, item])
+                  triggerRegenerate()
+                }}
+                onRemoveImage={(id) => {
+                  setOverlayImages((prev) => prev.filter((item) => item.id !== id))
+                  triggerRegenerate()
+                }}
+              />
+            )}
+
+            {activeTab === 'font' && (
+              <FontPanel
+                fonts={fontOptions}
+                primaryFontKey={primaryFontKey}
+                loadingFontKey={loadingFontKey}
+                loadedFontKeys={loadedFontKeys}
+                onSelectFont={(key) => {
+                  setPrimaryFontKey(key)
+                  triggerRegenerate()
+                }}
+                onUploadFont={(file) => void handleUploadCustomFont(file)}
+              />
+            )}
+          </div>
+        )}
+
+        {/* 右侧交互式 SVG 舞台 */}
+        <CanvasStage
+          svgHtml={interactiveSvg}
+          editTags={editTags}
+          placedImages={placedImages}
+          selectedIdx={selectedIdx}
+          bg={bg}
+          isBgTransparent={isBgTransparent}
+          isGenerating={isGenerating}
+          progress={progress}
+          loadingLabel={loadingLabel}
+          errorMsg={errorMsg}
+          statsText={statsText}
+          onSelectIdx={setSelectedIdx}
+          onMutateTags={handleMutateTags}
+          onMutateImages={handleMutateImages}
+          onDeleteSelected={handleDeleteSelected}
+          onUndo={handleUndo}
+        />
+      </div>
+
+      {/* 导入单词 / 智能分词弹窗 */}
+      <ImportWordsDialog
+        isOpen={isImportOpen}
+        onOpenChange={setIsImportOpen}
+        onConfirmImport={handleConfirmImport}
+      />
     </div>
   )
 }
