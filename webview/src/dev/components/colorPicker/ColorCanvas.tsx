@@ -29,10 +29,12 @@ function clamp(v: number, min: number, max: number): number {
 function PickerHandle({
   leftPct,
   topPct,
+  fillHex,
   isDragging,
 }: {
   leftPct: number
   topPct: number
+  fillHex: string
   isDragging: boolean
 }) {
   return (
@@ -47,9 +49,9 @@ function PickerHandle({
         top: `${topPct}%`,
       }}
     >
-      {/* 与色彩工具（/color）统一的黑白扁平空心圆环：外黑 2px + 内白 2px，无阴影，中心镂空直透色值 */}
+      {/* 黑白扁平双环 + 中心实填当前取色：外黑 2px + 内白 2px，无阴影，压边半出框不显半空 */}
       <circle cx="9" cy="9" r="7.5" fill="none" stroke="#000000" strokeWidth="3" />
-      <circle cx="9" cy="9" r="6" fill="none" stroke="#ffffff" strokeWidth="2" />
+      <circle cx="9" cy="9" r="6" fill={fillHex} stroke="#ffffff" strokeWidth="2" />
     </svg>
   )
 }
@@ -161,6 +163,7 @@ export function ColorCanvas({
 
   const pureHueHex = hsvToHex({ h: hsv.h, s: 100, v: 100 })
   const fullBrightnessHex = hsvToHex({ h: hsv.h, s: hsv.s, v: 100 })
+  const currentHex = hsvToHex(hsv)
 
   // 极坐标色轮圆心对准公式：s=100% 时圆心精准落于圆周（半径 R），手柄自然半出框
   const wheelRad = (hsv.h * Math.PI) / 180
@@ -197,6 +200,7 @@ export function ColorCanvas({
             <PickerHandle
               leftPct={hsv.s}
               topPct={100 - hsv.v}
+              fillHex={currentHex}
               isDragging={dragTarget === 'box'}
             />
           </div>
@@ -228,6 +232,7 @@ export function ColorCanvas({
               <PickerHandle
                 leftPct={(hsv.h / 360) * 100}
                 topPct={50}
+                fillHex={pureHueHex}
                 isDragging={dragTarget === 'hue'}
               />
             </div>
@@ -269,6 +274,7 @@ export function ColorCanvas({
               <PickerHandle
                 leftPct={wheelLeftPct}
                 topPct={wheelTopPct}
+                fillHex={currentHex}
                 isDragging={dragTarget === 'wheel'}
               />
             </div>
@@ -300,6 +306,7 @@ export function ColorCanvas({
               <PickerHandle
                 leftPct={hsv.v}
                 topPct={50}
+                fillHex={currentHex}
                 isDragging={dragTarget === 'val'}
               />
             </div>
