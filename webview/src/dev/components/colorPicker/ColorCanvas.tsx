@@ -16,6 +16,10 @@ export interface ColorCanvasProps {
   value: string
   /** 颜色变化回调（输出 #rrggbb） */
   onChange: (hex: string) => void
+  /** 画布尺寸（方形高度 / 色轮直径，单位 px，默认 156） */
+  size?: number
+  /** 是否显示底部配套色相/明度滑块（独立嵌入多滑块页时可关闭，默认 true） */
+  isShowSlider?: boolean
 }
 
 function clamp(v: number, min: number, max: number): number {
@@ -50,7 +54,13 @@ function PickerHandle({
   )
 }
 
-export function ColorCanvas({ mode, value, onChange }: ColorCanvasProps) {
+export function ColorCanvas({
+  mode,
+  value,
+  onChange,
+  size = 156,
+  isShowSlider = true,
+}: ColorCanvasProps) {
   const [hsv, setHsv] = useState<HsvColor>(() => hexToHsv(value))
   const [dragTarget, setDragTarget] = useState<'none' | 'box' | 'wheel' | 'hue' | 'val'>('none')
   const hsvRef = useRef(hsv)
@@ -158,7 +168,7 @@ export function ColorCanvas({ mode, value, onChange }: ColorCanvasProps) {
   const wheelTopPct = 50 + (hsv.s / 100) * 50 * Math.sin(wheelRad)
 
   return (
-    <div className="w-full px-1.5 pt-1 pb-0.5 space-y-3 select-none">
+    <div className={isShowSlider ? 'w-full px-1.5 pt-1 pb-0.5 space-y-3 select-none' : 'select-none'}>
       {mode === 'box' ? (
         <>
           {/* 方形 2D 饱和度/明度色域：内层裁切圆角、外层承载手柄，圆心精准压在 0%~100% 边缘可自然出框 */}
@@ -173,7 +183,8 @@ export function ColorCanvas({ mode, value, onChange }: ColorCanvasProps) {
               setDragTarget('box')
               updateFromBox(e.clientX, e.clientY)
             }}
-            className="relative w-full h-[156px] cursor-crosshair touch-none outline-none"
+            className="relative w-full cursor-crosshair touch-none outline-none"
+            style={{ height: size }}
           >
             <div
               className="absolute inset-0 rounded-lg overflow-hidden shadow-[0_0_0_1px_rgba(0,0,0,0.06)] dark:shadow-[0_0_0_1px_rgba(255,255,255,0.12)]"
@@ -191,34 +202,36 @@ export function ColorCanvas({ mode, value, onChange }: ColorCanvasProps) {
           </div>
 
           {/* 色相滑块（同样圆心对准 0%~100% 端头，可出框） */}
-          <div
-            ref={sliderRef}
-            role="slider"
-            tabIndex={0}
-            aria-label="色相"
-            aria-valuenow={Math.round(hsv.h)}
-            aria-valuemin={0}
-            aria-valuemax={360}
-            onPointerDown={(e) => {
-              e.preventDefault()
-              setDragTarget('hue')
-              updateFromHueSlider(e.clientX)
-            }}
-            className="relative w-full h-3.5 cursor-pointer touch-none outline-none"
-          >
+          {isShowSlider && (
             <div
-              className="absolute inset-0 rounded-full"
-              style={{
-                background:
-                  'linear-gradient(to right, #ff0000 0%, #ffff00 17%, #00ff00 33%, #00ffff 50%, #0000ff 67%, #ff00ff 83%, #ff0000 100%)',
+              ref={sliderRef}
+              role="slider"
+              tabIndex={0}
+              aria-label="色相"
+              aria-valuenow={Math.round(hsv.h)}
+              aria-valuemin={0}
+              aria-valuemax={360}
+              onPointerDown={(e) => {
+                e.preventDefault()
+                setDragTarget('hue')
+                updateFromHueSlider(e.clientX)
               }}
-            />
-            <PickerHandle
-              leftPct={(hsv.h / 360) * 100}
-              topPct={50}
-              isDragging={dragTarget === 'hue'}
-            />
-          </div>
+              className="relative w-full h-3.5 cursor-pointer touch-none outline-none"
+            >
+              <div
+                className="absolute inset-0 rounded-full"
+                style={{
+                  background:
+                    'linear-gradient(to right, #ff0000 0%, #ffff00 17%, #00ff00 33%, #00ffff 50%, #0000ff 67%, #ff00ff 83%, #ff0000 100%)',
+                }}
+              />
+              <PickerHandle
+                leftPct={(hsv.h / 360) * 100}
+                topPct={50}
+                isDragging={dragTarget === 'hue'}
+              />
+            </div>
+          )}
         </>
       ) : (
         <>
@@ -235,7 +248,8 @@ export function ColorCanvas({ mode, value, onChange }: ColorCanvasProps) {
                 setDragTarget('wheel')
                 updateFromWheel(e.clientX, e.clientY)
               }}
-              className="relative size-[156px] cursor-crosshair touch-none outline-none"
+              className="relative cursor-crosshair touch-none outline-none"
+              style={{ width: size, height: size }}
             >
               <div
                 className="absolute inset-0 rounded-full"
@@ -261,33 +275,35 @@ export function ColorCanvas({ mode, value, onChange }: ColorCanvasProps) {
           </div>
 
           {/* 明度滑块（与方形模式的色相条视觉与尺寸 100% 统一，圆心可出框） */}
-          <div
-            ref={sliderRef}
-            role="slider"
-            tabIndex={0}
-            aria-label="明度"
-            aria-valuenow={Math.round(hsv.v)}
-            aria-valuemin={0}
-            aria-valuemax={100}
-            onPointerDown={(e) => {
-              e.preventDefault()
-              setDragTarget('val')
-              updateFromValueSlider(e.clientX)
-            }}
-            className="relative w-full h-3.5 cursor-pointer touch-none outline-none"
-          >
+          {isShowSlider && (
             <div
-              className="absolute inset-0 rounded-full shadow-[0_0_0_1px_rgba(0,0,0,0.06)] dark:shadow-[0_0_0_1px_rgba(255,255,255,0.12)]"
-              style={{
-                background: `linear-gradient(to right, #000000 0%, ${fullBrightnessHex} 100%)`,
+              ref={sliderRef}
+              role="slider"
+              tabIndex={0}
+              aria-label="明度"
+              aria-valuenow={Math.round(hsv.v)}
+              aria-valuemin={0}
+              aria-valuemax={100}
+              onPointerDown={(e) => {
+                e.preventDefault()
+                setDragTarget('val')
+                updateFromValueSlider(e.clientX)
               }}
-            />
-            <PickerHandle
-              leftPct={hsv.v}
-              topPct={50}
-              isDragging={dragTarget === 'val'}
-            />
-          </div>
+              className="relative w-full h-3.5 cursor-pointer touch-none outline-none"
+            >
+              <div
+                className="absolute inset-0 rounded-full shadow-[0_0_0_1px_rgba(0,0,0,0.06)] dark:shadow-[0_0_0_1px_rgba(255,255,255,0.12)]"
+                style={{
+                  background: `linear-gradient(to right, #000000 0%, ${fullBrightnessHex} 100%)`,
+                }}
+              />
+              <PickerHandle
+                leftPct={hsv.v}
+                topPct={50}
+                isDragging={dragTarget === 'val'}
+              />
+            </div>
+          )}
         </>
       )}
     </div>

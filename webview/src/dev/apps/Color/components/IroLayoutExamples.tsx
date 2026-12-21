@@ -1,6 +1,6 @@
 import * as React from 'react';
-import iro from '@jaames/iro';
 import { Pipette } from 'lucide-react';
+import { ColorCanvas } from '@dev/components/colorPicker';
 import { parseHexColor, toHex } from '../utils/color';
 import { RgbSliders } from './RgbSliders';
 import { HslSliders } from './HslSliders';
@@ -12,7 +12,7 @@ import { CopyButton } from './CopyButton';
 import { Switch } from "@shadcn/components/ui/switch";
 import toast from 'react-hot-toast';
 import { defaultTo } from 'es-toolkit/compat';
-import { isFunction, isNotNil } from 'es-toolkit/predicate';
+import { isNotNil } from 'es-toolkit/predicate';
 
 interface IroLayoutExamplesProps {
   /**
@@ -60,7 +60,6 @@ interface IroLayoutExamplesProps {
    */
   setUniversalInput?: (value: string) => void;
 }
-type LayoutType = 'default' | 'box';
 export const IroLayoutExamples: React.FC<IroLayoutExamplesProps> = ({
   hex,
   onColorChange,
@@ -73,31 +72,6 @@ export const IroLayoutExamples: React.FC<IroLayoutExamplesProps> = ({
   universalInput,
   setUniversalInput
 }) => {
-  const pickerRefs = React.useRef<Record<LayoutType, HTMLDivElement | null>>({
-    default: null,
-    box: null,
-  });
-
-  const colorPickerRefs = React.useRef<Record<LayoutType, any>>({
-    default: null,
-    box: null,
-  });
-
-  const [isInitialized, setIsInitialized] = React.useState<Record<LayoutType, boolean>>({
-    default: false,
-    box: false,
-  });
-
-  // 持有最新回调与透明态引用，避免 iro.js 事件闭包过期
-  const onColorChangeRef = React.useRef(onColorChange);
-  onColorChangeRef.current = onColorChange;
-  const isEnableAlphaRef = React.useRef(isEnableAlpha);
-  isEnableAlphaRef.current = isEnableAlpha;
-  const alphaRef = React.useRef(alpha);
-  alphaRef.current = alpha;
-  const lastRgbHexRef = React.useRef('');
-  const activeSourceRef = React.useRef<LayoutType | null>(null);
-
   const parsedRgba = React.useMemo(() => parseHexColor(hex), [hex]);
   const safeR = isNotNil(parsedRgba) ? parsedRgba.r : 0;
   const safeG = isNotNil(parsedRgba) ? parsedRgba.g : 0;
@@ -107,103 +81,24 @@ export const IroLayoutExamples: React.FC<IroLayoutExamplesProps> = ({
     ? toHex({ r: safeR, g: safeG, b: safeB, a: Math.round(defaultTo(alpha, 1) * 255) }, true).replace(/^#/, '').toUpperCase()
     : normalizedRgbHex.replace(/^#/, '').toUpperCase();
 
-  // 初始化圆形色轮与方形色域两个 iro.js 取色器
-  React.useEffect(() => {
-    const layouts: LayoutType[] = ['default', 'box'];
-    layouts.forEach((layout) => {
-      const container = pickerRefs.current[layout];
-      if (container && !colorPickerRefs.current[layout]) {
-        try {
-          const initialColor = normalizedRgbHex;
-          lastRgbHexRef.current = initialColor;
-          const config: any = {
-            width: layout === 'default' ? 300 : 280,
-            color: initialColor,
-            borderWidth: 1,
-            borderColor: '#fff',
-            padding: layout === 'default' ? 2 : 3,
-            layout: [
-              {
-                component: layout === 'default' ? iro.ui.Wheel : iro.ui.Box,
-              },
-            ],
-          };
-
-          colorPickerRefs.current[layout] = iro.ColorPicker(container, config);
-
-          colorPickerRefs.current[layout].on('color:change', (color: any) => {
-            try {
-              const rgb = color.rgb || color;
-              const currentAlpha = isEnableAlphaRef.current ? defaultTo(alphaRef.current, 1) : 1;
-              const rgba = {
-                r: defaultTo(rgb.r, 0),
-                g: defaultTo(rgb.g, 0),
-                b: defaultTo(rgb.b, 0),
-                a: Math.round(currentAlpha * 255),
-              };
-              const rgbHexOnly = toHex({ ...rgba, a: 255 }, false).toLowerCase();
-              if (rgbHexOnly === lastRgbHexRef.current) return;
-              lastRgbHexRef.current = rgbHexOnly;
-              activeSourceRef.current = layout;
-
-              // 立刻同步到另一个 iro.js 取色器（圆形 <-> 方形实时联动）
-              const other: LayoutType = layout === 'default' ? 'box' : 'default';
-              const otherPicker = colorPickerRefs.current[other];
-              if (isNotNil(otherPicker) && isNotNil(otherPicker.color)) {
-                otherPicker.color.set(rgbHexOnly);
-              }
-
-              const newHex = toHex(rgba, true).replace(/^#/, '');
-              onColorChangeRef.current(newHex);
-              activeSourceRef.current = null;
-            } catch (error) {
-              console.error(`Error in ${layout} color change handler:`, error);
-            }
-          });
-
-          setIsInitialized((prev) => ({ ...prev, [layout]: true }));
-        } catch (error) {
-          console.error(`Error creating ${layout} layout picker:`, error);
-        }
-      }
-    });
-
-    return () => {
-      layouts.forEach((layout) => {
-        if (colorPickerRefs.current[layout]) {
-          try {
-            if (isFunction(colorPickerRefs.current[layout].destroy)) {
-              colorPickerRefs.current[layout].destroy();
-            }
-          } catch (e) {
-            console.warn(`${layout} layout picker cleanup completed with warning:`, e);
-          }
-          colorPickerRefs.current[layout] = null;
-          setIsInitialized((prev) => ({ ...prev, [layout]: false }));
-        }
-      });
-    };
-    // 仅在挂载时初始化 iro 实例；外部颜色变化通过下方 effect 同步
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  // 外部颜色变化（各通道滑块、吸管、万能输入、Google/Tailwind 配色）同步回圆形与方形取色器
-  React.useEffect(() => {
-    const target = normalizedRgbHex.toLowerCase();
-    if (target === lastRgbHexRef.current) return;
-    lastRgbHexRef.current = target;
-    (['default', 'box'] as LayoutType[]).forEach((layout) => {
-      if (activeSourceRef.current === layout) return;
-      const inst = colorPickerRefs.current[layout];
-      if (isNotNil(inst) && isInitialized[layout] && isNotNil(inst.color)) {
-        try {
-          inst.color.set(target);
-        } catch {
-          // 忽略无效色值
-        }
-      }
-    });
-  }, [normalizedRgbHex, isInitialized]);
+  const handleCanvasColorChange = React.useCallback(
+    (nextRgbHex: string) => {
+      const parsed = parseHexColor(nextRgbHex);
+      if (!isNotNil(parsed)) return;
+      const currentAlpha = isEnableAlpha ? defaultTo(alpha, 1) : 1;
+      const newHex = toHex(
+        {
+          r: parsed.r,
+          g: parsed.g,
+          b: parsed.b,
+          a: Math.round(currentAlpha * 255),
+        },
+        true,
+      ).replace(/^#/, '');
+      onColorChange(newHex);
+    },
+    [alpha, isEnableAlpha, onColorChange],
+  );
 
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -471,16 +366,30 @@ export const IroLayoutExamples: React.FC<IroLayoutExamplesProps> = ({
       {/* 色调圆盘 */}
       <div className="color-picker-card rounded-xl border bg-card p-4 flex flex-col">
         <h3 className="text-base font-semibold text-foreground mb-3">圆形选择</h3>
-        <div className="flex-1 flex items-center justify-center">
-          <div ref={(el) => { pickerRefs.current.default = el; }} />
+        <div className="flex-1 flex items-center justify-center py-3">
+          <ColorCanvas
+            mode="wheel"
+            size={260}
+            isShowSlider={false}
+            value={normalizedRgbHex}
+            onChange={handleCanvasColorChange}
+          />
         </div>
       </div>
 
       {/* 方形选择器 */}
       <div className="color-picker-card rounded-xl border bg-card p-4 flex flex-col">
         <h3 className="text-base font-semibold text-foreground mb-3">方形选择</h3>
-        <div className="flex-1 flex items-center justify-center">
-          <div ref={(el) => { pickerRefs.current.box = el; }} />
+        <div className="flex-1 flex items-center justify-center py-3">
+          <div className="w-[252px]">
+            <ColorCanvas
+              mode="box"
+              size={252}
+              isShowSlider={false}
+              value={normalizedRgbHex}
+              onChange={handleCanvasColorChange}
+            />
+          </div>
         </div>
       </div>
 
