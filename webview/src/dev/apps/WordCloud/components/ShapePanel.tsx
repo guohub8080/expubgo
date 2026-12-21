@@ -1,6 +1,6 @@
 /**
- * 左侧「形状」面板（全 shadcn/ui 改造）：
- * - Tabs / Button / Card / Input / Label / Slider / Switch / Separator / ScrollArea / Badge。
+ * 「形状」面板（紧凑浮动面板适配 + 遮罩预处理可折叠分组）：
+ * - Tabs / Button / Card / Input / Label / Slider / Switch / ScrollArea / Badge。
  */
 import { useRef, useState } from 'react'
 import { ImagePlus, Type } from 'lucide-react'
@@ -11,13 +11,13 @@ import { Card, CardContent } from '@shadcn/components/ui/card'
 import { Input } from '@shadcn/components/ui/input'
 import { Label } from '@shadcn/components/ui/label'
 import { ScrollArea } from '@shadcn/components/ui/scroll-area'
-import { Separator } from '@shadcn/components/ui/separator'
 import { Slider } from '@shadcn/components/ui/slider'
 import { Switch } from '@shadcn/components/ui/switch'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@shadcn/components/ui/tabs'
 import { makeMask } from '../engine/mask'
 import { MASK_SIDE, SHAPE_ITEMS } from '../presets'
 import type { CustomShapeState, ShapeKind } from '../types'
+import { CollapsibleSection } from './CollapsibleSection'
 
 interface ShapePanelProps {
   shape: ShapeKind | 'custom'
@@ -171,22 +171,22 @@ export function ShapePanel({
 
   return (
     <ScrollArea className="h-full">
-      <div className="p-3.5 space-y-4">
+      <div className="p-3.5 space-y-3">
         <Tabs value={subTab} onValueChange={(v) => setSubTab(v as ShapeSubTab)}>
-          <TabsList className="w-full grid grid-cols-3 h-9">
-            <TabsTrigger value="gallery" className="text-xs">
+          <TabsList className="w-full grid grid-cols-3 h-8">
+            <TabsTrigger value="gallery" className="text-xs py-1">
               内置形状
             </TabsTrigger>
-            <TabsTrigger value="text" className="text-xs">
-              使用文字
+            <TabsTrigger value="text" className="text-xs py-1">
+              文字轮廓
             </TabsTrigger>
-            <TabsTrigger value="upload" className="text-xs">
-              自定义图
+            <TabsTrigger value="upload" className="text-xs py-1">
+              上传图片
             </TabsTrigger>
           </TabsList>
 
           <TabsContent value="gallery" className="mt-3">
-            <div className="grid grid-cols-3 gap-2">
+            <div className="grid grid-cols-3 gap-1.5">
               {SHAPE_ITEMS.map((item) => {
                 const isActive = shape === item.kind
                 return (
@@ -195,13 +195,13 @@ export function ShapePanel({
                     type="button"
                     variant={isActive ? 'secondary' : 'outline'}
                     onClick={() => onSelectShape(item.kind)}
-                    className={`h-auto flex-col gap-1.5 py-2.5 px-2 ${
+                    className={`h-auto flex-col gap-1 py-2 px-1.5 shadow-none ${
                       isActive
                         ? 'border-primary bg-primary/10 text-primary hover:bg-primary/15'
                         : 'text-muted-foreground hover:text-foreground'
                     }`}
                   >
-                    <svg viewBox="0 0 32 32" className="size-8 fill-current">
+                    <svg viewBox="0 0 32 32" className="size-7 fill-current">
                       <path d={item.thumbPath} />
                     </svg>
                     <span className="text-[11px] font-normal">{item.label}</span>
@@ -213,11 +213,11 @@ export function ShapePanel({
 
           <TabsContent value="text" className="mt-3">
             <Card className="py-3 gap-3 shadow-none">
-              <CardContent className="px-3.5 space-y-3.5">
+              <CardContent className="px-3 space-y-3">
                 <div className="space-y-1.5">
                   <Label className="text-xs flex items-center gap-1.5">
                     <Type className="size-3.5 text-muted-foreground" />
-                    作为形状轮廓的文字
+                    轮廓文字
                   </Label>
                   <Input
                     value={shapeText}
@@ -229,7 +229,7 @@ export function ShapePanel({
 
                 <div className="space-y-2">
                   <div className="flex items-center justify-between">
-                    <Label className="text-xs text-muted-foreground">笔画加粗描边</Label>
+                    <Label className="text-xs text-muted-foreground">笔画描边</Label>
                     <Badge variant="secondary" className="font-mono text-[10px] px-1.5 py-0">
                       {strokeWidth}px
                     </Badge>
@@ -259,9 +259,9 @@ export function ShapePanel({
                   />
                 </div>
 
-                <div className="flex items-center justify-between gap-2 pt-1">
+                <div className="flex items-center justify-between gap-2 pt-0.5">
                   <Label htmlFor="wc-text-invert" className="text-xs cursor-pointer">
-                    反向镂空（文字外填词、文字本身留白）
+                    反向镂空（文字留白）
                   </Label>
                   <Switch
                     id="wc-text-invert"
@@ -271,7 +271,7 @@ export function ShapePanel({
                 </div>
 
                 <Button size="sm" className="w-full h-8 text-xs" onClick={handleApplyTextShape}>
-                  使用此文字作为形状
+                  生成文字形状
                 </Button>
               </CardContent>
             </Card>
@@ -283,7 +283,7 @@ export function ShapePanel({
                 <ImagePlus className="size-6 text-primary" />
                 <div className="text-xs font-medium text-foreground">上传本地形状图片</div>
                 <p className="text-[11px] text-muted-foreground leading-relaxed">
-                  支持 PNG / SVG / JPG；透明底保留原图色彩，白底自动抠剪影
+                  PNG / SVG / JPG；透明底保留原图色彩，白底自动抠剪影
                 </p>
                 <Button
                   type="button"
@@ -314,7 +314,7 @@ export function ShapePanel({
                   <img
                     src={customShape.href}
                     alt={customShape.label}
-                    className="size-12 object-contain rounded border border-border bg-white shrink-0"
+                    className="size-11 object-contain rounded border border-border bg-white shrink-0"
                   />
                   <div className="flex-1 min-w-0">
                     <div className="text-xs font-medium truncate">{customShape.label}</div>
@@ -334,13 +334,15 @@ export function ShapePanel({
             )}
           </TabsContent>
         </Tabs>
+      </div>
 
-        <Separator />
-
-        {/* 遮罩预处理 */}
-        <div className="space-y-3.5">
-          <Label className="text-xs font-semibold">遮罩预处理</Label>
-
+      {/* 遮罩预处理（默认收起，释放形状网格纵向视野） */}
+      <div className="border-t border-border/60">
+        <CollapsibleSection
+          title="遮罩预处理"
+          summary={`阈值 ${Math.round(shapeThreshold * 100)}%${shapeEdges > 0 ? ` · 边缘 ${shapeEdges}` : ''}${isShapeNegative ? ' · 反相' : ''}`}
+          defaultOpen={false}
+        >
           <div className="space-y-2">
             <div className="flex items-center justify-between">
               <Label className="text-xs text-muted-foreground">去白底亮度阈值</Label>
@@ -383,7 +385,7 @@ export function ShapePanel({
               onCheckedChange={onNegativeChange}
             />
           </div>
-        </div>
+        </CollapsibleSection>
       </div>
     </ScrollArea>
   )

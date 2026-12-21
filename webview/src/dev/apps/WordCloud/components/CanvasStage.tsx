@@ -1,7 +1,8 @@
 /**
- * 右侧交互式 SVG 词云画布舞台（全 shadcn/ui 改造）：
- * - Card / Badge / Button / Tabs / Separator / Tooltip / ColorPickerButton；
- * - 点选拖拽、Alt+滚轮缩放、R/Shift+R 旋转、方向键微调、Delete 删除、Ctrl/Cmd+Z 撤销。
+ * 全画幅交互式 SVG 词云舞台（Canvas-First 制图台设计）：
+ * - 满屏点阵制图底板，根据左侧浮动面板开关与宽度动态保持视觉居中；
+ * - 面板收起时词云平滑扩展至 100% 全视口中央；
+ * - 选中词悬浮微调条锚定在底部中央（彻底避让右上角导出浮窗），全套 shadcn/ui + 共享 ExPubColorPicker。
  */
 import { useEffect, useRef, useState } from 'react'
 import {
@@ -47,6 +48,8 @@ interface CanvasStageProps {
   loadingLabel: string | null
   errorMsg: string | null
   statsText: string
+  /** 左侧面板展开且桌面宽屏时的光学避让宽度（px），收起或窄屏叠层时为 0 */
+  leftInsetPx: number
   onSelectIdx: (idx: number) => void
   onMutateTags: (updater: (prev: PlacedTag[]) => PlacedTag[], isRecordUndo: boolean) => void
   onMutateImages: (
@@ -129,6 +132,7 @@ export function CanvasStage({
   loadingLabel,
   errorMsg,
   statsText,
+  leftInsetPx,
   onSelectIdx,
   onMutateTags,
   onMutateImages,
@@ -435,330 +439,343 @@ export function CanvasStage({
         ref={stageRef}
         onPointerDown={handleStagePointerDown}
         onWheel={handleWheel}
-        className={`relative flex-1 min-w-0 min-h-0 overflow-hidden select-none flex items-center justify-center bg-muted/35 ${
+        className={`absolute inset-0 overflow-hidden select-none bg-muted/30 ${
           isPanMode ? 'cursor-grab active:cursor-grabbing' : ''
         }`}
+        style={{
+          backgroundImage:
+            'radial-gradient(circle, color-mix(in oklch, var(--border) 90%, transparent) 1px, transparent 1px)',
+          backgroundSize: '20px 20px',
+        }}
       >
-        {/* 选中词顶部悬浮快捷微调栏（shadcn Card + ColorPickerButton + Tabs + Button + Tooltip） */}
-        {isNotNil(selectedTag) && (
-          <Card
-            onPointerDown={(e) => e.stopPropagation()}
-            className="absolute top-3 left-1/2 -translate-x-1/2 z-20 flex-row items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-card/95 backdrop-blur shadow-md text-xs"
-          >
-            <Badge variant="secondary" className="max-w-28 truncate text-[11px] font-medium">
-              {selectedTag.text}
-            </Badge>
-            <Separator className="h-4 w-[1px]" />
-
-            <ExPubColorPicker
-              value={selectedTag.fill}
-              title="当前词语颜色"
-              onChange={(color) =>
-                onMutateTags(
-                  (prev) =>
-                    prev.map((t, i) =>
-                      i === selectedIdx
-                        ? { ...t, fill: color, explicitColor: color, isLocked: true }
-                        : t,
-                    ),
-                  true,
-                )
-              }
-            />
-
-            <Tabs
-              value={getSelectedFrameKind(selectedTag)}
-              onValueChange={(k) =>
-                onMutateTags(
-                  (prev) =>
-                    prev.map((t, i) =>
-                      i === selectedIdx
-                        ? toggleFrameOnPlacedTag(t, k as 'none' | 'solid' | 'tian' | 'mi')
-                        : t,
-                    ),
-                  true,
-                )
-              }
-            >
-              <TabsList className="h-7 p-0.5">
-                <TabsTrigger value="none" className="text-[11px] px-2 py-0.5">
-                  无框
-                </TabsTrigger>
-                <TabsTrigger value="solid" className="text-[11px] px-2 py-0.5">
-                  纯色
-                </TabsTrigger>
-                <TabsTrigger value="tian" className="text-[11px] px-2 py-0.5">
-                  田
-                </TabsTrigger>
-                <TabsTrigger value="mi" className="text-[11px] px-2 py-0.5">
-                  米
-                </TabsTrigger>
-              </TabsList>
-            </Tabs>
-
-            <Separator className="h-4 w-[1px]" />
-
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon-xs"
-                  onClick={() =>
-                    onMutateTags(
-                      (prev) =>
-                        prev.map((t, i) =>
-                          i === selectedIdx
-                            ? { ...t, matrix: transformTagAroundCenter(t, 1, -15) }
-                            : t,
-                        ),
-                      true,
-                    )
-                  }
-                >
-                  <RotateCcw className="size-3.5" />
-                </Button>
-              </TooltipTrigger>
-              <TooltipContent>逆时针旋转 15° (Shift+R)</TooltipContent>
-            </Tooltip>
-
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon-xs"
-                  onClick={() =>
-                    onMutateTags(
-                      (prev) =>
-                        prev.map((t, i) =>
-                          i === selectedIdx
-                            ? { ...t, matrix: transformTagAroundCenter(t, 1, 15) }
-                            : t,
-                        ),
-                      true,
-                    )
-                  }
-                >
-                  <RotateCw className="size-3.5" />
-                </Button>
-              </TooltipTrigger>
-              <TooltipContent>顺时针旋转 15° (R)</TooltipContent>
-            </Tooltip>
-
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon-xs"
-                  onClick={() =>
-                    onMutateTags(
-                      (prev) =>
-                        prev.map((t, i) =>
-                          i === selectedIdx
-                            ? { ...t, matrix: transformTagAroundCenter(t, 0.9, 0) }
-                            : t,
-                        ),
-                      true,
-                    )
-                  }
-                >
-                  <Minus className="size-3.5" />
-                </Button>
-              </TooltipTrigger>
-              <TooltipContent>缩小 10%</TooltipContent>
-            </Tooltip>
-
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon-xs"
-                  onClick={() =>
-                    onMutateTags(
-                      (prev) =>
-                        prev.map((t, i) =>
-                          i === selectedIdx
-                            ? { ...t, matrix: transformTagAroundCenter(t, 1.1, 0) }
-                            : t,
-                        ),
-                      true,
-                    )
-                  }
-                >
-                  <Plus className="size-3.5" />
-                </Button>
-              </TooltipTrigger>
-              <TooltipContent>放大 10%</TooltipContent>
-            </Tooltip>
-
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon-xs"
-                  onClick={bringSelectedToFront}
-                >
-                  <ArrowUpToLine className="size-3.5" />
-                </Button>
-              </TooltipTrigger>
-              <TooltipContent>置顶显示</TooltipContent>
-            </Tooltip>
-
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon-xs"
-                  className="text-muted-foreground hover:text-destructive hover:bg-destructive/15"
-                  onClick={onDeleteSelected}
-                >
-                  <Trash2 className="size-3.5" />
-                </Button>
-              </TooltipTrigger>
-              <TooltipContent>删除该词 (Delete)</TooltipContent>
-            </Tooltip>
-          </Card>
-        )}
-
-        {/* 选中插图悬浮微调栏 */}
-        {isNotNil(selectedImg) && (
-          <Card
-            onPointerDown={(e) => e.stopPropagation()}
-            className="absolute top-3 left-1/2 -translate-x-1/2 z-20 flex-row items-center gap-1.5 px-3 py-1.5 rounded-full bg-card/95 backdrop-blur shadow-md text-xs"
-          >
-            <Badge variant="secondary" className="text-[11px]">
-              已选中插图
-            </Badge>
-            <Separator className="h-4 w-[1px]" />
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon-xs"
-              onClick={() =>
-                onMutateImages(
-                  (prev) =>
-                    prev.map((img, i) =>
-                      i === selectedImgIdx
-                        ? {
-                            ...img,
-                            x: img.x + img.w * 0.05,
-                            y: img.y + img.h * 0.05,
-                            w: img.w * 0.9,
-                            h: img.h * 0.9,
-                          }
-                        : img,
-                    ),
-                  true,
-                )
-              }
-              title="缩小 10%"
-            >
-              <Minus className="size-3.5" />
-            </Button>
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon-xs"
-              onClick={() =>
-                onMutateImages(
-                  (prev) =>
-                    prev.map((img, i) =>
-                      i === selectedImgIdx
-                        ? {
-                            ...img,
-                            x: img.x - img.w * 0.05,
-                            y: img.y - img.h * 0.05,
-                            w: img.w * 1.1,
-                            h: img.h * 1.1,
-                          }
-                        : img,
-                    ),
-                  true,
-                )
-              }
-              title="放大 10%"
-            >
-              <Plus className="size-3.5" />
-            </Button>
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon-xs"
-              className="text-muted-foreground hover:text-destructive hover:bg-destructive/15"
-              onClick={onDeleteSelected}
-              title="删除该插图"
-            >
-              <Trash2 className="size-3.5" />
-            </Button>
-          </Card>
-        )}
-
-        {/* 加载与生成进度提示 */}
-        {(isGenerating || isNotNil(loadingLabel)) && (
-          <Badge
-            variant="outline"
-            className="absolute top-3 right-3 z-20 gap-2 px-3 py-1.5 rounded-full border-primary/30 bg-card/95 backdrop-blur shadow-sm text-xs font-normal"
-          >
-            <Loader2 className="size-3.5 text-primary animate-spin" />
-            <span>{defaultTo(loadingLabel, `排版计算中 ${progress}%`)}</span>
-          </Badge>
-        )}
-
-        {/* 错误提示 */}
-        {isNotNil(errorMsg) && (
-          <Card className="absolute top-14 left-1/2 -translate-x-1/2 z-20 max-w-md px-4 py-2 border-destructive/40 bg-destructive/10 text-destructive text-xs shadow-sm">
-            {errorMsg}
-          </Card>
-        )}
-
-        {/* 词云画板卡片 */}
-        <Card
-          className="transition-transform duration-75 ease-out py-0 gap-0 shadow-lg overflow-hidden items-center justify-center"
-          style={{
-            transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})`,
-            backgroundColor: isBgTransparent ? 'transparent' : bg,
-            backgroundImage: isBgTransparent
-              ? 'linear-gradient(45deg, #cbd5e1 25%, transparent 25%), linear-gradient(-45deg, #cbd5e1 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #cbd5e1 75%), linear-gradient(-45deg, transparent 75%, #cbd5e1 75%)'
-              : 'none',
-            backgroundSize: isBgTransparent ? '16px 16px' : void 0,
-            backgroundPosition: isBgTransparent ? '0 0, 0 8px, 8px -8px, -8px 0' : void 0,
-          }}
+        {/* 光学居中区域：自动随左侧浮动面板收起/展开平滑居中与扩容 */}
+        <div
+          className="relative w-full h-full flex items-center justify-center pt-14 pb-14 px-6 transition-[padding] duration-200 ease-out"
+          style={{ paddingLeft: leftInsetPx > 0 ? leftInsetPx + 24 : 24 }}
         >
-          {svgHtml.length > 0 ? (
-            <div
-              ref={svgWrapRef}
-              className="w-[min(64vw,760px)] h-[min(72vh,620px)] flex items-center justify-center p-4 [&>svg]:max-w-full [&>svg]:max-h-full [&>svg]:w-full [&>svg]:h-full"
-              dangerouslySetInnerHTML={{ __html: svgHtml }}
-            />
-          ) : (
-            <div className="w-[min(60vw,640px)] h-[min(60vh,460px)] flex flex-col items-center justify-center gap-2 text-muted-foreground text-xs">
-              <Loader2 className="size-6 animate-spin text-primary" />
-              <span>{defaultTo(loadingLabel, '正在初始化词云引擎…')}</span>
-            </div>
+          {/* 加载与生成进度提示（仅生成/加载字体时浮现） */}
+          {(isGenerating || isNotNil(loadingLabel)) && (
+            <Badge
+              variant="outline"
+              className="absolute top-16 left-1/2 -translate-x-1/2 z-10 gap-2 px-3 py-1.5 rounded-full border-primary/30 bg-card/95 backdrop-blur shadow-sm text-xs font-normal"
+              style={{ marginLeft: leftInsetPx / 2 }}
+            >
+              <Loader2 className="size-3.5 text-primary animate-spin" />
+              <span>{defaultTo(loadingLabel, `排版计算中 ${progress}%`)}</span>
+            </Badge>
           )}
-        </Card>
 
-        {/* 左下角统计与快捷键提示 */}
+          {/* 错误提示 */}
+          {isNotNil(errorMsg) && (
+            <Card className="absolute top-16 left-1/2 -translate-x-1/2 z-10 max-w-md px-4 py-2 border-destructive/40 bg-destructive/10 text-destructive text-xs shadow-sm">
+              {errorMsg}
+            </Card>
+          )}
+
+          {/* 词云主作品画板 */}
+          <Card
+            className="transition-transform duration-75 ease-out py-0 gap-0 shadow-xl/10 border-border/80 overflow-hidden items-center justify-center max-w-full max-h-full"
+            style={{
+              transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})`,
+              backgroundColor: isBgTransparent ? 'transparent' : bg,
+              backgroundImage: isBgTransparent
+                ? 'linear-gradient(45deg, #cbd5e1 25%, transparent 25%), linear-gradient(-45deg, #cbd5e1 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #cbd5e1 75%), linear-gradient(-45deg, transparent 75%, #cbd5e1 75%)'
+                : 'none',
+              backgroundSize: isBgTransparent ? '16px 16px' : void 0,
+              backgroundPosition: isBgTransparent ? '0 0, 0 8px, 8px -8px, -8px 0' : void 0,
+            }}
+          >
+            {svgHtml.length > 0 ? (
+              <div
+                ref={svgWrapRef}
+                className="w-[min(84vw,940px)] h-[min(74vh,660px)] max-w-full flex items-center justify-center p-5 [&>svg]:max-w-full [&>svg]:max-h-full [&>svg]:w-full [&>svg]:h-full"
+                dangerouslySetInnerHTML={{ __html: svgHtml }}
+              />
+            ) : (
+              <div className="w-[min(64vw,680px)] h-[min(62vh,480px)] flex flex-col items-center justify-center gap-2 text-muted-foreground text-xs">
+                <Loader2 className="size-6 animate-spin text-primary" />
+                <span>{defaultTo(loadingLabel, '正在初始化词云引擎…')}</span>
+              </div>
+            )}
+          </Card>
+
+          {/* 选中词快捷微调胶囊：锚定于画布底部正中，永不与右上角导出弹窗遮挡 */}
+          {isNotNil(selectedTag) && (
+            <Card
+              onPointerDown={(e) => e.stopPropagation()}
+              className="absolute bottom-14 z-20 flex-row items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-card/95 backdrop-blur-md shadow-lg text-xs"
+            >
+              <Badge variant="secondary" className="max-w-28 truncate text-[11px] font-medium">
+                {selectedTag.text}
+              </Badge>
+              <Separator className="h-4 w-[1px]" />
+
+              <ExPubColorPicker
+                value={selectedTag.fill}
+                title="当前词语颜色"
+                onChange={(color) =>
+                  onMutateTags(
+                    (prev) =>
+                      prev.map((t, i) =>
+                        i === selectedIdx
+                          ? { ...t, fill: color, explicitColor: color, isLocked: true }
+                          : t,
+                      ),
+                    true,
+                  )
+                }
+              />
+
+              <Tabs
+                value={getSelectedFrameKind(selectedTag)}
+                onValueChange={(k) =>
+                  onMutateTags(
+                    (prev) =>
+                      prev.map((t, i) =>
+                        i === selectedIdx
+                          ? toggleFrameOnPlacedTag(t, k as 'none' | 'solid' | 'tian' | 'mi')
+                          : t,
+                      ),
+                    true,
+                  )
+                }
+              >
+                <TabsList className="h-7 p-0.5">
+                  <TabsTrigger value="none" className="text-[11px] px-2 py-0.5">
+                    无框
+                  </TabsTrigger>
+                  <TabsTrigger value="solid" className="text-[11px] px-2 py-0.5">
+                    纯色
+                  </TabsTrigger>
+                  <TabsTrigger value="tian" className="text-[11px] px-2 py-0.5">
+                    田
+                  </TabsTrigger>
+                  <TabsTrigger value="mi" className="text-[11px] px-2 py-0.5">
+                    米
+                  </TabsTrigger>
+                </TabsList>
+              </Tabs>
+
+              <Separator className="h-4 w-[1px]" />
+
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon-xs"
+                    onClick={() =>
+                      onMutateTags(
+                        (prev) =>
+                          prev.map((t, i) =>
+                            i === selectedIdx
+                              ? { ...t, matrix: transformTagAroundCenter(t, 1, -15) }
+                              : t,
+                          ),
+                        true,
+                      )
+                    }
+                  >
+                    <RotateCcw className="size-3.5" />
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent>逆时针旋转 15° (Shift+R)</TooltipContent>
+              </Tooltip>
+
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon-xs"
+                    onClick={() =>
+                      onMutateTags(
+                        (prev) =>
+                          prev.map((t, i) =>
+                            i === selectedIdx
+                              ? { ...t, matrix: transformTagAroundCenter(t, 1, 15) }
+                              : t,
+                          ),
+                        true,
+                      )
+                    }
+                  >
+                    <RotateCw className="size-3.5" />
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent>顺时针旋转 15° (R)</TooltipContent>
+              </Tooltip>
+
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon-xs"
+                    onClick={() =>
+                      onMutateTags(
+                        (prev) =>
+                          prev.map((t, i) =>
+                            i === selectedIdx
+                              ? { ...t, matrix: transformTagAroundCenter(t, 0.9, 0) }
+                              : t,
+                          ),
+                        true,
+                      )
+                    }
+                  >
+                    <Minus className="size-3.5" />
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent>缩小 10%</TooltipContent>
+              </Tooltip>
+
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon-xs"
+                    onClick={() =>
+                      onMutateTags(
+                        (prev) =>
+                          prev.map((t, i) =>
+                            i === selectedIdx
+                              ? { ...t, matrix: transformTagAroundCenter(t, 1.1, 0) }
+                              : t,
+                          ),
+                        true,
+                      )
+                    }
+                  >
+                    <Plus className="size-3.5" />
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent>放大 10%</TooltipContent>
+              </Tooltip>
+
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon-xs"
+                    onClick={bringSelectedToFront}
+                  >
+                    <ArrowUpToLine className="size-3.5" />
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent>置顶显示</TooltipContent>
+              </Tooltip>
+
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon-xs"
+                    className="text-muted-foreground hover:text-destructive hover:bg-destructive/15"
+                    onClick={onDeleteSelected}
+                  >
+                    <Trash2 className="size-3.5" />
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent>删除该词 (Delete)</TooltipContent>
+              </Tooltip>
+            </Card>
+          )}
+
+          {/* 选中插图悬浮微调栏 */}
+          {isNotNil(selectedImg) && (
+            <Card
+              onPointerDown={(e) => e.stopPropagation()}
+              className="absolute bottom-14 z-20 flex-row items-center gap-1.5 px-3 py-1.5 rounded-full bg-card/95 backdrop-blur-md shadow-lg text-xs"
+            >
+              <Badge variant="secondary" className="text-[11px]">
+                已选中插图
+              </Badge>
+              <Separator className="h-4 w-[1px]" />
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-xs"
+                onClick={() =>
+                  onMutateImages(
+                    (prev) =>
+                      prev.map((img, i) =>
+                        i === selectedImgIdx
+                          ? {
+                              ...img,
+                              x: img.x + img.w * 0.05,
+                              y: img.y + img.h * 0.05,
+                              w: img.w * 0.9,
+                              h: img.h * 0.9,
+                            }
+                          : img,
+                      ),
+                    true,
+                  )
+                }
+                title="缩小 10%"
+              >
+                <Minus className="size-3.5" />
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-xs"
+                onClick={() =>
+                  onMutateImages(
+                    (prev) =>
+                      prev.map((img, i) =>
+                        i === selectedImgIdx
+                          ? {
+                              ...img,
+                              x: img.x - img.w * 0.05,
+                              y: img.y - img.h * 0.05,
+                              w: img.w * 1.1,
+                              h: img.h * 1.1,
+                            }
+                          : img,
+                      ),
+                    true,
+                  )
+                }
+                title="放大 10%"
+              >
+                <Plus className="size-3.5" />
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-xs"
+                className="text-muted-foreground hover:text-destructive hover:bg-destructive/15"
+                onClick={onDeleteSelected}
+                title="删除该插图"
+              >
+                <Trash2 className="size-3.5" />
+              </Button>
+            </Card>
+          )}
+        </div>
+
+        {/* 左下角统计与快捷键提示（随面板收起/展开平滑避让，永不被遮挡） */}
         <Card
           onPointerDown={(e) => e.stopPropagation()}
-          className="absolute bottom-3 left-3 z-10 flex-row items-center gap-2 px-3 py-1.5 rounded-full bg-card/90 backdrop-blur text-[11px] text-muted-foreground shadow-xs"
+          className="absolute bottom-3 z-10 flex-row items-center gap-2 px-3 py-1.5 rounded-full bg-card/90 backdrop-blur-md text-[11px] text-muted-foreground shadow-xs transition-[left] duration-200 ease-out"
+          style={{ left: leftInsetPx > 0 ? leftInsetPx + 24 : 12 }}
         >
           <span className="text-foreground font-medium tabular-nums">{statsText}</span>
-          <Separator className="hidden xl:block h-3.5 w-[1px]" />
-          <span className="hidden xl:inline">
-            点词拖拽 · Alt+滚轮缩放 · R 旋转 · Delete 删除 · Ctrl+Z 撤销
+          <Separator className="hidden 2xl:block h-3.5 w-[1px]" />
+          <span className="hidden 2xl:inline">
+            [ 显隐面板 · 点词拖拽 · Alt+滚轮缩放 · R 旋转 · Ctrl+Z 撤销
           </span>
         </Card>
 
         {/* 右下角视口缩放控制条 */}
         <Card
           onPointerDown={(e) => e.stopPropagation()}
-          className="absolute bottom-3 right-3 z-10 flex-row items-center gap-1 p-1 rounded-full bg-card/90 backdrop-blur shadow-xs"
+          className="absolute bottom-3 right-3 z-10 flex-row items-center gap-1 p-1 rounded-full bg-card/90 backdrop-blur-md shadow-xs"
         >
           <Tooltip>
             <TooltipTrigger asChild>

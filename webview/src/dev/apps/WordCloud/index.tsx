@@ -1,13 +1,15 @@
 /**
- * ExPubGo 词云工作台（/word-cloud）：
- * - 完整集成 wordcraft 词云排版引擎（FaithfulEngine + fontkit 懒加载矢量字形轮廓 +
- *   最大空白矩形直方图搜索 + fillCounters 镂空防钻词 + Canny 边缘蒙版 + 单词纯色/田字格背景框）；
- * - 字体按需直连 guohub-fonts 五层 CDN（unicode-range 分片秒载）并支持本地字体上传；
- * - 全交互 SVG 舞台（点选/拖拽/Alt+滚轮缩放/R 旋转/方向键微调/Delete/撤销）与无水印多格式导出。
+ * ExPubGo 词云工作台（/word-cloud — Canvas-First 浮动可收缩制图台架构）：
+ * - 取消双层顶栏与固定 56px 图标轨，整屏即全画幅词云制图台；
+ * - 左上悬浮轻量化 Tab 胶囊（支持一键收起/展开与快捷键 `[`），点击当前激活页签即可收起面板至 0px；
+ * - 左侧浮动毛玻璃参数面板默认紧凑 328px，右侧边缘支持鼠标拖拽自由缩放（280px~460px，双击复位），
+ *   窄屏自动切换为不挤压画布的悬浮抽屉；
+ * - 右上悬浮动作胶囊收敛「重新生成 / 撤销 / 草稿 / 导出作品」，所有引擎与业务状态逻辑 100% 保持完整。
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import toast from 'react-hot-toast'
 import {
+  Bookmark,
   BookmarkCheck,
   Copy,
   Download,
@@ -26,8 +28,8 @@ import {
 import { defaultTo } from 'es-toolkit/compat'
 import { isNil, isNotNil } from 'es-toolkit/predicate'
 import { useExPubSettings } from '@guohub8080/expub-suitekit'
-import { Badge } from '@shadcn/components/ui/badge'
 import { Button } from '@shadcn/components/ui/button'
+import { Card } from '@shadcn/components/ui/card'
 import { Label } from '@shadcn/components/ui/label'
 import { Popover, PopoverContent, PopoverTrigger } from '@shadcn/components/ui/popover'
 import { Separator } from '@shadcn/components/ui/separator'
@@ -92,8 +94,12 @@ import { ImportWordsDialog } from './components/ImportWordsDialog'
 import { ShapePanel } from './components/ShapePanel'
 
 const DRAFT_STORAGE_KEY = 'expubgo.wordcloud.draft.v1'
+const DEFAULT_PANEL_WIDTH = 328
+const MIN_PANEL_WIDTH = 280
+const MAX_PANEL_WIDTH = 460
+const WIDE_BREAKPOINT = 960
 
-const RAIL_TABS: ReadonlyArray<{
+const DOCK_TABS: ReadonlyArray<{
   key: WordCloudTabKey
   label: string
   icon: typeof ListTree
@@ -247,10 +253,14 @@ export default function WordCloud() {
   const settings = useExPubSettings()
   const navOffset = settings.values.navbar.isHidden ? 0 : settings.values.navbar.height
 
-  // 面板与弹窗态
+  // 浮动面板与响应式布局态
   const [activeTab, setActiveTab] = useState<WordCloudTabKey>('content')
-  const [isDrawerOpen, setIsDrawerOpen] = useState(true)
+  const [isPanelOpen, setIsPanelOpen] = useState(true)
+  const [panelWidth, setPanelWidth] = useState(DEFAULT_PANEL_WIDTH)
+  const [isWideViewport, setIsWideViewport] = useState(true)
+  const [isResizingPanel, setIsResizingPanel] = useState(false)
   const [isImportOpen, setIsImportOpen] = useState(false)
+  const [isDraftOpen, setIsDraftOpen] = useState(false)
 
   // 词表与配置状态
   const [words, setWords] = useState<WordRow[]>(() => DEFAULT_WORDS.map((w) => ({ ...w })))
@@ -318,6 +328,53 @@ export default function WordCloud() {
   const baseFillsRef = useRef<string[]>([])
   const presetIndexRef = useRef(0)
   const nextWordIdRef = useRef(1000)
+
+  // 视口宽度响应式检测（窄屏自动切为不挤压画布的叠层面板）
+  useEffect(() => {
+    const syncViewport = () => {
+      setIsWideViewport(globalThis.innerWidth >= WIDE_BREAKPOINT)
+    }
+    syncViewport()
+    globalThis.addEventListener('resize', syncViewport)
+    return () => globalThis.removeEventListener('resize', syncViewport)
+  }, [])
+
+  // 快捷键 `[` 随时显隐左侧参数面板
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null
+      const tag = isNotNil(target) ? target.tagName : ''
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || target?.isContentEditable) {
+        return
+      }
+      if (e.key === '[' && !e.metaKey && !e.ctrlKey && !e.altKey) {
+        e.preventDefault()
+        setIsPanelOpen((prev) => !prev)
+      }
+    }
+    globalThis.addEventListener('keydown', onKeyDown)
+    return () => globalThis.removeEventListener('keydown', onKeyDown)
+  }, [])
+
+  // 面板右缘拖拽自由缩放（280px ~ 460px）
+  const handleStartResize = (e: React.PointerEvent<HTMLDivElement>) => {
+    e.preventDefault()
+    const startX = e.clientX
+    const startW = panelWidth
+    setIsResizingPanel(true)
+
+    const onMove = (ev: PointerEvent) => {
+      const nextW = Math.max(MIN_PANEL_WIDTH, Math.min(MAX_PANEL_WIDTH, startW + (ev.clientX - startX)))
+      setPanelWidth(nextW)
+    }
+    const onUp = () => {
+      setIsResizingPanel(false)
+      globalThis.removeEventListener('pointermove', onMove)
+      globalThis.removeEventListener('pointerup', onUp)
+    }
+    globalThis.addEventListener('pointermove', onMove)
+    globalThis.addEventListener('pointerup', onUp)
+  }
 
   const pushUndoSnapshot = useCallback((tags: PlacedTag[], images: PlacedOverlayImage[]) => {
     setUndoStack((prev) => [...prev.slice(-29), { tags, images }])
@@ -416,7 +473,6 @@ export default function WordCloud() {
         return
       }
 
-      // 1. 收集所需字体并按当前词表字符按需加载 guohub-fonts .woff2 分片
       const allTexts = activeWords.map((w) => w.text.trim())
       const textsByFontKey = new Map<string, string[]>()
       textsByFontKey.set(primaryFontKey, allTexts)
@@ -454,9 +510,10 @@ export default function WordCloud() {
         throw new Error('主字体未能成功加载，请检查网络或上传本地字体文件')
       }
 
-      // 2. 准备遮罩与底图预览
       const rawMask =
-        shape === 'custom' && isNotNil(customShape) ? customShape.mask : buildShapeMask(shape === 'custom' ? 'rect16x9' : shape)
+        shape === 'custom' && isNotNil(customShape)
+          ? customShape.mask
+          : buildShapeMask(shape === 'custom' ? 'rect16x9' : shape)
       setShapePreviewHref(
         shape === 'custom' && isNotNil(customShape)
           ? customShape.href
@@ -503,7 +560,6 @@ export default function WordCloud() {
         },
       }).prepare(rawMask, engineInputs)
 
-      // 3. 叠加插图预占位（自动居中排布，防止文字压住插图）
       const placedOverlays: PlacedOverlayImage[] = []
       if (overlayImages.length > 0) {
         const cSize = eng.canvasSize
@@ -533,7 +589,6 @@ export default function WordCloud() {
       setEditTags([])
       setUndoStack([])
 
-      // 4. 分帧渐进生长动画循环（同一次生成共享 colorSeed，已放词不闪烁）
       const primaryRef = primaryFont
       colorSeedRef.current = (Date.now() & 0xffffff) + myRunId
       const frameColorSeed = colorSeedRef.current
@@ -631,7 +686,6 @@ export default function WordCloud() {
     gradientDeg,
   ])
 
-  // 首次挂载与显式触发时自动生成
   const generateRef = useRef(generate)
   generateRef.current = generate
   useEffect(() => {
@@ -645,7 +699,6 @@ export default function WordCloud() {
     setAutoRunTick((t) => t + 1)
   }, [])
 
-  // 构建交互 SVG 与无水印导出 SVG
   const currentEngineResult = useMemo<EngineResult>(
     () => ({
       tags: editTags,
@@ -700,7 +753,6 @@ export default function WordCloud() {
     [currentEngineResult, isBgTransparent, bg, maskOpacity, shapePreviewHref, emphasis, placedImages],
   )
 
-  // 词表编辑动作
   const handleUpdateWord = useCallback((id: number, patch: Partial<WordRow>) => {
     setWords((prev) => prev.map((w) => (w.id === id ? { ...w, ...patch } : w)))
   }, [])
@@ -829,7 +881,6 @@ export default function WordCloud() {
     [triggerRegenerate],
   )
 
-  // 草稿保存与恢复
   const handleSaveDraft = useCallback(() => {
     try {
       const draft: SavedDraft = {
@@ -858,6 +909,7 @@ export default function WordCloud() {
           : 'minsans-v',
       }
       globalThis.localStorage.setItem(DRAFT_STORAGE_KEY, JSON.stringify(draft))
+      setIsDraftOpen(false)
       toast.success('已保存当前词云草稿到本地')
     } catch {
       toast.error('草稿保存失败（可能超出浏览器存储空间）')
@@ -916,6 +968,7 @@ export default function WordCloud() {
       if (isNotNil(d.angleMode)) setAngleMode(d.angleMode)
       if (Array.isArray(d.angleSet)) setAngleSet(d.angleSet)
       if (isNotNil(d.primaryFontKey)) setPrimaryFontKey(d.primaryFontKey)
+      setIsDraftOpen(false)
       triggerRegenerate()
       toast.success('已加载本地词云草稿')
     } catch {
@@ -969,387 +1022,17 @@ export default function WordCloud() {
     toast.success('正在录制逐词生长 WebM 动图…')
   }, [editTags, canvasViewBox, isBgTransparent, bg, emphasis])
 
+  const leftInsetPx = isPanelOpen && isWideViewport ? panelWidth + 12 : 0
+
   return (
-    <div
-      className="w-full flex flex-col overflow-hidden bg-background/90 border-t border-border/60"
-      style={{ height: `calc(100vh - ${navOffset}px)`, minHeight: 560 }}
-    >
-      {/* 顶部工作台工具栏（全 shadcn/ui 组件） */}
-      <TooltipProvider delayDuration={200}>
-        <div className="h-12 px-3 border-b border-border bg-card/90 backdrop-blur flex items-center gap-2 shrink-0">
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <Button
-                size="icon-sm"
-                variant="ghost"
-                className="text-muted-foreground"
-                onClick={() => setIsDrawerOpen((v) => !v)}
-              >
-                {isDrawerOpen ? (
-                  <PanelLeftClose className="size-4" />
-                ) : (
-                  <PanelLeftOpen className="size-4" />
-                )}
-              </Button>
-            </TooltipTrigger>
-            <TooltipContent>{isDrawerOpen ? '收起参数面板' : '展开参数面板'}</TooltipContent>
-          </Tooltip>
-
-          <div className="hidden sm:flex items-center gap-2">
-            <span className="text-sm font-semibold text-foreground">词云工作台</span>
-            <Badge variant="secondary" className="text-[11px] font-medium">
-              纯前端矢量
-            </Badge>
-          </div>
-
-          <Separator className="hidden sm:block h-5 w-[1px]" />
-
-          <Button
-            size="sm"
-            className="h-8 gap-1.5 px-3 text-xs font-medium"
-            onClick={() => void generate()}
-            disabled={isGenerating}
-          >
-            <RefreshCw className={`size-3.5 ${isGenerating ? 'animate-spin' : ''}`} />
-            {isGenerating ? `生成中 ${progress}%` : '重新生成'}
-          </Button>
-
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <Button
-                size="sm"
-                variant="outline"
-                className="h-8 gap-1 px-2.5 text-xs"
-                onClick={handleUndo}
-                disabled={undoStack.length === 0}
-              >
-                <Undo2 className="size-3.5" />
-                <span className="hidden md:inline">撤销</span>
-              </Button>
-            </TooltipTrigger>
-            <TooltipContent>撤销画布微调 (Ctrl/Cmd+Z)</TooltipContent>
-          </Tooltip>
-
-          <div className="ml-auto flex items-center gap-1.5">
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  className="h-8 gap-1 px-2.5 text-xs text-muted-foreground"
-                  onClick={handleSaveDraft}
-                >
-                  <BookmarkCheck className="size-3.5" />
-                  <span className="hidden lg:inline">存草稿</span>
-                </Button>
-              </TooltipTrigger>
-              <TooltipContent>保存当前词表与参数到本地浏览器</TooltipContent>
-            </Tooltip>
-
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  className="h-8 gap-1 px-2.5 text-xs text-muted-foreground"
-                  onClick={handleLoadDraft}
-                >
-                  <FolderOpen className="size-3.5" />
-                  <span className="hidden lg:inline">读草稿</span>
-                </Button>
-              </TooltipTrigger>
-              <TooltipContent>从本地浏览器恢复上次保存的草稿</TooltipContent>
-            </Tooltip>
-
-            {/* 导出 Popover（全 shadcn Tabs / Button / Switch / Label / Separator） */}
-            <Popover>
-              <PopoverTrigger asChild>
-                <Button size="sm" variant="default" className="h-8 gap-1.5 px-3 text-xs">
-                  <Download className="size-3.5" />
-                  导出作品
-                </Button>
-              </PopoverTrigger>
-              <PopoverContent className="w-76 p-3.5 space-y-3" align="end">
-                <Label className="text-xs font-semibold">高清无水印导出</Label>
-
-                <div className="space-y-1.5">
-                  <Label className="text-[11px] text-muted-foreground font-normal">输出格式</Label>
-                  <Tabs
-                    value={exportFormat}
-                    onValueChange={(v) => setExportFormat(v as ExportFormat)}
-                  >
-                    <TabsList className="w-full grid grid-cols-4 h-8">
-                      <TabsTrigger value="svg" className="text-xs py-1">
-                        SVG
-                      </TabsTrigger>
-                      <TabsTrigger value="png" className="text-xs py-1">
-                        PNG
-                      </TabsTrigger>
-                      <TabsTrigger value="jpeg" className="text-xs py-1">
-                        JPG
-                      </TabsTrigger>
-                      <TabsTrigger value="pdf" className="text-xs py-1">
-                        PDF
-                      </TabsTrigger>
-                    </TabsList>
-                  </Tabs>
-                </div>
-
-                {exportFormat !== 'svg' && (
-                  <>
-                    <div className="space-y-1.5">
-                      <Label className="text-[11px] text-muted-foreground font-normal">
-                        目标尺寸预设
-                      </Label>
-                      <div className="grid grid-cols-2 gap-1.5">
-                        {(
-                          [
-                            ['original', '原图 1600×1200'],
-                            ['wechat', '公众号封面 900×383'],
-                            ['ppt', 'PPT 1280×720'],
-                            ['wall', '壁纸 1920×1080'],
-                            ['a3', 'A3 印刷 3508×2480'],
-                          ] as const
-                        ).map(([preset, label]) => (
-                          <Button
-                            key={preset}
-                            type="button"
-                            size="xs"
-                            variant={exportPreset === preset ? 'secondary' : 'outline'}
-                            onClick={() => setExportPreset(preset)}
-                            className={`justify-start text-[11px] truncate ${
-                              exportPreset === preset ? 'border-primary text-primary' : ''
-                            }`}
-                          >
-                            {label}
-                          </Button>
-                        ))}
-                      </div>
-                    </div>
-
-                    <div className="flex items-center justify-between gap-2">
-                      <Label className="text-[11px] text-muted-foreground font-normal">
-                        像素倍率
-                      </Label>
-                      <Tabs
-                        value={String(exportQuality)}
-                        onValueChange={(v) => setExportQuality(Number(v))}
-                      >
-                        <TabsList className="h-7 p-0.5">
-                          <TabsTrigger value="1" className="text-[11px] px-2 py-0.5">
-                            1x
-                          </TabsTrigger>
-                          <TabsTrigger value="2" className="text-[11px] px-2 py-0.5">
-                            2x
-                          </TabsTrigger>
-                          <TabsTrigger value="4" className="text-[11px] px-2 py-0.5">
-                            4x
-                          </TabsTrigger>
-                        </TabsList>
-                      </Tabs>
-                    </div>
-                  </>
-                )}
-
-                <div className="flex items-center justify-between gap-2 pt-0.5">
-                  <Label htmlFor="wc-export-pad" className="text-xs font-normal cursor-pointer">
-                    四周添加 4% 安全留白
-                  </Label>
-                  <Switch
-                    id="wc-export-pad"
-                    checked={isExportPad}
-                    onCheckedChange={setIsExportPad}
-                  />
-                </div>
-
-                <Separator />
-
-                <div className="space-y-1.5">
-                  <Button
-                    size="sm"
-                    className="w-full h-8 text-xs gap-1.5"
-                    onClick={handleDownloadFile}
-                    disabled={editTags.length === 0}
-                  >
-                    <Download className="size-3.5" />
-                    立即下载 {exportFormat.toUpperCase()}
-                  </Button>
-                  <div className="grid grid-cols-2 gap-1.5">
-                    <Button
-                      size="xs"
-                      variant="outline"
-                      className="h-7 text-[11px] gap-1"
-                      onClick={() => void handleCopySvg()}
-                      disabled={editTags.length === 0}
-                    >
-                      <Copy className="size-3" />
-                      复制 SVG
-                    </Button>
-                    <Button
-                      size="xs"
-                      variant="outline"
-                      className="h-7 text-[11px] gap-1"
-                      onClick={handleExportWebm}
-                      disabled={editTags.length === 0}
-                    >
-                      <Film className="size-3" />
-                      WebM 动图
-                    </Button>
-                  </div>
-                </div>
-              </PopoverContent>
-            </Popover>
-          </div>
-        </div>
-      </TooltipProvider>
-
-      {/* 主体：左图标栏 + 可折叠配置抽屉 + 右交互式画布 */}
-      <div className="flex-1 min-h-0 flex overflow-hidden">
-        {/* 极窄垂直导航栏（shadcn Button） */}
-        <div className="w-14 shrink-0 border-r border-border bg-card flex flex-col items-center py-2 gap-1">
-          {RAIL_TABS.map(({ key, label, icon: Icon }) => {
-            const isActive = isDrawerOpen && activeTab === key
-            return (
-              <Button
-                key={key}
-                type="button"
-                variant={isActive ? 'secondary' : 'ghost'}
-                onClick={() => {
-                  if (isDrawerOpen && activeTab === key) {
-                    setIsDrawerOpen(false)
-                  } else {
-                    setActiveTab(key)
-                    setIsDrawerOpen(true)
-                  }
-                }}
-                className={`w-11 h-auto py-2 px-0 flex-col gap-1 ${
-                  isActive
-                    ? 'bg-primary/12 text-primary hover:bg-primary/15'
-                    : 'text-muted-foreground hover:text-foreground'
-                }`}
-              >
-                <Icon className="size-4" />
-                <span className="text-[11px] leading-none font-normal">{label}</span>
-              </Button>
-            )
-          })}
-        </div>
-
-        {/* 左侧配置抽屉 */}
-        {isDrawerOpen && (
-          <div className="w-[29.5rem] max-w-[85vw] shrink-0 border-r border-border bg-card/85 flex flex-col min-h-0">
-            {activeTab === 'content' && (
-              <ContentPanel
-                words={words}
-                fontOptions={fontOptions}
-                onUpdateWord={handleUpdateWord}
-                onBatchUpdateWords={handleBatchUpdateWords}
-                onAddWord={handleAddWord}
-                onRemoveWord={handleRemoveWord}
-                onResetWords={handleResetWords}
-                onRandomPreset={handleRandomPreset}
-                onOpenImport={() => setIsImportOpen(true)}
-                onExportCsv={handleExportCsv}
-              />
-            )}
-
-            {activeTab === 'shape' && (
-              <ShapePanel
-                shape={shape}
-                customShape={customShape}
-                shapeThreshold={shapeThreshold}
-                shapeEdges={shapeEdges}
-                isShapeNegative={isShapeNegative}
-                onSelectShape={(next) => {
-                  setShape(next)
-                  triggerRegenerate()
-                }}
-                onCustomShapeChange={(next) => {
-                  setCustomShape(next)
-                  setShape('custom')
-                  triggerRegenerate()
-                }}
-                onThresholdChange={setShapeThreshold}
-                onEdgesChange={setShapeEdges}
-                onNegativeChange={setIsShapeNegative}
-              />
-            )}
-
-            {activeTab === 'config' && (
-              <ConfigPanel
-                calcMode={calcMode}
-                sizeScale={sizeScale}
-                bg={bg}
-                isBgTransparent={isBgTransparent}
-                colorMode={colorMode}
-                palette={palette}
-                gradientFrom={gradientFrom}
-                gradientTo={gradientTo}
-                gradientDeg={gradientDeg}
-                density={density}
-                isFillCounters={isFillCounters}
-                gapMode={gapMode}
-                wordsMode={wordsMode}
-                wordsCustom={wordsCustom}
-                placedCount={editTags.length}
-                maskOpacity={maskOpacity}
-                emphasis={emphasis}
-                angleMode={angleMode}
-                angleSet={angleSet}
-                onCalcModeChange={setCalcMode}
-                onSizeScaleChange={setSizeScale}
-                onBgChange={setBg}
-                onBgTransparentChange={setIsBgTransparent}
-                onColorModeChange={setColorMode}
-                onPaletteChange={setPalette}
-                onGradientChange={(patch) => {
-                  if (isNotNil(patch.from)) setGradientFrom(patch.from)
-                  if (isNotNil(patch.to)) setGradientTo(patch.to)
-                  if (isNotNil(patch.deg)) setGradientDeg(patch.deg)
-                }}
-                onDensityChange={setDensity}
-                onFillCountersChange={setIsFillCounters}
-                onGapModeChange={setGapMode}
-                onWordsModeChange={setWordsMode}
-                onWordsCustomChange={setWordsCustom}
-                onMaskOpacityChange={setMaskOpacity}
-                onEmphasisChange={setEmphasis}
-                onAngleModeChange={setAngleMode}
-                onAngleSetChange={setAngleSet}
-              />
-            )}
-
-            {activeTab === 'image' && (
-              <ImagePanel
-                images={overlayImages}
-                onAddImage={(item) => {
-                  setOverlayImages((prev) => [...prev, item])
-                  triggerRegenerate()
-                }}
-                onRemoveImage={(id) => {
-                  setOverlayImages((prev) => prev.filter((item) => item.id !== id))
-                  triggerRegenerate()
-                }}
-              />
-            )}
-
-            {activeTab === 'font' && (
-              <FontPanel
-                fonts={fontOptions}
-                primaryFontKey={primaryFontKey}
-                loadingFontKey={loadingFontKey}
-                loadedFontKeys={loadedFontKeys}
-                onSelectFont={(key) => {
-                  setPrimaryFontKey(key)
-                  triggerRegenerate()
-                }}
-                onUploadFont={(file) => void handleUploadCustomFont(file)}
-              />
-            )}
-          </div>
-        )}
-
-        {/* 右侧交互式 SVG 舞台 */}
+    <TooltipProvider delayDuration={200}>
+      <div
+        className={`relative w-full overflow-hidden border-t border-border/60 ${
+          isResizingPanel ? 'cursor-col-resize select-none' : ''
+        }`}
+        style={{ height: `calc(100vh - ${navOffset}px)`, minHeight: 540 }}
+      >
+        {/* 满屏交互式制图台 */}
         <CanvasStage
           svgHtml={interactiveSvg}
           editTags={editTags}
@@ -1362,20 +1045,412 @@ export default function WordCloud() {
           loadingLabel={loadingLabel}
           errorMsg={errorMsg}
           statsText={statsText}
+          leftInsetPx={leftInsetPx}
           onSelectIdx={setSelectedIdx}
           onMutateTags={handleMutateTags}
           onMutateImages={handleMutateImages}
           onDeleteSelected={handleDeleteSelected}
           onUndo={handleUndo}
         />
-      </div>
 
-      {/* 导入单词 / 智能分词弹窗 */}
-      <ImportWordsDialog
-        isOpen={isImportOpen}
-        onOpenChange={setIsImportOpen}
-        onConfirmImport={handleConfirmImport}
-      />
-    </div>
+        {/* 左上悬浮导航胶囊：折叠按钮 + 5 组工作面板直达（再点当前页签直接收起） */}
+        <Card className="absolute top-3 left-3 z-20 flex-row items-center gap-1 p-1 rounded-xl bg-card/92 backdrop-blur-md shadow-sm border-border/80">
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button
+                type="button"
+                size="icon-xs"
+                variant={isPanelOpen ? 'secondary' : 'ghost'}
+                className="size-7"
+                onClick={() => setIsPanelOpen((v) => !v)}
+              >
+                {isPanelOpen ? (
+                  <PanelLeftClose className="size-3.5" />
+                ) : (
+                  <PanelLeftOpen className="size-3.5" />
+                )}
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent>{isPanelOpen ? '收起参数面板 (快捷键 [)' : '展开参数面板 (快捷键 [)'}</TooltipContent>
+          </Tooltip>
+
+          <Separator className="h-4 w-[1px]" />
+
+          <div className="flex items-center gap-0.5">
+            {DOCK_TABS.map(({ key, label, icon: Icon }) => {
+              const isActive = isPanelOpen && activeTab === key
+              return (
+                <Button
+                  key={key}
+                  type="button"
+                  size="xs"
+                  variant={isActive ? 'secondary' : 'ghost'}
+                  onClick={() => {
+                    if (isPanelOpen && activeTab === key) {
+                      setIsPanelOpen(false)
+                    } else {
+                      setActiveTab(key)
+                      setIsPanelOpen(true)
+                    }
+                  }}
+                  className={`h-7 px-2 gap-1 text-xs ${
+                    isActive
+                      ? 'bg-primary/12 text-primary hover:bg-primary/15 font-medium'
+                      : 'text-muted-foreground hover:text-foreground font-normal'
+                  }`}
+                >
+                  <Icon className="size-3.5" />
+                  <span className="hidden sm:inline">{label}</span>
+                </Button>
+              )
+            })}
+          </div>
+        </Card>
+
+        {/* 右上悬浮主动作胶囊：生成 / 撤销 / 草稿 / 导出 */}
+        <Card className="absolute top-3 right-3 z-20 flex-row items-center gap-1 p-1 rounded-xl bg-card/92 backdrop-blur-md shadow-sm border-border/80">
+          <Button
+            size="xs"
+            className="h-7 gap-1.5 px-2.5 text-xs font-medium"
+            onClick={() => void generate()}
+            disabled={isGenerating}
+          >
+            <RefreshCw className={`size-3.5 ${isGenerating ? 'animate-spin' : ''}`} />
+            <span>{isGenerating ? `${progress}%` : '重新生成'}</span>
+          </Button>
+
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button
+                size="icon-xs"
+                variant="ghost"
+                className="size-7"
+                onClick={handleUndo}
+                disabled={undoStack.length === 0}
+              >
+                <Undo2 className="size-3.5" />
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent>撤销画布微调 (Ctrl/Cmd+Z)</TooltipContent>
+          </Tooltip>
+
+          <Popover open={isDraftOpen} onOpenChange={setIsDraftOpen}>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <PopoverTrigger asChild>
+                  <Button size="icon-xs" variant="ghost" className="size-7">
+                    <Bookmark className="size-3.5" />
+                  </Button>
+                </PopoverTrigger>
+              </TooltipTrigger>
+              <TooltipContent>本地草稿</TooltipContent>
+            </Tooltip>
+            <PopoverContent className="w-44 p-1.5 space-y-1" align="end">
+              <Button
+                type="button"
+                variant="ghost"
+                size="xs"
+                className="w-full h-8 justify-start gap-2 text-xs"
+                onClick={handleSaveDraft}
+              >
+                <BookmarkCheck className="size-3.5 text-primary" />
+                保存到本地草稿
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                size="xs"
+                className="w-full h-8 justify-start gap-2 text-xs"
+                onClick={handleLoadDraft}
+              >
+                <FolderOpen className="size-3.5 text-muted-foreground" />
+                恢复上次草稿
+              </Button>
+            </PopoverContent>
+          </Popover>
+
+          <Separator className="h-4 w-[1px]" />
+
+          <Popover>
+            <PopoverTrigger asChild>
+              <Button size="xs" variant="outline" className="h-7 gap-1 px-2.5 text-xs">
+                <Download className="size-3.5" />
+                <span>导出</span>
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent className="w-76 p-3.5 space-y-3" align="end">
+              <Label className="text-xs font-semibold">高清无水印导出</Label>
+
+              <div className="space-y-1.5">
+                <Label className="text-[11px] text-muted-foreground font-normal">输出格式</Label>
+                <Tabs
+                  value={exportFormat}
+                  onValueChange={(v) => setExportFormat(v as ExportFormat)}
+                >
+                  <TabsList className="w-full grid grid-cols-4 h-8">
+                    <TabsTrigger value="svg" className="text-xs py-1">
+                      SVG
+                    </TabsTrigger>
+                    <TabsTrigger value="png" className="text-xs py-1">
+                      PNG
+                    </TabsTrigger>
+                    <TabsTrigger value="jpeg" className="text-xs py-1">
+                      JPG
+                    </TabsTrigger>
+                    <TabsTrigger value="pdf" className="text-xs py-1">
+                      PDF
+                    </TabsTrigger>
+                  </TabsList>
+                </Tabs>
+              </div>
+
+              {exportFormat !== 'svg' && (
+                <>
+                  <div className="space-y-1.5">
+                    <Label className="text-[11px] text-muted-foreground font-normal">
+                      目标尺寸预设
+                    </Label>
+                    <div className="grid grid-cols-2 gap-1.5">
+                      {(
+                        [
+                          ['original', '原图 1600×1200'],
+                          ['wechat', '公众号封面 900×383'],
+                          ['ppt', 'PPT 1280×720'],
+                          ['wall', '壁纸 1920×1080'],
+                          ['a3', 'A3 印刷 3508×2480'],
+                        ] as const
+                      ).map(([preset, label]) => (
+                        <Button
+                          key={preset}
+                          type="button"
+                          size="xs"
+                          variant={exportPreset === preset ? 'secondary' : 'outline'}
+                          onClick={() => setExportPreset(preset)}
+                          className={`justify-start text-[11px] truncate ${
+                            exportPreset === preset ? 'border-primary text-primary' : ''
+                          }`}
+                        >
+                          {label}
+                        </Button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="flex items-center justify-between gap-2">
+                    <Label className="text-[11px] text-muted-foreground font-normal">
+                      像素倍率
+                    </Label>
+                    <Tabs
+                      value={String(exportQuality)}
+                      onValueChange={(v) => setExportQuality(Number(v))}
+                    >
+                      <TabsList className="h-7 p-0.5">
+                        <TabsTrigger value="1" className="text-[11px] px-2 py-0.5">
+                          1x
+                        </TabsTrigger>
+                        <TabsTrigger value="2" className="text-[11px] px-2 py-0.5">
+                          2x
+                        </TabsTrigger>
+                        <TabsTrigger value="4" className="text-[11px] px-2 py-0.5">
+                          4x
+                        </TabsTrigger>
+                      </TabsList>
+                    </Tabs>
+                  </div>
+                </>
+              )}
+
+              <div className="flex items-center justify-between gap-2 pt-0.5">
+                <Label htmlFor="wc-export-pad" className="text-xs font-normal cursor-pointer">
+                  四周添加 4% 安全留白
+                </Label>
+                <Switch
+                  id="wc-export-pad"
+                  checked={isExportPad}
+                  onCheckedChange={setIsExportPad}
+                />
+              </div>
+
+              <Separator />
+
+              <div className="space-y-1.5">
+                <Button
+                  size="sm"
+                  className="w-full h-8 text-xs gap-1.5"
+                  onClick={handleDownloadFile}
+                  disabled={editTags.length === 0}
+                >
+                  <Download className="size-3.5" />
+                  立即下载 {exportFormat.toUpperCase()}
+                </Button>
+                <div className="grid grid-cols-2 gap-1.5">
+                  <Button
+                    size="xs"
+                    variant="outline"
+                    className="h-7 text-[11px] gap-1"
+                    onClick={() => void handleCopySvg()}
+                    disabled={editTags.length === 0}
+                  >
+                    <Copy className="size-3" />
+                    复制 SVG
+                  </Button>
+                  <Button
+                    size="xs"
+                    variant="outline"
+                    className="h-7 text-[11px] gap-1"
+                    onClick={handleExportWebm}
+                    disabled={editTags.length === 0}
+                  >
+                    <Film className="size-3" />
+                    WebM 动图
+                  </Button>
+                </div>
+              </div>
+            </PopoverContent>
+          </Popover>
+        </Card>
+
+        {/* 左侧可收缩 & 可拖拽调节宽度的浮动毛玻璃参数面板（收起后 0px 占位） */}
+        {isPanelOpen && (
+          <Card
+            className="absolute top-[3.65rem] bottom-3 left-3 z-20 py-0 gap-0 rounded-2xl bg-card/94 backdrop-blur-md border-border/80 shadow-lg flex flex-col overflow-hidden"
+            style={{ width: `min(${panelWidth}px, calc(100vw - 24px))` }}
+          >
+            <div className="flex-1 min-h-0 overflow-hidden">
+              {activeTab === 'content' && (
+                <ContentPanel
+                  words={words}
+                  fontOptions={fontOptions}
+                  onUpdateWord={handleUpdateWord}
+                  onBatchUpdateWords={handleBatchUpdateWords}
+                  onAddWord={handleAddWord}
+                  onRemoveWord={handleRemoveWord}
+                  onResetWords={handleResetWords}
+                  onRandomPreset={handleRandomPreset}
+                  onOpenImport={() => setIsImportOpen(true)}
+                  onExportCsv={handleExportCsv}
+                />
+              )}
+
+              {activeTab === 'shape' && (
+                <ShapePanel
+                  shape={shape}
+                  customShape={customShape}
+                  shapeThreshold={shapeThreshold}
+                  shapeEdges={shapeEdges}
+                  isShapeNegative={isShapeNegative}
+                  onSelectShape={(next) => {
+                    setShape(next)
+                    triggerRegenerate()
+                  }}
+                  onCustomShapeChange={(next) => {
+                    setCustomShape(next)
+                    setShape('custom')
+                    triggerRegenerate()
+                  }}
+                  onThresholdChange={setShapeThreshold}
+                  onEdgesChange={setShapeEdges}
+                  onNegativeChange={setIsShapeNegative}
+                />
+              )}
+
+              {activeTab === 'config' && (
+                <ConfigPanel
+                  calcMode={calcMode}
+                  sizeScale={sizeScale}
+                  bg={bg}
+                  isBgTransparent={isBgTransparent}
+                  colorMode={colorMode}
+                  palette={palette}
+                  gradientFrom={gradientFrom}
+                  gradientTo={gradientTo}
+                  gradientDeg={gradientDeg}
+                  density={density}
+                  isFillCounters={isFillCounters}
+                  gapMode={gapMode}
+                  wordsMode={wordsMode}
+                  wordsCustom={wordsCustom}
+                  placedCount={editTags.length}
+                  maskOpacity={maskOpacity}
+                  emphasis={emphasis}
+                  angleMode={angleMode}
+                  angleSet={angleSet}
+                  onCalcModeChange={setCalcMode}
+                  onSizeScaleChange={setSizeScale}
+                  onBgChange={setBg}
+                  onBgTransparentChange={setIsBgTransparent}
+                  onColorModeChange={setColorMode}
+                  onPaletteChange={setPalette}
+                  onGradientChange={(patch) => {
+                    if (isNotNil(patch.from)) setGradientFrom(patch.from)
+                    if (isNotNil(patch.to)) setGradientTo(patch.to)
+                    if (isNotNil(patch.deg)) setGradientDeg(patch.deg)
+                  }}
+                  onDensityChange={setDensity}
+                  onFillCountersChange={setIsFillCounters}
+                  onGapModeChange={setGapMode}
+                  onWordsModeChange={setWordsMode}
+                  onWordsCustomChange={setWordsCustom}
+                  onMaskOpacityChange={setMaskOpacity}
+                  onEmphasisChange={setEmphasis}
+                  onAngleModeChange={setAngleMode}
+                  onAngleSetChange={setAngleSet}
+                />
+              )}
+
+              {activeTab === 'image' && (
+                <ImagePanel
+                  images={overlayImages}
+                  onAddImage={(item) => {
+                    setOverlayImages((prev) => [...prev, item])
+                    triggerRegenerate()
+                  }}
+                  onRemoveImage={(id) => {
+                    setOverlayImages((prev) => prev.filter((item) => item.id !== id))
+                    triggerRegenerate()
+                  }}
+                />
+              )}
+
+              {activeTab === 'font' && (
+                <FontPanel
+                  fonts={fontOptions}
+                  primaryFontKey={primaryFontKey}
+                  loadingFontKey={loadingFontKey}
+                  loadedFontKeys={loadedFontKeys}
+                  onSelectFont={(key) => {
+                    setPrimaryFontKey(key)
+                    triggerRegenerate()
+                  }}
+                  onUploadFont={(file) => void handleUploadCustomFont(file)}
+                />
+              )}
+            </div>
+
+            {/* 右侧边缘拖拽调节宽度手柄（双击恢复默认 328px） */}
+            {isWideViewport && (
+              <div
+                role="separator"
+                aria-orientation="vertical"
+                aria-label="拖拽调节参数面板宽度"
+                title="左右拖拽调整面板宽度（双击恢复默认）"
+                onPointerDown={handleStartResize}
+                onDoubleClick={() => setPanelWidth(DEFAULT_PANEL_WIDTH)}
+                className="group absolute top-3 bottom-3 right-0 w-2 cursor-col-resize flex items-center justify-center"
+              >
+                <span className="w-[3px] h-10 rounded-full bg-border/0 group-hover:bg-primary/50 transition-colors" />
+              </div>
+            )}
+          </Card>
+        )}
+
+        {/* 导入单词 / 智能分词弹窗 */}
+        <ImportWordsDialog
+          isOpen={isImportOpen}
+          onOpenChange={setIsImportOpen}
+          onConfirmImport={handleConfirmImport}
+        />
+      </div>
+    </TooltipProvider>
   )
 }
