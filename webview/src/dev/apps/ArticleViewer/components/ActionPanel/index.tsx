@@ -7,10 +7,9 @@ import { ButtonGroup, ButtonGroupItem, ButtonTable, ButtonTableRow } from '@shad
 import { Slider } from '@shadcn/components/ui/slider.tsx';
 import { Label } from '@shadcn/components/ui/label.tsx';
 import { Switch } from '@shadcn/components/ui/switch.tsx';
-import { Input } from '@shadcn/components/ui/input.tsx';
 import { Popover, PopoverContent, PopoverTrigger } from '@shadcn/components/ui/popover.tsx';
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@shadcn/components/ui/dialog.tsx';
-import { HexColorPicker } from 'react-colorful';
+import { ExPubColorPickerPanel } from '@dev/components/colorPicker';
 import toast from 'react-hot-toast';
 import { isNotNil, isNil } from 'es-toolkit/predicate';
 import { defaultTo } from 'es-toolkit/compat';
@@ -180,21 +179,13 @@ function XRayColorSection({ title, isCollapsed, onToggle, color, onChange, opaci
                 )}
               </button>
             </PopoverTrigger>
-            <PopoverContent className="w-auto p-6" align="center" sideOffset={10}>
-              <div className="flex flex-col items-center space-y-3">
-                <HexColorPicker color={color} onChange={c => onChange(c.toUpperCase())} style={{ width: '240px', height: '180px' }} />
-                <div className="flex items-center gap-2" style={{ width: '240px' }}>
-                  <div className="h-10 w-10 rounded border-2 border-border flex-shrink-0" style={{ backgroundColor: color }} />
-                  <Input
-                    type="text"
-                    value={color.toUpperCase()}
-                    onChange={(e: React.ChangeEvent<HTMLInputElement>) => onChange(e.target.value.toUpperCase())}
-                    className="text-sm flex-1"
-                    style={{ fontFamily: 'var(--expub-code-font-family)' }}
-                    placeholder="#1976D2"
-                  />
-                </div>
-              </div>
+            <PopoverContent className="w-auto p-3.5" align="center" sideOffset={10}>
+              <ExPubColorPickerPanel
+                value={color}
+                fallback="#1976D2"
+                title="自定义颜色"
+                onChange={(c) => onChange(c.toUpperCase())}
+              />
             </PopoverContent>
           </Popover>
           {isNotNil(opacity) && isNotNil(onOpacityChange) && (
@@ -690,29 +681,13 @@ export default function ActionPanel(props: I_ActionPanelProps = {}) {
                         )}
                       </button>
                     </PopoverTrigger>
-                    <PopoverContent className="w-auto p-6" align="center" sideOffset={10}>
-                      <div className="flex flex-col items-center space-y-3">
-                        {/* react-colorful 颜色选择器 - 居中 */}
-                        <HexColorPicker
-                          color={previewBackgroundColor === 'transparent' ? '#ffffff' : previewBackgroundColor}
-                          onChange={(color) => setPreviewBackgroundColor(color.toUpperCase())}
-                          style={{ width: '240px', height: '180px' }}
-                        />
-                        {/* 颜色值输入框 - 与选择器同宽对齐 */}
-                        <div className="flex items-center gap-2" style={{ width: '240px' }}>
-                          <div
-                            className="w-10 h-10 rounded border-2 border-border flex-shrink-0"
-                            style={{ backgroundColor: previewBackgroundColor }}
-                          />
-                          <Input
-                            type="text"
-                            value={previewBackgroundColor.toUpperCase()}
-                            onChange={(e: React.ChangeEvent<HTMLInputElement>) => setPreviewBackgroundColor(e.target.value.toUpperCase())}
-                            className="font-mono text-sm flex-1"
-                            placeholder="#FFFFFF"
-                          />
-                        </div>
-                      </div>
+                    <PopoverContent className="w-auto p-3.5" align="center" sideOffset={10}>
+                      <ExPubColorPickerPanel
+                        value={previewBackgroundColor === 'transparent' ? '#ffffff' : previewBackgroundColor}
+                        fallback="#FFFFFF"
+                        title="画布背景色"
+                        onChange={(color) => setPreviewBackgroundColor(color.toUpperCase())}
+                      />
                     </PopoverContent>
                   </Popover>
                 </div>
@@ -799,29 +774,13 @@ export default function ActionPanel(props: I_ActionPanelProps = {}) {
                         )}
                       </button>
                     </PopoverTrigger>
-                    <PopoverContent className="w-auto p-6" align="center" sideOffset={10}>
-                      <div className="flex flex-col items-center space-y-3">
-                        {/* react-colorful 颜色选择器 - 居中 */}
-                        <HexColorPicker
-                          color={previewBorderColor === 'transparent' ? '#ffffff' : previewBorderColor}
-                          onChange={(color) => setPreviewBorderColor(color.toUpperCase())}
-                          style={{ width: '240px', height: '180px' }}
-                        />
-                        {/* 颜色值输入框 - 与选择器同宽对齐 */}
-                        <div className="flex items-center gap-2" style={{ width: '240px' }}>
-                          <div
-                            className="w-10 h-10 rounded border-2 border-border flex-shrink-0"
-                            style={{ backgroundColor: previewBorderColor }}
-                          />
-                          <Input
-                            type="text"
-                            value={previewBorderColor.toUpperCase()}
-                            onChange={(e: React.ChangeEvent<HTMLInputElement>) => setPreviewBorderColor(e.target.value.toUpperCase())}
-                            className="font-mono text-sm flex-1"
-                            placeholder="#FFFFFF"
-                          />
-                        </div>
-                      </div>
+                    <PopoverContent className="w-auto p-3.5" align="center" sideOffset={10}>
+                      <ExPubColorPickerPanel
+                        value={previewBorderColor === 'transparent' ? '#ffffff' : previewBorderColor}
+                        fallback="#FFFFFF"
+                        title="边框颜色"
+                        onChange={(color) => setPreviewBorderColor(color.toUpperCase())}
+                      />
                     </PopoverContent>
                   </Popover>
                 </div>

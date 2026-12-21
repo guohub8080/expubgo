@@ -14,9 +14,9 @@ import { Separator } from '@shadcn/components/ui/separator'
 import { Slider } from '@shadcn/components/ui/slider'
 import { Switch } from '@shadcn/components/ui/switch'
 import { Tabs, TabsList, TabsTrigger } from '@shadcn/components/ui/tabs'
+import { ExPubColorPicker } from '@dev/components/colorPicker'
 import { PALETTE_PRESETS, QUICK_BG_COLORS } from '../presets'
 import type { AngleMode, CalcMode, ColorMode, GapMode, WordsCountMode } from '../types'
-import { ColorPickerButton } from './ColorPickerButton'
 
 interface ConfigPanelProps {
   calcMode: CalcMode
@@ -182,10 +182,11 @@ export function ConfigPanel({
                 </Button>
               )
             })}
-            <ColorPickerButton
+            <ExPubColorPicker
               value={bg}
               disabled={isBgTransparent}
-              title="自定义画布背景色"
+              title="画布背景色"
+              swatches={QUICK_BG_COLORS}
               onChange={onBgChange}
             />
           </div>
@@ -235,9 +236,9 @@ export function ConfigPanel({
                     )}
                   </div>
                 ))}
-                <ColorPickerButton
+                <ExPubColorPicker
                   value={newPaletteColor}
-                  title="选择待添加颜色"
+                  title="新增颜色组色值"
                   onChange={setNewPaletteColor}
                 />
                 <Button
@@ -281,13 +282,13 @@ export function ConfigPanel({
               <CardContent className="px-3 space-y-2.5">
                 <div className="flex items-center gap-2 text-xs">
                   <Label className="text-xs text-muted-foreground">起止色</Label>
-                  <ColorPickerButton
+                  <ExPubColorPicker
                     value={gradientFrom}
                     title="渐变起始色"
                     onChange={(hex) => onGradientChange({ from: hex })}
                   />
                   <span className="text-muted-foreground">→</span>
-                  <ColorPickerButton
+                  <ExPubColorPicker
                     value={gradientTo}
                     title="渐变结束色"
                     onChange={(hex) => onGradientChange({ to: hex })}

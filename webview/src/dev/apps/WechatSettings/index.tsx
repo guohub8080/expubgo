@@ -10,15 +10,14 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { useSearchParams } from 'react-router'
 import { useAtom, useAtomValue, useSetAtom } from 'jotai'
 import { AlertCircle, ArrowUpRight, CheckCircle2, Copy, Eye, EyeOff, Fingerprint, KeyRound, Loader2, Lock, Network, Pencil, Plus, Trash2 } from 'lucide-react'
-import { HexColorPicker } from 'react-colorful'
 import toast from 'react-hot-toast'
 import { isNil, isNotNil } from 'es-toolkit/predicate'
 import { clamp, defaultTo, has, isFinite } from 'es-toolkit/compat'
 import { Button } from '@shadcn/components/ui/button.tsx'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@shadcn/components/ui/dialog.tsx'
 import { Input } from '@shadcn/components/ui/input.tsx'
-import { Popover, PopoverContent, PopoverTrigger } from '@shadcn/components/ui/popover.tsx'
 import { Slider } from '@shadcn/components/ui/slider.tsx'
+import { ExPubColorPicker } from '@dev/components/colorPicker'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@shadcn/components/ui/tabs.tsx'
 import { Textarea } from '@shadcn/components/ui/textarea.tsx'
 import { Label } from '@shadcn/components/ui/label.tsx'
@@ -178,66 +177,6 @@ function parseAvatarRadiusPx(raw: string): number {
 function formatAvatarRadiusValue(px: number): string {
   if (px >= MAX_AVATAR_RADIUS_PX) return '50%'
   return `${clamp(Math.round(px), 0, MAX_AVATAR_RADIUS_PX)}px`
-}
-
-/** shadcn Popover + HexColorPicker 取色器按钮，与 ActionPanel 视觉体系保持一致 */
-function BookColorPicker({
-  label,
-  value,
-  fallback,
-  onChange,
-}: {
-  label: string
-  value: string
-  fallback: string
-  onChange: (next: string) => void
-}) {
-  const validHex = toValidHex({ value, fallback })
-  return (
-    <Popover modal>
-      <PopoverTrigger asChild>
-        <Button
-          type="button"
-          variant="outline"
-          className="h-9 w-full justify-between gap-2 px-2.5 font-normal"
-        >
-          <span className="flex min-w-0 items-center gap-2">
-            <span
-              className="size-4 shrink-0 rounded border border-black/15 shadow-xs"
-              style={{ backgroundColor: validHex }}
-            />
-            <span className="truncate text-xs text-muted-foreground">{label}</span>
-          </span>
-          <span className="shrink-0 font-mono text-[11px] text-foreground/80">{validHex}</span>
-        </Button>
-      </PopoverTrigger>
-      <PopoverContent className="z-[60] w-auto p-4 pointer-events-auto" align="center" sideOffset={8}>
-        <div className="flex flex-col items-center space-y-3">
-          <HexColorPicker
-            color={validHex}
-            onChange={(color) => onChange(color.toUpperCase())}
-            style={{ width: '220px', height: '164px' }}
-          />
-          <div className="flex items-center gap-2" style={{ width: '220px' }}>
-            <div
-              className="size-9 shrink-0 rounded-md border border-border"
-              style={{ backgroundColor: validHex }}
-            />
-            <Input
-              type="text"
-              value={value.toUpperCase()}
-              onChange={(event) => onChange(event.target.value.replace(/\s+/g, '').toUpperCase())}
-              spellCheck={false}
-              autoComplete="off"
-              maxLength={7}
-              placeholder={fallback}
-              className="h-9 flex-1 font-mono text-xs"
-            />
-          </div>
-        </div>
-      </PopoverContent>
-    </Popover>
-  )
 }
 
 /** 判断一个字符串是不是可用的网页图片链接（仅 http/https；官方接口给不了公众号头像，由用户自填） */
@@ -886,7 +825,7 @@ const WechatSettings = () => {
                 </div>
               </div>
 
-              {/* 4 个自定义颜色：shadcn Popover + HexColorPicker */}
+              {/* 4 个自定义颜色：复用全站共享 ExPubColorPicker */}
               <div className="space-y-2.5">
                 <div className="space-y-1.5">
                   <div className="flex items-center justify-between">
@@ -897,17 +836,27 @@ const WechatSettings = () => {
                     />
                   </div>
                   <div className="grid grid-cols-2 gap-2">
-                    <BookColorPicker
+                    <ExPubColorPicker
+                      modal
+                      align="center"
+                      sideOffset={8}
+                      contentClassName="z-[60] pointer-events-auto"
                       label="上色"
+                      title="书脊上色"
                       value={spineTop}
                       fallback={fallbackAppearance.spine[0]}
-                      onChange={setSpineTop}
+                      onChange={(c) => setSpineTop(c.toUpperCase())}
                     />
-                    <BookColorPicker
+                    <ExPubColorPicker
+                      modal
+                      align="center"
+                      sideOffset={8}
+                      contentClassName="z-[60] pointer-events-auto"
                       label="下色"
+                      title="书脊下色"
                       value={spineBottom}
                       fallback={fallbackAppearance.spine[1]}
-                      onChange={setSpineBottom}
+                      onChange={(c) => setSpineBottom(c.toUpperCase())}
                     />
                   </div>
                 </div>
@@ -921,17 +870,27 @@ const WechatSettings = () => {
                     />
                   </div>
                   <div className="grid grid-cols-2 gap-2">
-                    <BookColorPicker
+                    <ExPubColorPicker
+                      modal
+                      align="center"
+                      sideOffset={8}
+                      contentClassName="z-[60] pointer-events-auto"
                       label="左上"
+                      title="封面左上色"
                       value={coverStart}
                       fallback={fallbackAppearance.cover[0]}
-                      onChange={setCoverStart}
+                      onChange={(c) => setCoverStart(c.toUpperCase())}
                     />
-                    <BookColorPicker
+                    <ExPubColorPicker
+                      modal
+                      align="center"
+                      sideOffset={8}
+                      contentClassName="z-[60] pointer-events-auto"
                       label="右下"
+                      title="封面右下色"
                       value={coverEnd}
                       fallback={fallbackAppearance.cover[1]}
-                      onChange={setCoverEnd}
+                      onChange={(c) => setCoverEnd(c.toUpperCase())}
                     />
                   </div>
                 </div>

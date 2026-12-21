@@ -36,8 +36,8 @@ import {
 import { Separator } from '@shadcn/components/ui/separator'
 import { Slider } from '@shadcn/components/ui/slider'
 import { Tabs, TabsList, TabsTrigger } from '@shadcn/components/ui/tabs'
+import { ExPubColorPicker } from '@dev/components/colorPicker'
 import type { WordBgBox, WordBgKind, WordCloudFontOption, WordRow } from '../types'
-import { ColorPickerButton } from './ColorPickerButton'
 
 interface ContentPanelProps {
   words: WordRow[]
@@ -137,11 +137,11 @@ function WordBgPopover({
             <div className="flex items-center justify-between">
               <Label className="text-xs text-muted-foreground">底框颜色</Label>
               <div className="flex items-center gap-1.5">
-                <ColorPickerButton
+                <ExPubColorPicker
                   value={defaultTo(bgBox.bgColor, '#ffd43b')}
                   isAuto={bgBox.bgColor === void 0}
                   swatches={SOLID_BG_SWATCHES}
-                  title="选择纯色底框色"
+                  title="底框颜色"
                   onChange={(hex) => onChange({ ...bgBox, bgColor: hex })}
                   onResetAuto={() => onChange({ ...bgBox, bgColor: void 0 })}
                 />
@@ -203,19 +203,19 @@ function WordBgPopover({
 
             <div className="flex items-center justify-between">
               <Label className="text-xs text-muted-foreground">纸格底色</Label>
-              <ColorPickerButton
+              <ExPubColorPicker
                 value={defaultTo(bgBox.bgColor, '#eef8f6')}
                 swatches={GRID_BG_SWATCHES}
-                title="选择纸格底色"
+                title="纸格底色"
                 onChange={(hex) => onChange({ ...bgBox, bgColor: hex })}
               />
             </div>
 
             <div className="flex items-center justify-between">
               <Label className="text-xs text-muted-foreground">边框与虚线色</Label>
-              <ColorPickerButton
+              <ExPubColorPicker
                 value={defaultTo(bgBox.borderColor, '#334155')}
-                title="选择边框与虚线色"
+                title="边框与虚线色"
                 onChange={(hex) => onChange({ ...bgBox, borderColor: hex })}
               />
             </div>
@@ -548,10 +548,10 @@ export function ContentPanel({
                 </td>
                 <td className="text-center py-1.5">
                   <div className="inline-flex items-center gap-0.5">
-                    <ColorPickerButton
+                    <ExPubColorPicker
                       value={w.color === 'auto' ? '#64748b' : w.color}
                       isAuto={w.color === 'auto'}
-                      title={w.color === 'auto' ? '设置词色（当前自动）' : `当前词色 ${w.color}`}
+                      title={w.color === 'auto' ? '词语颜色' : `词语颜色 ${w.color.toUpperCase()}`}
                       onChange={(hex) => onUpdateWord(w.id, { color: hex, isLocked: true })}
                       onResetAuto={() => onUpdateWord(w.id, { color: 'auto', isLocked: false })}
                     />

@@ -30,10 +30,10 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from '@shadcn/components/ui/tooltip'
+import { ExPubColorPicker } from '@dev/components/colorPicker'
 import { mul, rotate, scale as matScale, translate, type Mat } from '../engine/matrix'
 import type { PlacedTag, PlacedTagFrame } from '../engine/engine'
 import type { PlacedOverlayImage } from '../types'
-import { ColorPickerButton } from './ColorPickerButton'
 
 interface CanvasStageProps {
   svgHtml: string
@@ -450,9 +450,9 @@ export function CanvasStage({
             </Badge>
             <Separator className="h-4 w-[1px]" />
 
-            <ColorPickerButton
+            <ExPubColorPicker
               value={selectedTag.fill}
-              title="修改当前词颜色"
+              title="当前词语颜色"
               onChange={(color) =>
                 onMutateTags(
                   (prev) =>

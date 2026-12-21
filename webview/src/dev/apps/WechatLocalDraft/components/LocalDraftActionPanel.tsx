@@ -22,7 +22,7 @@ import {
   Trash2,
   Type,
 } from 'lucide-react'
-import { HexColorPicker } from 'react-colorful'
+import { ExPubColorPickerPanel } from '@dev/components/colorPicker'
 import toast from 'react-hot-toast'
 import { defaultTo } from 'es-toolkit/compat'
 import { isNil, isNotNil } from 'es-toolkit/predicate'
@@ -633,22 +633,13 @@ export default function LocalDraftActionPanel({
                               )}
                             </button>
                           </PopoverTrigger>
-                          <PopoverContent className="w-auto p-6" align="center" sideOffset={10}>
-                            <div className="flex flex-col items-center space-y-3">
-                              <HexColorPicker
-                                color={previewBackgroundColor === 'transparent' ? '#ffffff' : previewBackgroundColor}
-                                onChange={(c) => setPreviewBackgroundColor(c.toUpperCase())}
-                                style={{ width: '240px', height: '180px' }}
-                              />
-                              <div className="flex items-center gap-2" style={{ width: '240px' }}>
-                                <div className="h-10 w-10 shrink-0 rounded border-2 border-border" style={{ backgroundColor: previewBackgroundColor }} />
-                                <Input
-                                  value={previewBackgroundColor.toUpperCase()}
-                                  onChange={(e) => setPreviewBackgroundColor(e.target.value.toUpperCase())}
-                                  className="flex-1 font-mono text-sm"
-                                />
-                              </div>
-                            </div>
+                          <PopoverContent className="w-auto p-3.5" align="center" sideOffset={10}>
+                            <ExPubColorPickerPanel
+                              value={previewBackgroundColor === 'transparent' ? '#ffffff' : previewBackgroundColor}
+                              fallback="#FFFFFF"
+                              title="画布背景色"
+                              onChange={(c) => setPreviewBackgroundColor(c.toUpperCase())}
+                            />
                           </PopoverContent>
                         </Popover>
                       </div>
@@ -721,22 +712,13 @@ export default function LocalDraftActionPanel({
                               )}
                             </button>
                           </PopoverTrigger>
-                          <PopoverContent className="w-auto p-6" align="center" sideOffset={10}>
-                            <div className="flex flex-col items-center space-y-3">
-                              <HexColorPicker
-                                color={previewBorderColor === 'transparent' ? '#ffffff' : previewBorderColor}
-                                onChange={(c) => setPreviewBorderColor(c.toUpperCase())}
-                                style={{ width: '240px', height: '180px' }}
-                              />
-                              <div className="flex items-center gap-2" style={{ width: '240px' }}>
-                                <div className="h-10 w-10 shrink-0 rounded border-2 border-border" style={{ backgroundColor: previewBorderColor }} />
-                                <Input
-                                  value={previewBorderColor.toUpperCase()}
-                                  onChange={(e) => setPreviewBorderColor(e.target.value.toUpperCase())}
-                                  className="flex-1 font-mono text-sm"
-                                />
-                              </div>
-                            </div>
+                          <PopoverContent className="w-auto p-3.5" align="center" sideOffset={10}>
+                            <ExPubColorPickerPanel
+                              value={previewBorderColor === 'transparent' ? '#ffffff' : previewBorderColor}
+                              fallback="#FFFFFF"
+                              title="边框颜色"
+                              onChange={(c) => setPreviewBorderColor(c.toUpperCase())}
+                            />
                           </PopoverContent>
                         </Popover>
                       </div>

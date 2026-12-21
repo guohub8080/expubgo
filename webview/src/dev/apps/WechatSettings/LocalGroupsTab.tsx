@@ -8,7 +8,6 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router'
 import { ArrowUpRight, Pencil, Plus, Trash2 } from 'lucide-react'
-import { HexColorPicker } from 'react-colorful'
 import toast from 'react-hot-toast'
 import { defaultTo } from 'es-toolkit/compat'
 import { isNotNil } from 'es-toolkit/predicate'
@@ -16,7 +15,7 @@ import { Button } from '@shadcn/components/ui/button.tsx'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@shadcn/components/ui/dialog.tsx'
 import { Input } from '@shadcn/components/ui/input.tsx'
 import { Label } from '@shadcn/components/ui/label.tsx'
-import { Popover, PopoverContent, PopoverTrigger } from '@shadcn/components/ui/popover.tsx'
+import { ExPubColorPicker, normalizeHexColor } from '@dev/components/colorPicker'
 import routerPaths from '@dev/router/paths'
 import { FolderCard } from '@apps/WechatLocalDraft/components/FolderCard'
 import {
@@ -28,55 +27,8 @@ import {
 } from '@apps/WechatLocalDraft/store/localGroupStore'
 import { useWechatLocalDraftStore } from '@apps/WechatLocalDraft/store/useLocalDraftStore'
 
-function normalizeHex(raw: string, fallback: string): string {
-  const trimmed = raw.trim()
-  return /^#[0-9a-fA-F]{6}$/.test(trimmed) ? trimmed.toUpperCase() : fallback.toUpperCase()
-}
-
-function FolderColorSwatch({
-  label,
-  value,
-  fallback,
-  onChange,
-}: {
-  label: string
-  value: string
-  fallback: string
-  onChange: (next: string) => void
-}) {
-  const safe = normalizeHex(value, fallback)
-  return (
-    <Popover>
-      <PopoverTrigger asChild>
-        <button
-          type="button"
-          className="flex h-9 w-full items-center gap-2 rounded-lg border border-border bg-background px-2.5 text-left transition-colors hover:border-foreground/30 hover:bg-muted/40 cursor-pointer"
-        >
-          <span
-            className="size-4 shrink-0 rounded-[4px] border border-black/15 shadow-xs"
-            style={{ backgroundColor: safe }}
-          />
-          <span className="truncate text-xs text-muted-foreground">{label}</span>
-          <span className="ml-auto font-mono text-[11px] text-foreground">{safe}</span>
-        </button>
-      </PopoverTrigger>
-      <PopoverContent className="w-auto p-4" align="center" sideOffset={8}>
-        <div className="flex flex-col items-center gap-3">
-          <HexColorPicker color={safe} onChange={(c) => onChange(c.toUpperCase())} style={{ width: '216px', height: '164px' }} />
-          <div className="flex items-center gap-2" style={{ width: '216px' }}>
-            <div className="size-8 shrink-0 rounded border border-border" style={{ backgroundColor: safe }} />
-            <Input
-              value={value}
-              onChange={(event) => onChange(event.target.value.toUpperCase())}
-              className="h-8 flex-1 font-mono text-xs"
-              placeholder={fallback}
-            />
-          </div>
-        </div>
-      </PopoverContent>
-    </Popover>
-  )
-}
+const normalizeHex = (raw: string, fallback: string): string =>
+  normalizeHexColor(raw, fallback).toUpperCase()
 
 export interface I_LocalGroupEditDialogProps {
   isOpen: boolean
@@ -254,12 +206,52 @@ export function LocalGroupEditDialog({
             </div>
           </div>
 
-          {/* 自定义 4 色 */}
+          {/* 自定义 4 色（复用全站共享 ExPubColorPicker） */}
           <div className="grid grid-cols-2 gap-2">
-            <FolderColorSwatch label="封面浅色" value={bodyTop} fallback={fallbackTheme.body[0]} onChange={setBodyTop} />
-            <FolderColorSwatch label="封面深色" value={bodyBottom} fallback={fallbackTheme.body[1]} onChange={setBodyBottom} />
-            <FolderColorSwatch label="折耳标签" value={tabColor} fallback={fallbackTheme.tab} onChange={setTabColor} />
-            <FolderColorSwatch label="色条点缀" value={accentColor} fallback={fallbackTheme.accent} onChange={setAccentColor} />
+            <ExPubColorPicker
+              modal
+              align="center"
+              sideOffset={8}
+              contentClassName="z-[60] pointer-events-auto"
+              label="封面浅色"
+              title="封面浅色"
+              value={bodyTop}
+              fallback={fallbackTheme.body[0]}
+              onChange={(c) => setBodyTop(c.toUpperCase())}
+            />
+            <ExPubColorPicker
+              modal
+              align="center"
+              sideOffset={8}
+              contentClassName="z-[60] pointer-events-auto"
+              label="封面深色"
+              title="封面深色"
+              value={bodyBottom}
+              fallback={fallbackTheme.body[1]}
+              onChange={(c) => setBodyBottom(c.toUpperCase())}
+            />
+            <ExPubColorPicker
+              modal
+              align="center"
+              sideOffset={8}
+              contentClassName="z-[60] pointer-events-auto"
+              label="折耳标签"
+              title="折耳标签"
+              value={tabColor}
+              fallback={fallbackTheme.tab}
+              onChange={(c) => setTabColor(c.toUpperCase())}
+            />
+            <ExPubColorPicker
+              modal
+              align="center"
+              sideOffset={8}
+              contentClassName="z-[60] pointer-events-auto"
+              label="色条点缀"
+              title="色条点缀"
+              value={accentColor}
+              fallback={fallbackTheme.accent}
+              onChange={(c) => setAccentColor(c.toUpperCase())}
+            />
           </div>
         </div>
 
