@@ -1,4 +1,6 @@
 import * as React from 'react';
+import toast from 'react-hot-toast';
+import { isNotNil } from 'es-toolkit/predicate';
 
 interface CopyButtonProps {
   /**
@@ -17,6 +19,15 @@ interface CopyButtonProps {
 
 export const CopyButton: React.FC<CopyButtonProps> = ({ value, children, className = '' }) => {
   const [isCopying, setIsCopying] = React.useState(false);
+  const timerRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  React.useEffect(() => {
+    return () => {
+      if (isNotNil(timerRef.current)) {
+        clearTimeout(timerRef.current);
+      }
+    };
+  }, []);
 
   const handleCopy = async () => {
     if (isCopying) return; // 防止重复点击
@@ -24,10 +35,16 @@ export const CopyButton: React.FC<CopyButtonProps> = ({ value, children, classNa
     try {
       await navigator.clipboard.writeText(value);
       setIsCopying(true);
-      setTimeout(() => setIsCopying(false), 1500);
+      if (isNotNil(timerRef.current)) {
+        clearTimeout(timerRef.current);
+      }
+      timerRef.current = setTimeout(() => {
+        setIsCopying(false);
+        timerRef.current = null;
+      }, 1500);
     } catch (error) {
       console.error('复制失败:', error);
-      // 可以在这里添加错误提示
+      toast.error('复制失败');
     }
   };
 

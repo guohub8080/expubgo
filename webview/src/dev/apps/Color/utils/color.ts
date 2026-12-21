@@ -90,20 +90,34 @@ export function rgbaToCss({ r, g, b, a }: RGBA): string {
   return `rgba(${r}, ${g}, ${b}, ${alpha})`;
 }
 
+interface CuloriRgb {
+  mode: 'rgb';
+  r: number;
+  g: number;
+  b: number;
+  alpha?: number;
+}
+
 // OKLCH helpers (via culori)
-const toOklch = converter<OKLCH>("oklch");
-const toRgb = converter("rgb");
+const toOklch = converter<OKLCH>("oklch") as unknown as (color: unknown) => OKLCH;
+const toRgb = converter("rgb") as unknown as (color: unknown) => CuloriRgb | undefined;
 
 export function rgbaToOklch(rgba: RGBA): OKLCH {
-  const css = rgbaToCss(rgba);
-  const parsed = culoriParse(css);
-  const oklch = toOklch(parsed as any) as OKLCH;
-  return oklch;
+  const input: CuloriRgb = {
+    mode: "rgb",
+    r: clamp(rgba.r, 0, 255) / 255,
+    g: clamp(rgba.g, 0, 255) / 255,
+    b: clamp(rgba.b, 0, 255) / 255,
+    alpha: clamp(rgba.a, 0, 255) / 255,
+  };
+  return toOklch(input);
 }
 
 export function oklchToRgba(oklch: OKLCH): RGBA {
-  const rgb = toRgb(oklch as any) as any;
-  // culori rgb is { r: 0..1, g: 0..1, b: 0..1, alpha? }
+  const rgb = toRgb(oklch);
+  if (isNil(rgb)) {
+    return { r: 0, g: 0, b: 0, a: 255 };
+  }
   const a = isNil(rgb.alpha) ? 1 : rgb.alpha;
   return {
     r: Math.round(clamp(rgb.r, 0, 1) * 255),
@@ -114,47 +128,58 @@ export function oklchToRgba(oklch: OKLCH): RGBA {
 }
 
 export function formatOklch(ok: OKLCH): string {
-  // culori formatCss supports OKLCH
-  return culoriFormatCss(ok as any);
+  const l = Number(clamp(isNumber(ok.l) ? ok.l : 0, 0, 1).toFixed(4));
+  const c = Number(Math.max(0, isNumber(ok.c) ? ok.c : 0).toFixed(4));
+  const h = isNumber(ok.h) && Number.isFinite(ok.h) ? Number(ok.h.toFixed(2)) : 0;
+  const hasAlpha = isNumber(ok.alpha) && ok.alpha < 1;
+  if (hasAlpha) {
+    const a = Number(clamp(ok.alpha as number, 0, 1).toFixed(4));
+    return `oklch(${l} ${c} ${h} / ${a})`;
+  }
+  return `oklch(${l} ${c} ${h})`;
 }
 
 // -------- Universal detector --------
 export type DetectedKind = 'hex' | 'rgb' | 'rgba' | 'hsla' | 'oklch' | 'lab' | 'css' | 'unknown';
 
+const RGB_CHANNEL_TOKEN_RE = /^[+-]?(?:\d+(?:\.\d+)?|\.\d+)%?$/;
+
 function parseRgbLike(input: string): RGBA | null {
-  const normalized = input
-    .trim()
-    .replace(/，/g, ",")
-    .replace(/[()]/g, "")
-    .replace(/^rgba?\s*/i, "")
-    .replace(/\s+/g, "");
-  const parts = normalized.split(",");
+  const trimmed = input.trim().replace(/，/g, ",");
+  const fnMatch = /^rgba?\s*\(([^()]+)\)$/i.exec(trimmed);
+  const body = fnMatch ? fnMatch[1] : trimmed;
+  // 非 rgb()/rgba() 写法时，禁止夹杂字母或括号（避免把 "120deg, 50%, 50%" 误判成 RGB）
+  if (!fnMatch && /[a-z()]/i.test(body)) return null;
+
+  const parts = body.split(",").map((p) => p.trim());
   if (parts.length !== 3 && parts.length !== 4) return null;
-  const nums = parts.map((p) => p.trim());
-  const to255 = (v: string) => {
+  if (parts.some((p) => !RGB_CHANNEL_TOKEN_RE.test(p))) return null;
+
+  const to255 = (v: string): number | null => {
     if (v.endsWith("%")) {
-      const n = parseFloat(v);
-      if (isNaN(n)) return null;
+      const n = parseFloat(v.slice(0, -1));
+      if (!Number.isFinite(n)) return null;
       return clamp(Math.round((n / 100) * 255), 0, 255);
     }
     const n = parseFloat(v);
-    if (isNaN(n)) return null;
+    if (!Number.isFinite(n)) return null;
     return clamp(Math.round(n), 0, 255);
   };
-  const r = to255(nums[0]); if (isNil(r)) return null;
-  const g = to255(nums[1]); if (isNil(g)) return null;
-  const b = to255(nums[2]); if (isNil(b)) return null;
+  const r = to255(parts[0]); if (isNil(r)) return null;
+  const g = to255(parts[1]); if (isNil(g)) return null;
+  const b = to255(parts[2]); if (isNil(b)) return null;
   let a = 255;
-  if (nums.length === 4) {
-    const av = nums[3];
+  if (parts.length === 4) {
+    const av = parts[3];
     if (av.endsWith("%")) {
-      const n = parseFloat(av);
-      if (!isNaN(n)) a = clamp(Math.round((n / 100) * 255), 0, 255);
+      const n = parseFloat(av.slice(0, -1));
+      if (!Number.isFinite(n)) return null;
+      a = clamp(Math.round((n / 100) * 255), 0, 255);
     } else {
       const n = parseFloat(av);
-      if (!isNaN(n)) {
-        a = n <= 1 ? clamp(Math.round(n * 255), 0, 255) : clamp(Math.round(n), 0, 255);
-      }
+      if (!Number.isFinite(n)) return null;
+      // 遵循 CSS 规范，数值型 alpha 夹紧在 [0, 1] 范围
+      a = Math.round(clamp(n, 0, 1) * 255);
     }
   }
   return { r, g, b, a };
@@ -186,7 +211,7 @@ export function detectAndParseColor(input: string): { rgba: RGBA | null; kind: D
   try {
     const parsed = culoriParse(raw);
     if (parsed) {
-      const rgbObj = toRgb(parsed as any) as any;
+      const rgbObj = toRgb(parsed);
       if (rgbObj && isNumber(rgbObj.r) && isNumber(rgbObj.g) && isNumber(rgbObj.b)) {
         const a = defaultTo(rgbObj.alpha, 1);
         const rgba: RGBA = {
@@ -206,26 +231,33 @@ export function detectAndParseColor(input: string): { rgba: RGBA | null; kind: D
         return { rgba, kind };
       }
     }
-  } catch {}
+  } catch {
+    return { rgba: null, kind: 'unknown' };
+  }
 
   return { rgba: null, kind: 'unknown' };
 }
 
 // LAB helpers (via culori)
-const toLab = converter<LAB>("lab");
-const toRgbFromLab = converter("rgb");
+const toLab = converter<LAB>("lab") as unknown as (color: unknown) => LAB;
 
 export function rgbaToLab(rgba: RGBA): LAB {
-  const css = rgbaToCss(rgba);
-  const parsed = culoriParse(css);
-  const lab = toLab(parsed as any) as LAB;
-  return lab;
+  const input: CuloriRgb = {
+    mode: "rgb",
+    r: clamp(rgba.r, 0, 255) / 255,
+    g: clamp(rgba.g, 0, 255) / 255,
+    b: clamp(rgba.b, 0, 255) / 255,
+    alpha: clamp(rgba.a, 0, 255) / 255,
+  };
+  return toLab(input);
 }
 
 export function labToRgba(lab: LAB): RGBA {
   const labWithMode = { ...lab, mode: 'lab' as const };
-  const rgb = toRgbFromLab(labWithMode as any) as any;
-  // culori rgb is { r: 0..1, g: 0..1, b: 0..1, alpha? }
+  const rgb = toRgb(labWithMode);
+  if (isNil(rgb)) {
+    return { r: 0, g: 0, b: 0, a: 255 };
+  }
   const a = isNil(rgb.alpha) ? 1 : rgb.alpha;
   return {
     r: Math.round(clamp(rgb.r, 0, 1) * 255),
@@ -236,6 +268,6 @@ export function labToRgba(lab: LAB): RGBA {
 }
 
 export function formatLab(lab: LAB): string {
-  return culoriFormatCss(lab as any);
+  return culoriFormatCss(lab as unknown as Parameters<typeof culoriFormatCss>[0]);
 }
 

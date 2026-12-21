@@ -244,17 +244,16 @@ export const GoogleColor: React.FC<GoogleColorProps> = ({ onColorChange }) => {
   const [format, setFormat] = React.useState<FormatType>('hashHex');
 
   const copyToClipboard = async (color: string, hex: string) => {
+    // 先同步主颜色选择器，不受剪贴板权限失败阻断
+    if (hex.startsWith('#')) {
+      const hexWithoutHash = hex.replace('#', '');
+      onColorChange(hexWithoutHash + 'ff');
+    }
     try {
       await navigator.clipboard.writeText(color);
       toast.success(`已复制 ${color}`);
-
-      // 无论当前以何种格式复制，点击色块始终同步主颜色选择器
-      if (hex.startsWith('#')) {
-        const hexWithoutHash = hex.replace('#', '');
-        onColorChange(hexWithoutHash + 'ff');
-      }
-    } catch (error) {
-      toast.error('复制失败');
+    } catch {
+      toast.error('复制失败（已同步主选色器）');
     }
   };
 

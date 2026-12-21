@@ -27,19 +27,22 @@ interface HslSlidersProps {
   alpha?: number;
 }
 
-export const HslSliders: React.FC<HslSlidersProps> = ({ hex, onColorChange, isEnableAlpha = false, onAlphaChange, alpha = 1 }) => {
+export const HslSliders: React.FC<HslSlidersProps> = ({ hex, onColorChange, isEnableAlpha = false, alpha = 1 }) => {
   const [hslValues, setHslValues] = React.useState({ h: 0, s: 100, l: 50 });
+  const lastEmittedRgbRef = React.useRef('');
 
-  // 当外部颜色变化时，更新HSL滑块值
+  // 当外部颜色变化时更新HSL；跳过自身拖动回流，且在黑白灰极值保留原色相/饱和度不丢
   React.useEffect(() => {
     const rgba = parseHexColor(hex);
     if (rgba) {
+      const rgbHex6 = toHex(rgba, false).replace(/^#/, '').toLowerCase();
+      if (rgbHex6 === lastEmittedRgbRef.current) return;
       const hsla = rgbaToHsla(rgba);
-      setHslValues({
-        h: hsla.h,
-        s: hsla.s,
-        l: hsla.l
-      });
+      setHslValues((prev) => ({
+        h: hsla.s === 0 || hsla.l === 0 || hsla.l === 100 ? prev.h : hsla.h,
+        s: hsla.l === 0 || hsla.l === 100 ? prev.s : hsla.s,
+        l: hsla.l,
+      }));
     }
   }, [hex]);
 
@@ -51,6 +54,7 @@ export const HslSliders: React.FC<HslSlidersProps> = ({ hex, onColorChange, isEn
     // 将HSL值转换为十六进制，严格保留当前的alpha值（含 0% 透明）
     const alphaValue = isEnableAlpha ? defaultTo(alpha, 1) : 1;
     const rgba = hslaToRgba({ ...newHsl, a: alphaValue });
+    lastEmittedRgbRef.current = toHex(rgba, false).replace(/^#/, '').toLowerCase();
     const newHex = toHex(rgba, true).replace(/^#/, '');
     onColorChange(newHex);
   };

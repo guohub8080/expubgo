@@ -1,7 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import toast from "react-hot-toast";
-import { isNil, isNotNil } from "es-toolkit/predicate";
-import { HSLA, RGBA, oklchToRgba, parseHexColor, rgbaToCss, rgbaToHsla, toHex, rgbaToOklch, formatOklch, detectAndParseColor, DetectedKind } from "../utils/color.ts";
+import { isFunction, isNil, isNotNil } from "es-toolkit/predicate";
+import { HSLA, RGBA, parseHexColor, rgbaToCss, rgbaToHsla, toHex, rgbaToOklch, formatOklch, detectAndParseColor, DetectedKind } from "../utils/color.ts";
+
+interface EyeDropperCtorLike {
+  new (): { open: () => Promise<{ sRGBHex: string }> };
+}
 
 interface UseColorStateProps {
   /**
@@ -33,13 +37,17 @@ export function useColorState({ externalAlpha, isEnableAlpha = false, onExternal
   const hsla = useMemo<HSLA | null>(() => (rgba ? rgbaToHsla(rgba) : null), [rgba]);
   const oklch = useMemo(() => (rgba ? rgbaToOklch(rgba) : null), [rgba]);
 
-  // 监听外部透明度变化，仅在目标 alpha 字节确实变化时更新 HEX，避免无意义重渲染
+  // 监听外部透明度开关与值变化：开启时同步为 externalAlpha，关闭时将 hex 尾两位重置为 ff，避免残留脏透明度
   useEffect(() => {
-    if (isEnableAlpha && isNotNil(externalAlpha) && rgba) {
+    if (!rgba) return;
+    if (isEnableAlpha && isNotNil(externalAlpha)) {
       const targetAlphaByte = Math.round(Math.max(0, Math.min(1, externalAlpha)) * 255);
       if (rgba.a === targetAlphaByte) return;
       const newRgba = { ...rgba, a: targetAlphaByte };
       const newHex = toHex(newRgba, true).replace(/^#/, '');
+      setHex(newHex);
+    } else if (!isEnableAlpha && rgba.a !== 255) {
+      const newHex = toHex({ ...rgba, a: 255 }, true).replace(/^#/, '');
       setHex(newHex);
     }
   }, [externalAlpha, isEnableAlpha, rgba]);
@@ -59,20 +67,17 @@ export function useColorState({ externalAlpha, isEnableAlpha = false, onExternal
 
   const handlePickWithEyedropper = async () => {
     try {
-      // @ts-expect-error: Eyedropper not in TS lib yet for all targets
-      if (window.EyeDropper) {
-        // @ts-expect-error
-        const eye = new window.EyeDropper();
+      const EyeDropperCtor = (globalThis as unknown as { EyeDropper?: EyeDropperCtorLike }).EyeDropper;
+      if (isFunction(EyeDropperCtor)) {
+        const eye = new EyeDropperCtor();
         const res = await eye.open();
         // res.sRGBHex is like #RRGGBB
         const picked = res.sRGBHex.replace(/^#/, "");
         setHex(picked + "ff"); // 强制设置为不透明
 
-        // 如果透明度开关是开着的，关闭它
+        // 同步关闭透明度开关（与 setHex 同批次提交，避免被旧 externalAlpha 竞态覆写）
         if (isEnableAlpha && onEnableAlphaChange) {
-          setTimeout(() => {
-            onEnableAlphaChange(false);
-          }, 0);
+          onEnableAlphaChange(false);
         }
 
         toast.success("已从屏幕取色");
@@ -81,8 +86,8 @@ export function useColorState({ externalAlpha, isEnableAlpha = false, onExternal
       } else {
         toast.error("取色器不可用");
       }
-    } catch (e: any) {
-      if (e?.name !== "AbortError") {
+    } catch (e: unknown) {
+      if (!(e instanceof DOMException && e.name === "AbortError")) {
         toast.error("取色失败");
       }
     }
@@ -113,26 +118,21 @@ export function useColorState({ externalAlpha, isEnableAlpha = false, onExternal
     const newHex = toHex(rgba, true).replace(/^#/, "");
     setHex(newHex);
 
-    // 检测透明度并自动切换开关
-    const isHasAlpha = rgba.a < 255; // alpha < 255 表示有透明度
-
+    // 检测透明度并同步更新开关与 alpha 值（同批次提交，避免竞态与已开开关时丢透明度）
+    const isHasAlpha = rgba.a < 255;
+    const parsedAlpha = rgba.a / 255;
     const kindLabel = kind === 'css' ? 'CSS 颜色名称' : kind.toUpperCase();
 
-    if (isHasAlpha && !isEnableAlpha && onEnableAlphaChange) {
-      // 识别到透明度但开关是关的 -> 打开开关
-      setTimeout(() => {
-        onEnableAlphaChange(true);
-        // 更新透明度值
-        if (onExternalAlphaChange) {
-          onExternalAlphaChange(rgba.a / 255); // 转换为0-1范围
-        }
-      }, 0);
-      toast.success(`识别为 ${kindLabel} (含透明度)`);
-    } else if (!isHasAlpha && isEnableAlpha && onEnableAlphaChange) {
-      // 无透明度但开关是开的 -> 关闭开关
-      setTimeout(() => {
-        onEnableAlphaChange(false);
-      }, 0);
+    if (isHasAlpha) {
+      onExternalAlphaChange?.(parsedAlpha);
+      if (!isEnableAlpha) {
+        onEnableAlphaChange?.(true);
+        toast.success(`识别为 ${kindLabel} (含透明度)`);
+      } else {
+        toast.success(`识别为 ${kindLabel} (透明度 ${Math.round(parsedAlpha * 100)}%)`);
+      }
+    } else if (isEnableAlpha) {
+      onEnableAlphaChange?.(false);
       toast.success(`识别为 ${kindLabel} (无透明度)`);
     } else {
       toast.success(`识别为 ${kindLabel}`);

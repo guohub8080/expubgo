@@ -65,20 +65,22 @@ function kelvinToRgb(kelvin: number): { r: number; g: number; b: number } {
   return { r: Math.round(r), g: Math.round(g), b: Math.round(b) };
 }
 
-// RGB到色温转换 (改进版本)
+function srgbToLinear(c: number): number {
+  return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+}
+
+// RGB到色温转换（先反伽马线性化到线性 sRGB，再转 CIE XYZ D65 + McCamy 近似）
 function rgbToKelvin(r: number, g: number, b: number): number {
-  // 先归一化到0-1
-  const rn = r / 255;
-  const gn = g / 255;
-  const bn = b / 255;
+  const rl = srgbToLinear(r / 255);
+  const gl = srgbToLinear(g / 255);
+  const bl = srgbToLinear(b / 255);
 
-  // 转换为XYZ
-  const X = rn * 0.412453 + gn * 0.357580 + bn * 0.180423;
-  const Y = rn * 0.212671 + gn * 0.715160 + bn * 0.072169;
-  const Z = rn * 0.019334 + gn * 0.119193 + bn * 0.950227;
+  const X = rl * 0.4124564 + gl * 0.3575761 + bl * 0.1804375;
+  const Y = rl * 0.2126729 + gl * 0.7151522 + bl * 0.0721750;
+  const Z = rl * 0.0193339 + gl * 0.1191920 + bl * 0.9503041;
 
-  // 如果接近黑色，返回低色温
-  if (Y < 0.01) {
+  // 接近纯黑时返回低色温
+  if (Y < 0.001) {
     return 2000;
   }
 
@@ -103,15 +105,17 @@ function rgbToKelvin(r: number, g: number, b: number): number {
   return Math.round(Math.max(1000, Math.min(10000, rawCct)));
 }
 
-export const KelvinSlider: React.FC<KelvinSliderProps> = ({ hex, onColorChange, isEnableAlpha = false, onAlphaChange, alpha = 1 }) => {
+export const KelvinSlider: React.FC<KelvinSliderProps> = ({ hex, onColorChange, isEnableAlpha = false, alpha = 1 }) => {
   const [kelvinValue, setKelvinValue] = React.useState(5500); // 日光色温
+  const lastEmittedRgbRef = React.useRef('');
 
-  // 当外部颜色变化时，更新色温值
+  // 当外部颜色变化时更新色温值；跳过自身拖动回流，防止滑块被反算拉回
   React.useEffect(() => {
     try {
       const rgba = parseHexColor(hex);
       if (rgba) {
-        // 估算色温
+        const rgbHex6 = toHex(rgba, false).replace(/^#/, '').toLowerCase();
+        if (rgbHex6 === lastEmittedRgbRef.current) return;
         const kelvin = rgbToKelvin(rgba.r, rgba.g, rgba.b);
         setKelvinValue(kelvin);
       }
@@ -139,6 +143,7 @@ export const KelvinSlider: React.FC<KelvinSliderProps> = ({ hex, onColorChange, 
         a: alphaByte,
       };
 
+      lastEmittedRgbRef.current = toHex(adjustedRgb, false).replace(/^#/, '').toLowerCase();
       const newHex = toHex(adjustedRgb, true).replace(/^#/, '');
       onColorChange(newHex);
     } catch (error) {

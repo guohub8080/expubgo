@@ -29,14 +29,17 @@ interface OklchSlidersProps {
   alpha?: number;
 }
 
-export const OklchSliders: React.FC<OklchSlidersProps> = ({ hex, onColorChange, isEnableAlpha = false, onAlphaChange, alpha = 1 }) => {
+export const OklchSliders: React.FC<OklchSlidersProps> = ({ hex, onColorChange, isEnableAlpha = false, alpha = 1 }) => {
   const [oklchValues, setOklchValues] = React.useState({ l: 0.5, c: 0.2, h: 0 });
   const [decimalPlaces, setDecimalPlaces] = React.useState(4);
+  const lastEmittedRgbRef = React.useRef('');
 
-  // 当外部颜色变化时，更新OKLCH滑块值（L=0 纯黑不回退 0.5，无彩色保留上次色相）
+  // 当外部颜色变化时更新OKLCH；跳过自身拖动回流（避免超出 sRGB 色域时被倒拉），L=0 纯黑不回退 0.5，无彩色保留上次色相
   React.useEffect(() => {
     const rgba = parseHexColor(hex);
     if (rgba) {
+      const rgbHex6 = toHex(rgba, false).replace(/^#/, '').toLowerCase();
+      if (rgbHex6 === lastEmittedRgbRef.current) return;
       const oklch = rgbaToOklch(rgba);
       setOklchValues((prev) => ({
         l: isNumber(oklch.l) ? oklch.l : 0,
@@ -59,6 +62,7 @@ export const OklchSliders: React.FC<OklchSlidersProps> = ({ hex, onColorChange, 
       alpha: isEnableAlpha ? defaultTo(alpha, 1) : 1,
     };
     const rgba = oklchToRgba(oklchColor);
+    lastEmittedRgbRef.current = toHex(rgba, false).replace(/^#/, '').toLowerCase();
     const newHex = toHex(rgba, true).replace(/^#/, '');
     onColorChange(newHex);
   };
@@ -72,12 +76,13 @@ export const OklchSliders: React.FC<OklchSlidersProps> = ({ hex, onColorChange, 
         oklch(50% ${oklchValues.c.toFixed(3)} ${oklchValues.h.toFixed(1)}deg),
         oklch(100% ${oklchValues.c.toFixed(3)} ${oklchValues.h.toFixed(1)}deg))`;
     } else if (channel === 'c') {
-      // Chroma: 从灰到彩
+      // Chroma: 从灰到最大彩度 0.4（与滑块 max="0.4" 严格对齐）
       return `linear-gradient(to right,
         oklch(${oklchValues.l.toFixed(3)} 0% ${oklchValues.h.toFixed(1)}deg),
         oklch(${oklchValues.l.toFixed(3)} 0.1 ${oklchValues.h.toFixed(1)}deg),
         oklch(${oklchValues.l.toFixed(3)} 0.2 ${oklchValues.h.toFixed(1)}deg),
-        oklch(${oklchValues.l.toFixed(3)} 0.3 ${oklchValues.h.toFixed(1)}deg))`;
+        oklch(${oklchValues.l.toFixed(3)} 0.3 ${oklchValues.h.toFixed(1)}deg),
+        oklch(${oklchValues.l.toFixed(3)} 0.4 ${oklchValues.h.toFixed(1)}deg))`;
     } else {
       // Hue: 完整色环
       return `linear-gradient(to right,

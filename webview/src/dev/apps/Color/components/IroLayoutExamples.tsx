@@ -156,12 +156,12 @@ export const IroLayoutExamples: React.FC<IroLayoutExamplesProps> = ({
               </span>
             </div>
 
-            {/* 右下角：HEX按钮 - 阻止点击冒泡 */}
+            {/* 右下角：HEX按钮 - 与卡片点击保持统一的 #HEX 格式 */}
             <div
               className="ml-2"
               onClick={(e) => e.stopPropagation()}
             >
-              <CopyButton value={displayHexCode}>
+              <CopyButton value={`#${displayHexCode}`}>
                 HEX
               </CopyButton>
             </div>
@@ -191,8 +191,8 @@ export const IroLayoutExamples: React.FC<IroLayoutExamplesProps> = ({
                   type="text"
                   value={universalInput}
                   onChange={(e) => setUniversalInput?.(e.target.value)}
-                  onKeyPress={(e) => {
-                    if (e.key === 'Enter' && universalInput?.trim()) {
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' && !e.nativeEvent.isComposing && universalInput?.trim()) {
                       recognizeUniversalInput?.();
                       setUniversalInput?.('');
                     }

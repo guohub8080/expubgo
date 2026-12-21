@@ -28,14 +28,17 @@ interface LabSlidersProps {
   alpha?: number;
 }
 
-export const LabSliders: React.FC<LabSlidersProps> = ({ hex, onColorChange, isEnableAlpha = false, onAlphaChange, alpha = 1 }) => {
+export const LabSliders: React.FC<LabSlidersProps> = ({ hex, onColorChange, isEnableAlpha = false, alpha = 1 }) => {
   const [labValues, setLabValues] = React.useState({ l: 50, a: 0, b: 0 });
+  const lastEmittedRgbRef = React.useRef('');
 
-  // 当外部颜色变化时，更新LAB滑块值
+  // 当外部颜色变化时更新LAB；跳过自身拖动回流（避免超出 sRGB 色域时滑块倒退）
   React.useEffect(() => {
     try {
       const rgba = parseHexColor(hex);
       if (rgba) {
+        const rgbHex6 = toHex(rgba, false).replace(/^#/, '').toLowerCase();
+        if (rgbHex6 === lastEmittedRgbRef.current) return;
         const lab = rgbaToLab(rgba);
         // 确保LAB值在有效范围内（L=0 纯黑不回退 50）
         const l = Math.max(0, Math.min(100, isNumber(lab.l) ? lab.l : 0));
@@ -71,6 +74,7 @@ export const LabSliders: React.FC<LabSlidersProps> = ({ hex, onColorChange, isEn
       });
 
       if (rgba && rgba.r >= 0 && rgba.r <= 255 && rgba.g >= 0 && rgba.g <= 255 && rgba.b >= 0 && rgba.b <= 255) {
+        lastEmittedRgbRef.current = toHex(rgba, false).replace(/^#/, '').toLowerCase();
         const newHex = toHex(rgba, true).replace(/^#/, '');
         onColorChange(newHex);
       }
@@ -103,8 +107,9 @@ export const LabSliders: React.FC<LabSlidersProps> = ({ hex, onColorChange, isEn
         }
       }
     } else if (channel === 'a') {
-      // a* 通道：从绿色(-128)到红色(+127)，保持当前l和b值
-      for (let a = -128; a <= 127; a += 16) {
+      // a* 通道：严格均匀覆盖 [-128, +127] 两端，保持当前 l 和 b 值
+      for (let i = 0; i <= 16; i++) {
+        const a = -128 + (255 * i) / 16;
         try {
           const rgba = labToRgba({
             mode: 'lab',
@@ -122,8 +127,9 @@ export const LabSliders: React.FC<LabSlidersProps> = ({ hex, onColorChange, isEn
         }
       }
     } else if (channel === 'b') {
-      // b* 通道：从蓝色(-128)到黄色(+127)，保持当前l和a值
-      for (let b = -128; b <= 127; b += 16) {
+      // b* 通道：严格均匀覆盖 [-128, +127] 两端，保持当前 l 和 a 值
+      for (let i = 0; i <= 16; i++) {
+        const b = -128 + (255 * i) / 16;
         try {
           const rgba = labToRgba({
             mode: 'lab',
