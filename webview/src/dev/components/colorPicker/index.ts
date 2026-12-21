@@ -1,14 +1,8 @@
-export { normalizeHexColor, parseColorInput } from './colorUtils'
+export { hexToHsv, hsvToHex, normalizeHexColor, parseColorInput, type HsvColor } from './colorUtils'
+export { ColorCanvas, type ColorCanvasMode, type ColorCanvasProps } from './ColorCanvas'
 export {
   ExPubColorPicker,
   ExPubColorPickerPanel,
   type ExPubColorPickerPanelProps,
   type ExPubColorPickerProps,
 } from './ExPubColorPicker'
-export {
-  IroPickerCanvas,
-  IroWheelPicker,
-  type IroPickerCanvasProps,
-  type IroPickerMode,
-  type IroWheelPickerProps,
-} from './IroWheelPicker'

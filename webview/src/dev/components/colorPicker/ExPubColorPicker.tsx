@@ -1,6 +1,6 @@
 /**
  * ExPubGo 全站共享 shadcn/ui 取色器组件（@dev/components/colorPicker）：
- * - 统一整合色彩工具的双视图取色能力：方形 2D 色域板（react-colorful）+ 圆形色轮（@jaames/iro）；
+ * - 统一整合双视图取色能力：纯 CSS 精确 HSV 方形 2D 色域板 + 圆形色轮（零脏边、圆心对准边缘可自然出框）；
  * - 内置浏览器原生 EyeDropper 屏幕吸管、万能颜色解析（#RGB / #RRGGBB / rgb()）、预设色板与「自动」重置；
  * - 支持三种触发器形态：紧凑色块按钮、带标签长条按钮、或任意自定义 trigger（asChild），供词云、文章预览、草稿设置等所有模块复用。
  */
@@ -16,7 +16,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@shadcn/components/ui/p
 import { Separator } from '@shadcn/components/ui/separator'
 import { Tabs, TabsList, TabsTrigger } from '@shadcn/components/ui/tabs'
 import { normalizeHexColor, parseColorInput } from './colorUtils'
-import { IroPickerCanvas } from './IroWheelPicker'
+import { ColorCanvas } from './ColorCanvas'
 
 interface EyeDropperCtorLike {
   new (): { open: () => Promise<{ sRGBHex: string }> }
@@ -131,8 +131,8 @@ export function ExPubColorPickerPanel({
         </div>
       </div>
 
-      {/* 核心交互取色区（方形与色轮同源使用 iro.js，手柄严格内收不出框） */}
-      <IroPickerCanvas mode={view} value={safeHex} onChange={emitColor} />
+      {/* 核心交互取色区（纯 CSS 精确 HSV 方形/色轮，零脏边，圆心精准对准边界可自然出框） */}
+      <ColorCanvas mode={view} value={safeHex} onChange={emitColor} />
 
       {/* 可选快捷预设色块 */}
       {isNotNil(swatches) && swatches.length > 0 && (
