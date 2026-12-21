@@ -174,7 +174,7 @@ export function ColorCanvas({
     <div className={isShowSlider ? 'w-full px-1.5 pt-1 pb-0.5 space-y-3 select-none' : 'select-none'}>
       {mode === 'box' ? (
         <>
-          {/* 方形 2D 饱和度/明度色域：内层裁切圆角、外层承载手柄，圆心精准压在 0%~100% 边缘可自然出框 */}
+          {/* 方形 2D 饱和度/明度色域：直角无圆角，四角极值像素真实存在，圆心精准压在 0%~100% 顶点可自然出框 */}
           <div
             ref={boxRef}
             role="slider"
@@ -190,7 +190,7 @@ export function ColorCanvas({
             style={{ height: size }}
           >
             <div
-              className="absolute inset-0 rounded-lg overflow-hidden shadow-[0_0_0_1px_rgba(0,0,0,0.06)] dark:shadow-[0_0_0_1px_rgba(255,255,255,0.12)]"
+              className="absolute inset-0 shadow-[0_0_0_1px_rgba(0,0,0,0.06)] dark:shadow-[0_0_0_1px_rgba(255,255,255,0.12)]"
               style={{
                 backgroundColor: pureHueHex,
                 backgroundImage:
