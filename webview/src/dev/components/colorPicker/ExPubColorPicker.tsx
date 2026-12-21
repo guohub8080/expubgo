@@ -6,7 +6,6 @@
  */
 import type { ReactNode } from 'react'
 import { useEffect, useState } from 'react'
-import { HexColorPicker } from 'react-colorful'
 import { Copy, Pipette, RotateCcw } from 'lucide-react'
 import toast from 'react-hot-toast'
 import { isFunction, isNotNil } from 'es-toolkit/predicate'
@@ -17,7 +16,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@shadcn/components/ui/p
 import { Separator } from '@shadcn/components/ui/separator'
 import { Tabs, TabsList, TabsTrigger } from '@shadcn/components/ui/tabs'
 import { normalizeHexColor, parseColorInput } from './colorUtils'
-import { IroWheelPicker } from './IroWheelPicker'
+import { IroPickerCanvas } from './IroWheelPicker'
 
 interface EyeDropperCtorLike {
   new (): { open: () => Promise<{ sRGBHex: string }> }
@@ -132,14 +131,8 @@ export function ExPubColorPickerPanel({
         </div>
       </div>
 
-      {/* 核心交互取色区 */}
-      {view === 'box' ? (
-        <div className="w-full [&_.react-colorful]:!w-full [&_.react-colorful]:!h-[164px] [&_.react-colorful__saturation]:rounded-md [&_.react-colorful__hue]:rounded-md [&_.react-colorful__hue]:mt-2 [&_.react-colorful__hue]:h-3.5">
-          <HexColorPicker color={safeHex} onChange={emitColor} />
-        </div>
-      ) : (
-        <IroWheelPicker value={safeHex} onChange={emitColor} width={170} />
-      )}
+      {/* 核心交互取色区（方形与色轮同源使用 iro.js，手柄严格内收不出框） */}
+      <IroPickerCanvas mode={view} value={safeHex} onChange={emitColor} />
 
       {/* 可选快捷预设色块 */}
       {isNotNil(swatches) && swatches.length > 0 && (

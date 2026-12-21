@@ -5,4 +5,10 @@ export {
   type ExPubColorPickerPanelProps,
   type ExPubColorPickerProps,
 } from './ExPubColorPicker'
-export { IroWheelPicker, type IroWheelPickerProps } from './IroWheelPicker'
+export {
+  IroPickerCanvas,
+  IroWheelPicker,
+  type IroPickerCanvasProps,
+  type IroPickerMode,
+  type IroWheelPickerProps,
+} from './IroWheelPicker'
