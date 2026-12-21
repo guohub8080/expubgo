@@ -33,11 +33,12 @@ export function useColorState({ externalAlpha, isEnableAlpha = false, onExternal
   const hsla = useMemo<HSLA | null>(() => (rgba ? rgbaToHsla(rgba) : null), [rgba]);
   const oklch = useMemo(() => (rgba ? rgbaToOklch(rgba) : null), [rgba]);
 
-  // 监听外部透明度变化，更新HEX值
+  // 监听外部透明度变化，仅在目标 alpha 字节确实变化时更新 HEX，避免无意义重渲染
   useEffect(() => {
     if (isEnableAlpha && isNotNil(externalAlpha) && rgba) {
-      // 保持RGB值不变，只更新透明度
-      const newRgba = { ...rgba, a: Math.round(externalAlpha * 255) };
+      const targetAlphaByte = Math.round(Math.max(0, Math.min(1, externalAlpha)) * 255);
+      if (rgba.a === targetAlphaByte) return;
+      const newRgba = { ...rgba, a: targetAlphaByte };
       const newHex = toHex(newRgba, true).replace(/^#/, '');
       setHex(newHex);
     }
@@ -115,6 +116,8 @@ export function useColorState({ externalAlpha, isEnableAlpha = false, onExternal
     // 检测透明度并自动切换开关
     const isHasAlpha = rgba.a < 255; // alpha < 255 表示有透明度
 
+    const kindLabel = kind === 'css' ? 'CSS 颜色名称' : kind.toUpperCase();
+
     if (isHasAlpha && !isEnableAlpha && onEnableAlphaChange) {
       // 识别到透明度但开关是关的 -> 打开开关
       setTimeout(() => {
@@ -124,15 +127,15 @@ export function useColorState({ externalAlpha, isEnableAlpha = false, onExternal
           onExternalAlphaChange(rgba.a / 255); // 转换为0-1范围
         }
       }, 0);
-      toast.success(`识别为 ${kind.toUpperCase()} (含透明度)`);
+      toast.success(`识别为 ${kindLabel} (含透明度)`);
     } else if (!isHasAlpha && isEnableAlpha && onEnableAlphaChange) {
       // 无透明度但开关是开的 -> 关闭开关
       setTimeout(() => {
         onEnableAlphaChange(false);
       }, 0);
-      toast.success(`识别为 ${kind.toUpperCase()} (无透明度)`);
+      toast.success(`识别为 ${kindLabel} (无透明度)`);
     } else {
-      toast.success(`识别为 ${kind.toUpperCase()}`);
+      toast.success(`识别为 ${kindLabel}`);
     }
   };
 

@@ -1,4 +1,5 @@
 import * as React from 'react';
+import { defaultTo } from 'es-toolkit/compat';
 import { parseHexColor, toHex } from '../utils/color';
 import { CopyButton } from './CopyButton';
 import '../styles/sliders.css';
@@ -46,9 +47,9 @@ export const RgbSliders: React.FC<RgbSlidersProps> = ({ hex, onColorChange, isEn
     const newRgb = { ...rgbValues, [channel]: value };
     setRgbValues(newRgb);
 
-    // 将RGB值转换为十六进制，保留当前的alpha值
-    const alphaValue = isEnableAlpha ? Math.round((alpha || 1) * 255) : 255;
-    const newHex = toHex({ ...newRgb, a: alphaValue }, isEnableAlpha).replace(/^#/, '');
+    // 将RGB值转换为十六进制，严格保留当前的alpha值（含 0% 透明）
+    const alphaValue = isEnableAlpha ? Math.round(defaultTo(alpha, 1) * 255) : 255;
+    const newHex = toHex({ ...newRgb, a: alphaValue }, true).replace(/^#/, '');
     onColorChange(newHex);
   };
 

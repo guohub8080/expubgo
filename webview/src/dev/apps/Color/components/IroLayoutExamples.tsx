@@ -11,7 +11,8 @@ import { IntensitySlider } from './IntensitySlider';
 import { CopyButton } from './CopyButton';
 import { Switch } from "@shadcn/components/ui/switch";
 import toast from 'react-hot-toast';
-import { isFunction } from 'es-toolkit/predicate';
+import { defaultTo } from 'es-toolkit/compat';
+import { isFunction, isNotNil } from 'es-toolkit/predicate';
 
 interface IroLayoutExamplesProps {
   /**
@@ -59,7 +60,7 @@ interface IroLayoutExamplesProps {
    */
   setUniversalInput?: (value: string) => void;
 }
-type LayoutType = 'default' | 'box' | 'sliders' | 'circle';
+type LayoutType = 'default' | 'box';
 export const IroLayoutExamples: React.FC<IroLayoutExamplesProps> = ({
   hex,
   onColorChange,
@@ -68,7 +69,6 @@ export const IroLayoutExamples: React.FC<IroLayoutExamplesProps> = ({
   onAlphaChange,
   alpha = 1,
   handlePickWithEyedropper,
-  handlePickWithInput,
   recognizeUniversalInput,
   universalInput,
   setUniversalInput
@@ -76,152 +76,99 @@ export const IroLayoutExamples: React.FC<IroLayoutExamplesProps> = ({
   const pickerRefs = React.useRef<Record<LayoutType, HTMLDivElement | null>>({
     default: null,
     box: null,
-    sliders: null,
-    circle: null,
   });
 
-  // alpha：独立的透明度滑块实例，可选，不属于任何布局
-  const colorPickerRefs = React.useRef<Record<LayoutType, any> & { alpha?: any }>({
+  const colorPickerRefs = React.useRef<Record<LayoutType, any>>({
     default: null,
     box: null,
-    sliders: null,
-    circle: null,
   });
 
   const [isInitialized, setIsInitialized] = React.useState<Record<LayoutType, boolean>>({
     default: false,
     box: false,
-    sliders: false,
-    circle: false,
   });
-  // 初始化所有取色器
+
+  // 持有最新回调与透明态引用，避免 iro.js 事件闭包过期
+  const onColorChangeRef = React.useRef(onColorChange);
+  onColorChangeRef.current = onColorChange;
+  const isEnableAlphaRef = React.useRef(isEnableAlpha);
+  isEnableAlphaRef.current = isEnableAlpha;
+  const alphaRef = React.useRef(alpha);
+  alphaRef.current = alpha;
+  const lastRgbHexRef = React.useRef('');
+  const activeSourceRef = React.useRef<LayoutType | null>(null);
+
+  const parsedRgba = React.useMemo(() => parseHexColor(hex), [hex]);
+  const safeR = isNotNil(parsedRgba) ? parsedRgba.r : 0;
+  const safeG = isNotNil(parsedRgba) ? parsedRgba.g : 0;
+  const safeB = isNotNil(parsedRgba) ? parsedRgba.b : 0;
+  const normalizedRgbHex = `#${safeR.toString(16).padStart(2, '0')}${safeG.toString(16).padStart(2, '0')}${safeB.toString(16).padStart(2, '0')}`;
+  const displayHexCode = isEnableAlpha
+    ? toHex({ r: safeR, g: safeG, b: safeB, a: Math.round(defaultTo(alpha, 1) * 255) }, true).replace(/^#/, '').toUpperCase()
+    : normalizedRgbHex.replace(/^#/, '').toUpperCase();
+
+  // 初始化圆形色轮与方形色域两个 iro.js 取色器
   React.useEffect(() => {
-    const layouts: LayoutType[] = ['default', 'box', 'sliders', 'circle'];
+    const layouts: LayoutType[] = ['default', 'box'];
     layouts.forEach((layout) => {
       const container = pickerRefs.current[layout];
       if (container && !colorPickerRefs.current[layout]) {
         try {
-          const rgba = parseHexColor(hex);
-          const initialColor = rgba ? `#${rgba.r.toString(16).padStart(2, '0')}${rgba.g.toString(16).padStart(2, '0')}${rgba.b.toString(16).padStart(2, '0')}` : '#ff0000';
-          let config: any = {
-            width: 250,
+          const initialColor = normalizedRgbHex;
+          lastRgbHexRef.current = initialColor;
+          const config: any = {
+            width: layout === 'default' ? 300 : 280,
             color: initialColor,
             borderWidth: 1,
             borderColor: '#fff',
-            padding: 5
+            padding: layout === 'default' ? 2 : 3,
+            layout: [
+              {
+                component: layout === 'default' ? iro.ui.Wheel : iro.ui.Box,
+              },
+            ],
           };
-          // 根据布局类型设置不同的配置
-          switch (layout) {
-            case 'default':
-              // 只有轮盘，去掉下面的滑块，并调整大小
-              config.width = 300;  // 增大尺寸
-              config.padding = 2;  // 减少内边距
-              config.layout = [
-                {
-                  component: iro.ui.Wheel,
-                }
-              ];
-              break;
-            case 'box':
-              // 只有方形，去掉下面的滑块，调整大小和位置
-              config.width = 280;  // 增大尺寸
-              config.padding = 3;  // 减少内边距，让方形偏下
-              config.layout = [
-                {
-                  component: iro.ui.Box,
-                }
-              ];
-              break;
 
-            case 'sliders':
-              // 全是滑块
-              config.layout = [
-                {
-                  component: iro.ui.Slider,
-                  options: {
-                    sliderType: 'hue'
-                  }
-                },
-                {
-                  component: iro.ui.Slider,
-                  options: {
-                    sliderType: 'saturation'
-                  }
-                },
-                {
-                  component: iro.ui.Slider,
-                  options: {
-                    sliderType: 'value'
-                  }
-                },
-                {
-                  component: iro.ui.Slider,
-                  options: {
-                    sliderType: 'alpha'
-                  }
-                },
-              ];
-              break;
-
-            case 'circle':
-              // 圆形滑块
-              config.layoutDirection = 'horizontal';
-              config.layout = [
-                {
-                  component: iro.ui.Slider,
-                  options: {
-                    sliderType: 'value',
-                    sliderShape: 'circle'
-                  }
-                },
-              ];
-              break;
-          }
-
-          // 添加透明度支持
-          if (isEnableAlpha) {
-            config.transparency = true;
-          }
-
-          // 创建取色器实例
           colorPickerRefs.current[layout] = iro.ColorPicker(container, config);
 
-          // 监听颜色变化事件
           colorPickerRefs.current[layout].on('color:change', (color: any) => {
             try {
               const rgb = color.rgb || color;
+              const currentAlpha = isEnableAlphaRef.current ? defaultTo(alphaRef.current, 1) : 1;
               const rgba = {
-                r: rgb.r || 0,
-                g: rgb.g || 0,
-                b: rgb.b || 0,
-                a: Math.round((color.alpha || 1) * 255)
+                r: defaultTo(rgb.r, 0),
+                g: defaultTo(rgb.g, 0),
+                b: defaultTo(rgb.b, 0),
+                a: Math.round(currentAlpha * 255),
               };
-              const newHex = toHex(rgba, true).replace(/^#/, '');
-              onColorChange(newHex);
+              const rgbHexOnly = toHex({ ...rgba, a: 255 }, false).toLowerCase();
+              if (rgbHexOnly === lastRgbHexRef.current) return;
+              lastRgbHexRef.current = rgbHexOnly;
+              activeSourceRef.current = layout;
 
-              // 如果启用了透明度控制，同时回调透明度变化
-              if (isEnableAlpha && onAlphaChange) {
-                const newAlpha = color.alpha || 1;
-                onAlphaChange(newAlpha);
+              // 立刻同步到另一个 iro.js 取色器（圆形 <-> 方形实时联动）
+              const other: LayoutType = layout === 'default' ? 'box' : 'default';
+              const otherPicker = colorPickerRefs.current[other];
+              if (isNotNil(otherPicker) && isNotNil(otherPicker.color)) {
+                otherPicker.color.set(rgbHexOnly);
               }
+
+              const newHex = toHex(rgba, true).replace(/^#/, '');
+              onColorChangeRef.current(newHex);
+              activeSourceRef.current = null;
             } catch (error) {
               console.error(`Error in ${layout} color change handler:`, error);
             }
           });
 
-          // 更新初始化状态
-          setIsInitialized(prev => ({ ...prev, [layout]: true }));
+          setIsInitialized((prev) => ({ ...prev, [layout]: true }));
         } catch (error) {
           console.error(`Error creating ${layout} layout picker:`, error);
         }
       }
     });
 
-    
-    // 清理函数
     return () => {
-      const layouts: LayoutType[] = ['default', 'box', 'sliders', 'circle'];
-
       layouts.forEach((layout) => {
         if (colorPickerRefs.current[layout]) {
           try {
@@ -232,31 +179,31 @@ export const IroLayoutExamples: React.FC<IroLayoutExamplesProps> = ({
             console.warn(`${layout} layout picker cleanup completed with warning:`, e);
           }
           colorPickerRefs.current[layout] = null;
-          setIsInitialized(prev => ({ ...prev, [layout]: false }));
+          setIsInitialized((prev) => ({ ...prev, [layout]: false }));
         }
       });
-
-      // 清理alpha滑块
-      if (colorPickerRefs.current.alpha && colorPickerRefs.current.alpha.destroy) {
-        try {
-          colorPickerRefs.current.alpha.destroy();
-        } catch (e) {
-          console.warn('Alpha slider cleanup completed with warning:', e);
-        }
-        colorPickerRefs.current.alpha = null;
-      }
     };
+    // 仅在挂载时初始化 iro 实例；外部颜色变化通过下方 effect 同步
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // 更新alpha滑块状态
+  // 外部颜色变化（各通道滑块、吸管、万能输入、Google/Tailwind 配色）同步回圆形与方形取色器
   React.useEffect(() => {
-    if (colorPickerRefs.current.alpha && colorPickerRefs.current.alpha.set) {
-      colorPickerRefs.current.alpha.set({
-        transparency: isEnableAlpha,
-        alpha: alpha
-      });
-    }
-  }, [isEnableAlpha, alpha]);
+    const target = normalizedRgbHex.toLowerCase();
+    if (target === lastRgbHexRef.current) return;
+    lastRgbHexRef.current = target;
+    (['default', 'box'] as LayoutType[]).forEach((layout) => {
+      if (activeSourceRef.current === layout) return;
+      const inst = colorPickerRefs.current[layout];
+      if (isNotNil(inst) && isInitialized[layout] && isNotNil(inst.color)) {
+        try {
+          inst.color.set(target);
+        } catch {
+          // 忽略无效色值
+        }
+      }
+    });
+  }, [normalizedRgbHex, isInitialized]);
 
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -265,7 +212,7 @@ export const IroLayoutExamples: React.FC<IroLayoutExamplesProps> = ({
         className="color-picker-card rounded-xl border bg-card p-0 overflow-hidden cursor-pointer transition-all duration-200 hover:shadow-lg flex flex-col"
         onClick={async () => {
           try {
-            const hexValue = `#${isEnableAlpha ? hex.toUpperCase() : hex.slice(0, 6).toUpperCase()}`;
+            const hexValue = `#${displayHexCode}`;
             await navigator.clipboard.writeText(hexValue);
             toast.success(`已复制 ${hexValue}`);
           } catch (error) {
@@ -295,8 +242,8 @@ export const IroLayoutExamples: React.FC<IroLayoutExamplesProps> = ({
               className="absolute inset-0"
               style={{
                 background: isEnableAlpha
-                  ? `rgba(${parseInt(hex.slice(0, 2), 16)}, ${parseInt(hex.slice(2, 4), 16)}, ${parseInt(hex.slice(4, 6), 16)}, ${alpha})`
-                  : `#${hex}`
+                  ? `rgba(${safeR}, ${safeG}, ${safeB}, ${alpha})`
+                  : normalizedRgbHex
               }}
               title="点击复制颜色"
             />
@@ -310,7 +257,7 @@ export const IroLayoutExamples: React.FC<IroLayoutExamplesProps> = ({
                 className="text-3xl font-mono font-bold text-gray-900 dark:text-white select-none"
                 style={{ fontFamily: 'misans' }}
               >
-                #{isEnableAlpha ? hex.toUpperCase() : hex.slice(0, 6).toUpperCase()}
+                #{displayHexCode}
               </span>
             </div>
 
@@ -319,7 +266,7 @@ export const IroLayoutExamples: React.FC<IroLayoutExamplesProps> = ({
               className="ml-2"
               onClick={(e) => e.stopPropagation()}
             >
-              <CopyButton value={isEnableAlpha ? hex.toUpperCase() : hex.slice(0, 6).toUpperCase()}>
+              <CopyButton value={displayHexCode}>
                 HEX
               </CopyButton>
             </div>
@@ -441,8 +388,8 @@ export const IroLayoutExamples: React.FC<IroLayoutExamplesProps> = ({
                     pointerEvents: 'none',
                     opacity: isEnableAlpha ? 1 : 0,
                     background: `linear-gradient(to right,
-                      rgba(${parseInt(hex.slice(0, 2), 16)}, ${parseInt(hex.slice(2, 4), 16)}, ${parseInt(hex.slice(4, 6), 16)}, 0),
-                      rgba(${parseInt(hex.slice(0, 2), 16)}, ${parseInt(hex.slice(2, 4), 16)}, ${parseInt(hex.slice(4, 6), 16)}, 1))`
+                      rgba(${safeR}, ${safeG}, ${safeB}, 0),
+                      rgba(${safeR}, ${safeG}, ${safeB}, 1))`
                   }}
                 />
 

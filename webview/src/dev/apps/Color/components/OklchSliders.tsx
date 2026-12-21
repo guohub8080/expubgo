@@ -1,5 +1,7 @@
 import * as React from 'react';
-import { parseHexColor, rgbaToOklch, oklchToRgba, formatOklch } from '../utils/color';
+import { defaultTo } from 'es-toolkit/compat';
+import { isNumber } from 'es-toolkit/predicate';
+import { parseHexColor, rgbaToOklch, oklchToRgba, toHex } from '../utils/color';
 import { CopyButton } from './CopyButton';
 import type { OKLCH } from '../utils/color';
 import '../styles/sliders.css';
@@ -31,34 +33,33 @@ export const OklchSliders: React.FC<OklchSlidersProps> = ({ hex, onColorChange, 
   const [oklchValues, setOklchValues] = React.useState({ l: 0.5, c: 0.2, h: 0 });
   const [decimalPlaces, setDecimalPlaces] = React.useState(4);
 
-  // 当外部颜色变化时，更新OKLCH滑块值
+  // 当外部颜色变化时，更新OKLCH滑块值（L=0 纯黑不回退 0.5，无彩色保留上次色相）
   React.useEffect(() => {
     const rgba = parseHexColor(hex);
     if (rgba) {
       const oklch = rgbaToOklch(rgba);
-      setOklchValues({
-        l: oklch.l || 0.5,
-        c: oklch.c || 0,
-        h: oklch.h || 0
-      });
+      setOklchValues((prev) => ({
+        l: isNumber(oklch.l) ? oklch.l : 0,
+        c: isNumber(oklch.c) ? oklch.c : 0,
+        h: isNumber(oklch.h) ? oklch.h : prev.h,
+      }));
     }
   }, [hex]);
 
-  // 处理OKLCH滑块变化
+  // 处理OKLCH滑块变化（严格保留当前透明度）
   const handleOklchChange = (channel: 'l' | 'c' | 'h', value: number) => {
     const newOklch = { ...oklchValues, [channel]: value };
     setOklchValues(newOklch);
 
-    // 将OKLCH值转换为RGB，然后转换为十六进制
     const oklchColor: OKLCH = {
       mode: 'oklch',
       l: newOklch.l,
       c: newOklch.c,
       h: newOklch.h,
-      alpha: 1
+      alpha: isEnableAlpha ? defaultTo(alpha, 1) : 1,
     };
     const rgba = oklchToRgba(oklchColor);
-    const newHex = `#${rgba.r.toString(16).padStart(2, '0')}${rgba.g.toString(16).padStart(2, '0')}${rgba.b.toString(16).padStart(2, '0')}`.replace(/^#/, '');
+    const newHex = toHex(rgba, true).replace(/^#/, '');
     onColorChange(newHex);
   };
 
@@ -207,17 +208,11 @@ export const OklchSliders: React.FC<OklchSlidersProps> = ({ hex, onColorChange, 
         <CopyButton
           value={
             isEnableAlpha
-              ? `oklch(${oklchValues.l.toFixed(decimalPlaces)} ${oklchValues.c.toFixed(decimalPlaces)} ${oklchValues.h.toFixed(decimalPlaces)}deg / ${alpha.toFixed(decimalPlaces)})`
-              : formatOklch({
-                  mode: 'oklch',
-                  l: oklchValues.l,
-                  c: oklchValues.c,
-                  h: oklchValues.h,
-                  alpha: 1
-                })
+              ? `oklch(${oklchValues.l.toFixed(decimalPlaces)} ${oklchValues.c.toFixed(decimalPlaces)} ${oklchValues.h.toFixed(decimalPlaces)}deg / ${defaultTo(alpha, 1).toFixed(decimalPlaces)})`
+              : `oklch(${oklchValues.l.toFixed(decimalPlaces)} ${oklchValues.c.toFixed(decimalPlaces)} ${oklchValues.h.toFixed(decimalPlaces)}deg)`
           }
         >
-          {isEnableAlpha ? '复制OKLCH颜色' : '复制OKLCH颜色'}
+          复制OKLCH颜色
         </CopyButton>
       </div>
     </div>

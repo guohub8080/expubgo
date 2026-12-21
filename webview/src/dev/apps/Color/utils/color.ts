@@ -119,7 +119,7 @@ export function formatOklch(ok: OKLCH): string {
 }
 
 // -------- Universal detector --------
-export type DetectedKind = 'hex' | 'rgb' | 'rgba' | 'hsla' | 'oklch' | 'unknown';
+export type DetectedKind = 'hex' | 'rgb' | 'rgba' | 'hsla' | 'oklch' | 'lab' | 'css' | 'unknown';
 
 function parseRgbLike(input: string): RGBA | null {
   const normalized = input
@@ -197,9 +197,12 @@ export function detectAndParseColor(input: string): { rgba: RGBA | null; kind: D
         };
         // best-effort kind inference
         const lower = raw.toLowerCase();
-        let kind: DetectedKind = 'unknown';
-        if (lower.startsWith("hsl")) kind = 'hsla';
+        let kind: DetectedKind = 'css';
+        if (lower.startsWith("rgba")) kind = 'rgba';
+        else if (lower.startsWith("rgb")) kind = rgba.a < 255 ? 'rgba' : 'rgb';
+        else if (lower.startsWith("hsl")) kind = 'hsla';
         else if (lower.startsWith("oklch")) kind = 'oklch';
+        else if (lower.startsWith("lab")) kind = 'lab';
         return { rgba, kind };
       }
     }

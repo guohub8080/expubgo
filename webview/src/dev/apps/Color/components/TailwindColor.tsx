@@ -301,15 +301,15 @@ type FormatType = 'hex' | 'hashHex' | 'rgb' | 'hsl' | 'oklch';
 export const TailwindColor: React.FC<TailwindColorProps> = ({ onColorChange }) => {
   const [format, setFormat] = React.useState<FormatType>('hashHex');
 
-  const copyToClipboard = async (color: string) => {
+  const copyToClipboard = async (color: string, rawHex: string) => {
     try {
       await navigator.clipboard.writeText(color);
       toast.success(`已复制 ${color}`);
 
-      // 如果是HEX格式，同时更新主颜色选择器
-      if ((format === 'hex' || format === 'hashHex') && color.startsWith('#')) {
-        const hexWithoutHash = color.replace('#', '');
-        onColorChange(hexWithoutHash + 'ff'); // 添加不透明度
+      // 无论当前以何种格式复制，点击色块始终同步主颜色选择器
+      if (rawHex.startsWith('#')) {
+        const hexWithoutHash = rawHex.replace('#', '');
+        onColorChange(hexWithoutHash + 'ff');
       }
     } catch (error) {
       toast.error('复制失败');
@@ -413,7 +413,7 @@ export const TailwindColor: React.FC<TailwindColorProps> = ({ onColorChange }) =
                     key={shade}
                     className="h-8 sm:h-10 sm:flex-1 relative group/color"
                     style={{ backgroundColor: hex }}
-                    onClick={() => copyToClipboard(formattedColor)}
+                    onClick={() => copyToClipboard(formattedColor, hex)}
                     title={`${colorName} ${shade}: ${formattedColor}`}
                   >
                     {/* 第一个色块带左边圆角 */}
@@ -442,7 +442,7 @@ export const TailwindColor: React.FC<TailwindColorProps> = ({ onColorChange }) =
 
       {/* 提示 */}
       <div className="text-center text-xs text-muted-foreground/60 pt-4">
-        点击色块复制到剪贴板 · HEX 格式会同步更新主颜色选择器
+        点击色块复制到剪贴板，并同步更新「颜色信息」主选色器
       </div>
     </div>
   );

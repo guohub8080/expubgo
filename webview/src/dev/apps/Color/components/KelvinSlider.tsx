@@ -1,4 +1,5 @@
 import * as React from 'react';
+import { defaultTo } from 'es-toolkit/compat';
 import { parseHexColor, toHex } from '../utils/color';
 import '../styles/sliders.css';
 
@@ -82,17 +83,24 @@ function rgbToKelvin(r: number, g: number, b: number): number {
   }
 
   // 转换为xy色度坐标
-  let x = X / (X + Y + Z);
-  let y = Y / (X + Y + Z);
+  const sum = X + Y + Z;
+  if (sum <= 1e-6) return 2000;
+  const x = X / sum;
+  const y = Y / sum;
 
-  // 计算相关色温 (McCamy近似算法)
-  let n = (x - 0.3320) / (0.1858 - y);
-  let CCT = 437 * Math.pow(n, 3) + 3601 * Math.pow(n, 2) + 6861 * n + 5517;
+  // 计算相关色温 (McCamy近似算法，防止分母趋零产生 Infinity/NaN)
+  const denom = 0.1858 - y;
+  if (Math.abs(denom) < 1e-4) {
+    return 10000;
+  }
+  const n = (x - 0.3320) / denom;
+  const rawCct = 437 * Math.pow(n, 3) + 3601 * Math.pow(n, 2) + 6861 * n + 5517;
+  if (!Number.isFinite(rawCct)) {
+    return 5500;
+  }
 
-  // 限制在合理范围内
-  CCT = Math.max(1000, Math.min(40000, CCT));
-
-  return Math.round(CCT);
+  // 与滑块范围 [1000, 10000] 严格对齐
+  return Math.round(Math.max(1000, Math.min(10000, rawCct)));
 }
 
 export const KelvinSlider: React.FC<KelvinSliderProps> = ({ hex, onColorChange, isEnableAlpha = false, onAlphaChange, alpha = 1 }) => {
@@ -119,18 +127,19 @@ export const KelvinSlider: React.FC<KelvinSliderProps> = ({ hex, onColorChange, 
     updateColorFromKelvin(value);
   };
 
-  // 根据色温更新颜色
+  // 根据色温更新颜色（严格保留当前透明度）
   const updateColorFromKelvin = (kelvin: number) => {
     try {
       const rgb = kelvinToRgb(kelvin);
+      const alphaByte = isEnableAlpha ? Math.round(defaultTo(alpha, 1) * 255) : 255;
       const adjustedRgb = {
         r: rgb.r,
         g: rgb.g,
         b: rgb.b,
-        a: 255
+        a: alphaByte,
       };
 
-      const newHex = toHex(adjustedRgb, false).replace(/^#/, '');
+      const newHex = toHex(adjustedRgb, true).replace(/^#/, '');
       onColorChange(newHex);
     } catch (error) {
       console.error('Kelvin to RGB conversion error:', error);

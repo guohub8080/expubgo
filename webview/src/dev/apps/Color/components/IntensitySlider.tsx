@@ -1,4 +1,5 @@
 import * as React from 'react';
+import { defaultTo } from 'es-toolkit/compat';
 import { parseHexColor, toHex } from '../utils/color';
 import '../styles/sliders.css';
 
@@ -26,31 +27,29 @@ interface IntensitySliderProps {
 }
 
 export const IntensitySlider: React.FC<IntensitySliderProps> = ({ hex, onColorChange, isEnableAlpha = false, onAlphaChange, alpha = 1 }) => {
-  const [intensityValue, setIntensityValue] = React.useState(100); // 强度百分比
-  const [baseColor, setBaseColor] = React.useState({ r: 255, g: 255, b: 255 }); // 基础颜色
+  const [intensityValue, setIntensityValue] = React.useState(100); // 强度百分比（HSV Value）
+  const [baseColor, setBaseColor] = React.useState({ r: 255, g: 255, b: 255 }); // 满强度基准色
+  const lastEmittedRef = React.useRef('');
 
-  // 当外部颜色变化时，更新强度值和基础颜色
+  // 当外部颜色变化时，按 HSV Value（max(r,g,b)/255）同步强度与基准色；
+  // 自己拖到 0% 产生的 #000000 不覆盖 baseColor，拖回时保留原色相
   React.useEffect(() => {
     try {
+      const normalized = hex.toLowerCase();
+      if (normalized === lastEmittedRef.current) return;
       const rgba = parseHexColor(hex);
       if (rgba) {
-        // 使用感知亮度计算强度
-        const perceivedBrightness = (0.299 * rgba.r + 0.587 * rgba.g + 0.114 * rgba.b) / 255;
-        const intensity = Math.min(100, perceivedBrightness * 100);
-
-        // 保存当前颜色作为基础颜色（去除强度影响）
-        if (intensity > 0) {
-          const factor = 100 / intensity;
+        const maxCh = Math.max(rgba.r, rgba.g, rgba.b);
+        const intensity = Math.round((maxCh / 255) * 100);
+        if (maxCh > 0) {
+          const factor = 255 / maxCh;
           setBaseColor({
             r: Math.min(255, Math.round(rgba.r * factor)),
             g: Math.min(255, Math.round(rgba.g * factor)),
-            b: Math.min(255, Math.round(rgba.b * factor))
+            b: Math.min(255, Math.round(rgba.b * factor)),
           });
-        } else {
-          setBaseColor({ r: 255, g: 255, b: 255 });
         }
-
-        setIntensityValue(Math.max(0, Math.round(intensity)));
+        setIntensityValue(Math.max(0, Math.min(100, intensity)));
       }
     } catch (error) {
       console.error('Color to intensity conversion error:', error);
@@ -65,18 +64,20 @@ export const IntensitySlider: React.FC<IntensitySliderProps> = ({ hex, onColorCh
     updateColorFromIntensity(value);
   };
 
-  // 根据强度更新颜色
+  // 根据强度更新颜色（严格保留当前透明度）
   const updateColorFromIntensity = (intensity: number) => {
     try {
       const factor = intensity / 100;
+      const alphaByte = isEnableAlpha ? Math.round(defaultTo(alpha, 1) * 255) : 255;
       const adjustedRgb = {
         r: Math.round(baseColor.r * factor),
         g: Math.round(baseColor.g * factor),
         b: Math.round(baseColor.b * factor),
-        a: 255
+        a: alphaByte,
       };
 
-      const newHex = toHex(adjustedRgb, false).replace(/^#/, '');
+      const newHex = toHex(adjustedRgb, true).replace(/^#/, '');
+      lastEmittedRef.current = newHex.toLowerCase();
       onColorChange(newHex);
     } catch (error) {
       console.error('Intensity to RGB conversion error:', error);

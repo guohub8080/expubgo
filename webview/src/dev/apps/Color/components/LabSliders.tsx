@@ -1,5 +1,7 @@
 import * as React from 'react';
-import { parseHexColor, rgbaToLab, labToRgba, formatLab } from '../utils/color';
+import { defaultTo } from 'es-toolkit/compat';
+import { isNumber } from 'es-toolkit/predicate';
+import { parseHexColor, rgbaToLab, labToRgba, toHex } from '../utils/color';
 import { CopyButton } from './CopyButton';
 import '../styles/sliders.css';
 
@@ -35,10 +37,10 @@ export const LabSliders: React.FC<LabSlidersProps> = ({ hex, onColorChange, isEn
       const rgba = parseHexColor(hex);
       if (rgba) {
         const lab = rgbaToLab(rgba);
-        // 确保LAB值在有效范围内
-        const l = Math.max(0, Math.min(100, lab.l || 50));
-        const a = Math.max(-128, Math.min(127, lab.a || 0));
-        const b = Math.max(-128, Math.min(127, lab.b || 0));
+        // 确保LAB值在有效范围内（L=0 纯黑不回退 50）
+        const l = Math.max(0, Math.min(100, isNumber(lab.l) ? lab.l : 0));
+        const a = Math.max(-128, Math.min(127, isNumber(lab.a) ? lab.a : 0));
+        const b = Math.max(-128, Math.min(127, isNumber(lab.b) ? lab.b : 0));
 
         setLabValues({
           l: Math.round(l * 100) / 100,
@@ -59,18 +61,17 @@ export const LabSliders: React.FC<LabSlidersProps> = ({ hex, onColorChange, isEn
     setLabValues(newLab);
 
     try {
-      // 将LAB值转换为RGB，然后转换为十六进制
+      // 将LAB值转换为RGB，并严格保留当前透明度
       const rgba = labToRgba({
         mode: 'lab',
         l: newLab.l,
         a: newLab.a,
         b: newLab.b,
-        alpha: 1
+        alpha: isEnableAlpha ? defaultTo(alpha, 1) : 1,
       });
 
-      // 检查转换结果是否有效
       if (rgba && rgba.r >= 0 && rgba.r <= 255 && rgba.g >= 0 && rgba.g <= 255 && rgba.b >= 0 && rgba.b <= 255) {
-        const newHex = `#${rgba.r.toString(16).padStart(2, '0')}${rgba.g.toString(16).padStart(2, '0')}${rgba.b.toString(16).padStart(2, '0')}`.replace(/^#/, '');
+        const newHex = toHex(rgba, true).replace(/^#/, '');
         onColorChange(newHex);
       }
     } catch (error) {

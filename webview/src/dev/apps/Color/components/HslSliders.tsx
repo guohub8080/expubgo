@@ -1,4 +1,5 @@
 import * as React from 'react';
+import { defaultTo } from 'es-toolkit/compat';
 import { parseHexColor, toHex, rgbaToHsla, hslaToRgba } from '../utils/color';
 import { CopyButton } from './CopyButton';
 import '../styles/sliders.css';
@@ -47,10 +48,10 @@ export const HslSliders: React.FC<HslSlidersProps> = ({ hex, onColorChange, isEn
     const newHsl = { ...hslValues, [channel]: value };
     setHslValues(newHsl);
 
-    // 将HSL值转换为十六进制，保留当前的alpha值
-    const alphaValue = isEnableAlpha ? (alpha || 1) : 1;
+    // 将HSL值转换为十六进制，严格保留当前的alpha值（含 0% 透明）
+    const alphaValue = isEnableAlpha ? defaultTo(alpha, 1) : 1;
     const rgba = hslaToRgba({ ...newHsl, a: alphaValue });
-    const newHex = toHex(rgba, isEnableAlpha).replace(/^#/, '');
+    const newHex = toHex(rgba, true).replace(/^#/, '');
     onColorChange(newHex);
   };
 

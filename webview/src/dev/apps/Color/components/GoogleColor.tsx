@@ -248,10 +248,10 @@ export const GoogleColor: React.FC<GoogleColorProps> = ({ onColorChange }) => {
       await navigator.clipboard.writeText(color);
       toast.success(`已复制 ${color}`);
 
-      // 如果是HEX格式，同时更新主颜色选择器
-      if ((format === 'hex' || format === 'hashHex') && hex.startsWith('#')) {
+      // 无论当前以何种格式复制，点击色块始终同步主颜色选择器
+      if (hex.startsWith('#')) {
         const hexWithoutHash = hex.replace('#', '');
-        onColorChange(hexWithoutHash + 'ff'); // 添加不透明度
+        onColorChange(hexWithoutHash + 'ff');
       }
     } catch (error) {
       toast.error('复制失败');
@@ -384,7 +384,7 @@ export const GoogleColor: React.FC<GoogleColorProps> = ({ onColorChange }) => {
 
       {/* 提示 */}
       <div className="text-center text-xs text-muted-foreground/60 pt-4">
-        点击色块复制到剪贴板 · HEX 格式会同步更新主颜色选择器
+        点击色块复制到剪贴板，并同步更新「颜色信息」主选色器
       </div>
     </div>
   );
