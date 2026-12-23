@@ -505,7 +505,7 @@ export default function HtmlDev() {
       >
         <SheetContent
           side="left"
-          showCloseButton={false}
+          hideClose={true}
           className="w-[300px] p-0 sm:w-[320px]"
           style={{
             top: `${navigationHeight}px`,
@@ -535,7 +535,7 @@ export default function HtmlDev() {
       >
         <SheetContent
           side="right"
-          showCloseButton={false}
+          hideClose={true}
           className="w-[320px] p-0 sm:w-[340px]"
           style={{
             top: `${navigationHeight}px`,
