@@ -5,7 +5,7 @@
  * 在「微信公众号配置（/wechat-settings）」双 Tab 与「本地草稿箱（/wechat-local-draft）」切分组弹窗两处共用。
  */
 import { useAtomValue, useSetAtom } from 'jotai'
-import { atomWithStorage } from 'jotai/utils'
+import { atomWithStorage, createJSONStorage } from 'jotai/utils'
 import { defaultTo } from 'es-toolkit/compat'
 import { isFunction, isNil, isNotNil } from 'es-toolkit/predicate'
 
@@ -92,7 +92,7 @@ export function resolveFolderInkColor(hex: string): string {
 export const localDraftGroupsAtom = atomWithStorage<I_LocalDraftGroup[]>(
   'wechat-local-draft.groups',
   [DEFAULT_LOCAL_GROUP],
-  void 0,
+  createJSONStorage<I_LocalDraftGroup[]>(() => localStorage),
   { getOnInit: true },
 )
 

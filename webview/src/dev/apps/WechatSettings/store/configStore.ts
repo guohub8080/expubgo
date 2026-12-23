@@ -1,4 +1,4 @@
-import { atomWithStorage } from 'jotai/utils'
+import { atomWithStorage, createJSONStorage } from 'jotai/utils'
 import { defaultTo } from 'es-toolkit/compat'
 import { isNotNil } from 'es-toolkit/predicate'
 
@@ -126,7 +126,7 @@ export function isVirtualWechatDemoVisible(options: {
 export const wechatDraftCountCacheAtom = atomWithStorage<Record<string, number>>(
   'wechat-draft.countCache',
   {},
-  void 0,
+  createJSONStorage<Record<string, number>>(() => localStorage),
   { getOnInit: true },
 )
 
@@ -134,4 +134,9 @@ export const wechatDraftCountCacheAtom = atomWithStorage<Record<string, number>>
  * 上次选中的公众号账号 id（草稿箱、素材库这些按账号取数的页面共用，来回切不该各记各的）；
  * 或该账号已被移除时取第一个账号。读盘同步在首次取值时完成：进页面第一帧就是上次选的账号。
  */
-export const activeWechatAccountIdAtom = atomWithStorage<string | null>('wechat-draft.accountId', null, void 0, { getOnInit: true })
+export const activeWechatAccountIdAtom = atomWithStorage<string | null>(
+  'wechat-draft.accountId',
+  null,
+  createJSONStorage<string | null>(() => localStorage),
+  { getOnInit: true },
+)

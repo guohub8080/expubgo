@@ -125,27 +125,91 @@ function defaultErrorMessage(err: Error): string {
   return err.stack.includes(err.message) ? err.stack : `${err.message}\n${err.stack}`
 }
 
-function prepareStaticHtmlForHost(props: {
+const HOST_HTML_URL_ATTRS = ['href', 'xlink:href', 'src', 'action', 'formaction', 'poster', 'background'] as const
+const HOST_DANGEROUS_DATA_RE = /^data:\s*(?:text\/html|application\/xhtml\+xml|text\/javascript|application\/javascript)/i
+
+function isUnsafeHostUrl(props: { rawValue: string; lowerTag: string; lowerAttr: string }): boolean {
+  const normalized = props.rawValue.replace(/[\t\n\r]/g, '').replace(/^[\u0000-\u0020]+/, '')
+  if (/^(?:javascript|vbscript):/i.test(normalized)) return true
+  if (/^data:/i.test(normalized)) {
+    if (HOST_DANGEROUS_DATA_RE.test(normalized)) return true
+    if (props.lowerAttr === 'action' || props.lowerAttr === 'formaction') return true
+    if (
+      (props.lowerAttr === 'href' || props.lowerAttr === 'xlink:href') &&
+      (props.lowerTag === 'a' || props.lowerTag === 'area' || props.lowerTag === 'set' || props.lowerTag === 'animate')
+    ) {
+      return true
+    }
+  }
+  return false
+}
+
+export function prepareStaticHtmlForHost(props: {
   rawHtml: string
   baseUrl: string
 }): string {
   const trimmed = props.rawHtml.trim()
   if (trimmed === '' || !isFunction(globalThis.DOMParser)) return trimmed
   const doc = new globalThis.DOMParser().parseFromString(trimmed, 'text/html')
-  doc.body.querySelectorAll('script, iframe, object, embed').forEach((node) => node.remove())
+  doc.body
+    .querySelectorAll('script, iframe, frame, frameset, object, embed, applet, base, meta, link')
+    .forEach((node) => node.remove())
+
   doc.body.querySelectorAll('*').forEach((el) => {
+    const lowerTag = el.tagName.toLowerCase()
     for (const attr of Array.from(el.attributes)) {
-      if (attr.name.toLowerCase().startsWith('on')) el.removeAttribute(attr.name)
+      const lowerName = attr.name.toLowerCase()
+      if (lowerName.startsWith('on')) {
+        el.removeAttribute(attr.name)
+      } else if (
+        (HOST_HTML_URL_ATTRS as readonly string[]).includes(lowerName) &&
+        isUnsafeHostUrl({ rawValue: attr.value, lowerTag, lowerAttr: lowerName })
+      ) {
+        el.removeAttribute(attr.name)
+      }
+    }
+
+    if (lowerTag === 'set' || lowerTag === 'animate') {
+      const targetAttrRaw = el.getAttribute('attributeName')
+      if (isString(targetAttrRaw)) {
+        const targetAttr = targetAttrRaw.trim().toLowerCase()
+        if (targetAttr.startsWith('on')) {
+          el.remove()
+          return
+        }
+        if ((HOST_HTML_URL_ATTRS as readonly string[]).includes(targetAttr)) {
+          const isBadDirect = (['to', 'from', 'by'] as const).some((k) => {
+            const v = el.getAttribute(k)
+            return isString(v) && isUnsafeHostUrl({ rawValue: v, lowerTag, lowerAttr: targetAttr })
+          })
+          const rawValues = el.getAttribute('values')
+          const isBadValues =
+            isString(rawValues) &&
+            rawValues
+              .split(';')
+              .some((seg) => isUnsafeHostUrl({ rawValue: seg, lowerTag, lowerAttr: targetAttr }))
+          if (isBadDirect || isBadValues) {
+            el.remove()
+            return
+          }
+        }
+      }
     }
   })
+
   doc.body.querySelectorAll('img[data-src]').forEach((img) => {
     const dataSrc = img.getAttribute('data-src')
-    if (isNotNil(dataSrc) && isNil(img.getAttribute('src'))) {
+    if (
+      isNotNil(dataSrc) &&
+      isNil(img.getAttribute('src')) &&
+      !isUnsafeHostUrl({ rawValue: dataSrc, lowerTag: 'img', lowerAttr: 'src' })
+    ) {
       img.setAttribute('src', dataSrc)
     }
   })
-  doc.body.querySelectorAll('[src], [href]').forEach((el) => {
-    for (const attrName of ['src', 'href'] as const) {
+
+  doc.body.querySelectorAll('*').forEach((el) => {
+    for (const attrName of ['src', 'href', 'xlink:href'] as const) {
       const val = el.getAttribute(attrName)
       if (isString(val) && val.startsWith('/') && !val.startsWith('//')) {
         el.setAttribute(
@@ -155,6 +219,21 @@ function prepareStaticHtmlForHost(props: {
             path: val,
           }),
         )
+      }
+    }
+    const styleVal = el.getAttribute('style')
+    if (isString(styleVal) && styleVal.includes('url(')) {
+      const rewrittenStyle = styleVal.replace(
+        // eslint-disable-next-line max-params -- String.prototype.replace 回调签名固定
+        /url\(\s*(["']?)(\/(?!\/)[^"')]+)\1\s*\)/gi,
+        (_full, quote: string, relPath: string) => {
+          const resolved = buildDevServerUrl({ baseUrl: props.baseUrl, path: relPath })
+          const q = quote !== '' ? quote : '"'
+          return `url(${q}${resolved}${q})`
+        },
+      )
+      if (rewrittenStyle !== styleVal) {
+        el.setAttribute('style', rewrittenStyle)
       }
     }
   })

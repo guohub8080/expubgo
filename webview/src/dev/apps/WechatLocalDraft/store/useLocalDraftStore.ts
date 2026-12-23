@@ -7,7 +7,7 @@
  * - preview（预览）：中栏显示编译渲染后的微信预览画布。
  */
 import { atom, useAtomValue, useSetAtom } from 'jotai'
-import { atomWithStorage } from 'jotai/utils'
+import { atomWithStorage, createJSONStorage } from 'jotai/utils'
 import { defaultTo } from 'es-toolkit/compat'
 import { isNil, isNotNil } from 'es-toolkit/predicate'
 import { createExPubArticleId } from '@guohub8080/expub-tool/protocol'
@@ -65,7 +65,12 @@ export const STARTER_SAMPLE_HTML = `<section style="padding: 8px 0; box-sizing: 
 `
 
 const st = <T,>(key: string, initialValue: T) =>
-  atomWithStorage<T>(`wechat-local-draft.${key}`, initialValue, void 0, { getOnInit: true })
+  atomWithStorage<T>(
+    `wechat-local-draft.${key}`,
+    initialValue,
+    createJSONStorage<T>(() => localStorage),
+    { getOnInit: true },
+  )
 
 export const wechatLocalDraftItemsAtom = st<I_LocalDraftItem[]>('items', [])
 export const isShowLocalDraftListAtom = st<boolean>('showList', true)
