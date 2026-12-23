@@ -54,7 +54,7 @@ export function PivotAndScaleDemo() {
         <rect x={50} y={35} width={80} height={70} rx={8} fill="none" stroke="currentColor" strokeOpacity={0.2} strokeDasharray="3 3" />
         <PivotGroup
           pivot={pivot}
-          animation={transformScale({
+          animation={transformScale.segments({
             from: 1,
             segments: [
               { dur: 0.9, to: 0.45, keySplines: KEY_SPLINES_PRESETS.STANDARD_IN_OUT },
@@ -76,7 +76,7 @@ export function PivotAndScaleDemo() {
         {/* 右图：非等比 [-1, 1] 翻牌 */}
         <PivotGroup
           pivot={[285, 70]}
-          animation={transformScale({
+          animation={transformScale.keyframes({
             dur: 2.2,
             keyframes: [
               { at: 0, value: [1, 1] },

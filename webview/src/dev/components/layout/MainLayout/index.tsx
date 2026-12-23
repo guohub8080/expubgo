@@ -13,7 +13,13 @@ import {
 import PreviewErrorBoundary from "../../ErrorBoundary";
 import useGlobalSettings from "../../../store/useGlobalSettings";
 import { useRouteChromeMeta } from "@dev/router/routeMeta";
-import { IS_DESKTOP } from "@dev/desktop";
+import {
+  IS_DESKTOP,
+  closeWindowDesktop,
+  isDesktopRuntime,
+  minimizeWindowDesktop,
+  toggleMaximizeWindowDesktop,
+} from "@dev/desktop";
 import { NavbarActions } from "./navbar/NavbarActions.tsx";
 import { NavbarBrand } from "./navbar/NavbarBrand.tsx";
 import { NavbarCapsule } from "./navbar/NavbarCapsule.tsx";
@@ -30,6 +36,7 @@ const MainLayout = () => {
   const location = useLocation();
   const chrome = useRouteChromeMeta();
   const { setLastVisitedUrl } = useGlobalSettings();
+  const isInDesktopShell = IS_DESKTOP && isDesktopRuntime();
 
   // 记录访问路径（排除 settings 页面）
   useEffect(() => {
@@ -45,13 +52,20 @@ const MainLayout = () => {
       isNavbarVisible={chrome.isNavbar}
       navbar={{
         mode: chrome.isNavCapsule ? 'full' : 'minimal',
-        headerProps: IS_DESKTOP ? { 'data-tauri-drag-region': 'deep' } : void 0,
+        headerProps: isInDesktopShell ? { 'data-tauri-drag-region': 'deep' } : void 0,
         brand: (state) => <NavbarBrand {...state} />,
         center: (state) => <NavbarCapsule {...state} />,
         actions: <NavbarActions />,
+        windowControls: isInDesktopShell
+          ? {
+              onMinimize: minimizeWindowDesktop,
+              onToggleMaximize: toggleMaximizeWindowDesktop,
+              onClose: closeWindowDesktop,
+            }
+          : false,
         // 内容行两档宽度：≤1647px 视口收 1400，超宽屏放到 1536（原 max-w-[1400px] min-[1800px]:max-w-[1536px] 的平滑等价）。
-        // 桌面构建不限宽：窗口控制条（runtime.ts）作为普通流内元素塞进行末，限宽会在窄窗口把它挤下去
-        contentMaxWidth: IS_DESKTOP ? 'none' : 'min(1536px, max(1400px, 85vw))',
+        // 桌面壳内不限宽：让内容区动作与右侧贴边窗口控制条自然衔接
+        contentMaxWidth: isInDesktopShell ? 'none' : 'min(1536px, max(1400px, 85vw))',
         centerInlineBreakpoint: NAVBAR_COMPACT_BREAKPOINT,
         panel: (state) => (
           <ExPubNavPanel

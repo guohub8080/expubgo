@@ -39,7 +39,7 @@ export function OvershootSimDemo() {
 
         <text x={14} y={24} fontSize={11} fill="currentColor" fillOpacity={0.7}>simBack ({direction})</text>
         <rect x={48} y={32} width={28} height={22} rx={5} fill="#f59e0b">
-          {animateX({
+          {animateX.segments({
             from: 48,
             segments: simBack({ from: 48, to: 250, direction, dur: 1.2 }),
             repeatCount: 'indefinite',
@@ -48,7 +48,7 @@ export function OvershootSimDemo() {
 
         <text x={14} y={82} fontSize={11} fill="currentColor" fillOpacity={0.7}>simBounce ({direction}) — 精确抛物线 quadIn/quadOut</text>
         <rect x={48} y={90} width={28} height={22} rx={5} fill="#ef4444">
-          {animateX({
+          {animateX.segments({
             from: 48,
             segments: simBounce({ from: 48, to: 250, direction, dur: 1.6 }),
             repeatCount: 'indefinite',
@@ -57,7 +57,7 @@ export function OvershootSimDemo() {
 
         <text x={14} y={140} fontSize={11} fill="currentColor" fillOpacity={0.7}>simElastic ({direction}) — 阻尼振荡至 0.005</text>
         <rect x={48} y={148} width={28} height={22} rx={5} fill="#8b5cf6">
-          {animateX({
+          {animateX.segments({
             from: 48,
             segments: simElastic({ from: 48, to: 250, direction, dur: 1.4 }),
             repeatCount: 'indefinite',

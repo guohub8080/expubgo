@@ -59,7 +59,7 @@ export function EasingPresetsDemo() {
                 {name}
               </text>
               <rect x={138} y={y + 2} width={22} height={16} rx={4} fill={BAR_COLORS[idx % BAR_COLORS.length]}>
-                {animateX({
+                {animateX.segments({
                   from: 138,
                   segments: [
                     { dur: 1.4, to: 368, keySplines: spline },

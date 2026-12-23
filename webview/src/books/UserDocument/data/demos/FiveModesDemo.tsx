@@ -60,7 +60,7 @@ export function FiveModesDemo() {
 
         {mode === 'segments' && (
           <rect x={24} y={26} width={32} height={32} rx={6} fill="#3b82f6">
-            {animateX({
+            {animateX.segments({
               from: 24,
               segments: [
                 { dur: 0.9, to: 304, keySplines: KEY_SPLINES_PRESETS.CUBIC_OUT },
@@ -74,7 +74,7 @@ export function FiveModesDemo() {
 
         {mode === 'keyframes' && (
           <rect x={24} y={26} width={32} height={32} rx={6} fill="#10b981">
-            {animateX({
+            {animateX.keyframes({
               dur: 2.4,
               keyframes: [
                 { at: 0, value: 24 },
@@ -94,7 +94,7 @@ export function FiveModesDemo() {
               点击蓝色方块，触发单值冻结 values=&quot;280&quot;
             </text>
             <rect x={24} y={26} width={48} height={32} rx={6} fill="#f59e0b">
-              {animateX({
+              {animateX.stay({
                 value: 280,
                 dur: 0.001,
                 begin: 'click',
@@ -106,7 +106,7 @@ export function FiveModesDemo() {
 
         {mode === 'to' && (
           <rect x={24} y={26} width={32} height={32} rx={6} fill="#8b5cf6">
-            {animateX({
+            {animateX.to({
               from: 24,
               to: 304,
               dur: 1.2,
@@ -118,7 +118,7 @@ export function FiveModesDemo() {
 
         {mode === 'by' && (
           <rect x={24} y={26} width={32} height={32} rx={6} fill="#ec4899">
-            {transformTranslate({
+            {transformTranslate.by({
               by: { x: 70, y: 0 },
               dur: 0.7,
               keySplines: KEY_SPLINES_PRESETS.STANDARD_OUT,

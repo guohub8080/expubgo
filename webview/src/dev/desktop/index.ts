@@ -81,3 +81,24 @@ export async function copyImageDesktop(props: { data: Uint8Array }): Promise<boo
   await desktopCopyImage({ data: props.data })
   return true
 }
+
+/** 桌面侧最小化主窗口（纯 Web 构建或普通浏览器访问时安全空操作） */
+export function minimizeWindowDesktop(): void {
+  if (!__DESKTOP__) return
+  if (!isDesktopRuntime()) return
+  void import('./runtime').then((rt) => { rt.minimizeWindow() })
+}
+
+/** 桌面侧最大化/还原主窗口（纯 Web 构建或普通浏览器访问时安全空操作） */
+export function toggleMaximizeWindowDesktop(): void {
+  if (!__DESKTOP__) return
+  if (!isDesktopRuntime()) return
+  void import('./runtime').then((rt) => { rt.toggleMaximizeWindow() })
+}
+
+/** 桌面侧关闭主窗口（触发 CloseRequested 隐藏窗口；纯 Web 构建或普通浏览器访问时安全空操作） */
+export function closeWindowDesktop(): void {
+  if (!__DESKTOP__) return
+  if (!isDesktopRuntime()) return
+  void import('./runtime').then((rt) => { rt.closeWindow() })
+}

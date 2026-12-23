@@ -282,6 +282,9 @@ describe('桌面接缝降级行为 (desktop/index.ts)', () => {
       assert.equal(isNil(await desktopMod.fetchHttpTextDesktop('https://api.weixin.qq.com/')), true)
       assert.equal(isNil(await desktopMod.saveFileDesktop({ fileName: 'a.png', data: new Uint8Array([1]) })), true)
       assert.equal(isNil(await desktopMod.copyImageDesktop({ data: new Uint8Array([1]) })), true)
+      assert.doesNotThrow(() => desktopMod.minimizeWindowDesktop())
+      assert.doesNotThrow(() => desktopMod.toggleMaximizeWindowDesktop())
+      assert.doesNotThrow(() => desktopMod.closeWindowDesktop())
     } finally {
       await webRuntime.close()
     }
@@ -298,6 +301,9 @@ describe('桌面接缝降级行为 (desktop/index.ts)', () => {
       assert.equal(isNil(await desktopMod.fetchHttpTextDesktop('https://api.weixin.qq.com/')), true)
       assert.equal(isNil(await desktopMod.saveFileDesktop({ fileName: 'a.png', data: new Uint8Array([1]) })), true)
       assert.equal(isNil(await desktopMod.copyImageDesktop({ data: new Uint8Array([1]) })), true)
+      assert.doesNotThrow(() => desktopMod.minimizeWindowDesktop())
+      assert.doesNotThrow(() => desktopMod.toggleMaximizeWindowDesktop())
+      assert.doesNotThrow(() => desktopMod.closeWindowDesktop())
     } finally {
       await desktopDevRuntime.close()
       if (isNil(prevWindow)) {

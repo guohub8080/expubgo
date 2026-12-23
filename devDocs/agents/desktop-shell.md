@@ -8,11 +8,11 @@
 
 ## 窗口外观与自绘窗口控制
 
-**无边框外观与自绘窗口控制（2026-12-06）**：窗口 `titleBarStyle: "Overlay"` + `hiddenTitle: true`（圆角、阴影、backgroundColor 都保留），红绿灯由 Rust 侧藏掉——`lib.rs` 的 setup 用 `objc2-app-kit`（macOS 专属依赖 0.3）把 NSWindow 的三枚标准按钮 `setHidden(true)`。窗口控制是塞进导航栏内容行末尾的自绘控制条（最小化 / 最大化 / 关闭，`runtime.ts` 以普通流内元素塞在 GitHub 之后；中键 `toggleMaximize` 三端统一为占满工作区、不进全屏，24px 键宽、间距与站内动作区同一把尺子），双平台外观同构。**桌面构建导航栏不限宽**（`MainLayout` 的 `contentMaxWidth` 按 `IS_DESKTOP` 给 `'none'`），web 构建保持两档限宽不变；控制条因此不影响任何既有布局。页面顶到窗口最上，主滚动条离窗口顶约 8px（圆角避让仍在，见下）。标题栏没了，拖动窗口得靠页面自己划区域，靠这几件事成立：
+**无边框外观与自绘窗口控制（2026-12-06，2026-12-23 转正入 `expub-suitekit`）**：窗口 `titleBarStyle: "Overlay"` + `hiddenTitle: true`（圆角、阴影、backgroundColor 都保留），红绿灯由 Rust 侧藏掉——`lib.rs` 的 setup 用 `objc2-app-kit`（macOS 专属依赖 0.3）把 NSWindow 的三枚标准按钮 `setHidden(true)`。窗口控制已转正为 `@guohub8080/expub-suitekit/layout` 的内置快捷属性 `navbar.windowControls`（渲染 `ExPubNavbarWindowControls`：最小化 / 最大化 / 关闭；中键 `toggleMaximize` 三端统一为占满工作区、不进全屏，24px 键宽、间距与站内动作区同一把尺子、关闭键悬停 `#e81123` 红底白字），双平台外观同构。**桌面壳内导航栏不限宽**（`MainLayout` 的 `contentMaxWidth` 按 `isInDesktopShell` 给 `'none'`），web 构建及普通浏览器打开时保持两档限宽且不渲染窗口控制条。页面顶到窗口最上，主滚动条离窗口顶约 8px（圆角避让仍在，见下）。标题栏没了，拖动窗口得靠页面自己划区域，靠这几件事成立：
 
 1. **权限**：`capabilities/default.json` 放行 `core:window:allow-start-dragging`（拖动），以及自绘键用的 `allow-minimize` / `allow-close` / `allow-toggle-maximize`（最大化不进全屏，所以没有全屏权限）。双击导航栏缩放窗口用的 `internal-toggle-maximize` 在默认权限集里已有，不用加。
-2. **拖动区**：`runtime.ts` 给套件导航栏挂 `data-tauri-drag-region="deep"`——套件不透传属性，只能在桌面侧补标记；`deep` 指整棵子树可拖，链接、按钮、输入框、带 `tabindex` 的元素照常可点。导航栏会卸载重挂（404 页不渲染），用 MutationObserver 盯新节点补标记与控制条。
-3. **塞行**：控制条是内容行的普通 flex 子元素，随导航栏内容排布，窄窗口下随行内自然挤压，不需要注入让位样式。
+2. **拖动区**：`MainLayout` 通过 `navbar.headerProps` 原生向套件导航栏 `<header>` 传 `data-tauri-drag-region="deep"`；`deep` 指整棵子树可拖，链接、按钮、输入框、带 `tabindex` 的元素照常可点。
+3. **贴边尾槽**：`navbar.windowControls` 由套件挂载在导航栏右侧 `trailing` 尾槽中，首键与站内动作键保持同一 `actionsGap` 节奏，末键距窗口右缘 15px。
 4. **没有导航栏的页面**（404、设置里收起导航栏）：不垫高内容（会凭空多出滚动条，顶部留白也难看），改用一条 `position: fixed` 的透明横条浮在顶部 28px 充当拖动区，选择器 `html:not(:has([data-expub-site-navbar]:not([inert])))` 时才显示。代价是这类页面顶部 28px 内的内容点不到。
 
 自绘键的关闭走 `window.close()` → `CloseRequested` → 壳里拦截为隐藏（见「关窗只隐藏」），与原红绿灯行为一致；控制条与拖动手感需要人眼确认，自动化截不了桌面窗口。

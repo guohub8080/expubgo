@@ -18,7 +18,7 @@ export function TransformDemos() {
         {/* 1. translate (to + by + hold) */}
         <g>
           <rect x={16} y={36} width={34} height={34} rx={6} fill="#3b82f6">
-            {transformTranslate({
+            {transformTranslate.segments({
               from: { x: 0, y: 0 },
               segments: [
                 { dur: 0.9, by: { x: 76 }, keySplines: KEY_SPLINES_PRESETS.STANDARD_OUT },
@@ -38,7 +38,7 @@ export function TransformDemos() {
         {/* 2. rotate with constant pivot */}
         <g>
           <rect x={188} y={32} width={44} height={44} rx={8} fill="#10b981">
-            {transformRotate({
+            {transformRotate.segments({
               pivot: [210, 54],
               segments: [
                 { dur: 1.1, by: 180, keySplines: KEY_SPLINES_PRESETS.CUBIC_IN_OUT },
@@ -60,7 +60,7 @@ export function TransformDemos() {
         <g>
           <PivotGroup
             pivot={[348, 76]}
-            animation={transformSkewX({
+            animation={transformSkewX.segments({
               segments: [
                 { dur: 0.8, to: 18, keySplines: KEY_SPLINES_PRESETS.SINE_IN_OUT },
                 { dur: 0.8, to: -18, keySplines: KEY_SPLINES_PRESETS.SINE_IN_OUT },

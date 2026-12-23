@@ -19,7 +19,7 @@ export function AnimateShortcutsDemo() {
         {/* 1. animateWidth with percentage */}
         <rect x={16} y={20} width="26%" height={24} rx={4} fill="currentColor" fillOpacity={0.08} />
         <rect x={16} y={20} height={24} rx={4} fill="#f43f5e">
-          {animateWidth({
+          {animateWidth.segments({
             from: '4%',
             segments: [
               { dur: 1.2, to: '26%', keySplines: KEY_SPLINES_PRESETS.EXPO_OUT },
@@ -35,7 +35,7 @@ export function AnimateShortcutsDemo() {
 
         {/* 2. animatePoints */}
         <polygon fill="#a855f7" fillOpacity={0.85}>
-          {animatePoints({
+          {animatePoints.segments({
             from: '165,24 235,24 200,76',
             segments: [
               { dur: 1.1, to: '155,58 245,18 220,78', keySplines: KEY_SPLINES_PRESETS.STANDARD_IN_OUT },
@@ -57,7 +57,7 @@ export function AnimateShortcutsDemo() {
           strokeLinecap="round"
           strokeDasharray={180}
         >
-          {animatePathStroke({
+          {animatePathStroke.segments({
             pathLength: 180,
             segments: [
               { dur: 1.4, to: 0, keySplines: KEY_SPLINES_PRESETS.CUBIC_OUT },
@@ -86,7 +86,7 @@ export function MotionAndSetDemo() {
         <path d={track} fill="none" stroke="currentColor" strokeOpacity={0.22} strokeWidth={2} strokeDasharray="4 4" />
         <g>
           <polygon points="-8,-5 9,0 -8,5" fill="#f97316" />
-          {animateMotion({
+          {animateMotion.segments({
             path: track,
             rotate: 'auto',
             segments: [

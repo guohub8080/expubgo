@@ -27,8 +27,7 @@ if (isDesktopRuntime()) {
   referrerMeta.content = 'no-referrer';
   referrerMeta.setAttribute('data-expubgo', 'referrer-policy-desktop');
   document.head.appendChild(referrerMeta);
-  // 窗口控制条（最小化/全屏/关闭）由桌面运行时塞进导航栏内容行末尾（runtime.ts，
-  // 普通流内元素、桌面构建导航栏不限宽），这里只备样式：
+  // 窗口控制条（最小化/最大化/关闭）已转正由套件 ExPubShell 的 navbar.windowControls 原生渲染，这里只备兜底拖动条样式：
   // - 导航栏不渲染或被收起时（404 页、设置里收起导航栏），不垫高内容（会凭空多出滚动条，
   //   顶部留白也难看），改用一条透明横条浮在顶部充当拖动区。
   // 同样必须早于首次渲染，所以在这里同步注入
