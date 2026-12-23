@@ -159,6 +159,8 @@ downloads/
 eggs/
 .eggs/
 lib/
+!webview/src/dev/shadcn/lib/
+!webview/src/dev/shadcn/lib/**
 lib64/
 parts/
 sdist/

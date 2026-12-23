@@ -40,7 +40,7 @@ export function AlphaControl({ isEnabled, alpha, onEnabledChange, onAlphaChange 
           onValueChange={(value) => onAlphaChange(value[0] / 100)}
           max={100}
           step={1}
-          className={`w-full ${!isEnabled ? '[&_[data-radix-slider-range]]:bg-gray-400 [&_[data-radix-slider-thumb]]:border-gray-400 [&_[data-radix-slider-track]]:bg-gray-200' : ''}`}
+          className={`w-full ${!isEnabled ? '[&_[data-slot=slider-range]]:bg-gray-400 [&_[data-slot=slider-thumb]]:border-gray-400 [&_[data-slot=slider-track]]:bg-gray-200' : ''}`}
           disabled={!isEnabled}
         />
       </div>

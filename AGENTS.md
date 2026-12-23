@@ -245,7 +245,7 @@ PUBLISHERS_MODE=include|exclude
 
 ### UI 栈
 
-- **Tailwind CSS v4** + **shadcn/ui**（new-york 风格）+ **Radix UI** 原语
+- **Tailwind CSS v4** + **shadcn/ui**（new-york 风格）+ **Base UI (`@base-ui/react`)** 原语
 - **Lucide React** 图标；`cn()` 在 `@shadcn/lib/utils`（clsx + tailwind-merge）
 - shadcn 组件：`src/dev/shadcn/components/ui/`；MDX 样式化组件：`src/dev/components/mdx/`
 - shadcn 配置在 `components.json`（别名指向 `@/dev/shadcn/...`）

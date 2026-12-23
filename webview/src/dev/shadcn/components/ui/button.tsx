@@ -1,7 +1,8 @@
 import * as React from "react"
-import { Slot } from "@radix-ui/react-slot"
+import { useRender } from "@base-ui/react/use-render"
 import { cva, type VariantProps } from "class-variance-authority"
 
+import { resolveAsChildRender } from "../../lib/render-as-child.ts"
 import { cn } from "../../lib/utils.ts"
 
 const buttonVariants = cva(
@@ -38,24 +39,29 @@ const buttonVariants = cva(
   }
 )
 
-interface ButtonProps
-  extends React.ButtonHTMLAttributes<HTMLButtonElement>,
+export interface ButtonProps
+  extends useRender.ComponentProps<"button">,
     VariantProps<typeof buttonVariants> {
   asChild?: boolean
 }
 
 const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
-  ({ className, variant, size, asChild = false, ...props }, ref) => {
-    const Comp = asChild ? Slot : "button"
+  ({ className, variant, size, asChild = false, render, children, ...props }, ref) => {
+    const resolved = resolveAsChildRender({ asChild, render, children })
 
-    return (
-      <Comp
-        ref={ref}
-        data-slot="button"
-        className={cn(buttonVariants({ variant, size, className }))}
-        {...props}
-      />
-    )
+    return useRender({
+      defaultTagName: "button",
+      render: resolved.render,
+      ref,
+      props: {
+        "data-slot": "button",
+        className: cn(buttonVariants({ variant, size, className })),
+        ...props,
+        ...(asChild && React.isValidElement(children)
+          ? {}
+          : { children: resolved.children }),
+      },
+    })
   }
 )
 Button.displayName = "Button"

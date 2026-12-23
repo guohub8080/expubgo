@@ -1,8 +1,9 @@
 import * as React from "react"
-import { Slot } from "@radix-ui/react-slot"
+import { useRender } from "@base-ui/react/use-render"
 import { defaultTo } from "es-toolkit/compat"
 import { ChevronRight, MoreHorizontal } from "lucide-react"
 
+import { resolveAsChildRender } from "../../lib/render-as-child.ts"
 import { cn } from "../../lib/utils.ts"
 
 function Breadcrumb({ ...props }: React.ComponentProps<"nav">) {
@@ -33,21 +34,28 @@ function BreadcrumbItem({ className, ...props }: React.ComponentProps<"li">) {
 }
 
 function BreadcrumbLink({
-  asChild,
+  asChild = false,
+  render,
+  children,
   className,
   ...props
-}: React.ComponentProps<"a"> & {
+}: useRender.ComponentProps<"a"> & {
   asChild?: boolean
 }) {
-  const Comp = asChild ? Slot : "a"
+  const resolved = resolveAsChildRender({ asChild, render, children })
 
-  return (
-    <Comp
-      data-slot="breadcrumb-link"
-      className={cn("hover:text-foreground transition-colors", className)}
-      {...props}
-    />
-  )
+  return useRender({
+    defaultTagName: "a",
+    render: resolved.render,
+    props: {
+      "data-slot": "breadcrumb-link",
+      className: cn("hover:text-foreground transition-colors", className),
+      ...props,
+      ...(asChild && React.isValidElement(children)
+        ? {}
+        : { children: resolved.children }),
+    },
+  })
 }
 
 function BreadcrumbPage({ className, ...props }: React.ComponentProps<"span">) {

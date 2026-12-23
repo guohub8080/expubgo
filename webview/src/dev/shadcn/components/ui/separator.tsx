@@ -1,17 +1,23 @@
 import * as React from "react"
+import { Separator as SeparatorPrimitive } from "@base-ui/react/separator"
+
 import { cn } from "../../lib/utils.ts"
 
 const Separator = React.forwardRef<
   HTMLDivElement,
-  React.HTMLAttributes<HTMLDivElement>
->(({ className, ...props }, ref) => (
-  <div
+  SeparatorPrimitive.Props
+>(({ className, orientation = "horizontal", ...props }, ref) => (
+  <SeparatorPrimitive
     ref={ref}
-    className={cn("shrink-0 bg-border h-[1px]", className)}
+    data-slot="separator"
+    orientation={orientation}
+    className={cn(
+      "shrink-0 bg-border data-[orientation=horizontal]:h-px data-[orientation=horizontal]:w-full data-[orientation=vertical]:h-full data-[orientation=vertical]:w-px",
+      className
+    )}
     {...props}
   />
 ))
 Separator.displayName = "Separator"
 
 export { Separator }
-

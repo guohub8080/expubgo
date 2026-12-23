@@ -153,12 +153,6 @@
   font-family: var(--expub-jp-font-family) !important;
 }
 
-/* 导航面板动画 - 移除缩放效果 */
-[data-radix-popper-content-wrapper][data-state="open"],
-[data-radix-popper-content-wrapper][data-state="closed"] {
-  transform: scale(1) !important;
-}
-
 /* Ant Design 样式已禁用 */
 /* .ant-tabs-tab-btn{
     padding-left: 10px;
