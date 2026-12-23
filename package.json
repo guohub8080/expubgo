@@ -21,6 +21,10 @@
     "install:ci": "pnpm -C webview install:ci",
     "typecheck": "pnpm -C webview typecheck",
     "lint": "pnpm -C webview lint",
+    "test": "pnpm -C webview test",
+    "test:unit": "pnpm -C webview test:unit",
+    "test:build": "pnpm -C webview test:build",
+    "test:hydration": "pnpm -C webview test:hydration",
     "preview": "pnpm -C webview preview",
     "tauri": "tauri"
   },

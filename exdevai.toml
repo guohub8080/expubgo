@@ -27,6 +27,12 @@ steps = [
   { cmd = "pnpm typecheck", dir = "webview" },
 ]
 
+# Web 工程：纯逻辑单元测试（node:test，零新增依赖）
+[verify.test]
+steps = [
+  { cmd = "pnpm test:unit", dir = "webview" },
+]
+
 # Web 工程：ESLint（--max-warnings 0）。2026-12-11 接入时存量为 100 error + 376 warning，rc=1，
 # 所以与类型检查分开列：清完存量前这个目标是红的
 [verify.lint]

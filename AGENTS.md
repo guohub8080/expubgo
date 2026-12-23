@@ -6,7 +6,7 @@
 
 ## 命令
 
-包管理器：**pnpm**（本机 10.23.0，回归定版，实测 install/build/预渲染全绿）。**没有配置测试框架**。
+包管理器：**pnpm**（本机 10.23.0，回归定版，实测 install/build/预渲染全绿）。测试使用 Node 内置 `node:test`（零新增依赖，位于 `webview/tests/`）。
 
 **版本策略（10.23.0，勿升 11/12）**：刻意**不设 `packageManager` 字段**——四镜像平台读它会走 corepack 路径，而各平台 corepack 兼容性不可控；CI 统一 `npm install -g pnpm@10.23.0`。**12 系禁用**：其供应链检查（minimumReleaseAge/trustPolicy）查包元数据不携带 npmrc 凭据，对私有 GitHub Packages 必 401；10.30.3 纯 JS 版另有 Node 启动死循环。lockfile 9.0 格式任何 pnpm ≥10 可读。本机版本自管理已写死关闭（`~/Library/Preferences/pnpm/rc` 的 `manage-package-manager-versions=false`）。升级/换版本：`npm install -g pnpm@<版本> --registry=https://registry.npmmirror.com`（npmjs 直连慢）。
 
@@ -17,6 +17,9 @@ pnpm dev                  # 启动 Vite 开发服务器（固定端口 6768，�
 pnpm build                # 本地调试构建（产物 → dist/）
 pnpm build:github-pages   # GitHub Pages 专属（base: /expubgo/，产物 → github-pages/）
 pnpm lint                 # ESLint（--max-warnings 0）
+pnpm test                 # 纯逻辑单测（等同 pnpm test:unit，node:test，~1s）
+pnpm test:build           # 构建产物不变量与 Tauri 配置检查（需先 pnpm build）
+pnpm test:hydration       # Playwright 预渲染水合与核心页冒烟（需先 pnpm build）
 PUBLISHERS=<name> pnpm pkg  # 选择性构建：只打包指定 publisher 的单文件产物（dist-single-html/，不走预渲染）
 pnpm tauri dev            # 桌面开发：Rust 壳 + 带 DESKTOP=true 的 6768 服务，打开桌面窗口
 pnpm tauri build          # 桌面出包：先构建 webview/dist-desktop，产物 → src-tauri/target/release/bundle/
