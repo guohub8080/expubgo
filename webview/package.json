@@ -17,7 +17,7 @@
     "dev:desktop": "DESKTOP=true pnpm run dev",
     "build": "pnpm run _build:site",
     "build:desktop": "node scripts/sync-publisher-tsconfig.cjs && node scripts/generate-publisher-branches.cjs && pnpm run typecheck && NODE_ENV=production DESKTOP=true BUILD_OUT_DIR=dist-desktop vite build --configLoader native",
-    "install:ci": "node scripts/ci-auth.mjs && pnpm install --no-frozen-lockfile",
+    "install:ci": "node scripts/ci-auth.mjs && pnpm update '@guohub8080/*'",
     "build:single": "node scripts/sync-publisher-tsconfig.cjs && node scripts/generate-publisher-branches.cjs && SINGLE_FILE=true vite build --configLoader native",
     "gh": "pnpm run build:github-pages",
     "lint": "eslint . --ext ts,tsx --report-unused-disable-directives --max-warnings 0",
