@@ -8,6 +8,7 @@ on:
 
 permissions:
   contents: read
+  packages: read
   pages: write
   id-token: write
 
@@ -40,11 +41,11 @@ jobs:
           cache: 'pnpm'
           cache-dependency-path: webview/pnpm-lock.yaml
 
-      # 私有包认证：install:ci = ci-auth 前置 + install（preinstall 晚于 fetch 救不了下载）
+      # 私有包认证：经 GitHub Packages 的 Manage Actions access 授权本仓 GITHUB_TOKEN 只读拉包
       - name: Install dependencies
         run: pnpm install:ci
         env:
-          NODE_AUTH_TOKEN: ${{ secrets.NODE_AUTH_TOKEN }}
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Unit tests
         run: pnpm test:unit
