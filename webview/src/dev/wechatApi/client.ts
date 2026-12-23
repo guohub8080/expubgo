@@ -146,6 +146,15 @@ export function callWechatApiForm<T>(props: {
   return callWithToken({ account: props.account, path: props.path, normalize: props.normalize, send: (url) => postForm({ url, file: props.file }) })
 }
 
+/** 作废内存中的凭据缓存（传入 accountId 只清单个账号，省略则全部清空） */
+export function invalidateAccessToken(accountId?: string): void {
+  if (isNil(accountId)) {
+    tokenCache.clear()
+    return
+  }
+  tokenCache.delete(accountId)
+}
+
 /** 取凭据 → 发请求 → 认错误码；凭据失效换新重试一次 */
 async function callWithToken<T>(props: {
   account: I_WechatApiAccount
@@ -162,7 +171,10 @@ async function callWithToken<T>(props: {
     if ('error' in result) return result
     const errcode = readErrcode(result.value)
     if (isNil(errcode)) return { value: props.normalize(result.value) }
-    if (WECHAT_TOKEN_EXPIRED_CODES.includes(errcode) && attempt === 0) continue
+    if (WECHAT_TOKEN_EXPIRED_CODES.includes(errcode) && attempt === 0) {
+      invalidateAccessToken(props.account.id)
+      continue
+    }
     if (props.isTreatMissingAsDone && WECHAT_INVALID_MEDIA_CODES.includes(errcode)) return { value: props.normalize({}) }
     return { error: parseWechatApiError({ code: errcode, message: readErrmsg(result.value) }) }
   }

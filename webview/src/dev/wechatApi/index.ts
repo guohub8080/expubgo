@@ -2,7 +2,7 @@
  * 微信官方接口（桌面专用通道）的统一出口：调用通道、报错转写、草稿箱、素材库、本地文章转篇对象。
  * 账号凭据的存储在微信配置页（WechatSettings/store），这里只消费。
  */
-export { callWechatApi, type T_ApiCall } from './client'
+export { callWechatApi, invalidateAccessToken, type T_ApiCall } from './client'
 export { NO_COVER, parseWechatApiError, extractIpsFromWechatError, WECHAT_INVALID_MEDIA_CODES, type I_WechatApiFailure } from './errors'
 export {
   WECHAT_DRAFT_PAGE_SIZE,
