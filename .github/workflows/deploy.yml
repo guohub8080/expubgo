@@ -36,7 +36,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
           cache: 'pnpm'
           cache-dependency-path: webview/pnpm-lock.yaml
 
@@ -46,10 +46,18 @@ jobs:
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NODE_AUTH_TOKEN }}
 
+      - name: Unit tests
+        run: pnpm test:unit
+
       - name: Build
         run: pnpm build:github-pages
         env:
           NODE_ENV: production
+
+      - name: Verify build invariants
+        run: pnpm test:build
+        env:
+          BUILD_OUT_DIR: github-pages
 
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3

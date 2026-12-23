@@ -124,6 +124,7 @@ export async function createViteTestRuntime(options = {}) {
     server: {
       middlewareMode: true,
       hmr: false,
+      ws: false,
       watch: null,
     },
     optimizeDeps: {
