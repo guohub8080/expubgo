@@ -186,7 +186,7 @@ export default function CoverSlotCard({ side, slot, aspect, label, description, 
   return (
     <Card
       data-cover-slot={side}
-      className={cn('relative gap-4', isDragging && 'ring-2 ring-primary ring-offset-4 ring-offset-background')}
+      className={cn('relative', isDragging && 'ring-2 ring-primary ring-offset-4 ring-offset-background')}
       onDragEnter={onDragEnter}
       onDragOver={onDragOver}
       onDragLeave={onDragLeave}

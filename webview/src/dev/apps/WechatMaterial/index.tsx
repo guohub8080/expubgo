@@ -9,19 +9,25 @@
  * 各类计数（get_materialcount）、上传（add_material）。调用凭据来自
  * 「微信配置」里已验证的公众号账号；请求经桌面接缝发出，浏览器里打不开微信接口，页面会直接说明。
  * 这里只能管永久素材：正文图（media/uploadimg）不进素材库、临时素材三天有效，都不在这一页。
- * 有缩略图的类型（图片、图文）铺成格子（排布是公共件 ImageFlow，各处「从素材库选」的选择器也是它——2026-12-08 站长：「素材库和 modal 里的素材库都是一样的」）：
- * 每张图按宽高比占几格（1:1 一格，横图占 2 / 3 / 4 格宽、竖图同理占高，分界按常用比例），图整张显示不裁，有空位由后面的图补上；
+ * 有缩略图的类型（图片、图文）铺成格子（排布是公共件 ImageFlow，各处「从素材库选」的选择器也是它）；
  * 语音 / 视频没有缩略图，排等宽卡片。
- * 素材区整片摆在一张卡里（2026-12-08 站长：「而且要是在一个卡里，要不然无法应对不同的背景」）：
- * 图的底色参差（透明的、白底的），限高的竖图两边还要留白，都落在同一张卡上才有统一的背景；卡里每一块自己不带底、不带边。
- * 数据编排只有页面级的一份（useMaterialLibrary），其余都是它的显示层。
- * 页头是与封面制作页共用的公众号页头（WechatAccountHeader）。
+ * 素材区整片摆在一张卡里；页头是与封面制作页共用的公众号页头（WechatAccountHeader）。
  */
 import { useRef, useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router'
-import { FileStack, ImageOff, Loader2, RefreshCw, Search, Settings2, X } from 'lucide-react'
-import { Input } from '@shadcn/components/ui/input.tsx'
+import { FileStack, ImageOff, Loader2, RefreshCw, Search, Settings2 } from 'lucide-react'
 import { Button } from '@shadcn/components/ui/button.tsx'
+import {
+  Empty,
+  EmptyActions,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyIcon,
+  EmptyTitle,
+} from '@shadcn/components/ui/empty.tsx'
+import { PageContainer } from '@shadcn/components/ui/page-shell.tsx'
+import { SegmentedControl, SegmentedControlItem } from '@shadcn/components/ui/segmented-control.tsx'
+import { SearchInput, ToolbarCluster, ToolbarRow } from '@shadcn/components/ui/toolbar-row.tsx'
 import { cn } from '@shadcn/lib/utils.ts'
 import { isNil, isNotNil } from 'es-toolkit/predicate'
 import { isDesktopRuntime } from '@dev/desktop'
@@ -51,8 +57,18 @@ export default function WechatMaterial() {
   /** 列表区的把手：从底部翻页后回到这里 */
   const listRef = useRef<HTMLDivElement>(null)
   const {
-    accounts, materialType, materialList, materialCount,
-    query, isSearchMode, isSearching, searchProgress, totalCount, totalPages, page, visibleItems,
+    accounts,
+    materialType,
+    materialList,
+    materialCount,
+    query,
+    isSearchMode,
+    isSearching,
+    searchProgress,
+    totalCount,
+    totalPages,
+    page,
+    visibleItems,
   } = library
   const listType = materialList.type
   /** 图片与图文有缩略图：排瀑布流；语音 / 视频没有：排等宽卡片 */
@@ -78,7 +94,9 @@ export default function WechatMaterial() {
    * 素材区的壳：一张卡。素材与它的骨架都摆在这张卡里，取数前后卡不跳。
    * 瀑布流自己带容器查询的锚点（在公共件 ImageFlow 里），这张卡不用再当锚点。
    */
-  const renderSurface = (children: ReactNode) => <div className="rounded-xl border bg-card p-3">{children}</div>
+  const renderSurface = (children: ReactNode) => (
+    <div className="rounded-xl border border-border bg-card p-3 shadow-xs/5">{children}</div>
+  )
 
   const copyUrl = (target: I_MaterialItem) => void copyToClipboard({ value: target.url, label: '地址' })
   const copyId = (target: I_MaterialItem) => void copyToClipboard({ value: target.mediaId, label: ' ID' })
@@ -101,57 +119,83 @@ export default function WechatMaterial() {
   )
 
   /** 素材区：按类型选排法 */
-  const renderItems = () => renderSurface(isThumbType ? renderThumbWall({ items: visibleItems, isLoading: !isListReady }) : (
-    <div className="grid gap-3 [grid-template-columns:repeat(auto-fill,minmax(132px,1fr))]">
-      {visibleItems.map((item) => (
-        <MaterialCard
-          key={item.mediaId}
-          item={item}
-          type={listType}
-          onOpen={setSelectedMaterial}
-          onCopyUrl={copyUrl}
-          onCopyId={copyId}
-          onDelete={requestDelete}
-        />
-      ))}
-    </div>
-  ))
-
-  const renderSkeleton = () => renderSurface(isThumbType ? renderThumbWall({ items: [], isLoading: true }) : (
-    <div className="grid gap-3 [grid-template-columns:repeat(auto-fill,minmax(132px,1fr))]">
-      {Array.from({ length: 8 }, (_value, index) => (
-        <div key={index} className="overflow-hidden rounded-lg border">
-          <div className="aspect-square animate-pulse bg-muted" />
-          <div className="space-y-1.5 px-2.5 py-2"><div className="h-3 w-4/5 animate-pulse rounded bg-muted" /><div className="h-2.5 w-2/5 animate-pulse rounded bg-muted" /></div>
+  const renderItems = () =>
+    renderSurface(
+      isThumbType ? (
+        renderThumbWall({ items: visibleItems, isLoading: !isListReady })
+      ) : (
+        <div className="grid gap-3 [grid-template-columns:repeat(auto-fill,minmax(132px,1fr))]">
+          {visibleItems.map((item) => (
+            <MaterialCard
+              key={item.mediaId}
+              item={item}
+              type={listType}
+              onOpen={setSelectedMaterial}
+              onCopyUrl={copyUrl}
+              onCopyId={copyId}
+              onDelete={requestDelete}
+            />
+          ))}
         </div>
-      ))}
-    </div>
-  ))
+      ),
+    )
+
+  const renderSkeleton = () =>
+    renderSurface(
+      isThumbType ? (
+        renderThumbWall({ items: [], isLoading: true })
+      ) : (
+        <div className="grid gap-3 [grid-template-columns:repeat(auto-fill,minmax(132px,1fr))]">
+          {Array.from({ length: 8 }, (_value, index) => (
+            <div key={index} className="overflow-hidden rounded-lg border border-border">
+              <div className="aspect-square animate-pulse bg-muted" />
+              <div className="space-y-1.5 px-2.5 py-2">
+                <div className="h-3 w-4/5 animate-pulse rounded bg-muted" />
+                <div className="h-2.5 w-2/5 animate-pulse rounded bg-muted" />
+              </div>
+            </div>
+          ))}
+        </div>
+      ),
+    )
 
   /** 主体：按场景分占位 */
   const renderBody = () => {
     if (!isDesktopRuntime()) {
       return (
-        <div className="flex flex-col items-center justify-center rounded-xl border bg-card px-4 py-14 text-center">
-          <ImageOff className="size-9 text-muted-foreground/50" />
-          <p className="mt-3 text-sm text-muted-foreground">浏览器里无法直连微信接口，请在桌面版应用里打开</p>
-        </div>
+        <Empty className="border-solid bg-card py-14">
+          <EmptyIcon>
+            <ImageOff />
+          </EmptyIcon>
+          <EmptyHeader>
+            <EmptyTitle>仅桌面端可直连微信素材接口</EmptyTitle>
+            <EmptyDescription>浏览器受跨域限制无法直接请求公众平台接口，请在桌面版应用里打开</EmptyDescription>
+          </EmptyHeader>
+        </Empty>
       )
     }
     if (accounts.length === 0) {
       return (
-        <div className="flex flex-col items-center justify-center rounded-xl border bg-card px-4 py-14 text-center">
-          <Settings2 className="size-9 text-muted-foreground/60" />
-          <p className="mt-3 text-sm font-medium">还没有添加公众号账号</p>
-          <p className="mt-1 text-xs text-muted-foreground">先在微信配置里添加并验证</p>
-          <Button size="sm" variant="outline" className="mt-4" onClick={() => navigate(`/${routerPaths.wechatSettings}`)}>去添加账号</Button>
-        </div>
+        <Empty className="border-solid bg-card py-14">
+          <EmptyIcon>
+            <Settings2 />
+          </EmptyIcon>
+          <EmptyHeader>
+            <EmptyTitle>还没有添加公众号账号</EmptyTitle>
+            <EmptyDescription>先在微信配置里添加并验证公众号 AppID 与密钥</EmptyDescription>
+          </EmptyHeader>
+          <EmptyActions>
+            <Button size="sm" variant="outline" onClick={() => navigate(`/${routerPaths.wechatSettings}`)}>
+              去添加账号
+            </Button>
+          </EmptyActions>
+        </Empty>
       )
     }
     if (isSearchMode) {
       if (isSearching && visibleItems.length === 0) {
         return (
-          <div className="flex items-center justify-center gap-2 rounded-xl border border-dashed px-4 py-12 text-sm text-muted-foreground">
+          <div className="flex items-center justify-center gap-2 rounded-xl border border-dashed border-border bg-card/60 px-4 py-12 text-sm text-muted-foreground">
             <Loader2 className="size-4 animate-spin" />
             <span>正在翻遍所有页找「{query.trim()}」…</span>
           </div>
@@ -159,137 +203,155 @@ export default function WechatMaterial() {
       }
       if (visibleItems.length === 0) {
         return (
-          <div className="flex flex-col items-center justify-center rounded-xl border border-dashed px-4 py-14 text-center">
-            <FileStack className="size-9 text-muted-foreground/50" />
-            <p className="mt-3 text-sm text-muted-foreground">「{typeLabel(materialType)}」里没有名称包含「{query.trim()}」的素材</p>
-            {isNotNil(searchProgress) && <p className="mt-1 text-xs text-muted-foreground">只查到 {searchProgress.done} / {searchProgress.total} 页，后面的没查到</p>}
-          </div>
+          <Empty className="py-14">
+            <EmptyIcon>
+              <FileStack />
+            </EmptyIcon>
+            <EmptyHeader>
+              <EmptyTitle>未找到匹配的素材</EmptyTitle>
+              <EmptyDescription>
+                「{typeLabel(materialType)}」里没有名称包含「{query.trim()}」的素材
+                {isNotNil(searchProgress) && `（只查到 ${searchProgress.done} / ${searchProgress.total} 页）`}
+              </EmptyDescription>
+            </EmptyHeader>
+          </Empty>
         )
       }
       return renderItems()
     }
     if (materialList.status === 'error' && isNotNil(materialList.failure)) {
-      return <div className="mx-auto max-w-xl py-6"><WechatApiErrorCard failure={materialList.failure} onRetry={() => void library.refresh()} /></div>
+      return (
+        <div className="mx-auto max-w-xl py-6">
+          <WechatApiErrorCard failure={materialList.failure} onRetry={() => void library.refresh()} />
+        </div>
+      )
     }
     if (materialList.status !== 'ready') return renderSkeleton()
     if (materialList.items.length === 0) {
       return (
-        <div className="flex flex-col items-center justify-center rounded-xl border border-dashed px-4 py-14 text-center">
-          <FileStack className="size-9 text-muted-foreground/50" />
-          <p className="mt-3 text-sm text-muted-foreground">素材库里的{typeLabel(listType)}是空的</p>
-          {listType === 'image' && <p className="mt-1 text-xs text-muted-foreground">点右上角「上传素材」传几张进来</p>}
-        </div>
+        <Empty className="py-14">
+          <EmptyIcon>
+            <FileStack />
+          </EmptyIcon>
+          <EmptyHeader>
+            <EmptyTitle>素材库里的{typeLabel(listType)}是空的</EmptyTitle>
+            {listType === 'image' && <EmptyDescription>点右上角「上传素材」传几张进来</EmptyDescription>}
+          </EmptyHeader>
+        </Empty>
       )
     }
     return renderItems()
   }
 
   const isShowPager = totalPages > 1 && visibleItems.length > 0
-  const isShowFooter = isSearchMode ? visibleItems.length > 0 : materialList.status === 'ready' && materialList.items.length > 0
+  const isShowFooter = isSearchMode
+    ? visibleItems.length > 0
+    : materialList.status === 'ready' && materialList.items.length > 0
 
   return (
-    <section className="w-full px-4 pt-3 pb-8">
-      <div className="mx-auto w-full max-w-6xl">
-        {/* 头部（与封面制作页共用同一个公众号页头）：左上是当前公众号与切换；一个账号都没有时只剩「添加公众号」。右上是上传与刷新 */}
-        <WechatAccountHeader>
-          <div className="flex items-center gap-2">
-            <UploadButton library={library} isDisabled={!isCanOperate} />
-            <button
-              type="button"
-              onClick={() => void library.refresh()}
-              className="flex h-7 w-7 items-center justify-center rounded-md transition-all duration-200 hover:bg-foreground/10 disabled:opacity-40"
-              aria-label="刷新素材库"
-              title="刷新"
-              disabled={!isCanOperate || materialList.isRefreshing}
-            >
-              <RefreshCw className={cn('h-4 w-4 text-foreground/70 hover:text-foreground', materialList.isRefreshing && 'animate-spin')} />
-            </button>
-          </div>
-        </WechatAccountHeader>
+    <PageContainer width="wide" className="max-w-6xl gap-4 pt-4 pb-8">
+      {/* 头部（与封面制作页共用同一个公众号页头）：左上是当前公众号与切换；右上是上传与刷新（统一锁定 32px） */}
+      <WechatAccountHeader>
+        <UploadButton library={library} isDisabled={!isCanOperate} />
+        <Button
+          variant="outline"
+          size="icon-sm"
+          onClick={() => void library.refresh()}
+          aria-label="刷新素材库"
+          title="刷新"
+          disabled={!isCanOperate || materialList.isRefreshing}
+        >
+          <RefreshCw className={cn('size-3.5', materialList.isRefreshing && 'animate-spin')} />
+        </Button>
+      </WechatAccountHeader>
 
-        {/* 类型 + 搜索 + 翻页 */}
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-1 rounded-lg bg-muted/60 p-1" role="tablist" aria-label="素材类型">
-            {WECHAT_MATERIAL_TYPES.map((type) => {
-              const isActive = type === materialType
-              const count = materialCountOf(materialCount, type)
-              return (
-                <button
-                  key={type}
-                  type="button"
-                  role="tab"
-                  aria-selected={isActive}
-                  onClick={() => library.selectType(type)}
-                  className={cn(
-                    'inline-flex h-7 items-center gap-1.5 rounded-md px-3 text-xs transition-colors duration-200',
-                    isActive ? 'bg-background font-medium text-foreground shadow-xs' : 'text-muted-foreground hover:text-foreground',
-                  )}
-                >
-                  {typeLabel(type)}
-                  {isNotNil(count) && <span className="font-mono text-[11px] tabular-nums">{count}</span>}
-                </button>
-              )
-            })}
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="relative w-full max-w-[260px] min-[460px]:w-[260px]">
-              <Search className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground/70" />
-              {/* 共用的输入框默认透明底；这里直接摆在页面底上，补一个与旁边翻页按钮相同的底 */}
-              <Input
-                value={query}
-                onChange={(event) => library.search(event.target.value)}
-                placeholder="搜索全部素材名称"
-                aria-label="搜索素材名称"
-                className={cn('h-8 border-border/70 bg-background pr-2 pl-8 text-sm', query !== '' && 'pr-8')}
-                disabled={materialCountOf(materialCount, materialType) === 0}
-              />
-              {query !== '' && (
-                <button
-                  type="button"
-                  onClick={() => library.search('')}
-                  aria-label="清空搜索"
-                  title="清空搜索"
-                  className="absolute top-1/2 right-2 flex size-4 -translate-y-1/2 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-foreground/10 hover:text-foreground"
-                >
-                  <X className="size-3.5" />
-                </button>
-              )}
-            </div>
-            {isShowPager && <MaterialPager page={page} totalPages={totalPages} onPage={(next) => goToPage(next, false)} isShowNumbers={false} />}
-          </div>
+      {/* 类型 + 搜索 + 翻页：统一由 ToolbarRow size="sm" 锁死 32px 外高 */}
+      <ToolbarRow size="sm">
+        <SegmentedControl role="tablist" aria-label="素材类型">
+          {WECHAT_MATERIAL_TYPES.map((type) => {
+            const isActive = type === materialType
+            const count = materialCountOf(materialCount, type)
+            return (
+              <SegmentedControlItem
+                key={type}
+                role="tab"
+                aria-selected={isActive}
+                active={isActive}
+                onClick={() => library.selectType(type)}
+              >
+                <span>{typeLabel(type)}</span>
+                {isNotNil(count) && (
+                  <span className="font-mono text-[11px] opacity-75 tabular-nums">{count}</span>
+                )}
+              </SegmentedControlItem>
+            )
+          })}
+        </SegmentedControl>
+
+        <ToolbarCluster>
+          <SearchInput
+            value={query}
+            onValueChange={(nextValue) => library.search(nextValue)}
+            onClear={() => library.search('')}
+            placeholder="搜索全部素材名称"
+            aria-label="搜索素材名称"
+            containerClassName="w-full max-w-[260px] min-[460px]:w-[260px]"
+            disabled={materialCountOf(materialCount, materialType) === 0}
+          />
+          {isShowPager && (
+            <MaterialPager
+              page={page}
+              totalPages={totalPages}
+              onPage={(next) => goToPage(next, false)}
+              isShowNumbers={false}
+            />
+          )}
+        </ToolbarCluster>
+      </ToolbarRow>
+
+      {/* 搜索状态：搜到多少、查到第几页 */}
+      {isSearchMode && visibleItems.length > 0 && (
+        <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+          {isSearching ? <Loader2 className="size-3.5 animate-spin" /> : <Search className="size-3.5" />}
+          <span>
+            {isSearching
+              ? isNotNil(searchProgress)
+                ? `正在找，已查 ${searchProgress.done} / ${searchProgress.total} 页，目前搜到 ${totalCount} 个`
+                : '正在找…'
+              : `搜到 ${totalCount} 个`}
+          </span>
+          {!isSearching && isNotNil(searchProgress) && (
+            <span>（只查到 {searchProgress.done} / {searchProgress.total} 页，后面的没查到）</span>
+          )}
         </div>
+      )}
 
-        {/* 搜索状态：搜到多少、查到第几页 */}
-        {isSearchMode && visibleItems.length > 0 && (
-          <div className="flex flex-wrap items-center gap-2 pt-3 text-xs text-muted-foreground">
-            {isSearching ? <Loader2 className="size-3.5 animate-spin" /> : <Search className="size-3.5" />}
-            <span>
-              {isSearching
-                ? (isNotNil(searchProgress) ? `正在找，已查 ${searchProgress.done} / ${searchProgress.total} 页，目前搜到 ${totalCount} 个` : '正在找…')
-                : `搜到 ${totalCount} 个`}
+      <div ref={listRef}>{renderBody()}</div>
+
+      {/* 底部：小结 + 翻页 */}
+      {isShowFooter && (
+        <ToolbarRow size="sm" className="pt-1">
+          <p className="font-mono text-xs text-muted-foreground tabular-nums">
+            {isSearchMode ? `搜到 ${totalCount} 个` : `共 ${totalCount} 个`}
+            <span className="ml-3">
+              第 {page} / {totalPages} 页
             </span>
-            {!isSearching && isNotNil(searchProgress) && <span>（只查到 {searchProgress.done} / {searchProgress.total} 页，后面的没查到）</span>}
-          </div>
-        )}
-
-        <div ref={listRef} className="mt-3">{renderBody()}</div>
-
-        {/* 底部：小结 + 翻页 */}
-        {isShowFooter && (
-          <div className="flex flex-wrap items-center justify-between gap-3 pt-5">
-            <p className="text-[11px] text-muted-foreground">
-              {isSearchMode ? `搜到 ${totalCount} 个` : `共 ${totalCount} 个`}
-              <span className="ml-3">第 {page} / {totalPages} 页</span>
-            </p>
-            {isShowPager && <MaterialPager page={page} totalPages={totalPages} onPage={(next) => goToPage(next, true)} isShowNumbers />}
-          </div>
-        )}
-      </div>
+          </p>
+          {isShowPager && (
+            <MaterialPager
+              page={page}
+              totalPages={totalPages}
+              onPage={(next) => goToPage(next, true)}
+              isShowNumbers
+            />
+          )}
+        </ToolbarRow>
+      )}
 
       <MaterialDetail type={listType} onRequestDelete={() => setIsShowDeleteNotice(true)} />
 
       {/* 点了「删除」：只弹说明（这里不删，去公众平台后台删） */}
       <DeleteNotice isOpen={isShowDeleteNotice} onOpenChange={setIsShowDeleteNotice} />
-    </section>
+    </PageContainer>
   )
 }

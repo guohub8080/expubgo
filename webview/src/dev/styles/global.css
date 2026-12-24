@@ -2,6 +2,8 @@
 @plugin "tailwindcss-animate";
 /* 家族统一设计系统（8 套主题 + Tailwind 色彩/dark(含 midnight) 变体 + @layer components 全部组件样式） */
 @import "@guohub8080/expub-suitekit/styles.css";
+/* ExPub WebUI × SuiteKit 变量与实底控件表面桥（--color-control / --color-error-foreground / 状态色 / z-70+ 层级） */
+@import "../shadcn/lib/suitekit-bridge.css";
 /* ExBookGo 书页系统样式（@layer components，自动消费 --expub-book-* 与 6 套文章皮肤） */
 @import "@guohub8080/expub-suitekit/book.css";
 
@@ -40,6 +42,16 @@
     @apply text-foreground;
     font-family: var(--expub-theme-font-family);
     font-weight: var(--font-normal);
+    font-variation-settings: var(--expub-theme-font-variation-settings, normal);
+  }
+
+  code,
+  pre,
+  kbd,
+  samp {
+    font-family: var(--expub-code-font-family);
+    font-weight: var(--expub-code-font-weight, 400);
+    font-variation-settings: var(--expub-code-font-variation-settings, normal);
   }
 
   /* 滚动条窄态美化：7px 圆角 thumb 常态固定粗细（贴轨道内缘无四周缝隙），
@@ -141,11 +153,14 @@
 /* 主题字体类 */
 .theme-font-family {
   font-family: var(--expub-theme-font-family);
+  font-variation-settings: var(--expub-theme-font-variation-settings, normal);
 }
 
 /* 代码字体类 */
 .code-font-family {
   font-family: var(--expub-code-font-family);
+  font-weight: var(--expub-code-font-weight, 400);
+  font-variation-settings: var(--expub-code-font-variation-settings, normal);
 }
 
 /* 日文字体类 */

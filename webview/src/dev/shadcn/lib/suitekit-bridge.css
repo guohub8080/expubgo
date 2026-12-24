@@ -1,0 +1,241 @@
+/*
+ * ExPub WebUI × ExPub SuiteKit 变量与主题兼容桥（Tailwind CSS v4）。
+ *
+ * 1. 已接入 @guohub8080/expub-suitekit 的站点（两行之后追加本文件即可）：
+ *      @import "tailwindcss";
+ *      @import "@guohub8080/expub-suitekit/styles.css";
+ *      @import "./suitekit-bridge.css";
+ *
+ * 2. 未接入 expub-suitekit 的独立工具站 / Tauri 桌面站（直接两行即可独立工作）：
+ *      @import "tailwindcss";
+ *      @import "./suitekit-bridge.css";
+ *
+ * 核心兼容设计：
+ * - 独立回退色全部挂在零优先级的 :where(:root) 上；一旦站点导入了 SuiteKit，
+ *   SuiteKit 的 8 套主题（light / dark / retro / midnight / forest / caramel / ocean / mist）
+ *   始终以更高特异性无条件接管，不依赖导入先后顺序。
+ * - 保留 SuiteKit 原有的 `--color-destructive-foreground`（实心红底上的白字），
+ *   新增 `--color-error-foreground` 专供描边/浅底危险态文字使用，彻底避免白底白字冲突。
+ * - 新增 `--color-control` 实心控件表面色：即使控件直接摆在 SuiteKit 的 `ExPubBackground`
+ *   极光/星云渐变背景上也绝不漏底发脏；放在 Card 内又与卡片底色保持微弱层次。
+ * - 弹层 z-index 统一从 70 起跳，高于 SuiteKit `ExPubNavbar` / `ExPubNavPanel`（60/61），
+ *   确保在 `<ExPubNavbarSlot>` 或弹窗内部打开菜单/下拉框/提示永不被遮挡。
+ */
+
+@custom-variant dark (&:where(.dark, .dark *, [data-theme="dark"], [data-theme="dark"] *, [data-theme="midnight"], [data-theme="midnight"] *));
+
+/* ============================================================================
+   1. 零特异性独立回退基线（未安装 expub-suitekit 的独立站点自动生效）
+   ============================================================================ */
+:where(:root) {
+  color-scheme: light;
+
+  --expub-color-background: oklch(1 0 0);
+  --expub-color-foreground: oklch(0.145 0 0);
+  --expub-color-card: oklch(1 0 0);
+  --expub-color-card-foreground: oklch(0.145 0 0);
+  --expub-color-popover: oklch(1 0 0);
+  --expub-color-popover-foreground: oklch(0.145 0 0);
+  --expub-color-primary: #1976d2;
+  --expub-color-primary-foreground: #ffffff;
+  --expub-color-secondary: oklch(0.968 0 0);
+  --expub-color-secondary-foreground: oklch(0.205 0 0);
+  --expub-color-muted: oklch(0.968 0 0);
+  --expub-color-muted-foreground: oklch(0.52 0 0);
+  --expub-color-accent: oklch(0.962 0 0);
+  --expub-color-accent-foreground: oklch(0.205 0 0);
+  --expub-color-destructive: oklch(0.577 0.245 27.325);
+  --expub-color-destructive-foreground: oklch(0.985 0 0);
+  --expub-color-border: oklch(0.91 0 0);
+  --expub-color-input: oklch(0.895 0 0);
+  --expub-color-ring: #1976d2;
+  --expub-color-sidebar: oklch(0.985 0 0);
+  --expub-color-sidebar-foreground: oklch(0.145 0 0);
+  --expub-color-sidebar-primary: oklch(0.205 0 0);
+  --expub-color-sidebar-primary-foreground: oklch(0.985 0 0);
+  --expub-color-sidebar-accent: oklch(0.968 0 0);
+  --expub-color-sidebar-accent-foreground: oklch(0.205 0 0);
+  --expub-color-sidebar-border: oklch(0.91 0 0);
+  --expub-color-sidebar-ring: oklch(0.708 0 0);
+}
+
+:where(.dark, [data-theme="dark"]) {
+  color-scheme: dark;
+
+  --expub-color-background: oklch(0.145 0 0);
+  --expub-color-foreground: oklch(0.985 0 0);
+  --expub-color-card: oklch(0.205 0 0);
+  --expub-color-card-foreground: oklch(0.985 0 0);
+  --expub-color-popover: oklch(0.205 0 0);
+  --expub-color-popover-foreground: oklch(0.985 0 0);
+  --expub-color-primary: oklch(0.922 0 0);
+  --expub-color-primary-foreground: oklch(0.205 0 0);
+  --expub-color-secondary: oklch(0.269 0 0);
+  --expub-color-secondary-foreground: oklch(0.985 0 0);
+  --expub-color-muted: oklch(0.269 0 0);
+  --expub-color-muted-foreground: oklch(0.708 0 0);
+  --expub-color-accent: oklch(0.269 0 0);
+  --expub-color-accent-foreground: oklch(0.985 0 0);
+  --expub-color-destructive: oklch(0.704 0.191 22.216);
+  --expub-color-destructive-foreground: oklch(0.985 0 0);
+  --expub-color-border: oklch(1 0 0 / 10%);
+  --expub-color-input: oklch(1 0 0 / 15%);
+  --expub-color-ring: oklch(0.556 0 0);
+  --expub-color-sidebar: oklch(0.205 0 0);
+  --expub-color-sidebar-foreground: oklch(0.985 0 0);
+  --expub-color-sidebar-primary: oklch(0.488 0.243 264.376);
+  --expub-color-sidebar-primary-foreground: oklch(0.985 0 0);
+  --expub-color-sidebar-accent: oklch(0.269 0 0);
+  --expub-color-sidebar-accent-foreground: oklch(0.985 0 0);
+  --expub-color-sidebar-border: oklch(1 0 0 / 10%);
+  --expub-color-sidebar-ring: oklch(0.556 0 0);
+}
+
+/* ============================================================================
+   2. SuiteKit 扩展语义变量（适配全部 8 套家族主题 + 实心控件底 + 层级与尺寸栅格）
+   ============================================================================ */
+:root,
+[data-theme="light"],
+[data-theme="ocean"],
+[data-theme="mist"] {
+  --expub-color-control: var(--expub-color-popover);
+  --expub-color-error-foreground: #b91c1c;
+  --expub-color-info: #2563eb;
+  --expub-color-info-foreground: #1d4ed8;
+  --expub-color-success: #10b981;
+  --expub-color-success-foreground: #047857;
+  --expub-color-warning: #f59e0b;
+  --expub-color-warning-foreground: #b45309;
+}
+
+[data-theme="retro"],
+[data-theme="caramel"] {
+  --expub-color-control: var(--expub-color-popover);
+  --expub-color-error-foreground: #993b2b;
+  --expub-color-info: #3b6e8c;
+  --expub-color-info-foreground: #2c556e;
+  --expub-color-success: #3d7a5a;
+  --expub-color-success-foreground: #2d5e44;
+  --expub-color-warning: #c27824;
+  --expub-color-warning-foreground: #925614;
+}
+
+[data-theme="forest"] {
+  --expub-color-control: var(--expub-color-popover);
+  --expub-color-error-foreground: #b02a1d;
+  --expub-color-info: #1d6fa5;
+  --expub-color-info-foreground: #165682;
+  --expub-color-success: #2d6a4f;
+  --expub-color-success-foreground: #1b4332;
+  --expub-color-warning: #d97706;
+  --expub-color-warning-foreground: #92400e;
+}
+
+.dark,
+[data-theme="dark"],
+[data-theme="midnight"] {
+  /* 暗色模式下使用不透明混合表面，彻底防止 ExPubBackground 极光/星云背景穿透输入框 */
+  --expub-color-control: color-mix(in oklab, var(--expub-color-card) 92%, var(--expub-color-foreground) 8%);
+  --expub-color-error-foreground: #f87171;
+  --expub-color-info: #3b82f6;
+  --expub-color-info-foreground: #60a5fa;
+  --expub-color-success: #10b981;
+  --expub-color-success-foreground: #34d399;
+  --expub-color-warning: #f59e0b;
+  --expub-color-warning-foreground: #fbbf24;
+}
+
+:root {
+  /* 统一控件高度栅格（border-box） */
+  --expub-control-h-xs: 1.75rem; /* 28px */
+  --expub-control-h-sm: 2rem;    /* 32px */
+  --expub-control-h-md: 2.25rem; /* 36px */
+  --expub-control-h-lg: 2.5rem;  /* 40px */
+
+  /* 统一弹层层级（全部高于 SuiteKit ExPubNavbar / ExPubNavPanel 的 60/61） */
+  --expub-z-modal: 70;
+  --expub-z-popup: 80;
+  --expub-z-tooltip: 90;
+  --expub-z-toast: 100;
+
+  /* 显式 --color-* 别名（同时兼容 TSX 内联 style 的 var(--color-*) 与 SuiteKit 规范） */
+  --color-background: var(--expub-color-background);
+  --color-foreground: var(--expub-color-foreground);
+  --color-card: var(--expub-color-card);
+  --color-card-foreground: var(--expub-color-card-foreground);
+  --color-popover: var(--expub-color-popover);
+  --color-popover-foreground: var(--expub-color-popover-foreground);
+  --color-control: var(--expub-color-control);
+  --color-primary: var(--expub-color-primary);
+  --color-primary-foreground: var(--expub-color-primary-foreground);
+  --color-secondary: var(--expub-color-secondary);
+  --color-secondary-foreground: var(--expub-color-secondary-foreground);
+  --color-muted: var(--expub-color-muted);
+  --color-muted-foreground: var(--expub-color-muted-foreground);
+  --color-accent: var(--expub-color-accent);
+  --color-accent-foreground: var(--expub-color-accent-foreground);
+  --color-destructive: var(--expub-color-destructive);
+  --color-destructive-foreground: var(--expub-color-destructive-foreground);
+  --color-error-foreground: var(--expub-color-error-foreground);
+  --color-info: var(--expub-color-info);
+  --color-info-foreground: var(--expub-color-info-foreground);
+  --color-success: var(--expub-color-success);
+  --color-success-foreground: var(--expub-color-success-foreground);
+  --color-warning: var(--expub-color-warning);
+  --color-warning-foreground: var(--expub-color-warning-foreground);
+  --color-border: var(--expub-color-border);
+  --color-input: var(--expub-color-input);
+  --color-ring: var(--expub-color-ring);
+  --color-sidebar: var(--expub-color-sidebar);
+  --color-sidebar-foreground: var(--expub-color-sidebar-foreground);
+  --color-sidebar-primary: var(--expub-color-sidebar-primary);
+  --color-sidebar-primary-foreground: var(--expub-color-sidebar-primary-foreground);
+  --color-sidebar-accent: var(--expub-color-sidebar-accent);
+  --color-sidebar-accent-foreground: var(--expub-color-sidebar-accent-foreground);
+  --color-sidebar-border: var(--expub-color-sidebar-border);
+  --color-sidebar-ring: var(--expub-color-sidebar-ring);
+}
+
+@theme inline {
+  --color-background: var(--expub-color-background);
+  --color-foreground: var(--expub-color-foreground);
+  --color-card: var(--expub-color-card);
+  --color-card-foreground: var(--expub-color-card-foreground);
+  --color-popover: var(--expub-color-popover);
+  --color-popover-foreground: var(--expub-color-popover-foreground);
+  --color-control: var(--expub-color-control);
+  --color-primary: var(--expub-color-primary);
+  --color-primary-foreground: var(--expub-color-primary-foreground);
+  --color-secondary: var(--expub-color-secondary);
+  --color-secondary-foreground: var(--expub-color-secondary-foreground);
+  --color-muted: var(--expub-color-muted);
+  --color-muted-foreground: var(--expub-color-muted-foreground);
+  --color-accent: var(--expub-color-accent);
+  --color-accent-foreground: var(--expub-color-accent-foreground);
+  --color-destructive: var(--expub-color-destructive);
+  --color-destructive-foreground: var(--expub-color-destructive-foreground);
+  --color-error-foreground: var(--expub-color-error-foreground);
+  --color-info: var(--expub-color-info);
+  --color-info-foreground: var(--expub-color-info-foreground);
+  --color-success: var(--expub-color-success);
+  --color-success-foreground: var(--expub-color-success-foreground);
+  --color-warning: var(--expub-color-warning);
+  --color-warning-foreground: var(--expub-color-warning-foreground);
+  --color-border: var(--expub-color-border);
+  --color-input: var(--expub-color-input);
+  --color-ring: var(--expub-color-ring);
+  --color-sidebar: var(--expub-color-sidebar);
+  --color-sidebar-foreground: var(--expub-color-sidebar-foreground);
+  --color-sidebar-primary: var(--expub-color-sidebar-primary);
+  --color-sidebar-primary-foreground: var(--expub-color-sidebar-primary-foreground);
+  --color-sidebar-accent: var(--expub-color-sidebar-accent);
+  --color-sidebar-accent-foreground: var(--expub-color-sidebar-accent-foreground);
+  --color-sidebar-border: var(--expub-color-sidebar-border);
+  --color-sidebar-ring: var(--expub-color-sidebar-ring);
+
+  /* 对接 SuiteKit 74 族动态字体系统（未接 SuiteKit 时自动退回系统原生字体栈） */
+  --font-sans: var(--expub-theme-font-family, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", "Microsoft YaHei", sans-serif);
+  --font-heading: var(--expub-theme-font-family, var(--font-sans));
+  --font-mono: var(--expub-code-font-family, ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace);
+  --font-serif: var(--expub-serif-font-family, ui-serif, Georgia, Cambria, "Noto Serif SC", "Songti SC", serif);
+}

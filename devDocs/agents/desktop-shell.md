@@ -15,7 +15,7 @@
 3. **贴边尾槽**：`navbar.windowControls` 由套件挂载在导航栏右侧 `trailing` 尾槽中，首键与站内动作键保持同一 `actionsGap` 节奏，末键距窗口右缘 15px。
 4. **没有导航栏的页面**（404、设置里收起导航栏）：不垫高内容（会凭空多出滚动条，顶部留白也难看），改用一条 `position: fixed` 的透明横条浮在顶部 28px 充当拖动区，选择器 `html:not(:has([data-expub-site-navbar]:not([inert])))` 时才显示。代价是这类页面顶部 28px 内的内容点不到。
 
-自绘键的关闭走 `window.close()` → `CloseRequested` → 壳里拦截为隐藏（见「关窗只隐藏」），与原红绿灯行为一致；控制条与拖动手感需要人眼确认，自动化截不了桌面窗口。
+自绘键的关闭走 `window.close()` → `CloseRequested`：**macOS** 在壳里拦截为隐藏（留在程序坞，经 `RunEvent::Reopen` 唤回，与原红绿灯行为一致）；**Linux / Windows** 无程序坞 `Reopen` 事件且未设托盘，不拦截关闭直接正常退出，并在 `setup` 中对非 macOS 调用 `window.set_decorations(false)` 去掉 GTK / Win32 原生标题栏（避免与 `navbar.windowControls` 叠成双标题栏，同时不影响 macOS 的 `Overlay` 圆角方案）。控制条与拖动手感需要人眼确认，自动化截不了桌面窗口。
 
 **滚动条为什么不贴顶（2026-12-06 实测）**：页面主滚动条离窗口顶 8px、离窗口底 7px，不是布局问题，页面自己也没法把它挪上去。这是系统网页视图的行为：WebKit 给主滚动条排位置时按 `scrollbarAvoidanceCornerRadii()`（滚动条避让用的窗口圆角半径）让出上下两角，留白 = 圆角半径 − 半个滚动条宽度，再与内容内边距取较大值（WebCore `platform/ScrollView.cpp`）。带标题栏的窗口里，内容区本就从标题栏下方开始，所以只在底部看得到那 7px；沉浸式标题栏把内容顶到窗口上缘后，顶部这 8px 也露了出来。数字与窗口大小、滚动条样式（经典 / 悬浮）无关，WKWebView 外面包不包容器视图也一样，和 Tauri 无关。桌面框架没有开关能改，要贴顶只能隐藏原生滚动条、在页面里自己画，不值得。曾试过 `decorations: false`（方角窗口），避让消失、滚动条贴顶，但窗口圆角没了——为保圆角回到 Overlay + 藏红绿灯的方案。
 

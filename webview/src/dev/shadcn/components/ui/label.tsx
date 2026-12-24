@@ -1,24 +1,26 @@
-import * as React from "react"
-import { cva, type VariantProps } from "class-variance-authority"
+"use client";
 
-import { cn } from "../../lib/utils.ts"
+import { mergeProps } from "@base-ui/react/merge-props";
+import { useRender } from "@base-ui/react/use-render";
+import type * as React from "react";
+import { cn } from "@shadcn/lib/utils";
 
-const labelVariants = cva(
-  "text-sm font-medium leading-none select-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70 group-data-[disabled=true]:pointer-events-none group-data-[disabled=true]:opacity-50"
-)
+export function Label({
+  className,
+  render,
+  ...props
+}: useRender.ComponentProps<"label">): React.ReactElement {
+  const defaultProps = {
+    className: cn(
+      "inline-flex select-none items-center gap-1.5 font-medium text-foreground text-sm leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-50",
+      className,
+    ),
+    "data-slot": "label",
+  };
 
-const Label = React.forwardRef<
-  HTMLLabelElement,
-  React.LabelHTMLAttributes<HTMLLabelElement> &
-    VariantProps<typeof labelVariants>
->(({ className, ...props }, ref) => (
-  <label
-    ref={ref}
-    data-slot="label"
-    className={cn(labelVariants(), className)}
-    {...props}
-  />
-))
-Label.displayName = "Label"
-
-export { Label }
+  return useRender({
+    defaultTagName: "label",
+    props: mergeProps<"label">(defaultProps, props),
+    render,
+  });
+}

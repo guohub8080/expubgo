@@ -4,26 +4,66 @@
  * 先调官方「获取凭据」接口（稳定版 stable_token，不会顶掉已在服务器上使用的普通
  * access_token）重新验证，只改名称则直接保存。凭据仅落盘本机；验证请求走桌面接缝
  * （微信接口不允许网页跨域直连）。
- * 布局：单列居中（最宽 672），任何窗口宽度下比例一致；开发者平台入口在最上面。
  */
 import { useEffect, useState, type ReactNode } from 'react'
 import { useSearchParams } from 'react-router'
 import { useAtom, useAtomValue, useSetAtom } from 'jotai'
-import { AlertCircle, ArrowUpRight, CheckCircle2, Copy, Eye, EyeOff, Fingerprint, KeyRound, Loader2, Lock, Network, Pencil, Plus, Trash2 } from 'lucide-react'
+import {
+  AlertCircle,
+  ArrowUpRight,
+  CheckCircle2,
+  Copy,
+  Eye,
+  EyeOff,
+  Fingerprint,
+  KeyRound,
+  Loader2,
+  Lock,
+  Network,
+  Pencil,
+  Plus,
+  Trash2,
+} from 'lucide-react'
 import toast from 'react-hot-toast'
-import { isNil, isNotNil } from 'es-toolkit/predicate'
 import { clamp, defaultTo, has, isFinite } from 'es-toolkit/compat'
+import { isNil, isNotNil } from 'es-toolkit/predicate'
+import { Badge } from '@shadcn/components/ui/badge.tsx'
 import { Button } from '@shadcn/components/ui/button.tsx'
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@shadcn/components/ui/dialog.tsx'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@shadcn/components/ui/dialog.tsx'
+import {
+  Empty,
+  EmptyActions,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyIcon,
+  EmptyTitle,
+} from '@shadcn/components/ui/empty.tsx'
 import { Input } from '@shadcn/components/ui/input.tsx'
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupButton,
+  InputGroupInput,
+} from '@shadcn/components/ui/input-group.tsx'
+import { Label } from '@shadcn/components/ui/label.tsx'
+import { PageContainer, PageHeader } from '@shadcn/components/ui/page-shell.tsx'
 import { Slider } from '@shadcn/components/ui/slider.tsx'
-import { ExPubColorPicker } from '@dev/components/colorPicker'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@shadcn/components/ui/tabs.tsx'
 import { Textarea } from '@shadcn/components/ui/textarea.tsx'
-import { Label } from '@shadcn/components/ui/label.tsx'
+import { ExPubColorPicker } from '@dev/components/colorPicker'
 import { fetchHttpTextDesktop } from '@dev/desktop'
-import googleColors from '@assets/colors/googleColors.ts'
 import { BookCard } from '@apps/Home/PublisherAccountManager'
+import { WechatLocalDraftIcon } from '@apps/WechatLocalDraft/icon'
+import { useLocalDraftGroups } from '@apps/WechatLocalDraft/store/localGroupStore'
+import { WechatDevPlatformIcon, WechatMpIcon, WechatSettingsIcon } from './icon'
+import { LocalGroupsTab } from './LocalGroupsTab'
 import {
   DEFAULT_BOOK_AVATAR_RADIUS,
   DEFAULT_WECHAT_BOOK_PRESETS,
@@ -34,10 +74,6 @@ import {
   type I_WechatAccountBookPreset,
   type I_WechatApiAccount,
 } from './store/configStore'
-import { WechatDevPlatformIcon, WechatMpIcon, WechatSettingsIcon } from './icon'
-import { WechatLocalDraftIcon } from '@apps/WechatLocalDraft/icon'
-import { useLocalDraftGroups } from '@apps/WechatLocalDraft/store/localGroupStore'
-import { LocalGroupsTab } from './LocalGroupsTab'
 
 /** 微信开发者平台：AppSecret 查看与重置、IP 白名单都在这里管理 */
 const DEVELOPER_PLATFORM_URL = 'https://developers.weixin.qq.com/platform/'
@@ -49,7 +85,7 @@ const PLATFORM_ITEMS = [
   { icon: Network, label: 'IP 白名单', detail: '本机出口 IP' },
 ]
 
-/** 验证端点：官方「获取稳定版接口调用凭据」，重复调用不互相顶号（出处 devDocs/WECHAT_API.md 第 2 节） */
+/** 验证端点：官方「获取稳定版接口调用凭据」，重复调用不互相顶号 */
 const VERIFY_ENDPOINT = 'https://api.weixin.qq.com/cgi-bin/stable_token'
 
 /** 官方错误码 → 一句人话 */
@@ -61,29 +97,25 @@ const VERIFY_ERROR_HINTS: Record<string, string> = {
   '40164': '本机 IP 不在白名单，复制下方地址去开发者平台添加',
 }
 
-/** 结构化的验证失败：人话提示 + 本机地址（可点击复制）+ 原始详情（排查用） */
 interface I_VerifyFailure {
   hint: string
   ips: string[]
   raw: string
 }
 
-/** 从官方报错里抽本机地址；40164 会把出口 IP 带回来，IPv4 与 IPv6 映射形都有 */
 function extractIps(message: string): string[] {
   const ips: string[] = []
   const push = (ip: string) => {
     if (ip !== '' && !ips.includes(ip)) ips.push(ip)
   }
-  // 官方 40164 形如：invalid ip <IPv4> ipv6 <IPv6>, not in whitelist —— 按 ipv6 标记切开
   const marked = /invalid ip\s+(\S+)\s+ipv6\s+(\S+)/.exec(message)
   if (isNotNil(marked)) {
     push(marked[1])
     push(marked[2].replace(/,+$/, ''))
     return ips
   }
-  // 兜底：先收 IPv6 映射形（::ffff: 前缀），普通 IPv4 已含其中的不再重复收
   for (const match of message.matchAll(/::ffff:\d{1,3}(?:\.\d{1,3}){3}/g)) push(match[0])
-  for (const match of message.matchAll(/\d{1,3}(?:\.\d{1,3}){3}/g)) {
+  for (const match of message.matchAll(/\d{1,3}(?:\.\.\d{1,3}|\.\d{1,3}){2}/g)) {
     if (!ips.some((ip) => ip.includes(match[0]))) push(match[0])
   }
   return ips
@@ -94,7 +126,7 @@ function parseVerifyError({ code, message }: { code: number; message: string }):
   return { hint, ips: extractIps(message), raw: message }
 }
 
-/** 可复制的明文凭据小块（如 AppID）：标签 + 等宽值，右上角复制 */
+/** 可复制的明文凭据小块（如 AppID）：实心 bg-control 底，标签 + 等宽值 */
 function CredentialTile({ label, value }: { label: string; value: string }) {
   const [isCopied, setIsCopied] = useState(false)
   const copy = async () => {
@@ -107,30 +139,32 @@ function CredentialTile({ label, value }: { label: string; value: string }) {
     }
   }
   return (
-    <div className="min-w-0 rounded-lg bg-muted/50 px-3 py-2.5">
-      <div className="flex items-center">
+    <div className="min-w-0 rounded-lg border border-border/70 bg-control px-3 py-2.5">
+      <div className="flex items-center justify-between gap-2">
         <span className="text-[11px] font-medium text-muted-foreground select-none">{label}</span>
-        <div className="ml-auto flex items-center">
-          <button
-            type="button"
-            onClick={() => void copy()}
-            aria-label={`复制 ${label}`}
-            title="复制"
-            className="rounded p-1 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
-          >
-            {isCopied ? <CheckCircle2 className="size-3.5 text-emerald-600" /> : <Copy className="size-3.5" />}
-          </button>
-        </div>
+        <button
+          type="button"
+          onClick={() => void copy()}
+          aria-label={`复制 ${label}`}
+          title="复制"
+          className="rounded p-1 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+        >
+          {isCopied ? (
+            <CheckCircle2 className="size-3.5 text-success-foreground" />
+          ) : (
+            <Copy className="size-3.5" />
+          )}
+        </button>
       </div>
-      <p className="mt-1 truncate font-mono text-xs">{value}</p>
+      <p className="mt-1 truncate font-mono text-xs text-foreground">{value}</p>
     </div>
   )
 }
 
-/** 已保存的只写密钥块：不接收也不渲染密钥明文，无明文查看与复制入口，仅支持在编辑里输入新密钥覆盖 */
+/** 已保存的只写密钥块 */
 function SealedSecretTile({ label }: { label: string }) {
   return (
-    <div className="min-w-0 rounded-lg bg-muted/50 px-3 py-2.5">
+    <div className="min-w-0 rounded-lg border border-border/70 bg-control px-3 py-2.5">
       <div className="flex items-center justify-between gap-2">
         <span className="text-[11px] font-medium text-muted-foreground select-none">{label}</span>
         <span className="inline-flex items-center gap-1 py-1 text-[10px] text-muted-foreground/80 select-none">
@@ -145,13 +179,11 @@ function SealedSecretTile({ label }: { label: string }) {
   )
 }
 
-/** 书本封面头像是 70×70，圆角 35px 即正圆（50%） */
 const MAX_AVATAR_RADIUS_PX = 35
 
 const HEX6_RE = /^#[0-9a-f]{6}$/i
 const HEX3_RE = /^#([0-9a-f])([0-9a-f])([0-9a-f])$/i
 
-/** 规整为合法 6 位大写 #RRGGBB；输入不完整时回落到上一个合法色 */
 function toValidHex({ value, fallback }: { value: string; fallback: string }): string {
   const trimmed = value.trim()
   if (HEX6_RE.test(trimmed)) return trimmed.toUpperCase()
@@ -162,39 +194,47 @@ function toValidHex({ value, fallback }: { value: string; fallback: string }): s
   return fallback.toUpperCase()
 }
 
-/** 将存储的 avatarRadius（'0px' / '12px' / '50%'）映射为滑块数值 0..32 */
 function parseAvatarRadiusPx(raw: string): number {
   const trimmed = raw.trim()
   if (trimmed.endsWith('%')) {
     const pct = Number.parseFloat(trimmed)
-    return isFinite(pct) ? clamp(Math.round((pct / 50) * MAX_AVATAR_RADIUS_PX), 0, MAX_AVATAR_RADIUS_PX) : 12
+    return isFinite(pct)
+      ? clamp(Math.round((pct / 50) * MAX_AVATAR_RADIUS_PX), 0, MAX_AVATAR_RADIUS_PX)
+      : 12
   }
   const px = Number.parseFloat(trimmed)
   return isFinite(px) ? clamp(Math.round(px), 0, MAX_AVATAR_RADIUS_PX) : 12
 }
 
-/** 滑块数值 0..32 转为 CSS 圆角值（到顶 32 输出 '50%'） */
 function formatAvatarRadiusValue(px: number): string {
   if (px >= MAX_AVATAR_RADIUS_PX) return '50%'
   return `${clamp(Math.round(px), 0, MAX_AVATAR_RADIUS_PX)}px`
 }
 
-/** 判断一个字符串是不是可用的网页图片链接（仅 http/https；官方接口给不了公众号头像，由用户自填） */
 const isWebImageUrl = (value: string): boolean => /^https?:\/\//i.test(value)
 
-/**
- * 账号头像：网页链接图片拉伸成圆角矩形；空链接或加载失败回退为圆角矩形占位块。
- * children 是占位块里的内容（如名称首字），有图可显示时不渲染。
- * 微信草稿箱页、素材库页也用它画账号头像，所以对外导出
- */
-export function AvatarView({ url, className, children }: { url: string; className: string; children?: ReactNode }) {
+export function AvatarView({
+  url,
+  className,
+  children,
+}: {
+  url: string
+  className: string
+  children?: ReactNode
+}) {
   const [isBroken, setIsBroken] = useState(false)
   useEffect(() => {
     setIsBroken(false)
   }, [url])
   const isUsable = url !== '' && isWebImageUrl(url) && !isBroken
-  const boxClass = `${className} shrink-0 overflow-hidden bg-black/5 select-none`
-  if (!isUsable) return <div className={boxClass} aria-hidden>{children}</div>
+  const boxClass = `${className} shrink-0 overflow-hidden bg-muted select-none`
+  if (!isUsable) {
+    return (
+      <div className={boxClass} aria-hidden>
+        {children}
+      </div>
+    )
+  }
   return (
     <img
       src={url}
@@ -207,10 +247,6 @@ export function AvatarView({ url, className, children }: { url: string; classNam
   )
 }
 
-/**
- * 已添加账号的一张卡：名称/头像/已验证徽章/编辑移除，下面 AppID 与 AppSecret 两块凭据。
- * 窄窗口下徽章文字收起、两块凭据上下排
- */
 function AccountCard({
   account,
   index,
@@ -226,10 +262,14 @@ function AccountCard({
 }) {
   const appearance = resolveWechatBookAppearance({ account, fallbackIndex: index })
   return (
-    <div className="rounded-xl border bg-card p-3 min-[480px]:p-4">
-      <div className="flex items-center gap-2">
-        <AvatarView url={defaultTo(account.avatarUrl, '')} className="size-9 rounded-lg" />
-        <p className="min-w-0 flex-1 truncate text-sm font-semibold">{account.name}</p>
+    <div className="rounded-xl border border-border bg-card p-3.5 shadow-xs/5 min-[480px]:p-4">
+      <div className="flex items-center gap-2.5">
+        <AvatarView url={defaultTo(account.avatarUrl, '')} className="size-9 rounded-lg ring-1 ring-border/70">
+          <span className="flex h-full w-full items-center justify-center bg-primary/10 text-xs font-semibold text-primary">
+            {account.name.slice(0, 1)}
+          </span>
+        </AvatarView>
+        <p className="min-w-0 flex-1 truncate text-sm font-semibold text-foreground">{account.name}</p>
         <button
           type="button"
           onClick={onEditAppearance}
@@ -246,24 +286,24 @@ function AccountCard({
             style={{ background: `linear-gradient(to bottom right, ${appearance.cover[0]}, ${appearance.cover[1]})` }}
           />
         </button>
-        <span className="inline-flex shrink-0 items-center gap-0.5 rounded-full bg-emerald-500/10 px-1 py-px text-[10px] font-normal text-emerald-600 min-[360px]:pl-1.5">
-          <CheckCircle2 className="size-2.5" />
+        <Badge variant="success" size="sm">
+          <CheckCircle2 />
           <span className="hidden min-[360px]:inline">已验证</span>
-        </span>
-        <div className="flex shrink-0 items-center">
+        </Badge>
+        <div className="flex shrink-0 items-center gap-0.5">
           <Button
-            size="icon"
+            size="icon-xs"
             variant="ghost"
-            className="size-7 text-muted-foreground/60 hover:text-foreground"
+            className="text-muted-foreground hover:text-foreground"
             onClick={onEdit}
             title={`修改「${account.name}」`}
           >
             <Pencil className="size-3.5" />
           </Button>
           <Button
-            size="icon"
+            size="icon-xs"
             variant="ghost"
-            className="size-7 text-muted-foreground/60 hover:text-red-500"
+            className="text-muted-foreground hover:bg-destructive/10 hover:text-error-foreground"
             onClick={onRemove}
             title={`移除「${account.name}」`}
           >
@@ -279,7 +319,7 @@ function AccountCard({
   )
 }
 
-/** 验证失败的警示卡：整卡浅红底，红色只留在人话提示；出口 IP 与原始报错为中性数据块 */
+/** 验证失败警示卡：适配全量 8 套主题色，不用 mix-blend-multiply 硬写深灰 */
 function VerifyErrorCard({ failure }: { failure: I_VerifyFailure }) {
   const [copiedIp, setCopiedIp] = useState<string | null>(null)
   const copyIp = async (ip: string) => {
@@ -292,22 +332,20 @@ function VerifyErrorCard({ failure }: { failure: I_VerifyFailure }) {
     }
   }
   return (
-    <div className="space-y-3 rounded-lg border border-destructive/30 bg-destructive/8 p-3">
+    <div className="space-y-3 rounded-xl border border-destructive/30 bg-destructive/8 p-3.5">
       <div className="flex items-start gap-2">
-        <AlertCircle className="mt-0.5 size-4 shrink-0 text-destructive mix-blend-multiply" />
-        <p className="text-sm leading-relaxed mix-blend-multiply" style={{ color: googleColors.gray800 }}>
-          {failure.hint}
-        </p>
+        <AlertCircle className="mt-0.5 size-4 shrink-0 text-error-foreground" />
+        <p className="text-sm leading-relaxed font-medium text-error-foreground">{failure.hint}</p>
       </div>
       {failure.ips.length > 0 && (
         <div className="space-y-1.5">
           <p className="text-xs font-medium text-muted-foreground select-none">本机出口 IP</p>
           {failure.ips.map((ip) => (
-            <div key={ip} className="flex items-center gap-2 rounded-md bg-background/60 px-2 py-1.5">
-              <span className="w-9 shrink-0 text-center text-[10px] font-medium text-muted-foreground select-none">
+            <div key={ip} className="flex items-center gap-2 rounded-lg border border-border/70 bg-control px-2.5 py-1.5">
+              <span className="w-9 shrink-0 text-center font-mono text-[10px] font-medium text-muted-foreground select-none">
                 {ip.includes(':') ? 'IPv6' : 'IPv4'}
               </span>
-              <code className="min-w-0 flex-1 truncate font-mono text-xs">{ip}</code>
+              <code className="min-w-0 flex-1 truncate font-mono text-xs text-foreground">{ip}</code>
               <button
                 type="button"
                 onClick={() => void copyIp(ip)}
@@ -315,7 +353,11 @@ function VerifyErrorCard({ failure }: { failure: I_VerifyFailure }) {
                 title="复制"
                 className="shrink-0 rounded p-1 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
               >
-                {copiedIp === ip ? <CheckCircle2 className="size-3.5 text-emerald-600" /> : <Copy className="size-3.5" />}
+                {copiedIp === ip ? (
+                  <CheckCircle2 className="size-3.5 text-success-foreground" />
+                ) : (
+                  <Copy className="size-3.5" />
+                )}
               </button>
             </div>
           ))}
@@ -324,7 +366,7 @@ function VerifyErrorCard({ failure }: { failure: I_VerifyFailure }) {
       {failure.raw !== '' && (
         <div>
           <p className="text-xs font-medium text-muted-foreground select-none">原始报错</p>
-          <pre className="mt-1.5 whitespace-pre-wrap break-all rounded-md bg-background/60 px-2 py-1.5 font-mono text-[11px] leading-relaxed text-muted-foreground">
+          <pre className="mt-1.5 whitespace-pre-wrap break-all rounded-lg border border-border/70 bg-control px-2.5 py-1.5 font-mono text-[11px] leading-relaxed text-muted-foreground">
             {failure.raw}
           </pre>
         </div>
@@ -338,7 +380,6 @@ const WechatSettings = () => {
   const setAccounts = useSetAtom(wechatApiAccountsAtom)
   const draftCountCache = useAtomValue(wechatDraftCountCacheAtom)
   const [isAddOpen, setIsAddOpen] = useState(false)
-  /** 编辑中的账号 id：非空 = 对话框是「修改」形态 */
   const [editingId, setEditingId] = useState<string | null>(null)
   const [dialogTab, setDialogTab] = useState<'basic' | 'appearance'>('basic')
   const [name, setName] = useState('')
@@ -349,15 +390,16 @@ const WechatSettings = () => {
   const [spineBottom, setSpineBottom] = useState(DEFAULT_WECHAT_BOOK_PRESETS[0].spine[1])
   const [coverStart, setCoverStart] = useState(DEFAULT_WECHAT_BOOK_PRESETS[0].cover[0])
   const [coverEnd, setCoverEnd] = useState(DEFAULT_WECHAT_BOOK_PRESETS[0].cover[1])
-  const [avatarRadiusPx, setAvatarRadiusPx] = useState(() => parseAvatarRadiusPx(DEFAULT_BOOK_AVATAR_RADIUS))
+  const [avatarRadiusPx, setAvatarRadiusPx] = useState(() =>
+    parseAvatarRadiusPx(DEFAULT_BOOK_AVATAR_RADIUS),
+  )
   const [isShowSecret, setIsShowSecret] = useState(false)
   const [isVerifying, setIsVerifying] = useState(false)
   const [verifyError, setVerifyError] = useState<I_VerifyFailure | null>(null)
 
   const isEditing = isNotNil(editingId)
-  /** 编辑态允许留空 AppSecret（沿用已保存密钥），新增态必须填写 */
-  const isFormReady = name.trim() !== '' && appId.trim() !== '' && (isEditing || appSecret.trim() !== '')
-  /** 头像填了但不是网页链接：拦下提交，一行提示 */
+  const isFormReady =
+    name.trim() !== '' && appId.trim() !== '' && (isEditing || appSecret.trim() !== '')
   const isAvatarInvalid = avatarUrl.trim() !== '' && !isWebImageUrl(avatarUrl.trim())
   const fallbackAppearance = resolveWechatBookAppearance({ fallbackIndex: accounts.length })
   const resolvedSpine: [string, string] = [
@@ -371,7 +413,8 @@ const WechatSettings = () => {
   const resolvedAvatarRadius = formatAvatarRadiusValue(avatarRadiusPx)
   const previewName = name.trim() !== '' ? name.trim() : '公众号名称'
   const previewInitial = defaultTo(previewName[0], '微')
-  const previewAvatar = avatarUrl.trim() !== '' && isWebImageUrl(avatarUrl.trim()) ? avatarUrl.trim() : void 0
+  const previewAvatar =
+    avatarUrl.trim() !== '' && isWebImageUrl(avatarUrl.trim()) ? avatarUrl.trim() : void 0
   const previewCount =
     isNotNil(editingId) && has(draftCountCache, editingId) ? draftCountCache[editingId] : 12
 
@@ -382,7 +425,6 @@ const WechatSettings = () => {
     setCoverEnd(preset.cover[1])
   }
 
-  /** 打开添加对话框：干净表单（无上次残留的输入与报错，默认轮换一套浅色书本配色） */
   const openAdd = () => {
     const initialAppearance = resolveWechatBookAppearance({ fallbackIndex: accounts.length })
     setEditingId(null)
@@ -401,8 +443,11 @@ const WechatSettings = () => {
     setIsAddOpen(true)
   }
 
-  /** 打开修改对话框：不回填旧 AppSecret（保存后前端不可再取回）；留空则沿用原密钥 */
-  const openEdit = (account: I_WechatApiAccount, index: number, initialTab: 'basic' | 'appearance' = 'basic') => {
+  const openEdit = (
+    account: I_WechatApiAccount,
+    index: number,
+    initialTab: 'basic' | 'appearance' = 'basic',
+  ) => {
     const appearance = resolveWechatBookAppearance({ account, fallbackIndex: index })
     setEditingId(account.id)
     setDialogTab(initialTab)
@@ -420,7 +465,6 @@ const WechatSettings = () => {
     setIsAddOpen(true)
   }
 
-  /** 关闭对话框时立刻清空内存中的密钥输入态 */
   const handleDialogOpenChange = (isOpen: boolean) => {
     setIsAddOpen(isOpen)
     if (!isOpen) {
@@ -429,10 +473,11 @@ const WechatSettings = () => {
     }
   }
 
-  /** 提交：新增必走验证；修改时留空 AppSecret 沿用原密钥，凭据没变直接存，变了重新验证。通过才写盘 */
   const submit = async () => {
     if (!isFormReady || isAvatarInvalid || isVerifying) return
-    const existing = isNotNil(editingId) ? accounts.find((account) => account.id === editingId) : void 0
+    const existing = isNotNil(editingId)
+      ? accounts.find((account) => account.id === editingId)
+      : void 0
     const avatar = avatarUrl.trim()
     const trimmedAppId = appId.trim()
     const trimmedSecret = appSecret.trim()
@@ -450,11 +495,11 @@ const WechatSettings = () => {
       bookTheme,
       avatarRadius: resolvedAvatarRadius,
     }
-    const credentialsChanged =
+    const isCredentialsChanged =
       isNil(existing) ||
       existing.appId !== next.appId ||
       (trimmedSecret !== '' && existing.appSecret !== trimmedSecret)
-    if (isNotNil(existing) && !credentialsChanged) {
+    if (isNotNil(existing) && !isCredentialsChanged) {
       setAccounts(
         accounts.map((account) =>
           account.id === editingId
@@ -477,16 +522,29 @@ const WechatSettings = () => {
     try {
       const text = await fetchHttpTextDesktop(VERIFY_ENDPOINT, {
         method: 'POST',
-        body: JSON.stringify({ grant_type: 'client_credential', appid: next.appId, secret: next.appSecret }),
+        body: JSON.stringify({
+          grant_type: 'client_credential',
+          appid: next.appId,
+          secret: next.appSecret,
+        }),
       })
-      // 非桌面运行时（纯 Web 页、或桌面版页面开在普通浏览器里）：没有跨域通道，不写盘
       if (isNil(text)) {
-        setVerifyError({ hint: '浏览器里无法直连微信接口，请在桌面版应用里操作', ips: [], raw: '' })
+        setVerifyError({
+          hint: '浏览器里无法直连微信接口，请在桌面版应用里操作',
+          ips: [],
+          raw: '',
+        })
         return
       }
-      const result = JSON.parse(text) as { errcode?: number; errmsg?: string; access_token?: string }
+      const result = JSON.parse(text) as {
+        errcode?: number
+        errmsg?: string
+        access_token?: string
+      }
       if (isNotNil(result.errcode)) {
-        setVerifyError(parseVerifyError({ code: result.errcode, message: defaultTo(result.errmsg, '') }))
+        setVerifyError(
+          parseVerifyError({ code: result.errcode, message: defaultTo(result.errmsg, '') }),
+        )
         return
       }
       if (isNil(result.access_token) || result.access_token === '') {
@@ -494,7 +552,9 @@ const WechatSettings = () => {
         return
       }
       if (isNotNil(existing)) {
-        setAccounts(accounts.map((account) => (account.id === editingId ? { ...account, ...next } : account)))
+        setAccounts(
+          accounts.map((account) => (account.id === editingId ? { ...account, ...next } : account)),
+        )
         toast.success(`已验证并修改「${next.name}」`)
       } else {
         setAccounts([...accounts, { id: crypto.randomUUID(), ...next }])
@@ -516,7 +576,8 @@ const WechatSettings = () => {
   const { groups: localGroups } = useLocalDraftGroups()
   const [isVirtualDemoHidden, setIsVirtualDemoHidden] = useAtom(isVirtualWechatDemoHiddenAtom)
   const [searchParams, setSearchParams] = useSearchParams()
-  const activeSettingsTab = searchParams.get('tab') === 'local-groups' ? 'local-groups' : 'accounts'
+  const activeSettingsTab =
+    searchParams.get('tab') === 'local-groups' ? 'local-groups' : 'accounts'
   const handleSettingsTabChange = (nextTab: string) => {
     if (nextTab === 'local-groups') {
       setSearchParams({ tab: 'local-groups' }, { replace: true })
@@ -526,148 +587,148 @@ const WechatSettings = () => {
   }
 
   return (
-    <section className="w-full px-4 pt-3 pb-6">
-      <div className="mx-auto w-full max-w-2xl space-y-6">
-        <Tabs value={activeSettingsTab} onValueChange={handleSettingsTabChange} className="w-full">
-          <div className="border-b border-border">
-            <TabsList variant="underline" className="flex h-auto w-full justify-start gap-7 bg-transparent p-0">
-              <TabsTrigger
-                value="accounts"
-                variant="underline"
-                className="group -mb-px cursor-pointer gap-2 border-b-2 border-transparent px-0.5 pt-1 pb-2.5 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground data-[state=active]:border-[#07C160] data-[state=active]:text-foreground"
-              >
-                <WechatMpIcon className="size-4 shrink-0 opacity-75 transition-opacity group-data-[state=active]:opacity-100" />
-                <span>公众号账号</span>
-                <span
-                  className="inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-muted px-1.5 text-[10px] font-medium text-muted-foreground tabular-nums group-data-[state=active]:bg-[#07C160]/12 group-data-[state=active]:text-[#07C160]"
-                  style={{ fontFamily: 'var(--expub-code-font-family)' }}
-                >
-                  {accounts.length}
-                </span>
-              </TabsTrigger>
-              <TabsTrigger
-                value="local-groups"
-                variant="underline"
-                className="group -mb-px cursor-pointer gap-2 border-b-2 border-transparent px-0.5 pt-1 pb-2.5 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground data-[state=active]:border-[#437ED1] data-[state=active]:text-foreground"
-              >
-                <WechatLocalDraftIcon className="size-4 shrink-0 opacity-75 transition-opacity group-data-[state=active]:opacity-100" />
-                <span>本地草稿分组</span>
-                <span
-                  className="inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-muted px-1.5 text-[10px] font-medium text-muted-foreground tabular-nums group-data-[state=active]:bg-[#437ED1]/12 group-data-[state=active]:text-[#437ED1]"
-                  style={{ fontFamily: 'var(--expub-code-font-family)' }}
-                >
-                  {localGroups.length}
-                </span>
-              </TabsTrigger>
-            </TabsList>
-          </div>
+    <PageContainer width="narrow" className="max-w-2xl gap-5 pt-4 pb-8">
+      <PageHeader
+        title="微信配置中心"
+        description="管理公众号官方接口凭据（仅保存在本机）与本地草稿分组"
+      />
 
-          <TabsContent value="accounts" className="mt-6 space-y-10">
-        {/* 开发者平台入口：半透明灰底的入口卡，与下面白底的账号卡区分；整卡可点 */}
-        <a
-          href={DEVELOPER_PLATFORM_URL}
-          target="_blank"
-          rel="noreferrer"
-          className="group block rounded-xl border border-black/10 bg-black/5 p-3 transition-colors hover:border-[#07C160]/70 hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring min-[480px]:p-4"
-        >
-          <div className="flex items-center gap-3">
-            <WechatDevPlatformIcon className="hidden size-7 shrink-0 min-[400px]:block" />
-            <p className="min-w-0 flex-1 text-sm leading-5 font-semibold">打开微信开发者平台绑定微信公众号</p>
-            <span className="inline-flex h-8 shrink-0 items-center gap-1 rounded-lg bg-[#07C160] pr-2.5 pl-2.5 text-xs font-medium text-white transition-colors group-hover:bg-[#06ad56] min-[360px]:gap-1 min-[360px]:pr-2">
-              <span className="hidden min-[360px]:inline">打开</span>
-              <ArrowUpRight className="size-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
-            </span>
-          </div>
-          {/* 在那里管理的三样东西：半透明小胶囊，自动换行 */}
-          <div className="mt-3 flex flex-wrap gap-2">
-            {PLATFORM_ITEMS.map((item) => {
-              const Icon = item.icon
-              return (
-                <span
-                  key={item.label}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-[#C8E6C9]/60 bg-white/45 pr-3 pl-2.5 py-1 text-xs backdrop-blur-[2px]"
-                >
-                  <Icon className="size-3.5 shrink-0 text-[#07C160]" />
-                  <span className="font-medium">{item.label}</span>
-                  <span className="text-[11px] text-muted-foreground">{item.detail}</span>
-                </span>
-              )
-            })}
-          </div>
-        </a>
+      <Tabs value={activeSettingsTab} onValueChange={handleSettingsTabChange} className="w-full">
+        <TabsList variant="underline" className="gap-7">
+          <TabsTrigger value="accounts" variant="underline" className="gap-2">
+            <WechatMpIcon className="size-4 shrink-0 opacity-75 transition-opacity group-data-active:opacity-100" />
+            <span>公众号账号</span>
+            <Badge
+              variant="secondary"
+              size="sm"
+              className="group-data-active:bg-success/15 group-data-active:text-success-foreground"
+            >
+              {accounts.length}
+            </Badge>
+          </TabsTrigger>
+          <TabsTrigger value="local-groups" variant="underline" className="gap-2">
+            <WechatLocalDraftIcon className="size-4 shrink-0 opacity-75 transition-opacity group-data-active:opacity-100" />
+            <span>本地草稿分组</span>
+            <Badge
+              variant="secondary"
+              size="sm"
+              className="group-data-active:bg-info/15 group-data-active:text-info-foreground"
+            >
+              {localGroups.length}
+            </Badge>
+          </TabsTrigger>
+        </TabsList>
 
-        {/* 已添加的账号：每个账号一张卡；添加入口在右上角与空态里 */}
-        <div className="space-y-2">
-          <div className="flex items-center justify-between gap-3 px-1">
-            <h3 className="flex shrink-0 items-center gap-2 whitespace-nowrap text-sm font-semibold">
-              已添加的账号
+        <TabsContent value="accounts" className="mt-4 space-y-6">
+          {/* 开发者平台入口卡：适配全量亮暗主题 */}
+          <a
+            href={DEVELOPER_PLATFORM_URL}
+            target="_blank"
+            rel="noreferrer"
+            className="group block rounded-xl border border-border bg-card p-3.5 shadow-xs/5 transition-colors hover:border-[#07C160]/60 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none min-[480px]:p-4"
+          >
+            <div className="flex items-center gap-3">
+              <WechatDevPlatformIcon className="hidden size-7 shrink-0 min-[400px]:block" />
+              <p className="min-w-0 flex-1 text-sm leading-5 font-semibold text-foreground">
+                打开微信开发者平台绑定微信公众号
+              </p>
+              <span className="inline-flex h-8 shrink-0 items-center gap-1 rounded-lg bg-[#07C160] px-2.5 text-xs font-medium text-white transition-colors group-hover:bg-[#06ad56]">
+                <span className="hidden min-[360px]:inline">打开</span>
+                <ArrowUpRight className="size-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+              </span>
+            </div>
+            <div className="mt-3 flex flex-wrap gap-2">
+              {PLATFORM_ITEMS.map((item) => {
+                const Icon = item.icon
+                return (
+                  <span
+                    key={item.label}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-border/80 bg-control px-2.5 py-1 text-xs"
+                  >
+                    <Icon className="size-3.5 shrink-0 text-[#07C160]" />
+                    <span className="font-medium text-foreground">{item.label}</span>
+                    <span className="text-[11px] text-muted-foreground">{item.detail}</span>
+                  </span>
+                )
+              })}
+            </div>
+          </a>
+
+          {/* 已添加的账号 */}
+          <div className="space-y-2.5">
+            <div className="flex items-center justify-between gap-3 px-0.5">
+              <h3 className="flex shrink-0 items-center gap-2 whitespace-nowrap text-sm font-semibold text-foreground">
+                已添加的账号
+                {accounts.length > 0 && <Badge variant="secondary" size="sm">{accounts.length}</Badge>}
+              </h3>
               {accounts.length > 0 && (
-                <span className="hidden rounded-full bg-muted px-1.5 py-px text-[11px] font-normal text-muted-foreground min-[400px]:inline">
-                  {accounts.length}
-                </span>
+                <Button size="sm" variant="outline" onClick={openAdd}>
+                  <Plus className="size-3.5" />
+                  添加账号
+                </Button>
               )}
-            </h3>
-            {accounts.length > 0 && (
-              <Button size="sm" variant="outline" className="h-7 shrink-0 gap-1 px-2.5 text-xs" onClick={openAdd}>
-                <Plus className="hidden size-3.5 min-[400px]:block" />
-                添加账号
-              </Button>
-            )}
-          </div>
-          {accounts.length === 0 ? (
-            <div className="rounded-xl border bg-card px-4 py-10 text-center">
-              <WechatSettingsIcon className="mx-auto size-10 opacity-90" />
-              <p className="mt-3 text-sm font-medium">还没有添加账号</p>
-              <p className="mt-1 text-xs text-muted-foreground">调官方接口验证后保存，凭据仅存本机</p>
-              <Button size="sm" variant="outline" className="mt-4 gap-1" onClick={openAdd}>
-                <Plus className="size-3.5" />
-                添加账号
-              </Button>
             </div>
-          ) : (
-            <div className="space-y-2">
-              {accounts.map((account, index) => (
-                <AccountCard
-                  key={account.id}
-                  account={account}
-                  index={index}
-                  onEdit={() => openEdit(account, index, 'basic')}
-                  onEditAppearance={() => openEdit(account, index, 'appearance')}
-                  onRemove={() => remove(account)}
-                />
-              ))}
-            </div>
-          )}
-          <div className="flex flex-wrap items-center justify-between gap-2 px-1 text-xs text-muted-foreground">
-            <p>添加时经官方接口验证，凭据仅保存在本机</p>
-            {accounts.length > 0 && isVirtualDemoHidden && (
-              <button
-                type="button"
-                onClick={() => {
-                  setIsVirtualDemoHidden(false)
-                  toast.success('已恢复首页模拟样例显示')
-                }}
-                className="inline-flex cursor-pointer items-center gap-1 text-primary/90 transition-colors hover:text-primary"
-              >
-                <Eye className="size-3.5" />
-                <span>恢复首页模拟样例</span>
-              </button>
+
+            {accounts.length === 0 ? (
+              <Empty className="border-solid bg-card py-10">
+                <EmptyIcon>
+                  <WechatSettingsIcon className="size-6" />
+                </EmptyIcon>
+                <EmptyHeader>
+                  <EmptyTitle>还没有添加公众号账号</EmptyTitle>
+                  <EmptyDescription>调用官方稳定凭据接口验证后保存，密钥仅落盘本机</EmptyDescription>
+                </EmptyHeader>
+                <EmptyActions>
+                  <Button size="sm" onClick={openAdd}>
+                    <Plus className="size-3.5" />
+                    添加账号
+                  </Button>
+                </EmptyActions>
+              </Empty>
+            ) : (
+              <div className="space-y-2.5">
+                {accounts.map((account, index) => (
+                  <AccountCard
+                    key={account.id}
+                    account={account}
+                    index={index}
+                    onEdit={() => openEdit(account, index, 'basic')}
+                    onEditAppearance={() => openEdit(account, index, 'appearance')}
+                    onRemove={() => remove(account)}
+                  />
+                ))}
+              </div>
             )}
+
+            <div className="flex flex-wrap items-center justify-between gap-2 px-0.5 text-xs text-muted-foreground">
+              <p>添加时经官方接口验证，凭据仅保存在本机</p>
+              {accounts.length > 0 && isVirtualDemoHidden && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsVirtualDemoHidden(false)
+                    toast.success('已恢复首页模拟样例显示')
+                  }}
+                  className="inline-flex cursor-pointer items-center gap-1 text-primary transition-colors hover:underline"
+                >
+                  <Eye className="size-3.5" />
+                  <span>恢复首页模拟样例</span>
+                </button>
+              )}
+            </div>
           </div>
-        </div>
-          </TabsContent>
+        </TabsContent>
 
-          <TabsContent value="local-groups" className="mt-6">
-            <LocalGroupsTab />
-          </TabsContent>
-        </Tabs>
-      </div>
+        <TabsContent value="local-groups" className="mt-4">
+          <LocalGroupsTab />
+        </TabsContent>
+      </Tabs>
 
-      {/* 添加 / 修改账号：基础凭据与书本外观分 Tabs，避免单屏拥挤 */}
+      {/* 添加 / 修改账号对话框 */}
       <Dialog open={isAddOpen} onOpenChange={handleDialogOpenChange}>
         <DialogContent
           aria-describedby={void 0}
-          className="flex max-h-[90vh] max-w-md flex-col overflow-y-auto rounded-lg max-[480px]:max-w-[calc(100vw-2rem)]"
+          className="max-w-md max-[480px]:max-w-[calc(100vw-2rem)]"
         >
           <DialogHeader>
             <DialogTitle>{isEditing ? '修改账号' : '添加账号'}</DialogTitle>
@@ -683,17 +744,15 @@ const WechatSettings = () => {
             onValueChange={(value) => setDialogTab(value === 'appearance' ? 'appearance' : 'basic')}
             className="w-full"
           >
-            <TabsList className="grid w-full grid-cols-2">
+            <TabsList className="grid w-full grid-cols-2" size="sm">
               <TabsTrigger value="basic">基础与凭据</TabsTrigger>
               <TabsTrigger value="appearance">书本外观</TabsTrigger>
             </TabsList>
 
-            <TabsContent value="basic" className="mt-4 space-y-4">
+            <TabsContent value="basic" className="mt-3 space-y-3.5">
               <div className="space-y-1.5">
                 <Label htmlFor="wechat-account-avatar">头像（网页链接，可选）</Label>
-                <AvatarView url={avatarUrl.trim()} className="size-20 rounded-lg" />
-                {/* 链接往往很长：多行文本域自动折行、随内容长高（默认一行高，与普通输入框等高）；
-                    网址里不该有空白，粘贴夹带的换行与空格直接去掉 */}
+                <AvatarView url={avatarUrl.trim()} className="size-16 rounded-xl ring-1 ring-border" />
                 <Textarea
                   id="wechat-account-avatar"
                   value={avatarUrl}
@@ -702,9 +761,11 @@ const WechatSettings = () => {
                   spellCheck={false}
                   autoComplete="off"
                   rows={1}
-                  className="min-h-9 py-[7px] font-mono text-sm"
+                  className="min-h-9 py-1.5 font-mono text-xs"
                 />
-                {isAvatarInvalid && <p className="text-xs text-destructive">仅支持 http/https 网页链接</p>}
+                {isAvatarInvalid && (
+                  <p className="text-xs text-error-foreground">仅支持 http/https 网页链接</p>
+                )}
               </div>
               <div className="space-y-1.5">
                 <Label htmlFor="wechat-account-name">账号名称</Label>
@@ -724,37 +785,45 @@ const WechatSettings = () => {
                   placeholder="wx 开头的 AppID"
                   spellCheck={false}
                   autoComplete="off"
-                  className="font-mono text-sm"
+                  className="font-mono"
                 />
               </div>
               <div className="space-y-1.5">
                 <Label htmlFor="wechat-secret">AppSecret（应用密钥）</Label>
-                <div className="relative">
+                {isEditing ? (
                   <Input
                     id="wechat-secret"
-                    type={!isEditing && isShowSecret ? 'text' : 'password'}
+                    type="password"
                     value={appSecret}
                     onChange={(event) => setAppSecret(event.target.value)}
-                    placeholder={
-                      isEditing
-                        ? '留空保持原密钥不变，输入新密钥将覆盖'
-                        : '32 位密钥，仅在微信开发者平台可见'
-                    }
+                    placeholder="留空保持原密钥不变，输入新密钥将覆盖"
                     spellCheck={false}
                     autoComplete="new-password"
-                    className={isEditing ? 'font-mono text-sm' : 'pr-10 font-mono text-sm'}
+                    className="font-mono"
                   />
-                  {!isEditing && (
-                    <button
-                      type="button"
-                      onClick={() => setIsShowSecret(!isShowSecret)}
-                      aria-label={isShowSecret ? '隐藏密钥' : '显示密钥'}
-                      className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground transition-colors hover:text-foreground"
-                    >
-                      {isShowSecret ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
-                    </button>
-                  )}
-                </div>
+                ) : (
+                  <InputGroup>
+                    <InputGroupInput
+                      id="wechat-secret"
+                      type={isShowSecret ? 'text' : 'password'}
+                      value={appSecret}
+                      onChange={(event) => setAppSecret(event.target.value)}
+                      placeholder="32 位密钥，仅在微信开发者平台可见"
+                      spellCheck={false}
+                      autoComplete="new-password"
+                      className="font-mono"
+                    />
+                    <InputGroupAddon align="inline-end">
+                      <InputGroupButton
+                        size="icon-xs"
+                        aria-label={isShowSecret ? '隐藏密钥' : '显示密钥'}
+                        onClick={() => setIsShowSecret(!isShowSecret)}
+                      >
+                        {isShowSecret ? <EyeOff /> : <Eye />}
+                      </InputGroupButton>
+                    </InputGroupAddon>
+                  </InputGroup>
+                )}
                 {isEditing && (
                   <p className="text-[11px] text-muted-foreground">
                     原密钥已锁定不可查看；若需更换，直接粘贴新密钥并验证保存
@@ -763,8 +832,7 @@ const WechatSettings = () => {
               </div>
             </TabsContent>
 
-            <TabsContent value="appearance" className="mt-4 space-y-5">
-              {/* 顶部居中实时书本预览舞台（125×155 竖版比例：上头像 + 封面下小篇数 + 书底展台铭牌） */}
+            <TabsContent value="appearance" className="mt-3 space-y-4">
               <div className="flex items-center justify-center rounded-xl border border-border/70 bg-muted/30 pt-5 pb-12">
                 <BookCard
                   variant="account"
@@ -780,7 +848,6 @@ const WechatSettings = () => {
                 />
               </div>
 
-              {/* 配色预设：6 套干净双色小书色块 */}
               <div className="space-y-2">
                 <Label className="text-xs text-muted-foreground">快捷配色</Label>
                 <div className="grid grid-cols-6 gap-2.5 pt-0.5">
@@ -796,25 +863,31 @@ const WechatSettings = () => {
                         type="button"
                         onClick={() => applyPreset(preset)}
                         title={preset.label}
-                        className="group flex flex-col items-center gap-1.5 cursor-pointer outline-none"
+                        className="group flex cursor-pointer flex-col items-center gap-1.5 outline-none"
                       >
                         <span
-                          className={`flex h-10 w-8 overflow-hidden rounded-[5px] border border-black/10 shadow-xs transition-all duration-200 group-hover:-translate-y-0.5 group-hover:shadow-sm ${
+                          className={`flex h-10 w-8 overflow-hidden rounded-[5px] border border-border shadow-xs transition-all duration-200 group-hover:-translate-y-0.5 ${
                             isActive ? 'ring-2 ring-primary ring-offset-2 ring-offset-background' : ''
                           }`}
                         >
                           <span
                             className="h-full w-2 shrink-0"
-                            style={{ background: `linear-gradient(to bottom, ${preset.spine[0]}, ${preset.spine[1]})` }}
+                            style={{
+                              background: `linear-gradient(to bottom, ${preset.spine[0]}, ${preset.spine[1]})`,
+                            }}
                           />
                           <span
                             className="h-full flex-1"
-                            style={{ background: `linear-gradient(to bottom right, ${preset.cover[0]}, ${preset.cover[1]})` }}
+                            style={{
+                              background: `linear-gradient(to bottom right, ${preset.cover[0]}, ${preset.cover[1]})`,
+                            }}
                           />
                         </span>
                         <span
                           className={`text-[11px] leading-none transition-colors ${
-                            isActive ? 'font-medium text-foreground' : 'text-muted-foreground group-hover:text-foreground'
+                            isActive
+                              ? 'font-medium text-foreground'
+                              : 'text-muted-foreground group-hover:text-foreground'
                           }`}
                         >
                           {preset.label}
@@ -825,14 +898,15 @@ const WechatSettings = () => {
                 </div>
               </div>
 
-              {/* 4 个自定义颜色：复用全站共享 ExPubColorPicker */}
               <div className="space-y-2.5">
                 <div className="space-y-1.5">
                   <div className="flex items-center justify-between">
                     <Label className="text-xs text-muted-foreground">书脊渐变</Label>
                     <span
-                      className="h-2 w-14 rounded-full border border-black/10"
-                      style={{ background: `linear-gradient(to right, ${resolvedSpine[0]}, ${resolvedSpine[1]})` }}
+                      className="h-2 w-14 rounded-full border border-border"
+                      style={{
+                        background: `linear-gradient(to right, ${resolvedSpine[0]}, ${resolvedSpine[1]})`,
+                      }}
                     />
                   </div>
                   <div className="grid grid-cols-2 gap-2">
@@ -840,7 +914,7 @@ const WechatSettings = () => {
                       modal
                       align="center"
                       sideOffset={8}
-                      contentClassName="z-[60] pointer-events-auto"
+                      contentClassName="z-80 pointer-events-auto"
                       label="上色"
                       title="书脊上色"
                       value={spineTop}
@@ -851,7 +925,7 @@ const WechatSettings = () => {
                       modal
                       align="center"
                       sideOffset={8}
-                      contentClassName="z-[60] pointer-events-auto"
+                      contentClassName="z-80 pointer-events-auto"
                       label="下色"
                       title="书脊下色"
                       value={spineBottom}
@@ -865,8 +939,10 @@ const WechatSettings = () => {
                   <div className="flex items-center justify-between">
                     <Label className="text-xs text-muted-foreground">封面渐变</Label>
                     <span
-                      className="h-2 w-14 rounded-full border border-black/10"
-                      style={{ background: `linear-gradient(to right, ${resolvedCover[0]}, ${resolvedCover[1]})` }}
+                      className="h-2 w-14 rounded-full border border-border"
+                      style={{
+                        background: `linear-gradient(to right, ${resolvedCover[0]}, ${resolvedCover[1]})`,
+                      }}
                     />
                   </div>
                   <div className="grid grid-cols-2 gap-2">
@@ -874,7 +950,7 @@ const WechatSettings = () => {
                       modal
                       align="center"
                       sideOffset={8}
-                      contentClassName="z-[60] pointer-events-auto"
+                      contentClassName="z-80 pointer-events-auto"
                       label="左上"
                       title="封面左上色"
                       value={coverStart}
@@ -885,7 +961,7 @@ const WechatSettings = () => {
                       modal
                       align="center"
                       sideOffset={8}
-                      contentClassName="z-[60] pointer-events-auto"
+                      contentClassName="z-80 pointer-events-auto"
                       label="右下"
                       title="封面右下色"
                       value={coverEnd}
@@ -896,15 +972,12 @@ const WechatSettings = () => {
                 </div>
               </div>
 
-              {/* 封面头像圆角：shadcn Slider + 实时刻度 */}
               <div className="space-y-2.5">
                 <div className="flex items-center justify-between">
                   <Label className="text-xs text-muted-foreground">封面头像圆角</Label>
-                  <div className="flex items-center gap-1.5">
-                    <span className="font-mono text-xs text-foreground">
-                      {avatarRadiusPx >= MAX_AVATAR_RADIUS_PX ? '圆形 (50%)' : `${avatarRadiusPx}px`}
-                    </span>
-                  </div>
+                  <span className="font-mono text-xs text-foreground tabular-nums">
+                    {avatarRadiusPx >= MAX_AVATAR_RADIUS_PX ? '圆形 (50%)' : `${avatarRadiusPx}px`}
+                  </span>
                 </div>
                 <Slider
                   value={[avatarRadiusPx]}
@@ -914,13 +987,25 @@ const WechatSettings = () => {
                   step={1}
                 />
                 <div className="flex items-center justify-between text-[10px] text-muted-foreground/80 select-none">
-                  <button type="button" onClick={() => setAvatarRadiusPx(0)} className="cursor-pointer hover:text-foreground">
+                  <button
+                    type="button"
+                    onClick={() => setAvatarRadiusPx(0)}
+                    className="cursor-pointer hover:text-foreground"
+                  >
                     直角
                   </button>
-                  <button type="button" onClick={() => setAvatarRadiusPx(12)} className="cursor-pointer hover:text-foreground">
+                  <button
+                    type="button"
+                    onClick={() => setAvatarRadiusPx(12)}
+                    className="cursor-pointer hover:text-foreground"
+                  >
                     标准
                   </button>
-                  <button type="button" onClick={() => setAvatarRadiusPx(MAX_AVATAR_RADIUS_PX)} className="cursor-pointer hover:text-foreground">
+                  <button
+                    type="button"
+                    onClick={() => setAvatarRadiusPx(MAX_AVATAR_RADIUS_PX)}
+                    className="cursor-pointer hover:text-foreground"
+                  >
                     圆形
                   </button>
                 </div>
@@ -930,17 +1015,21 @@ const WechatSettings = () => {
 
           {isNotNil(verifyError) && <VerifyErrorCard failure={verifyError} />}
           <DialogFooter>
-            <Button variant="outline" onClick={() => handleDialogOpenChange(false)}>
+            <Button size="sm" variant="outline" onClick={() => handleDialogOpenChange(false)}>
               取消
             </Button>
-            <Button onClick={() => void submit()} disabled={!isFormReady || isAvatarInvalid || isVerifying}>
+            <Button
+              size="sm"
+              onClick={() => void submit()}
+              disabled={!isFormReady || isAvatarInvalid || isVerifying}
+            >
               {isVerifying ? <Loader2 className="size-3.5 animate-spin" /> : <Plus className="size-3.5" />}
               {isVerifying ? '验证中…' : isEditing ? '保存修改' : '添加并验证'}
             </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </section>
+    </PageContainer>
   )
 }
 

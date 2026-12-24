@@ -1,54 +1,52 @@
-import React, { useState } from 'react';
-import { Card, CardContent, CardHeader, CardTitle } from '@shadcn/components/ui/card';
-import { Button } from '@shadcn/components/ui/button';
-import { Label } from '@shadcn/components/ui/label';
-import { Slider } from '@shadcn/components/ui/slider';
-import { Input } from '@shadcn/components/ui/input';
-import { Popover, PopoverContent, PopoverTrigger } from '@shadcn/components/ui/popover';
-import { RgbaColorPicker } from 'react-colorful';
-import { Copy, Check } from 'lucide-react';
-import { useAtomValue } from 'jotai';
-import { shadowConfigAtom } from '../store/useShadowStore';
-import { generateCSSCode, parseColorString } from '../utils/shadowUtils';
-import type { ColorFormat } from '../utils/shadowUtils';
+import React, { useState } from 'react'
+import { useAtomValue } from 'jotai'
+import { Check, Copy } from 'lucide-react'
+import { RgbaColorPicker } from 'react-colorful'
+import { Badge } from '@shadcn/components/ui/badge.tsx'
+import { Button } from '@shadcn/components/ui/button.tsx'
+import { Card, CardAction, CardContent, CardHeader, CardTitle } from '@shadcn/components/ui/card.tsx'
+import { Popover, PopoverContent, PopoverTrigger } from '@shadcn/components/ui/popover.tsx'
+import { Slider } from '@shadcn/components/ui/slider.tsx'
+import { ToolbarRow } from '@shadcn/components/ui/toolbar-row.tsx'
+import { shadowConfigAtom } from '../store/useShadowStore'
+import { generateCSSCode, parseColorString, type ColorFormat } from '../utils/shadowUtils'
 
 interface ShadowPreviewProps {
-  colorFormat: ColorFormat;
+  colorFormat: ColorFormat
 }
 
 const ShadowPreview: React.FC<ShadowPreviewProps> = ({ colorFormat }) => {
-  const config = useAtomValue(shadowConfigAtom);
-  const [isCopied, setIsCopied] = useState(false);
+  const config = useAtomValue(shadowConfigAtom)
+  const [isCopied, setIsCopied] = useState(false)
+  const [previewSize, setPreviewSize] = useState(150)
+  const [previewBorderRadius, setPreviewBorderRadius] = useState(12)
+  const [previewBgColor, setPreviewBgColor] = useState('rgba(245, 245, 244, 1)')
+  const [isBgColorPopoverOpen, setIsBgColorPopoverOpen] = useState(false)
 
-  const [previewSize, setPreviewSize] = useState(150);
-  const [previewBorderRadius, setPreviewBorderRadius] = useState(8);
-  const [previewBgColor, setPreviewBgColor] = useState('rgba(245, 245, 244, 1)');
-  const [isBgColorPopoverOpen, setIsBgColorPopoverOpen] = useState(false);
-
-  const cssCode = generateCSSCode(config, colorFormat);
+  const cssCode = generateCSSCode(config, colorFormat)
 
   const handleCopy = async () => {
     try {
-      await navigator.clipboard.writeText(cssCode);
-      setIsCopied(true);
-      setTimeout(() => setIsCopied(false), 2000);
+      await navigator.clipboard.writeText(cssCode)
+      setIsCopied(true)
+      setTimeout(() => setIsCopied(false), 2000)
     } catch (error) {
-      console.error('复制失败:', error);
+      console.error('复制失败:', error)
     }
-  };
+  }
 
   const handleBgColorChange = (color: { r: number; g: number; b: number; a: number }) => {
-    setPreviewBgColor(`rgba(${color.r}, ${color.g}, ${color.b}, ${color.a})`);
-  };
+    setPreviewBgColor(`rgba(${color.r}, ${color.g}, ${color.b}, ${color.a})`)
+  }
 
   const getBgRgbaObject = (colorStr: string) => {
     try {
-      const parsed = parseColorString(colorStr);
-      return { r: parsed.r, g: parsed.g, b: parsed.b, a: parsed.a };
+      const parsed = parseColorString(colorStr)
+      return { r: parsed.r, g: parsed.g, b: parsed.b, a: parsed.a }
     } catch {
-      return { r: 245, g: 245, b: 244, a: 1 };
+      return { r: 245, g: 245, b: 244, a: 1 }
     }
-  };
+  }
 
   const previewStyle: React.CSSProperties = {
     width: `${previewSize}px`,
@@ -57,108 +55,118 @@ const ShadowPreview: React.FC<ShadowPreviewProps> = ({ colorFormat }) => {
     borderRadius: `${previewBorderRadius}px`,
     ...(config.type === 'box-shadow'
       ? {
-          boxShadow: `${config.isInset ? 'inset ' : ''}${config.offsetX}px ${config.offsetY}px ${config.blur}px ${config.spread}px ${config.color}`
+          boxShadow: `${config.isInset ? 'inset ' : ''}${config.offsetX}px ${config.offsetY}px ${config.blur}px ${config.spread}px ${config.color}`,
         }
       : {
-          filter: `drop-shadow(${config.offsetX}px ${config.offsetY}px ${config.blur}px ${config.color})`
-        })
-  };
+          filter: `drop-shadow(${config.offsetX}px ${config.offsetY}px ${config.blur}px ${config.color})`,
+        }),
+  }
 
   return (
-    <div className="space-y-3">
-      {/* 预览区域 */}
-      <Card>
-        <CardHeader className="pb-2">
-          <div className="flex items-center justify-between">
-            <CardTitle className="text-base">阴影预览</CardTitle>
-            <span className="text-xs text-muted-foreground font-mono">
-              {config.type === 'box-shadow' ? 'box-shadow' : 'filter: drop-shadow'}
+    <Card>
+      <CardHeader>
+        <CardTitle>画布预览与生成代码</CardTitle>
+        <CardAction>
+          <Badge variant="outline" className="font-mono">
+            {config.type === 'box-shadow' ? 'box-shadow' : 'filter: drop-shadow'}
+          </Badge>
+        </CardAction>
+      </CardHeader>
+
+      <CardContent className="space-y-3.5">
+        {/* 预览画布 */}
+        <div
+          className="relative flex h-[380px] w-full items-center justify-center overflow-hidden rounded-xl border border-border/80"
+          style={{ backgroundColor: previewBgColor }}
+        >
+          <div style={previewStyle} />
+        </div>
+
+        {/* 画布控制条：锁定 28px (`xs`) 高密度对齐 */}
+        <ToolbarRow size="xs" className="flex-nowrap rounded-lg border border-border/70 bg-muted/35 px-2.5 py-1.5">
+          <Popover open={isBgColorPopoverOpen} onOpenChange={setIsBgColorPopoverOpen}>
+            <PopoverTrigger asChild>
+              <button
+                type="button"
+                className="flex items-center gap-1.5 text-xs text-muted-foreground outline-none hover:text-foreground"
+                title="画布底色"
+              >
+                <span
+                  className="size-5 shrink-0 rounded border border-border shadow-xs"
+                  style={{ backgroundColor: previewBgColor }}
+                />
+                <span className="hidden sm:inline">底色</span>
+              </button>
+            </PopoverTrigger>
+            <PopoverContent className="w-auto p-3" align="start" side="bottom">
+              <RgbaColorPicker
+                color={getBgRgbaObject(previewBgColor)}
+                onChange={handleBgColorChange}
+                style={{ width: '180px' }}
+              />
+            </PopoverContent>
+          </Popover>
+
+          <div className="h-3.5 w-px bg-border" />
+
+          <div className="flex min-w-0 flex-1 items-center gap-2">
+            <span className="shrink-0 text-xs text-muted-foreground">尺寸</span>
+            <Slider
+              value={[previewSize]}
+              onValueChange={([v]) => setPreviewSize(v)}
+              min={50}
+              max={250}
+              step={10}
+              className="flex-1"
+            />
+            <span className="w-9 shrink-0 text-right font-mono text-[11px] text-muted-foreground tabular-nums">
+              {previewSize}px
             </span>
           </div>
-        </CardHeader>
-        <CardContent className="space-y-3">
-          {/* 预览方块 */}
-          <div
-            className="w-full h-[400px] rounded-xl flex items-center justify-center relative overflow-hidden"
-            style={{ backgroundColor: previewBgColor }}
-          >
-            <div style={previewStyle} />
+
+          <div className="h-3.5 w-px bg-border" />
+
+          <div className="flex min-w-0 flex-1 items-center gap-2">
+            <span className="shrink-0 text-xs text-muted-foreground">圆角</span>
+            <Slider
+              value={[previewBorderRadius]}
+              onValueChange={([v]) => setPreviewBorderRadius(v)}
+              min={0}
+              max={125}
+              step={1}
+              className="flex-1"
+            />
+            <span className="w-9 shrink-0 text-right font-mono text-[11px] text-muted-foreground tabular-nums">
+              {previewBorderRadius}px
+            </span>
           </div>
+        </ToolbarRow>
 
-          {/* 紧凑控制条 */}
-          <div className="flex items-center gap-3 px-1">
-            {/* 背景颜色 */}
-            <Popover open={isBgColorPopoverOpen} onOpenChange={setIsBgColorPopoverOpen}>
-              <PopoverTrigger asChild>
-                <button
-                  className="w-6 h-6 rounded-md border border-border/60 flex-shrink-0 cursor-pointer hover:ring-2 hover:ring-primary/30 transition-all"
-                  style={{ backgroundColor: previewBgColor }}
-                  title="背景颜色"
-                />
-              </PopoverTrigger>
-              <PopoverContent className="w-auto p-3" align="start" side="bottom">
-                <RgbaColorPicker
-                  color={getBgRgbaObject(previewBgColor)}
-                  onChange={handleBgColorChange}
-                  style={{ width: '180px' }}
-                />
-              </PopoverContent>
-            </Popover>
-
-            <div className="w-px h-4 bg-border/50" />
-
-            {/* 方块大小 */}
-            <div className="flex items-center gap-1.5 flex-1 min-w-0">
-              <span className="text-[11px] text-muted-foreground">大小</span>
-              <Slider
-                value={[previewSize]}
-                onValueChange={([v]) => setPreviewSize(v)}
-                min={50} max={250} step={10}
-                className="flex-1"
-              />
-              <span className="text-[11px] text-muted-foreground w-7 text-right tabular-nums">{previewSize}</span>
-            </div>
-
-            <div className="w-px h-4 bg-border/50" />
-
-            {/* 圆角 */}
-            <div className="flex items-center gap-1.5 flex-1 min-w-0">
-              <span className="text-[11px] text-muted-foreground">圆角</span>
-              <Slider
-                value={[previewBorderRadius]}
-                onValueChange={([v]) => setPreviewBorderRadius(v)}
-                min={0} max={125} step={1}
-                className="flex-1"
-              />
-              <span className="text-[11px] text-muted-foreground w-7 text-right tabular-nums">{previewBorderRadius}</span>
-            </div>
+        {/* 代码输出块 */}
+        <div className="space-y-1.5">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-medium text-muted-foreground">输出结果</span>
+            <Button size="xs" variant="outline" onClick={() => void handleCopy()}>
+              {isCopied ? (
+                <>
+                  <Check className="size-3 text-success-foreground" />
+                  已复制
+                </>
+              ) : (
+                <>
+                  <Copy className="size-3" />
+                  复制代码
+                </>
+              )}
+            </Button>
           </div>
-
-          {/* CSS 代码 */}
-          <div className="space-y-1.5">
-            <div className="flex items-center justify-between">
-              <Label className="text-xs text-muted-foreground">CSS 代码</Label>
-              <Button
-                size="sm"
-                variant="ghost"
-                onClick={handleCopy}
-                className="h-6 px-2 gap-1 text-xs"
-              >
-                {isCopied ? (
-                  <><Check className="w-3 h-3" />已复制</>
-                ) : (
-                  <><Copy className="w-3 h-3" />复制</>
-                )}
-              </Button>
-            </div>
-            <div className="bg-muted/40 rounded-lg px-3 py-2.5 font-mono text-xs leading-relaxed">
-              <code className="text-foreground break-all">{cssCode}</code>
-            </div>
+          <div className="rounded-lg border border-input bg-control px-3 py-2.5 font-mono text-xs leading-relaxed">
+            <code className="break-all text-foreground">{cssCode}</code>
           </div>
-        </CardContent>
-      </Card>
-    </div>
-  );
-};
+        </div>
+      </CardContent>
+    </Card>
+  )
+}
 
-export default ShadowPreview;
+export default ShadowPreview

@@ -64,7 +64,7 @@ const SvgReactConverter: React.FC = () => {
   };
 
   return (
-    <div className="w-full px-4 pb-4 pt-0" style={{ height: 'calc(100vh - var(--navigation-height, 60px))' }}>
+    <div className="w-full px-4 pb-4 pt-3" style={{ height: 'calc(100vh - var(--navigation-height, 60px))' }}>
       <div className="w-full h-full max-w-[1600px] mx-auto flex flex-col gap-4">
         {/* 三栏主体布局 */}
         <div className="grid grid-cols-1 xl:grid-cols-11 gap-3 h-full overflow-hidden">

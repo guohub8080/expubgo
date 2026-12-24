@@ -4,11 +4,17 @@
  * - restrict：限定可选的 category（如代码字体只列 monospace + CJK 兜底）
  * - followValue / followLabel：提供「跟随」语义的默认项（传 null 则不显示该项）
  * - systemValue：提供「系统默认」退出项
- * - 选中非系统/follow 的值时，值本身就是 webfont kit 注册表的 family key，
- *   懒加载由套件 webfont settings 自动完成
+ * - 自动标注可变字体（VF 及可变轴数量）与静态字体
  */
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@shadcn/components/ui/select.tsx'
-import { defaultTo } from 'es-toolkit/compat'
+import { defaultTo, isArray } from 'es-toolkit/compat'
+import { isNotNil } from 'es-toolkit/predicate'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@shadcn/components/ui/select.tsx'
 import { webfont } from '@dev/siteWebfont.ts'
 
 interface FontSelectProps {
@@ -27,13 +33,26 @@ interface FontSelectProps {
   systemLabel?: string
 }
 
-export function FontSelect({ value, onChange, placeholder, restrict, isExcludeChinese, followValue, followLabel, systemValue, systemLabel }: FontSelectProps) {
-  // 选项平铺：按目录顺序直接列出，不做分组；restrict/isExcludeChinese 的过滤规则不变
-  const fonts = webfont.catalogByCategory()
-    .map((g) => ({ ...g, fonts: isExcludeChinese ? g.fonts.filter((f) => !f.meta.isChineseCovered) : g.fonts }))
+export function FontSelect({
+  value,
+  onChange,
+  placeholder,
+  restrict,
+  isExcludeChinese,
+  followValue,
+  followLabel,
+  systemValue,
+  systemLabel,
+}: FontSelectProps) {
+  const fonts = webfont
+    .catalogByCategory()
+    .map((g) => ({
+      ...g,
+      fonts: isExcludeChinese ? g.fonts.filter((f) => !f.meta.isChineseCovered) : g.fonts,
+    }))
     .filter((g) => {
       if (g.fonts.length === 0) return false
-      if (!restrict) return true
+      if (!isNotNil(restrict)) return true
       return restrict.some((r) => (r.endsWith('-') ? g.key.startsWith(r) : g.key === r))
     })
     .flatMap((g) => g.fonts)
@@ -43,7 +62,6 @@ export function FontSelect({ value, onChange, placeholder, restrict, isExcludeCh
     else onChange(v)
   }
 
-  // 显示值归一：null → follow/system 的占位（Select 需要非空 value 才显示）
   const display = defaultTo(value, defaultTo(followValue, defaultTo(systemValue, 'none')))
 
   return (
@@ -52,14 +70,27 @@ export function FontSelect({ value, onChange, placeholder, restrict, isExcludeCh
         <SelectValue placeholder={placeholder} />
       </SelectTrigger>
       <SelectContent>
-        {followValue && <SelectItem value={followValue}>{defaultTo(followLabel, '跟随')}</SelectItem>}
-        {fonts.map(({ family, meta }) => (
-          <SelectItem key={family} value={family}>
-            {meta.label}
-            {meta.kind === 'vf' ? '' : '（静态）'}
-          </SelectItem>
-        ))}
-        {systemValue && <SelectItem value={systemValue}>{defaultTo(systemLabel, '系统默认')}</SelectItem>}
+        {isNotNil(followValue) && (
+          <SelectItem value={followValue}>{defaultTo(followLabel, '跟随')}</SelectItem>
+        )}
+        {fonts.map(({ family, meta }) => {
+          const axisCount = isArray(meta.axes) ? meta.axes.length : 0
+          const kindSuffix =
+            meta.kind === 'vf'
+              ? axisCount > 1
+                ? ` · VF ${axisCount}轴`
+                : ' · VF'
+              : '（静态）'
+          return (
+            <SelectItem key={family} value={family}>
+              {meta.label}
+              {kindSuffix}
+            </SelectItem>
+          )
+        })}
+        {isNotNil(systemValue) && (
+          <SelectItem value={systemValue}>{defaultTo(systemLabel, '系统默认')}</SelectItem>
+        )}
       </SelectContent>
     </Select>
   )

@@ -1,8 +1,6 @@
 import { useAtomValue, useSetAtom } from 'jotai'
-import { Button } from '@shadcn/components/ui/button.tsx'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardAction } from '@shadcn/components/ui/card.tsx'
+import { SettingRow, SettingSection } from '@shadcn/components/ui/setting-section.tsx'
 import { Switch } from '@shadcn/components/ui/switch.tsx'
-import { Label } from '@shadcn/components/ui/label.tsx'
 import {
   isSideListShowCoverAtom,
   isSideListShowTagAtom,
@@ -12,7 +10,7 @@ import {
   isSideListStampDetailAtom,
 } from '@apps/ArticleViewer/store/useArticleViewerStore'
 
-/** 重置默认值（全 true），与 defaultValues 模式一致——单一出处 */
+/** 重置默认值，单一出处 */
 const SIDE_LIST_DEFAULTS = {
   cover: true,
   tag: false,
@@ -23,9 +21,8 @@ const SIDE_LIST_DEFAULTS = {
 }
 
 /**
- * Settings「文章列表」卡片：SideList 卡片各元素（封面/标签/时间/作者/副标题）的显示开关。
- * 开关为持久化 atom（pub-editor.sideList*），SideList 的 ArticleItem 直接订阅；
- * 结构对齐书籍设置卡片（head 同款 + CardAction 重置按钮）。
+ * Settings「文章列表」设置分区：SideList 卡片各元素（封面/标签/时间/作者/副标题）的显示开关。
+ * 采用双层描边 SettingSection + 水平对齐 SettingRow，右上重置动作统一为克制的 ghost 恢复默认按钮。
  */
 export default function SideListSettings() {
   const isShowCover = useAtomValue(isSideListShowCoverAtom)
@@ -42,12 +39,52 @@ export default function SideListSettings() {
   const setStampDetail = useSetAtom(isSideListStampDetailAtom)
 
   const rows = [
-    { id: 'side-list-show-cover', label: '显示封面', desc: '文章卡片顶部的封面缩略图', value: isShowCover, set: setIsShowCover },
-    { id: 'side-list-show-tag', label: '显示标签', desc: '卡片标题下方的标签徽章', value: isShowTag, set: setIsShowTag },
-    { id: 'side-list-show-stamp', label: '显示时间', desc: '文章的发布日期与星期', value: isShowStamp, set: setIsShowStamp },
-    ...(isShowStamp ? [{ id: 'side-list-show-stamp-detail', label: '精确到秒', desc: '时间从日期扩展为日期 + 时刻', value: isShowStampDetail, set: setStampDetail }] : []),
-    { id: 'side-list-show-author', label: '显示作者', desc: '卡片底部时间上方的作者名', value: isShowAuthor, set: setIsShowAuthor },
-    { id: 'side-list-show-subtitle', label: '显示副标题', desc: '标题下方的一句话摘要（仅影响「微信文章预览」页面）', value: isShowSubtitle, set: setIsShowSubtitle },
+    {
+      id: 'side-list-show-cover',
+      label: '显示封面',
+      desc: '文章卡片顶部的封面缩略图',
+      isChecked: isShowCover,
+      set: setIsShowCover,
+    },
+    {
+      id: 'side-list-show-tag',
+      label: '显示标签',
+      desc: '卡片标题下方的分类标签徽章',
+      isChecked: isShowTag,
+      set: setIsShowTag,
+    },
+    {
+      id: 'side-list-show-stamp',
+      label: '显示时间',
+      desc: '文章的发布日期与星期',
+      isChecked: isShowStamp,
+      set: setIsShowStamp,
+    },
+    ...(isShowStamp
+      ? [
+          {
+            id: 'side-list-show-stamp-detail',
+            label: '时间精确到秒',
+            desc: '将时间戳从日期扩展为完整日期 + 时刻',
+            isChecked: isShowStampDetail,
+            set: setStampDetail,
+          },
+        ]
+      : []),
+    {
+      id: 'side-list-show-author',
+      label: '显示作者',
+      desc: '卡片底部时间上方的作者署名',
+      isChecked: isShowAuthor,
+      set: setIsShowAuthor,
+    },
+    {
+      id: 'side-list-show-subtitle',
+      label: '显示副标题',
+      desc: '标题下方的一句话摘要（仅影响「微信文章预览」页面）',
+      isChecked: isShowSubtitle,
+      set: setIsShowSubtitle,
+    },
   ]
 
   const resetAll = () => {
@@ -60,35 +97,21 @@ export default function SideListSettings() {
   }
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="text-xl">文章列表配置</CardTitle>
-        <CardDescription>
-          控制「微信文章预览」列表卡片的元素显示
-        </CardDescription>
-        <CardAction>
-          <Button
-            variant="destructive"
-            size="sm"
-            onClick={resetAll}
-          >
-            重置
-          </Button>
-        </CardAction>
-      </CardHeader>
-      <CardContent>
-        <div className="space-y-4">
-          {rows.map((row) => (
-            <div key={row.id} className="flex items-start justify-between gap-4">
-              <Label htmlFor={row.id} className="cursor-pointer leading-snug">
-                {row.label}
-                <span className="mt-1 block text-[11px] font-normal leading-relaxed text-muted-foreground/70">{row.desc}</span>
-              </Label>
-              <Switch id={row.id} checked={row.value} onCheckedChange={(v) => row.set(v)} />
-            </div>
-          ))}
-        </div>
-      </CardContent>
-    </Card>
+    <SettingSection
+      title="文章列表显示"
+      description="控制「微信文章预览」侧栏列表卡片的元素显示"
+      onReset={resetAll}
+    >
+      {rows.map((row) => (
+        <SettingRow key={row.id} label={row.label} description={row.desc}>
+          <Switch
+            id={row.id}
+            aria-label={row.label}
+            checked={row.isChecked}
+            onCheckedChange={(nextChecked) => row.set(nextChecked)}
+          />
+        </SettingRow>
+      ))}
+    </SettingSection>
   )
 }

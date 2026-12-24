@@ -2,23 +2,24 @@
 /**
  * 从素材库里挑一张图（草稿箱配封面、编排稿选封面、封面制作都用它）：图片素材铺成格子（排布是公共件 ImageFlow，
  * 与素材库页同一套——每张图按宽高比占几格、整张显示不裁；2026-12-08 站长：「素材库和 modal 里的素材库都是一样的」），点一张就是选中。
- * 缩略图区不限高（站长：「modal 里的素材库不需要再限定高度，否则在 modal 里本身就有滚动条结果再来一条就特难看了」）：弹窗自己会滚。
- * 翻页看：一页就是接口的一页（20 条，最新在前），页码、上一页 / 下一页、跳页都在下面的分页器上（输进页码就跳）；
- * 看到哪一页就悄悄把下一页（连缩略图）备好，翻过去不用等；取过的页记在内存里，翻回去不再请求。
- * 按文件名找：官方没有按名称搜素材的接口，找的时候把所有页翻一遍、自己筛，边找边出结果，结果在内存里分页。
- * 只在展开时挂着：不展开不发请求；换账号清掉重来，旧账号在路上的响应一律不收。
- * 缩略图走图床的缩略变体（materialThumbUrlOf），取不到退回原图；排布要先知道每张图多宽，没量够之前先画骨架。
- * 图片地址不能带来源（带了只给占位图），所以显式写 no-referrer。
+ * 缩略图区不限高：弹窗自己会滚。
  */
 import { useEffect, useRef, useState } from 'react'
-import { CornerDownLeft, FileStack, ImageOff, Loader2, RefreshCw, Search, X } from 'lucide-react'
+import { CornerDownLeft, FileStack, ImageOff, Loader2, RefreshCw } from 'lucide-react'
 import { clamp } from 'es-toolkit/compat'
 import { isNil, isNotNil } from 'es-toolkit/predicate'
 import { Button } from '@shadcn/components/ui/button.tsx'
 import { Input } from '@shadcn/components/ui/input.tsx'
 import {
-  Pagination, PaginationContent, PaginationEllipsis, PaginationItem, PaginationLink, PaginationNext, PaginationPrevious,
+  Pagination,
+  PaginationContent,
+  PaginationEllipsis,
+  PaginationItem,
+  PaginationLink,
+  PaginationNext,
+  PaginationPrevious,
 } from '@shadcn/components/ui/pagination.tsx'
+import { SearchInput, ToolbarRow } from '@shadcn/components/ui/toolbar-row.tsx'
 import { cn } from '@shadcn/lib/utils.ts'
 import {
   WECHAT_MATERIAL_PAGE_SIZE,
@@ -35,88 +36,83 @@ import { pageCountOf } from '../hooks/useMaterialLibrary'
 import { isMaterialMatch, materialNameOf, materialThumbUrlOf, pagerItems } from '../utils'
 
 interface I_MaterialImagePickerProps {
-  /** 当前的公众号；没有账号时只提示，不发请求 */
   account: I_WechatApiAccount | undefined
-  /** 已经选中的那条（高亮） */
   selectedMediaId: string
   onPick: (item: I_MaterialItem) => void
 }
 
-/** 输入停顿这么久才开始找（边打边找会一串请求） */
 const SEARCH_DEBOUNCE_MS = 200
-/** 跳页时还可能再补一位的数，停这么久再跳 */
 const JUMP_WAIT_MS = 600
 
 type T_LoadedPage = { value: I_MaterialListPage } | { error: I_WechatApiFailure }
 
-/** 平时翻页看的状态：当前这一页 */
 interface I_PickerState {
   status: 'loading' | 'error' | 'ready'
   page: number
   totalPages: number
-  /** 图片素材总数（第一页回来后才有） */
   totalCount: number
   items: I_MaterialItem[]
   failure: I_WechatApiFailure | null
 }
 
-/** 按文件名找的状态：结果与进度 */
 interface I_PickerSearch {
   results: I_MaterialItem[]
-  /** 正在翻页找 */
   isSearching: boolean
-  /** 已经查到第几页 */
   donePages: number
-  /** 没找完就断了（有页取不到）：结果可能不全 */
   isIncomplete: boolean
 }
 
-const INITIAL_STATE: I_PickerState = { status: 'loading', page: 1, totalPages: 1, totalCount: 0, items: [], failure: null }
-const INITIAL_SEARCH: I_PickerSearch = { results: [], isSearching: false, donePages: 0, isIncomplete: false }
+const INITIAL_STATE: I_PickerState = {
+  status: 'loading',
+  page: 1,
+  totalPages: 1,
+  totalCount: 0,
+  items: [],
+  failure: null,
+}
+const INITIAL_SEARCH: I_PickerSearch = {
+  results: [],
+  isSearching: false,
+  donePages: 0,
+  isIncomplete: false,
+}
 
-/** 没有账号时的占位原因（组件里不会走到取数那一步） */
 const NO_ACCOUNT: I_WechatApiFailure = { hint: '还没有添加公众号', ips: [], raw: '' }
 
 const itemKeyOf = (item: I_MaterialItem): string => item.mediaId
 
-/** 没东西可摆时的一句说明 */
 function Note({ text, hint, isError = false }: { text: string; hint?: string; isError?: boolean }) {
   return (
-    <div className="flex flex-col items-center justify-center gap-1 rounded-md border border-dashed py-6 text-center text-muted-foreground">
+    <div className="flex flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-border bg-card/50 py-6 text-center text-muted-foreground">
       <FileStack className="size-6 opacity-60" />
-      <span className={cn('text-xs', isError && 'text-destructive')}>{text}</span>
+      <span className={cn('text-xs', isError && 'text-error-foreground')}>{text}</span>
       {isNotNil(hint) && <span className="text-[11px]">{hint}</span>}
     </div>
   )
 }
 
-export default function MaterialImagePicker({ account, selectedMediaId, onPick }: I_MaterialImagePickerProps) {
+export default function MaterialImagePicker({
+  account,
+  selectedMediaId,
+  onPick,
+}: I_MaterialImagePickerProps) {
   const [state, setState] = useState<I_PickerState>(INITIAL_STATE)
   const [query, setQuery] = useState('')
   const [keyword, setKeyword] = useState('')
   const [search, setSearch] = useState<I_PickerSearch>(INITIAL_SEARCH)
-  /** 搜索结果里正看着第几页（结果在内存里切的页） */
   const [searchPage, setSearchPage] = useState(1)
-  /** 跳页输入框里的字 */
   const [jumpText, setJumpText] = useState('1')
-  /** 还可能再补一位的数：停一下再跳，等的是这个计时器 */
-  const jumpTimerRef = useRef<number | undefined>(undefined)
-  /** 在途的取页请求：页码 → 请求（失败的不留） */
+  const jumpTimerRef = useRef<number | undefined>(void 0)
   const inflightRef = useRef(new Map<number, Promise<T_LoadedPage>>())
-  /** 已经到手的页：页码 → 那一页（翻回去直接摆，不等） */
   const loadedPagesRef = useRef(new Map<number, I_MaterialListPage>())
-  /** 换账号、卸载都换代：旧代号的响应不收 */
   const epochRef = useRef(0)
-  /** 翻页每次换代：连点几下以最后一次为准，路上的页不等 */
   const pageEpochRef = useRef(0)
-  /** 每次找东西一个代号：换词、换账号后，旧的那一轮回来得再晚也不收 */
   const searchEpochRef = useRef(0)
   const accountRef = useRef(account)
   accountRef.current = account
   const stateRef = useRef(state)
   stateRef.current = state
 
-  /** 取某一页：到过手的直接给、在途的等它，都没问接口；失败的从缓存里拿掉，下次重取 */
   const loadPage = (page: number): Promise<T_LoadedPage> => {
     const current = accountRef.current
     if (isNil(current)) return Promise.resolve({ error: NO_ACCOUNT })
@@ -125,9 +121,12 @@ export default function MaterialImagePicker({ account, selectedMediaId, onPick }
     const inflight = inflightRef.current.get(page)
     if (isNotNil(inflight)) return inflight
     const epoch = epochRef.current
-    const request = fetchMaterialList({ account: current, type: 'image', offset: (page - 1) * WECHAT_MATERIAL_PAGE_SIZE }).then((result): T_LoadedPage => {
+    const request = fetchMaterialList({
+      account: current,
+      type: 'image',
+      offset: (page - 1) * WECHAT_MATERIAL_PAGE_SIZE,
+    }).then((result): T_LoadedPage => {
       if ('error' in result) inflightRef.current.delete(page)
-      // 换了账号才回来的不记（换账号那一步已经清过缓存）
       else if (epochRef.current === epoch) loadedPagesRef.current.set(page, result.value)
       return result
     })
@@ -135,20 +134,27 @@ export default function MaterialImagePicker({ account, selectedMediaId, onPick }
     return request
   }
 
-  /** 悄悄把某一页备好（连缩略图一起量了），翻过去不用等；取不到就算了，翻到时再取 */
   const prefetchPage = (page: number) => {
     void loadPage(page).then((result) => {
-      if ('value' in result) prefetchImageRatios(result.value.items.map((item) => materialThumbUrlOf(item.url)))
+      if ('value' in result) {
+        prefetchImageRatios(result.value.items.map((item) => materialThumbUrlOf(item.url)))
+      }
     })
   }
 
-  /** 翻到某一页并摆出来：到过手的立刻摆，没到手的先画骨架。不是末页就顺手把下一页备好 */
   const showPage = (target: number) => {
     const accountEpoch = epochRef.current
     const pageEpoch = (pageEpochRef.current += 1)
     const loaded = loadedPagesRef.current.get(target)
     if (isNotNil(loaded)) {
-      setState({ status: 'ready', page: target, totalPages: pageCountOf(loaded.totalCount), totalCount: loaded.totalCount, items: loaded.items, failure: null })
+      setState({
+        status: 'ready',
+        page: target,
+        totalPages: pageCountOf(loaded.totalCount),
+        totalCount: loaded.totalCount,
+        items: loaded.items,
+        failure: null,
+      })
       if (target < pageCountOf(loaded.totalCount)) prefetchPage(target + 1)
       return
     }
@@ -161,17 +167,22 @@ export default function MaterialImagePicker({ account, selectedMediaId, onPick }
       }
       const { items, totalCount } = result.value
       const totalPages = pageCountOf(totalCount)
-      // 这一页已经不存在了（别处删过素材）：落到最后一页
       if (items.length === 0 && target > totalPages) {
         showPage(totalPages)
         return
       }
-      setState({ status: 'ready', page: target, totalPages, totalCount, items: items.filter((item) => item.url !== ''), failure: null })
+      setState({
+        status: 'ready',
+        page: target,
+        totalPages,
+        totalCount,
+        items: items.filter((item) => item.url !== ''),
+        failure: null,
+      })
       if (target < totalPages) prefetchPage(target + 1)
     })
   }
 
-  /** 搜整个素材库：从第一页翻到最后一页，边找边出结果；中途有页取不到就停在那儿（结果可能不全） */
   const runSearch = async (target: string) => {
     const accountEpoch = epochRef.current
     const searchEpoch = (searchEpochRef.current += 1)
@@ -180,7 +191,6 @@ export default function MaterialImagePicker({ account, selectedMediaId, onPick }
     setSearchPage(1)
     let matched: I_MaterialItem[] = []
     let done = 0
-    // 总页数先按平时看到的估，第一页回来后换成接口给的
     let total = stateRef.current.totalPages
     let isIncomplete = false
     for (let page = 1; ; page += 1) {
@@ -191,7 +201,10 @@ export default function MaterialImagePicker({ account, selectedMediaId, onPick }
         break
       }
       const { items, totalCount } = result.value
-      matched = [...matched, ...items.filter((item) => item.url !== '' && isMaterialMatch(item, target))]
+      matched = [
+        ...matched,
+        ...items.filter((item) => item.url !== '' && isMaterialMatch(item, target)),
+      ]
       total = pageCountOf(totalCount)
       done = page
       setSearch({ results: matched, isSearching: true, donePages: done, isIncomplete: false })
@@ -208,11 +221,13 @@ export default function MaterialImagePicker({ account, selectedMediaId, onPick }
   const totalPages = isSearchMode ? pageCountOf(results.length) : state.totalPages
   const page = isSearchMode ? searchPage : state.page
   const items = isSearchMode
-    ? results.slice((searchPage - 1) * WECHAT_MATERIAL_PAGE_SIZE, searchPage * WECHAT_MATERIAL_PAGE_SIZE)
+    ? results.slice(
+        (searchPage - 1) * WECHAT_MATERIAL_PAGE_SIZE,
+        searchPage * WECHAT_MATERIAL_PAGE_SIZE,
+      )
     : state.items
   const failureText = isNotNil(state.failure) ? state.failure.hint : ''
 
-  // 挂上 / 换账号：清缓存与已经找到的，从第一页看起
   useEffect(() => {
     epochRef.current += 1
     pageEpochRef.current += 1
@@ -228,17 +243,17 @@ export default function MaterialImagePicker({ account, selectedMediaId, onPick }
       epochRef.current += 1
       pageEpochRef.current += 1
     }
-    // showPage 每次渲染都是新的，不进依赖
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [account?.id])
 
-  // 输入停顿一下再把词定下来
   useEffect(() => {
-    const timer = window.setTimeout(() => setKeyword(query.trim().toLowerCase()), SEARCH_DEBOUNCE_MS)
+    const timer = window.setTimeout(
+      () => setKeyword(query.trim().toLowerCase()),
+      SEARCH_DEBOUNCE_MS,
+    )
     return () => window.clearTimeout(timer)
   }, [query])
 
-  // 换了词：空词退出搜索（回到平时看的那一页），否则从头找一遍
   useEffect(() => {
     searchEpochRef.current += 1
     setSearchPage(1)
@@ -249,16 +264,19 @@ export default function MaterialImagePicker({ account, selectedMediaId, onPick }
     void runSearchRef.current(keyword)
   }, [keyword])
 
-  // 翻页（不管从哪儿发起的）都把跳页输入框里的数跟回来；从别处翻了页，还在等着跳的那个数就作废
   useEffect(() => {
     window.clearTimeout(jumpTimerRef.current)
     setJumpText(String(page))
   }, [page])
-  useEffect(() => () => { window.clearTimeout(jumpTimerRef.current) }, [])
+  useEffect(
+    () => () => {
+      window.clearTimeout(jumpTimerRef.current)
+    },
+    [],
+  )
 
   const variantUrls = items.map((item) => materialThumbUrlOf(item.url))
   const variants = useImageRatios(variantUrls)
-  /** 缩略图地址：缩略变体取不到的退回原图 */
   const thumbUrlOf = (item: I_MaterialItem): string => {
     const variant = materialThumbUrlOf(item.url)
     return variant !== item.url && variants.isBroken(variant) ? item.url : variant
@@ -266,14 +284,12 @@ export default function MaterialImagePicker({ account, selectedMediaId, onPick }
   const thumbs = useImageRatios(items.map(thumbUrlOf))
   const isMeasured = variants.isReady && thumbs.isReady
 
-  /** 翻到第几页：搜索结果是在内存里切的页，平时要问接口 */
   const goToPage = (nextPage: number) => {
     const target = clamp(nextPage, 1, totalPages)
     if (isSearchMode) setSearchPage(target)
     else showPage(target)
   }
 
-  /** 跳页：翻到输入框里那个数（空着就还原成当前页；超界按首尾夹住） */
   const jumpTo = (digits: string) => {
     window.clearTimeout(jumpTimerRef.current)
     if (digits === '') {
@@ -285,10 +301,6 @@ export default function MaterialImagePicker({ account, selectedMediaId, onPick }
     goToPage(target)
   }
 
-  /**
-   * 输入跳页：一输就跳，不用再点回车。这个数不可能再往后补位（补一位就越界）就立刻跳；
-   * 还可能补位的（比如共 43 页时打了个 4）停一下再跳，等人把后面的数打完。回车、失焦都是立刻跳。
-   */
   const onJumpChange = (value: string) => {
     const digits = value.replace(/[^\d]/g, '')
     setJumpText(digits)
@@ -301,35 +313,47 @@ export default function MaterialImagePicker({ account, selectedMediaId, onPick }
     jumpTo(digits)
   }
 
-  /** 工具行右边的那句状态话 */
   const statusText = (): string => {
     if (isSearchMode) {
-      if (search.isSearching) return `正在找，已查 ${search.donePages} / ${state.totalPages} 页，找到 ${results.length} 张`
-      return search.isIncomplete ? `找到 ${results.length} 张，有页没取到，结果可能不全` : `找到 ${results.length} 张`
+      if (search.isSearching) {
+        return `正在找，已查 ${search.donePages} / ${state.totalPages} 页，找到 ${results.length} 张`
+      }
+      return search.isIncomplete
+        ? `找到 ${results.length} 张，有页没取到，结果可能不全`
+        : `找到 ${results.length} 张`
     }
     if (state.status === 'loading') return '正在取素材库…'
     if (state.status === 'error') return `素材库没取到：${failureText}`
     return `共 ${state.totalCount} 张`
   }
 
-  const isPageMiss = isSearchMode ? results.length === 0 : state.status === 'ready' && state.items.length === 0
+  const isPageMiss = isSearchMode
+    ? results.length === 0
+    : state.status === 'ready' && state.items.length === 0
   const isPagerVisible = !isPageMiss && totalPages > 0
 
-  /** 缩略图区里摆什么 */
   const renderBody = () => {
     if (isNil(account)) return <Note text="还没有添加公众号" />
-    if (!isSearchMode && state.status === 'error') return <Note text="素材库没取到" hint={failureText} isError />
+    if (!isSearchMode && state.status === 'error') {
+      return <Note text="素材库没取到" hint={failureText} isError />
+    }
     if (isPageMiss) {
       if (isSearchMode) {
         return (
           <div className="flex items-center justify-center gap-1.5 py-5 text-xs text-muted-foreground">
-            {search.isSearching ? <><Loader2 className="size-3.5 animate-spin" /><span>正在找…</span></> : <span>没有文件名包含「{query.trim()}」的图片</span>}
+            {search.isSearching ? (
+              <>
+                <Loader2 className="size-3.5 animate-spin" />
+                <span>正在找…</span>
+              </>
+            ) : (
+              <span>没有文件名包含「{query.trim()}」的图片</span>
+            )}
           </div>
         )
       }
       return <Note text="素材库里没有图片" hint="先去「素材库」传几张进来" />
     }
-    // 这一页在取、或者图还没量够：还是这一个格子组件，只是先画骨架（换成另一个组件再换回来，新挂上的那个第一帧没量到宽度，弹窗的滚动位置会被收回）
     const isPageLoading = !isSearchMode && state.status === 'loading'
     return (
       <ImageFlow<I_MaterialItem>
@@ -350,7 +374,6 @@ export default function MaterialImagePicker({ account, selectedMediaId, onPick }
               onClick={() => onPick(item)}
               className="flex h-full w-full cursor-pointer flex-col items-center justify-center"
             >
-              {/* 图整张放进自己那几格（宽高比定大小）、不裁；选中与悬停的描边画在包着图的那一层上 */}
               <div
                 style={flowFigureStyle({ box, cell })}
                 className={cn(
@@ -359,7 +382,9 @@ export default function MaterialImagePicker({ account, selectedMediaId, onPick }
                 )}
               >
                 {thumbs.isBroken(thumbUrl) ? (
-                  <span className="flex h-full w-full items-center justify-center text-muted-foreground/40"><ImageOff className="size-5" /></span>
+                  <span className="flex h-full w-full items-center justify-center text-muted-foreground/40">
+                    <ImageOff className="size-5" />
+                  </span>
                 ) : (
                   <img
                     src={thumbUrl}
@@ -380,89 +405,86 @@ export default function MaterialImagePicker({ account, selectedMediaId, onPick }
   }
 
   return (
-    <div className="space-y-2">
-      {/* 工具行：按文件名找 + 一句状态（没取到时带重试） */}
-      <div className="flex items-center gap-2">
-        <div className="relative min-w-0 flex-1">
-          <Search className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground/70" />
-          <Input
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-            placeholder="按文件名找"
-            aria-label="按文件名找"
-            spellCheck={false}
-            autoComplete="off"
-            disabled={isNil(account) || (state.status === 'ready' && state.totalCount === 0)}
-            className={cn('h-8 border-border/70 bg-background pl-8 text-xs', query !== '' && 'pr-8')}
-          />
-          {query !== '' && (
-            <button
-              type="button"
-              onClick={() => setQuery('')}
-              aria-label="清空搜索"
-              title="清空搜索"
-              className="absolute top-1/2 right-2 flex size-4 -translate-y-1/2 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-foreground/10 hover:text-foreground"
-            >
-              <X className="size-3.5" />
-            </button>
-          )}
-        </div>
-        <span className="shrink-0 text-xs leading-5 text-muted-foreground tabular-nums select-none">{statusText()}</span>
+    <div className="space-y-2.5">
+      {/* 工具行：统一锁定 32px (`sm`) */}
+      <ToolbarRow size="sm" className="flex-nowrap">
+        <SearchInput
+          value={query}
+          onValueChange={setQuery}
+          onClear={() => setQuery('')}
+          placeholder="按文件名找"
+          aria-label="按文件名找"
+          spellCheck={false}
+          autoComplete="off"
+          containerClassName="min-w-0 flex-1 sm:w-auto"
+          disabled={isNil(account) || (state.status === 'ready' && state.totalCount === 0)}
+        />
+        <span className="shrink-0 font-mono text-xs text-muted-foreground tabular-nums select-none">
+          {statusText()}
+        </span>
         {!isSearchMode && state.status === 'error' && (
-          <button
-            type="button"
-            onClick={() => showPage(state.page)}
-            className="inline-flex shrink-0 cursor-pointer items-center gap-1 text-xs text-foreground transition-colors hover:text-primary"
-          >
+          <Button variant="outline" size="xs" onClick={() => showPage(state.page)}>
             <RefreshCw className="size-3" />
             重试
-          </button>
+          </Button>
         )}
-      </div>
+      </ToolbarRow>
 
-      {/* 缩略图区：不限高，跟着弹窗一起滚（弹窗自己有滚动条，这里不再套一条）。整块不可选中（里面没有输入框），连点、拖过缩略图不会高亮一片 */}
       <div className="select-none">{renderBody()}</div>
 
-      {/* 分页：页码 + 上一页 / 下一页 + 跳页（取数途中不禁用：连点几下以最后一次为准） */}
+      {/* 分页与跳页：整行锁定 32px (`sm`) */}
       {isPagerVisible && (
-        <Pagination aria-label="素材分页" className="mx-0 w-auto flex-wrap justify-between gap-2">
-          <PaginationContent>
-            <PaginationItem>
-              <PaginationPrevious
-                href="#"
-                onClick={(event) => { event.preventDefault(); goToPage(page - 1) }}
-                aria-disabled={page <= 1}
-                tabIndex={page <= 1 ? -1 : undefined}
-                className={cn('h-8 text-xs', page <= 1 && 'pointer-events-none opacity-50')}
-              />
-            </PaginationItem>
-            {pagerItems({ page, totalPages }).map((item, index) => (item === 'gap' ? (
-              <PaginationItem key={`gap-${index}`}><PaginationEllipsis className="h-8" /></PaginationItem>
-            ) : (
-              <PaginationItem key={item}>
-                <PaginationLink
+        <ToolbarRow size="sm">
+          <Pagination aria-label="素材分页" className="mx-0 w-auto justify-start">
+            <PaginationContent>
+              <PaginationItem>
+                <PaginationPrevious
                   href="#"
-                  isActive={item === page}
-                  onClick={(event) => { event.preventDefault(); goToPage(item) }}
-                  size="icon-sm"
-                  className="font-mono text-xs tabular-nums"
-                >
-                  {item}
-                </PaginationLink>
+                  onClick={(event) => {
+                    event.preventDefault()
+                    goToPage(page - 1)
+                  }}
+                  aria-disabled={page <= 1}
+                  tabIndex={page <= 1 ? -1 : void 0}
+                  className={cn(page <= 1 && 'pointer-events-none opacity-50')}
+                />
               </PaginationItem>
-            )))}
-            <PaginationItem>
-              <PaginationNext
-                href="#"
-                onClick={(event) => { event.preventDefault(); goToPage(page + 1) }}
-                aria-disabled={page >= totalPages}
-                tabIndex={page >= totalPages ? -1 : undefined}
-                className={cn('h-8 text-xs', page >= totalPages && 'pointer-events-none opacity-50')}
-              />
-            </PaginationItem>
-          </PaginationContent>
+              {pagerItems({ page, totalPages }).map((item, index) =>
+                item === 'gap' ? (
+                  <PaginationItem key={`gap-${index}`}>
+                    <PaginationEllipsis />
+                  </PaginationItem>
+                ) : (
+                  <PaginationItem key={item}>
+                    <PaginationLink
+                      href="#"
+                      isActive={item === page}
+                      onClick={(event) => {
+                        event.preventDefault()
+                        goToPage(item)
+                      }}
+                    >
+                      {item}
+                    </PaginationLink>
+                  </PaginationItem>
+                ),
+              )}
+              <PaginationItem>
+                <PaginationNext
+                  href="#"
+                  onClick={(event) => {
+                    event.preventDefault()
+                    goToPage(page + 1)
+                  }}
+                  aria-disabled={page >= totalPages}
+                  tabIndex={page >= totalPages ? -1 : void 0}
+                  className={cn(page >= totalPages && 'pointer-events-none opacity-50')}
+                />
+              </PaginationItem>
+            </PaginationContent>
+          </Pagination>
           <form
-            className="flex items-center gap-1 text-[11px] text-muted-foreground"
+            className="flex items-center gap-1.5 text-xs text-muted-foreground"
             onSubmit={(event) => {
               event.preventDefault()
               jumpTo(jumpText)
@@ -472,19 +494,24 @@ export default function MaterialImagePicker({ account, selectedMediaId, onPick }
             <Input
               value={jumpText}
               onChange={(event) => onJumpChange(event.target.value)}
-              // 点进去数字是全选的：直接打数就是换掉，不会接在原来的页码后面
               onFocus={(event) => event.currentTarget.select()}
               onClick={(event) => event.currentTarget.select()}
               onBlur={() => jumpTo(jumpText)}
               inputMode="numeric"
               aria-label="跳到的页码"
-              className="h-7 w-11 px-1 text-center font-mono text-xs tabular-nums"
+              className="w-12 px-1.5 text-center font-mono text-xs tabular-nums"
             />
-            <Button type="submit" variant="outline" size="icon-xs" aria-label="跳到这一页" title="跳到这一页" className="text-muted-foreground">
-              <CornerDownLeft />
+            <Button
+              type="submit"
+              variant="outline"
+              size="icon-sm"
+              aria-label="跳到这一页"
+              title="跳到这一页"
+            >
+              <CornerDownLeft className="size-3.5" />
             </Button>
           </form>
-        </Pagination>
+        </ToolbarRow>
       )}
     </div>
   )

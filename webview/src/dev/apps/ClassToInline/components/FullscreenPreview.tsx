@@ -77,59 +77,48 @@ const FullscreenPreview: React.FC<FullscreenPreviewProps> = ({ onClose }) => {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm"
+      className="fixed inset-0 z-70 flex items-center justify-center bg-black/50 backdrop-blur-xs"
       onClick={onClose}
     >
       <Card
-        className="w-[95vw] h-[95vh] flex flex-col gap-0 pt-2 pb-0 overflow-hidden"
+        className="flex h-[94vh] w-[95vw] flex-col overflow-hidden p-0"
         onClick={(e) => e.stopPropagation()}
       >
-        <CardHeader className="gap-0 border-b h-11 flex items-center shrink-0">
-          <CardTitle className="text-base flex items-center justify-between w-full">
-            <span className="flex items-center gap-2">
-              <Eye className="w-4 h-4" />
-              全屏预览
+        <div className="flex h-11 shrink-0 items-center justify-between border-b border-border bg-card px-4">
+          <span className="flex items-center gap-2 text-sm font-semibold text-foreground">
+            <Eye className="size-4 text-muted-foreground" />
+            全屏预览
+          </span>
+
+          <div className="flex items-center gap-2.5">
+            <div className="flex items-center gap-0.5 rounded-md border border-border/70 bg-muted/70 p-0.5">
+              {DEVICE_OPTIONS.map(({ key, icon: Icon, label }) => (
+                <Button
+                  key={key}
+                  variant={deviceSize === key ? "default" : "ghost"}
+                  size="icon-xs"
+                  onClick={() => setDeviceSize(key)}
+                  title={label}
+                >
+                  <Icon className="size-3.5" />
+                </Button>
+              ))}
+            </div>
+
+            <span className="w-14 text-right font-mono text-xs text-muted-foreground tabular-nums">
+              {Math.round(currentWidth)}px
             </span>
 
-            <div className="flex items-center gap-2">
-              {/* 设备尺寸选择 */}
-              <div className="flex items-center gap-1 bg-muted/30 rounded-lg p-1">
-                {DEVICE_OPTIONS.map(({ key, icon: Icon, label }) => (
-                  <Button
-                    key={key}
-                    variant={deviceSize === key ? "default" : "ghost"}
-                    size="sm"
-                    onClick={() => setDeviceSize(key)}
-                    className={cn(
-                      "h-6 w-6 p-0",
-                      deviceSize === key
-                        ? "bg-primary text-primary-foreground hover:bg-primary/90"
-                        : "hover:bg-muted"
-                    )}
-                    title={label}
-                  >
-                    <Icon className="w-3.5 h-3.5" />
-                  </Button>
-                ))}
-              </div>
-
-              {/* 当前宽度显示（定宽防跳动） */}
-              <span className="text-xs text-muted-foreground tabular-nums w-[52px] text-right">
-                {Math.round(currentWidth)}px
-              </span>
-
-              {/* 关闭按钮 */}
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={onClose}
-                className="h-7 w-7 p-0"
-              >
-                <X className="w-4 h-4" />
-              </Button>
-            </div>
-          </CardTitle>
-        </CardHeader>
+            <Button
+              variant="outline"
+              size="icon-xs"
+              onClick={onClose}
+              aria-label="关闭全屏预览"
+            >
+              <X className="size-3.5" />
+            </Button>
+          </div>
+        </div>
 
         <CardContent className="flex-1 p-0 overflow-hidden bg-muted">
           <div

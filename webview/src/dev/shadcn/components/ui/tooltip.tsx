@@ -1,46 +1,50 @@
-import * as React from "react"
-import { Tooltip as TooltipPrimitive } from "@base-ui/react/tooltip"
-import { defaultTo } from "es-toolkit/compat"
+"use client";
 
-import { resolveAsChildRender } from "../../lib/render-as-child.ts"
-import { cn } from "../../lib/utils.ts"
+import * as React from "react";
+import { Tooltip as TooltipPrimitive } from "@base-ui/react/tooltip";
+import { defaultTo } from "es-toolkit/compat";
+import { resolveAsChildRender } from "@shadcn/lib/render-as-child";
+import { cn } from "@shadcn/lib/utils";
+
+export const TooltipCreateHandle: typeof TooltipPrimitive.createHandle =
+  TooltipPrimitive.createHandle;
 
 export interface TooltipProviderProps extends TooltipPrimitive.Provider.Props {
-  delayDuration?: number
+  delayDuration?: number;
 }
 
-function TooltipProvider({
+export function TooltipProvider({
   delay,
   delayDuration = 0,
   ...props
-}: TooltipProviderProps) {
+}: TooltipProviderProps): React.ReactElement {
   return (
     <TooltipPrimitive.Provider
       delay={defaultTo(delay, delayDuration)}
       {...props}
     />
-  )
+  );
 }
 
-function Tooltip({ ...props }: TooltipPrimitive.Root.Props) {
+export function Tooltip(props: TooltipPrimitive.Root.Props): React.ReactElement {
   return (
     <TooltipProvider>
       <TooltipPrimitive.Root {...props} />
     </TooltipProvider>
-  )
+  );
 }
 
 export interface TooltipTriggerProps extends TooltipPrimitive.Trigger.Props {
-  asChild?: boolean
+  asChild?: boolean;
 }
 
-function TooltipTrigger({
+export function TooltipTrigger({
   asChild = false,
   render,
   children,
   ...props
-}: TooltipTriggerProps) {
-  const resolved = resolveAsChildRender({ asChild, render, children })
+}: TooltipTriggerProps): React.ReactElement {
+  const resolved = resolveAsChildRender({ asChild, children, render });
 
   return (
     <TooltipPrimitive.Trigger
@@ -50,53 +54,58 @@ function TooltipTrigger({
     >
       {resolved.children}
     </TooltipPrimitive.Trigger>
-  )
+  );
 }
 
 export interface TooltipContentProps
   extends TooltipPrimitive.Popup.Props,
     Pick<
       TooltipPrimitive.Positioner.Props,
-      "side" | "sideOffset" | "align" | "alignOffset"
+      "side" | "sideOffset" | "align" | "alignOffset" | "anchor"
     > {
-  hidden?: boolean
+  hidden?: boolean;
+  portalProps?: TooltipPrimitive.Portal.Props;
 }
 
-function TooltipContent({
+export function TooltipPopup({
   className,
-  side = "top",
-  sideOffset = 6,
   align = "center",
   alignOffset = 0,
+  sideOffset = 6,
+  side = "top",
+  anchor,
   hidden = false,
   children,
+  portalProps,
   ...props
-}: TooltipContentProps) {
-  if (hidden) return null
+}: TooltipContentProps): React.ReactElement | null {
+  if (hidden) return null;
 
   return (
-    <TooltipPrimitive.Portal>
+    <TooltipPrimitive.Portal {...portalProps}>
       <TooltipPrimitive.Positioner
-        side={side}
-        sideOffset={sideOffset}
         align={align}
         alignOffset={alignOffset}
-        className="z-50 outline-none"
+        anchor={anchor}
+        className="z-90 max-w-(--available-width) outline-none data-instant:transition-none"
+        data-slot="tooltip-positioner"
+        side={side}
+        sideOffset={sideOffset}
       >
         <TooltipPrimitive.Popup
-          data-slot="tooltip-content"
           className={cn(
-            "bg-foreground text-background animate-in fade-in-0 zoom-in-95 data-[closed]:animate-out data-[closed]:fade-out-0 data-[closed]:zoom-out-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 z-50 w-fit origin-(--transform-origin) rounded-md px-3 py-1.5 text-xs text-balance",
-            className
+            "relative flex w-fit max-w-xs origin-(--transform-origin) items-center gap-1.5 text-balance rounded-md border border-border bg-popover px-2.5 py-1 text-popover-foreground text-xs shadow-md/10 outline-none transition-[transform,scale,opacity] duration-150 ease-out",
+            "data-ending-style:scale-96 data-ending-style:opacity-0 data-starting-style:scale-96 data-starting-style:opacity-0 data-instant:transition-none motion-reduce:transition-none",
+            className,
           )}
+          data-slot="tooltip-content"
           {...props}
         >
           {children}
-          <TooltipPrimitive.Arrow className="bg-foreground fill-foreground z-50 size-2.5 translate-y-[calc(-50%_-_2px)] rotate-45 rounded-[2px]" />
         </TooltipPrimitive.Popup>
       </TooltipPrimitive.Positioner>
     </TooltipPrimitive.Portal>
-  )
+  );
 }
 
-export { Tooltip, TooltipTrigger, TooltipContent, TooltipProvider }
+export { TooltipPrimitive, TooltipPopup as TooltipContent };

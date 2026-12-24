@@ -1,51 +1,40 @@
-import * as React from "react"
-import { Checkbox as CheckboxPrimitive } from "@base-ui/react/checkbox"
-import { isBoolean } from "es-toolkit/predicate"
-import { Check, Minus } from "lucide-react"
+"use client";
 
-import { cn } from "@shadcn/lib/utils"
+import { Checkbox as CheckboxPrimitive } from "@base-ui/react/checkbox";
+import { CheckIcon, MinusIcon } from "lucide-react";
+import type * as React from "react";
+import { cn } from "@shadcn/lib/utils";
 
-export interface CheckboxProps
-  extends Omit<CheckboxPrimitive.Root.Props, "checked" | "onCheckedChange"> {
-  checked?: boolean | "indeterminate"
-  onCheckedChange?: (checked: boolean) => void
-}
-
-const Checkbox = React.forwardRef<HTMLElement, CheckboxProps>(
-  ({ className, checked, indeterminate, onCheckedChange, ...props }, ref) => {
-    const isIndeterminate =
-      indeterminate === true || checked === "indeterminate"
-    const normalizedChecked = isBoolean(checked) ? checked : void 0
-
-    return (
-      <CheckboxPrimitive.Root
-        ref={ref}
-        data-slot="checkbox"
-        checked={normalizedChecked}
-        indeterminate={isIndeterminate}
-        onCheckedChange={(nextChecked) => {
-          onCheckedChange?.(nextChecked)
-        }}
-        className={cn(
-          "peer inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-sm border border-primary ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 data-[disabled]:cursor-not-allowed data-[disabled]:opacity-50 data-[checked]:bg-primary data-[checked]:text-primary-foreground data-[indeterminate]:bg-primary data-[indeterminate]:text-primary-foreground",
-          className
+export function Checkbox({
+  className,
+  ...props
+}: CheckboxPrimitive.Root.Props): React.ReactElement {
+  return (
+    <CheckboxPrimitive.Root
+      className={cn(
+        "peer relative inline-flex size-4 shrink-0 cursor-pointer select-none items-center justify-center rounded-[5px] border border-input bg-control bg-clip-padding text-primary-foreground shadow-xs/5 outline-none transition-[background-color,border-color,box-shadow]",
+        "focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/28",
+        "data-checked:border-primary data-checked:bg-primary data-indeterminate:border-primary data-indeterminate:bg-primary",
+        "aria-invalid:border-destructive/50 data-disabled:pointer-events-none data-disabled:opacity-50",
+        "pointer-coarse:after:absolute pointer-coarse:after:size-full pointer-coarse:after:min-h-11 pointer-coarse:after:min-w-11",
+        className,
+      )}
+      data-slot="checkbox"
+      {...props}
+    >
+      <CheckboxPrimitive.Indicator
+        className="flex items-center justify-center text-current data-[unchecked]:hidden"
+        data-slot="checkbox-indicator"
+        render={(indicatorProps, state) => (
+          <span {...indicatorProps}>
+            {state.indeterminate ? (
+              <MinusIcon className="size-3 stroke-[2.5]" />
+            ) : (
+              <CheckIcon className="size-3 stroke-[2.5]" />
+            )}
+          </span>
         )}
-        {...props}
-      >
-        <CheckboxPrimitive.Indicator
-          data-slot="checkbox-indicator"
-          className={cn("flex items-center justify-center text-current")}
-        >
-          {isIndeterminate ? (
-            <Minus className="h-3.5 w-3.5" />
-          ) : (
-            <Check className="h-4 w-4" />
-          )}
-        </CheckboxPrimitive.Indicator>
-      </CheckboxPrimitive.Root>
-    )
-  }
-)
-Checkbox.displayName = "Checkbox"
-
-export { Checkbox }
+      />
+    </CheckboxPrimitive.Root>
+  );
+}

@@ -18,11 +18,15 @@ pub fn run() {
     // 图片写进系统剪贴板（封面制作复制到剪贴板）
     .plugin(tauri_plugin_clipboard_manager::init())
     .on_window_event(|window, event| {
-      // 关窗只隐藏：关掉后应用留在程序坞，点图标时原样恢复（页面状态不丢）；退出走 Cmd+Q
+      // macOS 关窗只隐藏：关掉后应用留在程序坞，点图标时经 RunEvent::Reopen 原样恢复（页面状态不丢）；退出走 Cmd+Q。
+      // Linux / Windows 无程序坞 Reopen 事件且无系统托盘，隐藏会留下无法唤回的后台进程，直接正常关闭。
+      #[cfg(target_os = "macos")]
       if let tauri::WindowEvent::CloseRequested { api, .. } = event {
         api.prevent_close();
         let _ = window.hide();
       }
+      #[cfg(not(target_os = "macos"))]
+      let _ = (window, event);
     })
     .setup(|app| {
       if cfg!(debug_assertions) {
@@ -32,9 +36,8 @@ pub fn run() {
             .build(),
         )?;
       }
-      // 藏掉系统红绿灯：窗口保留标题栏样式（圆角、阴影、backgroundColor 都还在），
+      // macOS 藏掉系统红绿灯：窗口保留 Overlay 标题栏样式（圆角、阴影、backgroundColor 都还在），
       // 只把三枚标准按钮藏起来——窗口控制由页面导航栏右缘的自绘条负责（runtime.ts）。
-      // 各平台代码放在 macOS 分支，其他平台本来就只有自绘控制。
       #[cfg(target_os = "macos")]
       {
         use objc2_app_kit::NSWindowButton;
@@ -54,6 +57,14 @@ pub fn run() {
               }
             }
           }
+        }
+      }
+      // Linux / Windows 不支持 macOS 专属的 titleBarStyle: Overlay，默认会保留 GTK / Win32 原生标题栏，
+      // 与页面导航栏右缘的自绘 windowControls 叠成双标题栏；非 macOS 在 setup 中关闭原生边框。
+      #[cfg(not(target_os = "macos"))]
+      {
+        for window in app.webview_windows().values() {
+          let _ = window.set_decorations(false);
         }
       }
       Ok(())

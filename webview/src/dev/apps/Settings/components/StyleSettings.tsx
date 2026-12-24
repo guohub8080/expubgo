@@ -1,127 +1,103 @@
-import React from 'react';
-import { Button } from '../../../shadcn/components/ui/button.tsx';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../../../shadcn/components/ui/card.tsx';
+import React, { useState } from 'react'
+import { Button } from '@shadcn/components/ui/button.tsx'
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from '../../../shadcn/components/ui/select.tsx';
+} from '@shadcn/components/ui/select.tsx'
+import { SettingRow, SettingSection } from '@shadcn/components/ui/setting-section.tsx'
+import { Slider } from '@shadcn/components/ui/slider.tsx'
+import { Switch } from '@shadcn/components/ui/switch.tsx'
 
 /**
- * 风格设置组件
- * 用于配置应用的整体风格和主题
+ * 风格设置组件（使用统一 SettingSection + SettingRow 与 Base UI 原语控件）
  */
 const StyleSettings: React.FC = () => {
-  return (
-    <div className="space-y-6">
-      {/* 主题模式 */}
-      <div className="space-y-4">
-        <label className="text-base font-medium">主题模式</label>
-        <div className="flex items-center space-x-2">
-          <input type="checkbox" id="dark-mode" className="rounded" />
-          <label htmlFor="dark-mode" className="text-sm">深色模式</label>
-        </div>
-      </div>
+  const [isDarkMode, setIsDarkMode] = useState(false)
+  const [colorTheme, setColorTheme] = useState('default')
+  const [borderRadius, setBorderRadius] = useState(8)
+  const [spacing, setSpacing] = useState('normal')
+  const [isEnableAnimations, setIsEnableAnimations] = useState(true)
+  const [isReduceMotion, setIsReduceMotion] = useState(false)
 
-      {/* 颜色主题 */}
-      <div className="space-y-2">
-        <label className="text-sm font-medium">颜色主题</label>
-        <Select>
-          <SelectTrigger className="w-full">
+  return (
+    <SettingSection
+      title="界面风格"
+      description="配置主题模式、圆角与间距密度"
+      onReset={() => {
+        setIsDarkMode(false)
+        setColorTheme('default')
+        setBorderRadius(8)
+        setSpacing('normal')
+        setIsEnableAnimations(true)
+        setIsReduceMotion(false)
+      }}
+    >
+      <SettingRow label="深色模式" description="切换界面的明暗基础色板">
+        <Switch checked={isDarkMode} onCheckedChange={setIsDarkMode} />
+      </SettingRow>
+
+      <SettingRow label="颜色主题" description="选择主强调色体系">
+        <Select value={colorTheme} onValueChange={setColorTheme}>
+          <SelectTrigger className="w-44">
             <SelectValue placeholder="选择颜色主题" />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="default">选择颜色主题</SelectItem>
+            <SelectItem value="default">默认主题</SelectItem>
             <SelectItem value="blue">蓝色主题</SelectItem>
             <SelectItem value="green">绿色主题</SelectItem>
             <SelectItem value="purple">紫色主题</SelectItem>
-            <SelectItem value="red">红色主题</SelectItem>
-            <SelectItem value="orange">橙色主题</SelectItem>
-            <SelectItem value="gray">灰色主题</SelectItem>
+            <SelectItem value="orange">琥珀主题</SelectItem>
+            <SelectItem value="gray">中性灰主题</SelectItem>
           </SelectContent>
         </Select>
-      </div>
+      </SettingRow>
 
-      {/* 圆角设置 */}
-      <div className="space-y-2">
-        <label htmlFor="border-radius" className="text-sm font-medium">圆角大小</label>
-        <input 
-          type="range" 
-          id="border-radius" 
-          min="0" 
-          max="24" 
-          step="2" 
-          defaultValue="8"
-          className="w-full"
-        />
-        <div className="flex justify-between text-xs text-muted-foreground">
-          <span>0px</span>
-          <span>24px</span>
+      <SettingRow label="圆角大小" description={`当前圆角 ${borderRadius}px`}>
+        <div className="w-44">
+          <Slider
+            min={0}
+            max={24}
+            step={2}
+            value={[borderRadius]}
+            onValueChange={(vals) => setBorderRadius(vals[0])}
+          />
         </div>
-      </div>
+      </SettingRow>
 
-      {/* 间距设置 */}
-      <div className="space-y-2">
-        <label htmlFor="spacing" className="text-sm font-medium">间距密度</label>
-        <select id="spacing" className="w-full p-2 border rounded-md">
-          <option value="">选择间距密度</option>
-          <option value="compact">紧凑</option>
-          <option value="normal">正常</option>
-          <option value="relaxed">宽松</option>
-          <option value="spacious">很宽松</option>
-        </select>
-      </div>
+      <SettingRow label="间距密度" description="控制控件与列表行的排布密度">
+        <Select value={spacing} onValueChange={setSpacing}>
+          <SelectTrigger className="w-44">
+            <SelectValue placeholder="选择间距密度" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="compact">紧凑</SelectItem>
+            <SelectItem value="normal">标准</SelectItem>
+            <SelectItem value="relaxed">宽松</SelectItem>
+          </SelectContent>
+        </Select>
+      </SettingRow>
 
-      {/* 动画设置 */}
-      <div className="space-y-4">
-        <label className="text-base font-medium">动画效果</label>
-        <div className="space-y-3">
-          <div className="flex items-center justify-between">
-            <label htmlFor="enable-animations" className="text-sm">启用动画</label>
-            <input type="checkbox" id="enable-animations" defaultChecked className="rounded" />
-          </div>
-          <div className="flex items-center justify-between">
-            <label htmlFor="reduce-motion" className="text-sm">减少动画</label>
-            <input type="checkbox" id="reduce-motion" className="rounded" />
-          </div>
+      <SettingRow label="启用过渡动画" description="控制弹层与状态切换的微动效">
+        <Switch checked={isEnableAnimations} onCheckedChange={setIsEnableAnimations} />
+      </SettingRow>
+
+      <SettingRow label="减少动态效果" description="遵循无障碍减弱动态偏好">
+        <Switch checked={isReduceMotion} onCheckedChange={setIsReduceMotion} />
+      </SettingRow>
+
+      <SettingRow label="操作" layout="inline">
+        <div className="flex items-center gap-2">
+          <Button size="sm">应用设置</Button>
+          <Button size="sm" variant="outline">
+            导出配置
+          </Button>
         </div>
-      </div>
+      </SettingRow>
+    </SettingSection>
+  )
+}
 
-      {/* 预览区域 */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-sm">风格预览</CardTitle>
-          <CardDescription className="text-xs">
-            这里将显示风格设置的效果
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <div className="space-y-3">
-            <div className="p-4 border rounded-lg bg-card">
-              <h3 className="font-semibold mb-2">卡片标题</h3>
-              <p className="text-sm text-muted-foreground">
-                这是一个风格预览卡片，展示了当前的样式设置效果。
-              </p>
-            </div>
-            <div className="flex gap-2">
-              <Button size="sm">主要按钮</Button>
-              <Button size="sm" variant="outline">次要按钮</Button>
-              <Button size="sm" variant="ghost">文本按钮</Button>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
-
-      {/* 操作按钮 */}
-      <div className="flex gap-2">
-        <Button>应用设置</Button>
-        <Button variant="outline">重置</Button>
-        <Button variant="ghost">导出配置</Button>
-      </div>
-    </div>
-  );
-};
-
-export default StyleSettings;
+export default StyleSettings

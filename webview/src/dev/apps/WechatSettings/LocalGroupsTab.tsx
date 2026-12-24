@@ -212,7 +212,7 @@ export function LocalGroupEditDialog({
               modal
               align="center"
               sideOffset={8}
-              contentClassName="z-[60] pointer-events-auto"
+              contentClassName="z-80 pointer-events-auto"
               label="封面浅色"
               title="封面浅色"
               value={bodyTop}
@@ -223,7 +223,7 @@ export function LocalGroupEditDialog({
               modal
               align="center"
               sideOffset={8}
-              contentClassName="z-[60] pointer-events-auto"
+              contentClassName="z-80 pointer-events-auto"
               label="封面深色"
               title="封面深色"
               value={bodyBottom}
@@ -234,7 +234,7 @@ export function LocalGroupEditDialog({
               modal
               align="center"
               sideOffset={8}
-              contentClassName="z-[60] pointer-events-auto"
+              contentClassName="z-80 pointer-events-auto"
               label="折耳标签"
               title="折耳标签"
               value={tabColor}
@@ -245,7 +245,7 @@ export function LocalGroupEditDialog({
               modal
               align="center"
               sideOffset={8}
-              contentClassName="z-[60] pointer-events-auto"
+              contentClassName="z-80 pointer-events-auto"
               label="色条点缀"
               title="色条点缀"
               value={accentColor}

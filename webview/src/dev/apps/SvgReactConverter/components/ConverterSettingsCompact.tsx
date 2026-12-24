@@ -1,246 +1,243 @@
-import React, { useState } from 'react';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@shadcn/components/ui/card.tsx';
-import { Button } from '@shadcn/components/ui/button.tsx';
-import { Input } from '@shadcn/components/ui/input.tsx';
-import { Label } from '@shadcn/components/ui/label.tsx';
-import { Switch } from '@shadcn/components/ui/switch.tsx';
-import { Popover, PopoverContent, PopoverTrigger } from '@shadcn/components/ui/popover.tsx';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@shadcn/components/ui/tabs.tsx';
+import React from 'react'
+import { useAtomValue, useSetAtom } from 'jotai'
+import { HelpCircle, X } from 'lucide-react'
 import {
-  Settings,
-  X,
-  HelpCircle
-} from 'lucide-react';
-import { useAtomValue, useSetAtom } from 'jotai';
-import { settingsAtom, updateSettingsAtom } from '../store/useConverterStore';
+  InputGroup,
+  InputGroupAddon,
+  InputGroupButton,
+  InputGroupInput,
+} from '@shadcn/components/ui/input-group.tsx'
+import {
+  InspectorPanel,
+  InspectorRow,
+  InspectorSection,
+} from '@shadcn/components/ui/inspector-panel.tsx'
+import { Label } from '@shadcn/components/ui/label.tsx'
+import { Popover, PopoverContent, PopoverTrigger } from '@shadcn/components/ui/popover.tsx'
+import { Switch } from '@shadcn/components/ui/switch.tsx'
+import { Tabs, TabsList, TabsTrigger } from '@shadcn/components/ui/tabs.tsx'
+import { settingsAtom, updateSettingsAtom } from '../store/useConverterStore'
 
 interface ConverterSettingsCompactProps {
-  isCompact?: boolean;
+  isCompact?: boolean
 }
 
-// 帮助提示组件
-const HelpTip: React.FC<{ content: string | React.ReactNode }> = ({ content }) => (
+const HelpTip: React.FC<{ content: React.ReactNode }> = ({ content }) => (
   <Popover>
     <PopoverTrigger asChild>
-      <button className="text-muted-foreground hover:text-foreground hover:bg-muted/50 transition-all duration-200 p-0.5 rounded-full">
-        <HelpCircle className="w-3.5 h-3.5" />
+      <button
+        type="button"
+        aria-label="查看说明"
+        className="inline-flex size-4 cursor-pointer items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+      >
+        <HelpCircle className="size-3.5" />
       </button>
     </PopoverTrigger>
-    <PopoverContent
-      className="text-xs max-w-sm p-0 shadow-lg border-0"
-      side="bottom"
-      align="end"
-      sideOffset={8}
-    >
-      <div className="bg-gradient-to-br from-background to-muted/50 p-4 rounded-lg border">
-        {content}
-      </div>
+    <PopoverContent className="max-w-xs text-xs" side="bottom" align="end" sideOffset={6}>
+      {content}
     </PopoverContent>
   </Popover>
-);
+)
 
-const ConverterSettingsCompact: React.FC<ConverterSettingsCompactProps> = ({ isCompact = false }) => {
-  const settings = useAtomValue(settingsAtom);
-  const updateSettings = useSetAtom(updateSettingsAtom);
+const ConverterSettingsCompact: React.FC<ConverterSettingsCompactProps> = () => {
+  const settings = useAtomValue(settingsAtom)
+  const updateSettings = useSetAtom(updateSettingsAtom)
+  const isHasName = settings.componentName.trim().length > 0
 
   return (
-    <div className="space-y-2">
-      <Card>
-        <CardHeader className="pb-1 gap-0">
-          <CardTitle className="flex items-center gap-2 text-base">
-            <Settings className="w-4 h-4" />
-            转换设置
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="space-y-3">
-            <div className="space-y-2">
-              <div className="flex items-center justify-between">
-                <Label htmlFor="componentName" className="text-sm">组件名称</Label>
-                {!settings.componentName.trim() && (
-                  <span className="text-xs text-muted-foreground">匿名模式</span>
-                )}
-              </div>
-              <div className="relative">
-                <Input
-                  id="componentName"
-                  type="text"
-                  value={settings.componentName}
-                  onChange={(e) => {
-                    const newName = e.target.value;
-                    updateSettings({ componentName: newName });
-                  }}
-                  placeholder="SvgComponent"
-                  className="pr-8"
-                />
-                {settings.componentName.trim() && (
-                  <button
-                    type="button"
-                    onClick={() => updateSettings({ componentName: '' })}
-                    className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
-                  >
-                    <X className="w-3 h-3" />
-                  </button>
-                )}
-              </div>
-            </div>
+    <InspectorPanel size="xs">
+      <InspectorSection title="组件命名与输出语法">
+        <InspectorRow
+          label="组件名称"
+          valueText={isHasName ? void 0 : '匿名导出'}
+          layout="stack"
+        >
+          <InputGroup>
+            <InputGroupInput
+              id="componentName"
+              type="text"
+              value={settings.componentName}
+              onChange={(e) => updateSettings({ componentName: e.target.value })}
+              placeholder="SvgComponent"
+              className="font-mono"
+            />
+            {isHasName && (
+              <InputGroupAddon align="inline-end">
+                <InputGroupButton
+                  size="icon-xs"
+                  aria-label="清空组件名"
+                  onClick={() => updateSettings({ componentName: '' })}
+                >
+                  <X className="size-3" />
+                </InputGroupButton>
+              </InputGroupAddon>
+            )}
+          </InputGroup>
+        </InspectorRow>
 
-            {/* 函数形式 */}
-            <div className="space-y-2">
-              <Label className="text-sm">函数形式</Label>
-              <Tabs
-                value={settings.functionType}
-                onValueChange={(value: 'arrow-implicit' | 'arrow-explicit' | 'function') => updateSettings({ functionType: value })}
-                className="w-full"
-              >
-                <TabsList className="grid w-full grid-cols-3 h-8 bg-muted">
-                  <TabsTrigger value="arrow-implicit" className="text-xs data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">() {'=>'} </TabsTrigger>
-                  <TabsTrigger value="arrow-explicit" className="text-xs data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">(){'=>'}{'{'}return{'}'}</TabsTrigger>
-                  <TabsTrigger value="function" className="text-xs data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">function</TabsTrigger>
-                </TabsList>
-              </Tabs>
-            </div>
+        <InspectorRow label="函数形式" layout="stack">
+          <Tabs
+            value={settings.functionType}
+            onValueChange={(value) =>
+              updateSettings({
+                functionType: value as 'arrow-implicit' | 'arrow-explicit' | 'function',
+              })
+            }
+          >
+            <TabsList className="grid w-full grid-cols-3">
+              <TabsTrigger value="arrow-implicit" className="font-mono">
+                () =&gt;
+              </TabsTrigger>
+              <TabsTrigger value="arrow-explicit" className="font-mono">
+                () =&gt; {'{'}return{'}'}
+              </TabsTrigger>
+              <TabsTrigger value="function" className="font-mono">
+                function
+              </TabsTrigger>
+            </TabsList>
+          </Tabs>
+        </InspectorRow>
 
-            {/* 导出方式 */}
-            <div className="space-y-2">
-              <div className="flex items-center justify-between">
-                <Label className="text-sm">导出方式</Label>
-                {!settings.componentName.trim() && (
-                  <span className="text-xs text-muted-foreground">仅默认导出</span>
-                )}
-              </div>
-              <Tabs
-                value={!settings.componentName.trim() ? 'default' : settings.exportType}
-                onValueChange={(value: 'default' | 'named' | 'both') => updateSettings({ exportType: value })}
-                className="w-full"
-              >
-                <TabsList className="grid w-full grid-cols-3 h-8 bg-muted">
-                  <TabsTrigger
-                    value="default"
-                    className="text-xs data-[state=active]:bg-primary data-[state=active]:text-primary-foreground"
-                    disabled={!settings.componentName.trim()}
-                  >默认</TabsTrigger>
-                  <TabsTrigger
-                    value="named"
-                    className="text-xs data-[state=active]:bg-primary data-[state=active]:text-primary-foreground"
-                    disabled={!settings.componentName.trim()}
-                  >命名</TabsTrigger>
-                  <TabsTrigger
-                    value="both"
-                    className="text-xs data-[state=active]:bg-primary data-[state=active]:text-primary-foreground"
-                    disabled={!settings.componentName.trim()}
-                  >两者</TabsTrigger>
-                </TabsList>
-              </Tabs>
-            </div>
+        <InspectorRow
+          label="导出方式"
+          valueText={isHasName ? void 0 : '仅默认导出'}
+          layout="stack"
+        >
+          <Tabs
+            value={isHasName ? settings.exportType : 'default'}
+            onValueChange={(value) =>
+              updateSettings({ exportType: value as 'default' | 'named' | 'both' })
+            }
+          >
+            <TabsList className="grid w-full grid-cols-3">
+              <TabsTrigger value="default" disabled={!isHasName}>
+                默认
+              </TabsTrigger>
+              <TabsTrigger value="named" disabled={!isHasName}>
+                命名
+              </TabsTrigger>
+              <TabsTrigger value="both" disabled={!isHasName}>
+                两者
+              </TabsTrigger>
+            </TabsList>
+          </Tabs>
+        </InspectorRow>
 
-            {/* 尺寸处理 */}
-            <div className="space-y-2">
-              <div className="flex items-center gap-2">
-                <Label className="text-sm">尺寸处理</Label>
-                <HelpTip content={
+        <InspectorRow
+          label={
+            <span className="inline-flex items-center gap-1.5">
+              <span>尺寸处理</span>
+              <HelpTip
+                content={
                   <div className="space-y-2">
-                    <div className="font-semibold text-foreground/90 border-b border-border pb-1">不保留</div>
-                    <div className="space-y-1 text-muted-foreground">
-                      <div>• 移除width和height属性</div>
-                      <div>• 组件大小由外部CSS控制</div>
-                      <div>• 适合需要灵活调整大小的场景</div>
+                    <div className="border-b border-border pb-1 font-semibold text-foreground">
+                      不保留
                     </div>
-
-                    <div className="font-semibold text-foreground/90 border-b border-border pb-1 pt-1">原始</div>
-                    <div className="space-y-1 text-muted-foreground">
-                      <div>• 保留SVG原始width和height属性</div>
-                      <div>• 组件会继承原始尺寸</div>
-                      <div>• 适合需要保持原始大小的图标</div>
+                    <div className="space-y-0.5 text-muted-foreground">
+                      <div>• 移除 width 和 height 属性</div>
+                      <div>• 组件大小完全由外部 CSS 控制</div>
                     </div>
-
-                    <div className="font-semibold text-foreground/90 border-b border-border pb-1 pt-1">100%</div>
-                    <div className="space-y-1 text-muted-foreground">
-                      <div>• 设置width和height为100%</div>
-                      <div>• 组件会填满父容器</div>
-                      <div>• 适合需要完全填充的场景</div>
+                    <div className="border-b border-border pt-1 pb-1 font-semibold text-foreground">
+                      原始
+                    </div>
+                    <div className="space-y-0.5 text-muted-foreground">
+                      <div>• 保留 SVG 原始 width 与 height 属性</div>
+                    </div>
+                    <div className="border-b border-border pt-1 pb-1 font-semibold text-foreground">
+                      100%
+                    </div>
+                    <div className="space-y-0.5 text-muted-foreground">
+                      <div>• 设置 width=&quot;100%&quot; height=&quot;100%&quot; 撑满容器</div>
                     </div>
                   </div>
-                } />
-              </div>
-              <Tabs
-                value={settings.widthHeightHandling}
-                onValueChange={(value: 'preserve' | 'remove' | '100percent') => updateSettings({ widthHeightHandling: value })}
-                className="w-full"
-              >
-                <TabsList className="grid w-full grid-cols-3 h-8 bg-muted">
-                  <TabsTrigger value="remove" className="text-xs data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">不保留</TabsTrigger>
-                  <TabsTrigger value="preserve" className="text-xs data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">原始</TabsTrigger>
-                  <TabsTrigger value="100percent" className="text-xs data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">100%</TabsTrigger>
-                </TabsList>
-              </Tabs>
-            </div>
-
-            <div className="flex items-center space-x-2">
-              <Switch
-                id="removeIds"
-                checked={settings.removeIds}
-                onCheckedChange={(isChecked: boolean) => updateSettings({ removeIds: isChecked })}
+                }
               />
-              <Label htmlFor="removeIds" className="text-sm">去除ID</Label>
-            </div>
+            </span>
+          }
+          layout="stack"
+        >
+          <Tabs
+            value={settings.widthHeightHandling}
+            onValueChange={(value) =>
+              updateSettings({
+                widthHeightHandling: value as 'preserve' | 'remove' | '100percent',
+              })
+            }
+          >
+            <TabsList className="grid w-full grid-cols-3">
+              <TabsTrigger value="remove">不保留</TabsTrigger>
+              <TabsTrigger value="preserve">原始</TabsTrigger>
+              <TabsTrigger value="100percent">100%</TabsTrigger>
+            </TabsList>
+          </Tabs>
+        </InspectorRow>
+      </InspectorSection>
 
-            {/* Class展平 */}
-            <div className="flex items-center space-x-2">
-              <Switch
-                id="flattenStyles"
-                checked={settings.flattenStyles}
-                onCheckedChange={(isChecked: boolean) => updateSettings({ flattenStyles: isChecked })}
-              />
-              <Label htmlFor="flattenStyles" className="text-sm">Class展平</Label>
-              <HelpTip content={
-                <div className="space-y-2">
-                  <div className="font-semibold text-foreground/90 border-b border-border pb-1">开启</div>
-                  <div className="space-y-1 text-muted-foreground">
-                    <div>• 将style标签内的CSS展平到行内style</div>
-                    <div>• 合并已有style属性</div>
-                    <div>• 移除class和style标签</div>
-                  </div>
+      <InspectorSection title="节点与样式清洗">
+        <div className="flex items-center justify-between gap-2 py-0.5">
+          <Label htmlFor="removeIds" className="cursor-pointer text-xs font-normal text-foreground">
+            去除节点 ID
+          </Label>
+          <Switch
+            id="removeIds"
+            size="sm"
+            checked={settings.removeIds}
+            onCheckedChange={(isChecked) => updateSettings({ removeIds: isChecked })}
+          />
+        </div>
 
-                  <div className="font-semibold text-foreground/90 border-b border-border pb-1 pt-1">关闭</div>
-                  <div className="space-y-1 text-muted-foreground">
-                    <div>• 保持原始class和style标签</div>
-                    <div>• 不做任何展平处理</div>
-                  </div>
+        <div className="flex items-center justify-between gap-2 py-0.5">
+          <div className="flex items-center gap-1.5">
+            <Label
+              htmlFor="flattenStyles"
+              className="cursor-pointer text-xs font-normal text-foreground"
+            >
+              Class 样式展平
+            </Label>
+            <HelpTip
+              content={
+                <div className="space-y-1.5 text-muted-foreground">
+                  <div className="font-semibold text-foreground">开启后：</div>
+                  <div>• 将 &lt;style&gt; 标签内的规则内联至对应节点并移除 class</div>
                 </div>
-              } />
-            </div>
-
-            {/* Style转Object */}
-            <div className="flex items-center space-x-2">
-              <Switch
-                id="convertStyleToObject"
-                checked={settings.convertStyleToObject}
-                onCheckedChange={(isChecked: boolean) => updateSettings({ convertStyleToObject: isChecked })}
-              />
-              <Label htmlFor="convertStyleToObject" className="text-sm">Style转Object</Label>
-              <HelpTip content={
-                <div className="space-y-2">
-                  <div className="font-semibold text-foreground/90 border-b border-border pb-1">开启</div>
-                  <div className="space-y-1 text-muted-foreground">
-                    <div>• 将style属性转为React对象格式</div>
-                    <div>• CSS属性名转为驼峰命名</div>
-                    <div>• 生成style={'{'} key: value {'}'}格式</div>
-                  </div>
-
-                  <div className="font-semibold text-foreground/90 border-b border-border pb-1 pt-1">关闭</div>
-                  <div className="space-y-1 text-muted-foreground">
-                    <div>• 保持原始style字符串格式</div>
-                    <div>• 保留CSS属性名和值</div>
-                  </div>
-                </div>
-              } />
-            </div>
+              }
+            />
           </div>
-        </CardContent>
-      </Card>
-    </div>
-  );
-};
+          <Switch
+            id="flattenStyles"
+            size="sm"
+            checked={settings.flattenStyles}
+            onCheckedChange={(isChecked) => updateSettings({ flattenStyles: isChecked })}
+          />
+        </div>
 
-export default ConverterSettingsCompact;
+        <div className="flex items-center justify-between gap-2 py-0.5">
+          <div className="flex items-center gap-1.5">
+            <Label
+              htmlFor="convertStyleToObject"
+              className="cursor-pointer text-xs font-normal text-foreground"
+            >
+              Style 转为 React 对象
+            </Label>
+            <HelpTip
+              content={
+                <div className="space-y-1.5 text-muted-foreground">
+                  <div className="font-semibold text-foreground">开启后：</div>
+                  <div>• 将行内 style 字符串转换为驼峰命名的 JSX 对象字面量</div>
+                </div>
+              }
+            />
+          </div>
+          <Switch
+            id="convertStyleToObject"
+            size="sm"
+            checked={settings.convertStyleToObject}
+            onCheckedChange={(isChecked) => updateSettings({ convertStyleToObject: isChecked })}
+          />
+        </div>
+      </InspectorSection>
+    </InspectorPanel>
+  )
+}
+
+export default ConverterSettingsCompact

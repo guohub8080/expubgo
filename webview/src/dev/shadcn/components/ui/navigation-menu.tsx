@@ -108,7 +108,7 @@ function NavigationMenuViewport({
     <NavigationMenuPrimitive.Portal>
       <NavigationMenuPrimitive.Positioner
         sideOffset={6}
-        className="z-50 outline-none"
+        className="z-80 outline-none"
       >
         <NavigationMenuPrimitive.Popup className="origin-(--transform-origin) bg-popover text-popover-foreground relative overflow-hidden rounded-md border shadow transition-[width,height] duration-200 h-(--popup-height) w-(--popup-width)">
           <NavigationMenuPrimitive.Viewport

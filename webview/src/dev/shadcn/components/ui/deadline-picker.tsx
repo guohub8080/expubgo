@@ -11,7 +11,7 @@ import { Button } from "./button.tsx"
 import { Calendar as CalendarIcon, Clock, Plus, Minus, X } from "lucide-react"
 import { Slider } from "./slider.tsx"
 import { cn } from "../../lib/utils.ts"
-import guoDT from "../../../utils/utDateTime/guoDT.ts"
+import guoDT from "@utils/utDateTime/guoDT.ts"
 
 interface DeadlinePickerProps {
   value: Date | undefined
@@ -390,7 +390,7 @@ export function DeadlinePicker({
 
         {/* 移动端：全屏模态 */}
         {open && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/20 backdrop-blur-sm">
+          <div className="fixed inset-0 z-70 flex items-center justify-center bg-black/20 backdrop-blur-sm">
             <div className="relative bg-background border rounded-lg shadow-lg w-[95vw] max-w-[500px] max-h-[90vh] overflow-y-auto pt-8">
               <Button
                 variant="ghost"

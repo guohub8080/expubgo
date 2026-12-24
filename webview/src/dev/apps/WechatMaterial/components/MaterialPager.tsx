@@ -2,13 +2,13 @@
 /**
  * 翻页：上一页 / 下一页 + 页码（首尾常驻，中间是当前页附近三页，其余折成省略号）+ 跳页。
  * 素材库页顶部（紧凑，不带数字）与底部（带数字、带跳页）各放一个，翻到哪一页两边同步。
- * 每格都带边框、成一块实心按钮，不是浮在背景上的透明字；跳页那只在接受后按 1–总页数夹一次。
- * 取数途中不禁用：连点几下以最后一次为准，路上的页不等。
+ * 自动继承外层 ToolbarRow 的高度档位（默认 32px `sm`），保证与同行分类切换和搜索框像素级对齐。
  */
 import { useEffect, useState } from 'react'
 import { ChevronLeft, ChevronRight, CornerDownLeft } from 'lucide-react'
+import { Button } from '@shadcn/components/ui/button.tsx'
 import { Input } from '@shadcn/components/ui/input.tsx'
-import { cn } from '@shadcn/lib/utils.ts'
+import { useResolvedControlSize } from '@shadcn/lib/control-size.tsx'
 import { pagerItems } from '../utils'
 
 interface I_MaterialPagerProps {
@@ -19,10 +19,11 @@ interface I_MaterialPagerProps {
   isShowNumbers: boolean
 }
 
-const PAGER_BUTTON = 'inline-flex h-7 min-w-7 items-center justify-center rounded-md border border-border/70 bg-background px-1.5 text-xs text-foreground/70 shadow-xs transition-colors duration-200 hover:border-border hover:bg-accent hover:text-foreground disabled:pointer-events-none disabled:opacity-40'
-
 export default function MaterialPager({ page, totalPages, onPage, isShowNumbers }: I_MaterialPagerProps) {
   const [jumpText, setJumpText] = useState(String(page))
+  const controlSize = useResolvedControlSize(void 0, 'sm')
+  const iconBtnSize = controlSize === 'xs' ? 'icon-xs' : 'icon-sm'
+  const pageBtnSize = controlSize === 'xs' ? 'xs' : 'sm'
 
   // 翻页（不管从哪儿发起的）都把输入框里的值跟回来，免得停在上一页的旧数字
   useEffect(() => {
@@ -48,40 +49,57 @@ export default function MaterialPager({ page, totalPages, onPage, isShowNumbers 
   return (
     <nav aria-label="素材分页" className="flex flex-wrap items-center gap-2">
       <div className="flex select-none items-center gap-1">
-        <button type="button" aria-label="上一页" title="上一页" disabled={page <= 1} onClick={() => goTo(page - 1)} className={PAGER_BUTTON}>
+        <Button
+          variant="outline"
+          size={iconBtnSize}
+          aria-label="上一页"
+          title="上一页"
+          disabled={page <= 1}
+          onClick={() => goTo(page - 1)}
+        >
           <ChevronLeft className="size-3.5" />
-        </button>
+        </Button>
         {isShowNumbers
-          ? pagerItems({ page, totalPages }).map((item, index) => (item === 'gap' ? (
-              <span key={`gap-${index}`} aria-hidden className="px-0.5 text-xs text-muted-foreground">…</span>
-            ) : (
-              <button
-                key={item}
-                type="button"
-                aria-current={item === page ? 'page' : undefined}
-                onClick={() => goTo(item)}
-                className={cn(
-                  PAGER_BUTTON,
-                  'font-mono tabular-nums',
-                  item === page && 'border-primary bg-primary font-medium text-white shadow-none hover:border-primary hover:bg-primary hover:text-white',
-                )}
-              >
-                {item}
-              </button>
-            )))
+          ? pagerItems({ page, totalPages }).map((item, index) =>
+              item === 'gap' ? (
+                <span key={`gap-${index}`} aria-hidden className="px-1 text-xs text-muted-foreground">
+                  …
+                </span>
+              ) : (
+                <Button
+                  key={item}
+                  variant={item === page ? 'default' : 'outline'}
+                  size={pageBtnSize}
+                  aria-current={item === page ? 'page' : void 0}
+                  onClick={() => goTo(item)}
+                  className="min-w-8 px-2 font-mono tabular-nums"
+                >
+                  {item}
+                </Button>
+              ),
+            )
           : (
-            <span className="px-1.5 font-mono text-xs tabular-nums text-muted-foreground">
-              <span className="font-medium text-foreground">{page}</span> / {totalPages}
+            <span className="inline-flex h-8 items-center rounded-lg border border-input bg-control px-2.5 font-mono text-xs text-muted-foreground tabular-nums shadow-xs/5">
+              <span className="font-medium text-foreground">{page}</span>
+              <span className="mx-1 opacity-50">/</span>
+              <span>{totalPages}</span>
             </span>
           )}
-        <button type="button" aria-label="下一页" title="下一页" disabled={page >= totalPages} onClick={() => goTo(page + 1)} className={PAGER_BUTTON}>
+        <Button
+          variant="outline"
+          size={iconBtnSize}
+          aria-label="下一页"
+          title="下一页"
+          disabled={page >= totalPages}
+          onClick={() => goTo(page + 1)}
+        >
           <ChevronRight className="size-3.5" />
-        </button>
+        </Button>
       </div>
 
       {isShowNumbers && (
         <form
-          className="flex items-center gap-1 text-[11px] text-muted-foreground"
+          className="flex items-center gap-1.5 text-xs text-muted-foreground"
           onSubmit={(event) => {
             event.preventDefault()
             submitJump()
@@ -89,16 +107,23 @@ export default function MaterialPager({ page, totalPages, onPage, isShowNumbers 
         >
           <span className="select-none">跳至</span>
           <Input
+            size={controlSize}
             value={jumpText}
             onChange={(event) => setJumpText(event.target.value.replace(/[^\d]/g, ''))}
             onBlur={submitJump}
             inputMode="numeric"
             aria-label="跳到的页码"
-            className="h-7 w-11 px-1 text-center font-mono text-xs tabular-nums"
+            className="w-12 px-1.5 text-center font-mono text-xs tabular-nums"
           />
-          <button type="submit" aria-label="跳到这一页" title="跳到这一页" className={cn(PAGER_BUTTON, 'px-1')}>
+          <Button
+            type="submit"
+            variant="outline"
+            size={iconBtnSize}
+            aria-label="跳到这一页"
+            title="跳到这一页"
+          >
             <CornerDownLeft className="size-3.5" />
-          </button>
+          </Button>
         </form>
       )}
     </nav>

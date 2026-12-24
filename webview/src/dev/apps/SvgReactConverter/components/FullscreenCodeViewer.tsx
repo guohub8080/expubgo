@@ -61,7 +61,7 @@ const FullscreenCodeViewer: React.FC<FullscreenCodeViewerProps> = ({
   }, [onClose]);
 
   return (
-    <div className="fixed inset-0 z-50 bg-black">
+    <div className="fixed inset-0 z-70 bg-black">
       {/* macOS风格的毛玻璃背景 */}
       <div className="absolute inset-0 bg-gradient-to-br from-gray-900 via-black to-gray-900">
         <div className="absolute inset-0 bg-black/50 backdrop-blur-sm"></div>

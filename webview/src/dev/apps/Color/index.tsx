@@ -1,75 +1,82 @@
-import React from "react";
-import { useColorState } from "./state/useColorState.ts";
-import { IroLayoutExamples } from "./components/IroLayoutExamples.tsx";
-import { GoogleColor } from "./components/GoogleColor.tsx";
-import { TailwindColor } from "./components/TailwindColor.tsx";
+import React from 'react'
+import { PageContainer, PageHeader } from '@shadcn/components/ui/page-shell.tsx'
+import { SegmentedControl, SegmentedControlItem } from '@shadcn/components/ui/segmented-control.tsx'
+import { GoogleColor } from './components/GoogleColor.tsx'
+import { IroLayoutExamples } from './components/IroLayoutExamples.tsx'
+import { TailwindColor } from './components/TailwindColor.tsx'
+import { useColorState } from './state/useColorState.ts'
 
 const Color: React.FC = () => {
-  const [activeTab, setActiveTab] = React.useState<"iro" | "google" | "tailwind">("iro");
-  const [isEnableAlpha, setIsEnableAlpha] = React.useState(false);
-  const [alpha, setAlpha] = React.useState(1);
+  const [activeTab, setActiveTab] = React.useState<'iro' | 'google' | 'tailwind'>('iro')
+  const [isEnableAlpha, setIsEnableAlpha] = React.useState(false)
+  const [alpha, setAlpha] = React.useState(1)
   const {
     hex,
     setHex,
-    rgba,
-    hsla,
-    displayOklch,
-    isInvalid,
-    displayHex,
-    displayRgba,
-    displayHsla,
     handlePickWithEyedropper,
     handlePickWithInput,
-    colorInputRef,
-    copyValue,
     universalInput,
     setUniversalInput,
-    detectedKind,
     recognizeUniversalInput,
-  } = useColorState({ externalAlpha: alpha, isEnableAlpha, onExternalAlphaChange: setAlpha, onEnableAlphaChange: setIsEnableAlpha });
+  } = useColorState({
+    externalAlpha: alpha,
+    isEnableAlpha,
+    onExternalAlphaChange: setAlpha,
+    onEnableAlphaChange: setIsEnableAlpha,
+  })
 
   return (
-    <div className="px-6 py-4 max-w-7xl mx-auto">
-      {/* 顶部 Tabs */}
-      <div className="mb-4 flex justify-center">
-        <div className="inline-flex items-center gap-1 rounded-xl border bg-background p-1">
-          <button
-            className={`flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 rounded-lg px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm transition ${activeTab === "iro" ? "bg-primary text-primary-foreground" : "text-foreground hover:bg-muted"}`}
-            onClick={() => setActiveTab("iro")}
-            aria-pressed={activeTab === "iro"}
-          >
-            <span className="inline-block h-3.5 w-3.5 sm:h-4 sm:w-4 rounded-sm bg-gradient-to-br from-red-500 to-blue-500 shrink-0" aria-hidden />
-            <span>颜色信息</span>
-          </button>
-          <button
-            className={`flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 rounded-lg px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm transition ${activeTab === "google" ? "bg-primary text-primary-foreground" : "text-foreground hover:bg-muted"}`}
-            onClick={() => setActiveTab("google")}
-            aria-pressed={activeTab === "google"}
-          >
-            <span className="inline-block h-3.5 w-3.5 sm:h-4 sm:w-4 rounded-sm bg-gradient-to-br from-red-500 via-yellow-500 to-green-500 shrink-0" aria-hidden />
-            <span>Google配色</span>
-          </button>
-          <button
-            className={`flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 rounded-lg px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm transition ${activeTab === "tailwind" ? "bg-primary text-primary-foreground" : "text-foreground hover:bg-muted"}`}
-            onClick={() => setActiveTab("tailwind")}
-            aria-pressed={activeTab === "tailwind"}
-          >
-            <span className="inline-block h-3.5 w-3.5 sm:h-4 sm:w-4 rounded-sm bg-gradient-to-br from-teal-400 via-green-500 to-emerald-600 shrink-0" aria-hidden />
-            <span>Tailwind配色</span>
-          </button>
-        </div>
-      </div>
+    <PageContainer width="wide" className="gap-5 pt-4 pb-8">
+      <PageHeader
+        title="色彩工作台"
+        description="交互式色轮拾色器、多格式色值自动识别与 Google / Tailwind 标准色卡"
+        actions={
+          <SegmentedControl size="sm" role="tablist" aria-label="色彩面板切换">
+            <SegmentedControlItem
+              role="tab"
+              aria-selected={activeTab === 'iro'}
+              active={activeTab === 'iro'}
+              onClick={() => setActiveTab('iro')}
+            >
+              <span
+                className="inline-block size-3 shrink-0 rounded-[3px] bg-gradient-to-br from-rose-500 to-blue-500"
+                aria-hidden
+              />
+              <span>颜色信息</span>
+            </SegmentedControlItem>
+            <SegmentedControlItem
+              role="tab"
+              aria-selected={activeTab === 'google'}
+              active={activeTab === 'google'}
+              onClick={() => setActiveTab('google')}
+            >
+              <span
+                className="inline-block size-3 shrink-0 rounded-[3px] bg-gradient-to-br from-red-500 via-amber-400 to-emerald-500"
+                aria-hidden
+              />
+              <span>Google 色板</span>
+            </SegmentedControlItem>
+            <SegmentedControlItem
+              role="tab"
+              aria-selected={activeTab === 'tailwind'}
+              active={activeTab === 'tailwind'}
+              onClick={() => setActiveTab('tailwind')}
+            >
+              <span
+                className="inline-block size-3 shrink-0 rounded-[3px] bg-gradient-to-br from-sky-400 via-teal-500 to-emerald-600"
+                aria-hidden
+              />
+              <span>Tailwind 色板</span>
+            </SegmentedControlItem>
+          </SegmentedControl>
+        }
+      />
 
-      
-      {activeTab === "google" && (
-        <GoogleColor onColorChange={setHex} />
-      )}
+      {activeTab === 'google' && <GoogleColor onColorChange={setHex} />}
 
-      {activeTab === "tailwind" && (
-        <TailwindColor onColorChange={setHex} />
-      )}
+      {activeTab === 'tailwind' && <TailwindColor onColorChange={setHex} />}
 
-      {activeTab === "iro" && (
+      {activeTab === 'iro' && (
         <IroLayoutExamples
           hex={hex}
           onColorChange={setHex}
@@ -84,10 +91,8 @@ const Color: React.FC = () => {
           setUniversalInput={setUniversalInput}
         />
       )}
-    </div>
-  );
-};
+    </PageContainer>
+  )
+}
 
-export default Color;
-
-
+export default Color

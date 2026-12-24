@@ -47,7 +47,7 @@ const NotFoundPage: React.FC = () => {
 
             <button
                 onClick={() => navigate('/home/')}
-                className="mt-8 inline-flex items-center gap-2 rounded-lg bg-[#1976D2] px-4 py-2 text-sm font-medium text-white shadow-sm transition-all hover:bg-[#1976D2]/90 hover:scale-[1.03] active:scale-[0.98]"
+                className="mt-8 inline-flex items-center gap-2 rounded-lg bg-[#1976D2] px-4 py-2 text-sm font-medium text-white shadow-sm transition-[background-color,transform] hover:bg-[#1976D2]/90 active:scale-[0.99]"
             >
                 <Home className="size-4" />
                 回到首页

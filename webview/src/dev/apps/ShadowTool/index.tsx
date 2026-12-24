@@ -1,36 +1,35 @@
-import React, { useState } from 'react';
-import ShadowPreview from './components/ShadowPreview';
-import ShadowControls from './components/ShadowControls';
-import ShadowPresets from './components/ShadowPresets';
-import type { ColorFormat } from './utils/shadowUtils';
+import React, { useState } from 'react'
+import { PageContainer, PageHeader } from '@shadcn/components/ui/page-shell.tsx'
+import ShadowControls from './components/ShadowControls'
+import ShadowPresets from './components/ShadowPresets'
+import ShadowPreview from './components/ShadowPreview'
+import type { ColorFormat } from './utils/shadowUtils'
 
 const ShadowTool: React.FC = () => {
-  // 颜色格式状态
-  const [colorFormat, setColorFormat] = useState<ColorFormat>('hex');
+  const [colorFormat, setColorFormat] = useState<ColorFormat>('hex')
 
   return (
-    <div className="w-full px-4 pb-4 pt-0">
-      <div className="w-full max-w-[1200px] mx-auto">
-        {/* 三栏布局 */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-          {/* 左侧：预设阴影 */}
-          <div className="lg:col-span-3">
-            <ShadowPresets />
-          </div>
+    <PageContainer width="wide" className="max-w-[1240px] gap-4 pt-4 pb-8">
+      <PageHeader
+        title="CSS 阴影工作台"
+        description="实时调节 Box Shadow 与 Filter Drop Shadow 几何参数、色值格式与设计系统预设"
+      />
 
-          {/* 中间：预览和代码 */}
-          <div className="lg:col-span-6">
-            <ShadowPreview colorFormat={colorFormat} />
-          </div>
+      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-12">
+        <div className="lg:col-span-3">
+          <ShadowPresets />
+        </div>
 
-          {/* 右侧：控制面板 */}
-          <div className="lg:col-span-3">
-            <ShadowControls colorFormat={colorFormat} onColorFormatChange={setColorFormat} />
-          </div>
+        <div className="lg:col-span-5">
+          <ShadowPreview colorFormat={colorFormat} />
+        </div>
+
+        <div className="lg:col-span-4">
+          <ShadowControls colorFormat={colorFormat} onColorFormatChange={setColorFormat} />
         </div>
       </div>
-    </div>
-  );
-};
+    </PageContainer>
+  )
+}
 
-export default ShadowTool;
+export default ShadowTool

@@ -22,7 +22,12 @@ export default function UploadButton({ library, isDisabled }: I_UploadButtonProp
 
   return (
     <>
-      <Button size="sm" className="h-7 gap-1.5 px-3 text-xs" onClick={() => inputRef.current?.click()} disabled={isDisabled || isUploading} title="图片、语音、视频都可以传">
+      <Button
+        size="sm"
+        onClick={() => inputRef.current?.click()}
+        disabled={isDisabled || isUploading}
+        title="图片、语音、视频都可以传"
+      >
         {isUploading ? <Loader2 className="size-3.5 animate-spin" /> : <Upload className="size-3.5" />}
         {isUploading ? `上传中 ${progress.done}/${progress.total}` : '上传素材'}
       </Button>

@@ -141,11 +141,11 @@ const stringFieldsOf = (entry: I_XrayEntry): StringField[] => {
 function InspectorFieldRow({ fieldLabel, fieldName, value, step, min, max, onValueChange, isInGroup = false }: { fieldLabel: string; fieldName: string; value: number; step: number; min?: number; max?: number; onValueChange: (nextValue: number) => void; isInGroup?: boolean }) {
   // 字段语义区间：呈现注解优先；opacity 0~1 闭区间；其余维持正值下界（步进型分数 0.05 起）、无上界
   const isOpacityField = fieldName === 'opacity' || fieldName.endsWith('.opacity')
-  const fieldMin = isNotNil(min) ? min : isOpacityField ? 0 : step === 1 ? undefined : 0.05
-  const fieldMax = isNotNil(max) ? max : isOpacityField ? 1 : undefined
+  const fieldMin = isNotNil(min) ? min : isOpacityField ? 0 : step === 1 ? void 0 : 0.05
+  const fieldMax = isNotNil(max) ? max : isOpacityField ? 1 : void 0
   return (
     <div
-      className={isInGroup ? 'flex h-8 items-stretch' : 'flex h-8 items-stretch overflow-hidden rounded-md border border-input bg-transparent shadow-xs transition-[color,box-shadow] focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/50'}
+      className={isInGroup ? 'flex h-8 items-stretch' : 'flex h-8 items-stretch overflow-hidden rounded-md border border-input bg-control shadow-xs transition-[color,box-shadow] focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/50'}
     >
       <span
         className={`flex w-20 items-center justify-center border-r border-input bg-muted text-xs text-muted-foreground select-none ${isInGroup ? 'rounded-tl-md' : 'rounded-l-md'}`}
@@ -167,7 +167,7 @@ function InspectorFieldRow({ fieldLabel, fieldName, value, step, min, max, onVal
 /** 检查器字符串行：与值行同规格（h-8 / w-20 前缀 / 代码字体），普通 input 无步进钮 */
 function StringFieldRow({ fieldLabel, value, onValueChange }: { fieldLabel: string; value: string; onValueChange: (nextValue: string) => void }) {
   return (
-    <div className="flex h-8 items-stretch overflow-hidden rounded-md border border-input bg-transparent shadow-xs transition-[color,box-shadow] focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/50">
+    <div className="flex h-8 items-stretch overflow-hidden rounded-md border border-input bg-control shadow-xs transition-[color,box-shadow] focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/50">
       <span
         className="flex w-20 items-center justify-center border-r border-input bg-muted text-xs text-muted-foreground select-none rounded-l-md"
         style={{ fontFamily: 'var(--expub-code-font-family)' }}
@@ -597,7 +597,7 @@ export default function XRayLayoutLayer({
             {/* 选择行：分组下拉 + 前后步进（滚动定位）+ 锁定 */}
             <div ref={selectionRowRef} style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
               <Combobox
-                value={defaultTo(selectedKey, undefined)}
+                value={defaultTo(selectedKey, void 0)}
                 onValueChange={(nextKey: string | null) => {
                   if (isNil(nextKey)) return
                   setSelectedKey(nextKey)
@@ -605,7 +605,7 @@ export default function XRayLayoutLayer({
                 }}
               >
                 <ComboboxTrigger
-                  className="flex h-8 min-w-0 flex-1 items-center justify-between gap-2 rounded-md border border-input bg-transparent px-3 text-sm shadow-xs"
+                  className="flex h-8 min-w-0 flex-1 items-center justify-between gap-2 rounded-md border border-input bg-control px-3 text-sm shadow-xs"
                   style={{ fontFamily: 'var(--expub-code-font-family)', cursor: 'pointer' }}
                   aria-label="选择元素"
                 >
@@ -633,8 +633,8 @@ export default function XRayLayoutLayer({
                   </ComboboxList>
                 </ComboboxContent>
               </Combobox>
-              <button type="button" title="上一个" onClick={() => stepSelection(-1)} style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: 32, height: 32, borderRadius: 6, border: '1px solid var(--color-border)', background: 'transparent', color: 'var(--color-muted-foreground)', cursor: 'pointer', flexShrink: 0 }}><ChevronLeft className="size-4" /></button>
-              <button type="button" title="下一个" onClick={() => stepSelection(1)} style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: 32, height: 32, borderRadius: 6, border: '1px solid var(--color-border)', background: 'transparent', color: 'var(--color-muted-foreground)', cursor: 'pointer', flexShrink: 0 }}><ChevronRight className="size-4" /></button>
+              <button type="button" title="上一个" onClick={() => stepSelection(-1)} style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: 32, height: 32, borderRadius: 6, border: '1px solid var(--color-border)', background: 'var(--color-control)', color: 'var(--color-muted-foreground)', cursor: 'pointer', flexShrink: 0 }}><ChevronLeft className="size-4" /></button>
+              <button type="button" title="下一个" onClick={() => stepSelection(1)} style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: 32, height: 32, borderRadius: 6, border: '1px solid var(--color-border)', background: 'var(--color-control)', color: 'var(--color-muted-foreground)', cursor: 'pointer', flexShrink: 0 }}><ChevronRight className="size-4" /></button>
               <button
                 type="button"
                 title={isSelectedLocked ? '解锁（恢复拖拽）' : '锁定（不响应拖拽）'}
@@ -681,13 +681,13 @@ export default function XRayLayoutLayer({
                   {valuePivotFields.map(([fieldName, valuePivot]) => {
                     // 步长/区间/标签：呈现注解优先，type 声明次之，字段名特判兜底（scale 0.05 / rotation 1）
                     const fieldConfig = selectedEntry.fields?.[fieldName]
-                    const fieldType = defaultTo(fieldConfig?.type, fieldName === 'scale' || fieldName === 'rotation' ? fieldName : undefined)
+                    const fieldType = defaultTo(fieldConfig?.type, fieldName === 'scale' || fieldName === 'rotation' ? fieldName : void 0)
                     const valueStep = defaultTo(fieldConfig?.step, fieldType === 'scale' ? 0.05 : fieldType === 'rotation' ? 1 : fieldStepOf(valuePivot.value))
                     const valueLabel = isString(fieldConfig?.display) ? fieldConfig.display : fieldName
                     return (
                     <div
                       key={`${selectedEntry.key}.${fieldName}`}
-                      className="overflow-hidden rounded-md border border-input bg-transparent shadow-xs transition-[color,box-shadow] focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/50"
+                      className="overflow-hidden rounded-md border border-input bg-control shadow-xs transition-[color,box-shadow] focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/50"
                     >
                       <InspectorFieldRow
                         fieldLabel={valueLabel}
@@ -704,8 +704,8 @@ export default function XRayLayoutLayer({
                           <PivotCard
                             fieldLabel={valueLabel}
                             pivotField={valuePivot.pivot}
-                            elementWidth={isNumber(selectedEntry.properties.w) ? selectedEntry.properties.w : undefined}
-                            elementHeight={isNumber(selectedEntry.properties.h) ? selectedEntry.properties.h : undefined}
+                            elementWidth={isNumber(selectedEntry.properties.w) ? selectedEntry.properties.w : void 0}
+                            elementHeight={isNumber(selectedEntry.properties.h) ? selectedEntry.properties.h : void 0}
                             onPivotReplace={(nextPivot) => xrayStore.patchProperties({ key: selectedEntry.key, patch: { [`${fieldName}.pivot`]: nextPivot } })}
                             onPivotCoordinateChange={(partial) => xrayStore.patchProperties({
                               key: selectedEntry.key,
@@ -723,7 +723,7 @@ export default function XRayLayoutLayer({
                   {keySplinesFields.map(([fieldName, keySplinesField]) => (
                     <div
                       key={`${selectedEntry.key}.${fieldName}`}
-                      className="overflow-hidden rounded-md border border-input bg-transparent shadow-xs transition-[color,box-shadow] focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/50"
+                      className="overflow-hidden rounded-md border border-input bg-control shadow-xs transition-[color,box-shadow] focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/50"
                     >
                       <KeySplinesCard
                         fieldLabel={isString(selectedEntry.fields?.[fieldName]?.display) ? selectedEntry.fields[fieldName].display : fieldName}

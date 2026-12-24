@@ -1,102 +1,111 @@
-"use client"
+"use client";
 
-import * as React from "react"
-import { ChevronDownIcon, ChevronUpIcon } from "lucide-react"
-import { NumberField as NumberFieldPrimitive } from "@base-ui/react/number-field"
-import { cn } from "../../lib/utils.ts"
+import * as React from "react";
+import { NumberField as NumberFieldPrimitive } from "@base-ui/react/number-field";
+import { ChevronDownIcon, ChevronUpIcon } from "lucide-react";
+import {
+  type ControlSize,
+  useResolvedControlSize,
+} from "@shadcn/lib/control-size";
+import { cn } from "@shadcn/lib/utils";
 
-/**
- * shadcn 风格数字输入（Base UI NumberField 封装，外观对齐 ui/input.tsx）
- * 参考 shadcn 官方新一代组件路线（Radix 团队的 Base UI 原语）；
- * 官方 React 版尚未发布（shadcn-ui/ui#10170），此为同构本地封装。
- */
-function NumberField({
+const numberFieldGroupSizeClassNames: Record<ControlSize, string> = {
+  xs: "h-7 rounded-md text-xs",
+  sm: "h-8 rounded-lg text-xs",
+  default: "h-9 rounded-lg text-sm",
+  lg: "h-10 rounded-lg text-sm",
+};
+
+export function NumberField({
   className,
   ...props
-}: React.ComponentProps<typeof NumberFieldPrimitive.Root>) {
+}: React.ComponentProps<typeof NumberFieldPrimitive.Root>): React.ReactElement {
   return (
     <NumberFieldPrimitive.Root
-      data-slot="number-field"
       className={className}
+      data-slot="number-field"
       {...props}
     />
-  )
+  );
 }
 
-function NumberFieldGroup({
+export function NumberFieldGroup({
   className,
+  size,
   ...props
-}: React.ComponentProps<typeof NumberFieldPrimitive.Group>) {
+}: React.ComponentProps<typeof NumberFieldPrimitive.Group> & {
+  size?: ControlSize;
+}): React.ReactElement {
+  const resolvedSize = useResolvedControlSize(size, "default");
+
   return (
     <NumberFieldPrimitive.Group
-      data-slot="number-field-group"
       className={cn(
-        "border-input dark:bg-input/30 relative flex h-9 w-full min-w-0 rounded-md border bg-transparent shadow-xs transition-[color,box-shadow] outline-none",
-        "focus-within:border-ring focus-within:ring-ring/50 focus-within:ring-[3px]",
-        "aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40",
-        className
+        "relative flex w-full min-w-0 border border-input bg-control bg-clip-padding shadow-xs/5 outline-none transition-[border-color,box-shadow]",
+        "focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/28",
+        "aria-invalid:border-destructive/60 focus-within:aria-invalid:border-destructive focus-within:aria-invalid:ring-destructive/20",
+        numberFieldGroupSizeClassNames[resolvedSize],
+        className,
       )}
+      data-size={resolvedSize}
+      data-slot="number-field-group"
       {...props}
     />
-  )
+  );
 }
 
-function NumberFieldDecrement({
+export function NumberFieldDecrement({
   className,
   ...props
-}: React.ComponentProps<typeof NumberFieldPrimitive.Decrement>) {
+}: React.ComponentProps<
+  typeof NumberFieldPrimitive.Decrement
+>): React.ReactElement {
   return (
     <NumberFieldPrimitive.Decrement
-      data-slot="number-field-decrement"
       className={cn(
-        "text-muted-foreground/80 hover:text-foreground hover:bg-accent absolute right-px bottom-px flex h-[calc(50%-0.5px)] w-8 items-center justify-center rounded-br-md border-l border-input transition-colors outline-none focus-visible:ring-[2px] focus-visible:ring-ring/40 disabled:pointer-events-none disabled:opacity-50",
-        className
+        "absolute right-px bottom-px flex h-[calc(50%-0.5px)] w-7 cursor-pointer items-center justify-center rounded-br-[inherit] border-input border-l text-muted-foreground/80 outline-none transition-colors hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/40 disabled:pointer-events-none disabled:opacity-50",
+        className,
       )}
+      data-slot="number-field-decrement"
       {...props}
     >
       <ChevronDownIcon className="size-3" />
     </NumberFieldPrimitive.Decrement>
-  )
+  );
 }
 
-function NumberFieldIncrement({
+export function NumberFieldIncrement({
   className,
   ...props
-}: React.ComponentProps<typeof NumberFieldPrimitive.Increment>) {
+}: React.ComponentProps<
+  typeof NumberFieldPrimitive.Increment
+>): React.ReactElement {
   return (
     <NumberFieldPrimitive.Increment
-      data-slot="number-field-increment"
       className={cn(
-        "text-muted-foreground/80 hover:text-foreground hover:bg-accent absolute right-px top-px flex h-[calc(50%-0.5px)] w-8 items-center justify-center rounded-tr-md border-l border-b border-input transition-colors outline-none focus-visible:ring-[2px] focus-visible:ring-ring/40 disabled:pointer-events-none disabled:opacity-50",
-        className
+        "absolute top-px right-px flex h-[calc(50%-0.5px)] w-7 cursor-pointer items-center justify-center rounded-tr-[inherit] border-input border-b border-l text-muted-foreground/80 outline-none transition-colors hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/40 disabled:pointer-events-none disabled:opacity-50",
+        className,
       )}
+      data-slot="number-field-increment"
       {...props}
     >
       <ChevronUpIcon className="size-3" />
     </NumberFieldPrimitive.Increment>
-  )
+  );
 }
 
-function NumberFieldInput({
+export function NumberFieldInput({
   className,
   ...props
-}: React.ComponentProps<typeof NumberFieldPrimitive.Input>) {
+}: React.ComponentProps<typeof NumberFieldPrimitive.Input>): React.ReactElement {
   return (
     <NumberFieldPrimitive.Input
-      data-slot="number-field-input"
       className={cn(
-        "selection:bg-primary selection:text-primary-foreground placeholder:text-muted-foreground dark:bg-input/30 h-full w-full min-w-0 rounded-md border-0 bg-transparent p-0 pl-3 pr-10 text-base shadow-xs outline-none disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50 md:text-sm",
-        className
+        "h-full w-full min-w-0 rounded-[inherit] border-0 bg-transparent p-0 pr-8 pl-2.5 font-mono text-foreground tabular-nums outline-none selection:bg-primary selection:text-primary-foreground placeholder:text-muted-foreground/72 disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50",
+        className,
       )}
+      data-slot="number-field-input"
       {...props}
     />
-  )
-}
-
-export {
-  NumberField,
-  NumberFieldGroup,
-  NumberFieldDecrement,
-  NumberFieldIncrement,
-  NumberFieldInput,
+  );
 }

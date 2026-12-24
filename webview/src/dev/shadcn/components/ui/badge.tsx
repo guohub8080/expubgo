@@ -1,54 +1,66 @@
-import * as React from "react"
-import { useRender } from "@base-ui/react/use-render"
-import { cva, type VariantProps } from "class-variance-authority"
+"use client";
 
-import { resolveAsChildRender } from "../../lib/render-as-child.ts"
-import { cn } from "../../lib/utils.ts"
+import * as React from "react";
+import { mergeProps } from "@base-ui/react/merge-props";
+import { useRender } from "@base-ui/react/use-render";
+import { cva, type VariantProps } from "class-variance-authority";
+import { resolveAsChildRender } from "@shadcn/lib/render-as-child";
+import { cn } from "@shadcn/lib/utils";
 
-const badgeVariants = cva(
-  "inline-flex items-center justify-center rounded-md border px-2 py-0.5 text-xs font-medium w-fit whitespace-nowrap shrink-0 [&>svg]:size-3 gap-1 [&>svg]:pointer-events-none focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px] aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive transition-[color,box-shadow] overflow-hidden",
+export const badgeVariants = cva(
+  "relative inline-flex w-fit shrink-0 select-none items-center justify-center gap-1 whitespace-nowrap rounded-md border border-transparent font-medium tabular-nums outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background [&_svg:not([class*='size-'])]:size-3 [&_svg]:pointer-events-none [&_svg]:shrink-0",
   {
-    variants: {
-      variant: {
-        default:
-          "border-transparent bg-primary text-primary-foreground [a&]:hover:bg-primary/90",
-        secondary:
-          "border-transparent bg-secondary text-secondary-foreground [a&]:hover:bg-secondary/90",
-        destructive:
-          "border-transparent bg-destructive text-white [a&]:hover:bg-destructive/90 focus-visible:ring-destructive/20 dark:focus-visible:ring-destructive/40 dark:bg-destructive/60",
-        outline:
-          "text-foreground [a&]:hover:bg-accent [a&]:hover:text-accent-foreground",
-      },
-    },
     defaultVariants: {
+      size: "default",
       variant: "default",
     },
-  }
-)
+    variants: {
+      size: {
+        sm: "h-4.5 min-w-4.5 rounded-[5px] px-1.5 text-[11px] leading-none",
+        default: "h-5 min-w-5 px-2 text-xs leading-none",
+        lg: "h-6 min-w-6 px-2.5 text-xs leading-none",
+      },
+      variant: {
+        default: "bg-primary text-primary-foreground",
+        secondary: "bg-muted text-muted-foreground",
+        outline: "border-input bg-control text-foreground",
+        destructive: "bg-destructive text-destructive-foreground",
+        error: "border-destructive/20 bg-destructive/10 text-error-foreground",
+        info: "border-info/20 bg-info/10 text-info-foreground",
+        success: "border-success/20 bg-success/10 text-success-foreground",
+        warning: "border-warning/20 bg-warning/12 text-warning-foreground",
+      },
+    },
+  },
+);
 
-function Badge({
+export interface BadgeProps extends useRender.ComponentProps<"span"> {
+  variant?: VariantProps<typeof badgeVariants>["variant"];
+  size?: VariantProps<typeof badgeVariants>["size"];
+  asChild?: boolean;
+}
+
+export function Badge({
   className,
   variant,
+  size,
   asChild = false,
   render,
   children,
   ...props
-}: useRender.ComponentProps<"span"> &
-  VariantProps<typeof badgeVariants> & { asChild?: boolean }) {
-  const resolved = resolveAsChildRender({ asChild, render, children })
+}: BadgeProps): React.ReactElement {
+  const resolved = resolveAsChildRender({ asChild, children, render });
+  const isAsChildElement = asChild && React.isValidElement(children);
+
+  const defaultProps = {
+    ...(isAsChildElement ? {} : { children: resolved.children }),
+    className: cn(badgeVariants({ className, size, variant })),
+    "data-slot": "badge",
+  };
 
   return useRender({
     defaultTagName: "span",
+    props: mergeProps<"span">(defaultProps, props),
     render: resolved.render,
-    props: {
-      "data-slot": "badge",
-      className: cn(badgeVariants({ variant }), className),
-      ...props,
-      ...(asChild && React.isValidElement(children)
-        ? {}
-        : { children: resolved.children }),
-    },
-  })
+  });
 }
-
-export { Badge, badgeVariants }

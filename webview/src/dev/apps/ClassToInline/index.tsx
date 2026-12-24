@@ -46,7 +46,7 @@ const ClassToInline: React.FC = () => {
   };
 
   return (
-    <div className="w-full px-4 pb-4 pt-0" style={{ height: 'calc(100vh - var(--navigation-height, 60px))' }}>
+    <div className="w-full px-4 pb-4 pt-3" style={{ height: 'calc(100vh - var(--navigation-height, 60px))' }}>
       <div className="w-full h-full max-w-[1800px] mx-auto flex flex-col gap-4">
         {/* 田字格布局 - 固定等大 */}
         <div className="grid grid-cols-2 grid-rows-2 gap-3 h-full overflow-hidden">

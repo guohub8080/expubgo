@@ -1,69 +1,142 @@
-import * as React from "react"
-import { useRender } from "@base-ui/react/use-render"
-import { cva, type VariantProps } from "class-variance-authority"
+"use client";
 
-import { resolveAsChildRender } from "../../lib/render-as-child.ts"
-import { cn } from "../../lib/utils.ts"
+import * as React from "react";
+import { mergeProps } from "@base-ui/react/merge-props";
+import { useRender } from "@base-ui/react/use-render";
+import { cva, type VariantProps } from "class-variance-authority";
+import { isNotNil } from "es-toolkit/predicate";
+import {
+  type ControlSize,
+  useResolvedControlSize,
+} from "@shadcn/lib/control-size";
+import { resolveAsChildRender } from "@shadcn/lib/render-as-child";
+import { cn } from "@shadcn/lib/utils";
+import { Spinner } from "@shadcn/components/ui/spinner";
 
-const buttonVariants = cva(
-  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium transition-transform duration-150 ease-in-out active:duration-75 will-change-transform disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg:not([class*='size-'])]:size-4 shrink-0 [&_svg]:shrink-0 outline-none focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px] aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive cursor-pointer active:translate-y-[1px]",
+export const buttonVariants = cva(
+  [
+    "relative inline-flex shrink-0 cursor-pointer select-none items-center justify-center whitespace-nowrap rounded-lg border font-medium text-sm outline-none transition-[background-color,border-color,color,box-shadow,transform]",
+    "before:pointer-events-none before:absolute before:inset-0 before:rounded-[calc(var(--radius-lg)-1px)]",
+    "focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/28",
+    "disabled:pointer-events-none disabled:opacity-50 data-disabled:pointer-events-none data-disabled:opacity-50",
+    "data-loading:text-transparent",
+    "[&_svg:not([class*='size-'])]:size-4 [&_svg]:pointer-events-none [&_svg]:shrink-0",
+    "pointer-coarse:after:absolute pointer-coarse:after:size-full pointer-coarse:after:min-h-11 pointer-coarse:after:min-w-11",
+  ].join(" "),
   {
-    variants: {
-      variant: {
-        default: "bg-primary text-primary-foreground hover:bg-primary/90",
-        destructive:
-          "bg-destructive text-white hover:bg-destructive/90 focus-visible:ring-destructive/20 dark:focus-visible:ring-destructive/40 dark:bg-destructive/60",
-        outline:
-          "border bg-background shadow-xs hover:bg-accent hover:text-accent-foreground dark:bg-input/30 dark:border-input dark:hover:bg-input/50",
-        secondary:
-          "bg-secondary text-secondary-foreground hover:bg-secondary/80",
-        ghost:
-          "hover:bg-accent hover:text-accent-foreground dark:hover:bg-accent/50",
-        link: "text-primary underline-offset-4 hover:underline",
-      },
-      size: {
-        default: "h-9 px-4 py-2 has-[>svg]:px-3",
-        xs: "h-6 gap-1 rounded-md px-2 text-xs has-[>svg]:px-1.5 [&_svg:not([class*='size-'])]:size-3",
-        sm: "h-8 gap-1.5 rounded-md px-3 has-[>svg]:px-2.5",
-        lg: "h-10 rounded-md px-6 has-[>svg]:px-4",
-        icon: "size-9",
-        "icon-xs": "size-6 rounded-md [&_svg:not([class*='size-'])]:size-3",
-        "icon-sm": "size-8",
-        "icon-lg": "size-10",
-      },
-    },
     defaultVariants: {
-      variant: "default",
       size: "default",
+      variant: "default",
     },
-  }
-)
+    variants: {
+      size: {
+        xs: "h-7 gap-1 rounded-md px-2.5 text-xs before:rounded-[calc(var(--radius-md)-1px)] [&_svg:not([class*='size-'])]:size-3.5",
+        sm: "h-8 gap-1.5 px-3 text-xs",
+        default: "h-9 gap-1.5 px-3.5 text-sm",
+        lg: "h-10 gap-2 px-4 text-sm",
+        icon: "size-9 p-0",
+        "icon-xs":
+          "size-7 rounded-md p-0 before:rounded-[calc(var(--radius-md)-1px)] [&_svg:not([class*='size-'])]:size-3.5",
+        "icon-sm": "size-8 p-0",
+        "icon-lg": "size-10 p-0",
+      },
+      variant: {
+        default:
+          "border-primary bg-primary text-primary-foreground shadow-xs/8 not-disabled:inset-shadow-[0_1px_rgb(255_255_255/0.16)] hover:bg-primary/90 data-pressed:bg-primary/90 *:data-[slot=button-loading-indicator]:text-primary-foreground [:active,[data-pressed]]:inset-shadow-[0_1px_rgb(0_0_0/0.1)] [:disabled,:active,[data-pressed]]:shadow-none",
+        secondary:
+          "border-transparent bg-secondary text-secondary-foreground hover:bg-secondary/85 data-pressed:bg-secondary/80 *:data-[slot=button-loading-indicator]:text-secondary-foreground",
+        outline:
+          "border-input bg-control bg-clip-padding text-foreground shadow-xs/5 not-disabled:not-active:not-data-pressed:before:shadow-[0_1px_rgb(0_0_0/0.04)] hover:bg-accent/65 data-pressed:bg-accent/80 *:data-[slot=button-loading-indicator]:text-foreground dark:not-disabled:not-active:not-data-pressed:before:shadow-[0_-1px_rgb(255_255_255/0.06)] [:disabled,:active,[data-pressed]]:shadow-none",
+        ghost:
+          "border-transparent bg-transparent text-foreground hover:bg-accent/70 data-pressed:bg-accent *:data-[slot=button-loading-indicator]:text-foreground",
+        destructive:
+          "border-destructive bg-destructive text-destructive-foreground shadow-xs/8 not-disabled:inset-shadow-[0_1px_rgb(255_255_255/0.16)] hover:bg-destructive/90 data-pressed:bg-destructive/90 *:data-[slot=button-loading-indicator]:text-destructive-foreground [:active,[data-pressed]]:inset-shadow-[0_1px_rgb(0_0_0/0.1)] [:disabled,:active,[data-pressed]]:shadow-none",
+        "destructive-outline":
+          "border-input bg-control bg-clip-padding text-error-foreground shadow-xs/5 hover:border-destructive/36 hover:bg-destructive/8 data-pressed:border-destructive/40 data-pressed:bg-destructive/12 *:data-[slot=button-loading-indicator]:text-error-foreground [:disabled,:active,[data-pressed]]:shadow-none",
+        link: "h-auto border-transparent bg-transparent px-0 text-primary underline-offset-4 hover:underline data-pressed:underline *:data-[slot=button-loading-indicator]:text-primary",
+      },
+    },
+  },
+);
 
-export interface ButtonProps
-  extends useRender.ComponentProps<"button">,
-    VariantProps<typeof buttonVariants> {
-  asChild?: boolean
+export type ButtonSize = NonNullable<VariantProps<typeof buttonVariants>["size"]>;
+export type ButtonVariant = NonNullable<
+  VariantProps<typeof buttonVariants>["variant"]
+>;
+
+export interface ButtonProps extends useRender.ComponentProps<"button"> {
+  variant?: ButtonVariant;
+  size?: ButtonSize;
+  loading?: boolean;
+  asChild?: boolean;
 }
 
-const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
-  ({ className, variant, size, asChild = false, render, children, ...props }, ref) => {
-    const resolved = resolveAsChildRender({ asChild, render, children })
+function mapInheritedButtonSize(
+  explicitSize: ButtonSize | undefined,
+  inherited: ControlSize,
+): ButtonSize {
+  if (isNotNil(explicitSize)) {
+    return explicitSize;
+  }
+  return inherited;
+}
+
+export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
+  (
+    {
+      className,
+      variant = "default",
+      size,
+      asChild = false,
+      render,
+      children,
+      loading = false,
+      disabled: disabledProp,
+      ...props
+    },
+    ref,
+  ) => {
+    const inheritedSize = useResolvedControlSize(void 0, "default");
+    const resolvedSize = mapInheritedButtonSize(size, inheritedSize);
+    const isDisabled = loading ? true : Boolean(disabledProp);
+    const resolved = resolveAsChildRender({ asChild, children, render });
+    const isCustomRender = isNotNil(resolved.render);
+    const typeValue: React.ButtonHTMLAttributes<HTMLButtonElement>["type"] =
+      isCustomRender ? void 0 : "button";
+
+    const isAsChildElement = asChild && React.isValidElement(children);
+
+    const defaultProps = {
+      ...(isAsChildElement
+        ? {}
+        : {
+            children: loading ? (
+              <>
+                {resolved.children}
+                <Spinner
+                  className="pointer-events-none absolute"
+                  data-slot="button-loading-indicator"
+                />
+              </>
+            ) : (
+              resolved.children
+            ),
+          }),
+      className: cn(buttonVariants({ className, size: resolvedSize, variant })),
+      "aria-disabled": loading ? true : void 0,
+      "data-loading": loading ? "" : void 0,
+      "data-size": resolvedSize,
+      "data-slot": "button",
+      disabled: isDisabled,
+      type: typeValue,
+    };
 
     return useRender({
       defaultTagName: "button",
-      render: resolved.render,
+      props: mergeProps<"button">(defaultProps, props),
       ref,
-      props: {
-        "data-slot": "button",
-        className: cn(buttonVariants({ variant, size, className })),
-        ...props,
-        ...(asChild && React.isValidElement(children)
-          ? {}
-          : { children: resolved.children }),
-      },
-    })
-  }
-)
-Button.displayName = "Button"
-
-export { Button, buttonVariants }
+      render: resolved.render,
+    });
+  },
+);
+Button.displayName = "Button";
