@@ -586,7 +586,7 @@ const mainConfig = defineConfig({
           manualChunks: (id: string) => {
             if (id.includes('node_modules')) {
               if (/[\\/](react|react-dom|scheduler|react-use)[\\/]/.test(id)) return 'react'
-              if (/[\\/](es-toolkit|ramda|ahooks)[\\/]/.test(id)) return 'baseTool'
+              if (/[\\/](es-toolkit)[\\/]/.test(id)) return 'baseTool'
               if (/[\\/]dayjs[\\/]/.test(id)) return 'dayjs'
               if (/[\\/](monaco-editor|@monaco-editor)[\\/]/.test(id)) return 'monaco'
             }
@@ -594,9 +594,6 @@ const mainConfig = defineConfig({
           }
         })
       }
-    },
-    commonjsOptions: {
-      exclude: ['ckeditor/*'],
     },
   }
 })

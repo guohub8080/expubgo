@@ -1,5 +1,4 @@
 @import "tailwindcss";
-@plugin "tailwindcss-animate";
 /* 家族统一设计系统（8 套主题 + Tailwind 色彩/dark(含 midnight) 变体 + @layer components 全部组件样式） */
 @import "@guohub8080/expub-suitekit/styles.css";
 /* ExPub WebUI × SuiteKit 变量与实底控件表面桥（--color-control / --color-error-foreground / 状态色 / z-70+ 层级） */
@@ -15,13 +14,6 @@
 
   /* 代码字体变量 */
   --expub-code-font-family: jb-mono, ui-monospace, SFMono-Regular, Consolas, Liberation Mono, Menlo, monospace;
-
-  /* 日文字体变量（其他东亚字体） */
-  --expub-jp-font-family: minsans-v, "Noto Sans SC", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "WenQuanYi Micro Hei", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-
-  /* Logo颜色变量 - 亮色模式 */
-  --logo-main-color: rgb(48, 48, 48);
-  --logo-accent-color: rgb(62, 125, 193);
 
   /* 字重变量 - 自定义 Tailwind 字重类的值 */
   /* Tailwind v4 使用 --font-* 命名格式 */
@@ -39,7 +31,7 @@
   }
 
   body {
-    @apply text-foreground;
+    @apply bg-background text-foreground;
     font-family: var(--expub-theme-font-family);
     font-weight: var(--font-normal);
     font-variation-settings: var(--expub-theme-font-variation-settings, normal);
@@ -163,64 +155,6 @@
   font-variation-settings: var(--expub-code-font-variation-settings, normal);
 }
 
-/* 日文字体类 */
-.jp-font {
-  font-family: var(--expub-jp-font-family) !important;
-}
-
-/* Ant Design 样式已禁用 */
-/* .ant-tabs-tab-btn{
-    padding-left: 10px;
-    padding-right: 10px;
-}
-
-.ant-tabs-tab-active{
-    background-color: #d0e4f5 !important;
-    color: white!important;
-    font-weight: 700;
-} */
-
-:root {
-  --sidebar: var(--color-secondary);
-  --sidebar-foreground: var(--color-secondary-foreground);
-  --sidebar-primary: var(--color-primary);
-  --sidebar-primary-foreground: var(--color-primary-foreground);
-  --sidebar-accent: var(--color-accent);
-  --sidebar-accent-foreground: var(--color-accent-foreground);
-  --sidebar-border: var(--color-border);
-  --sidebar-ring: var(--color-ring);
-}
-
-.dark {
-  --sidebar: var(--color-secondary);
-  --sidebar-foreground: var(--color-secondary-foreground);
-  --sidebar-primary: var(--color-primary);
-  --sidebar-primary-foreground: var(--color-primary-foreground);
-  --sidebar-accent: var(--color-accent);
-  --sidebar-accent-foreground: var(--color-accent-foreground);
-  --sidebar-border: var(--color-border);
-  --sidebar-ring: var(--color-ring);
-}
-
-@theme inline {
-  --color-sidebar: var(--sidebar);
-  --color-sidebar-foreground: var(--sidebar-foreground);
-  --color-sidebar-primary: var(--sidebar-primary);
-  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
-  --color-sidebar-accent: var(--sidebar-accent);
-  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
-  --color-sidebar-border: var(--sidebar-border);
-  --color-sidebar-ring: var(--sidebar-ring);
-}
-
-/* 网格背景样式 */
-.bg-grid-pattern {
-  background-image:
-    linear-gradient(to right, rgba(255, 255, 255, 0.05) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(255, 255, 255, 0.05) 1px, transparent 1px);
-  background-size: 50px 50px;
-}
-
 /* 边框虚线流动动画 */
 @keyframes border-dash-flow {
   0% {
@@ -228,43 +162,5 @@
   }
   100% {
     stroke-dashoffset: -4000;
-  }
-}
-
-/* Publisher 切换面板入场动画 */
-@keyframes publisher-popover-in {
-  0% {
-    opacity: 0;
-    transform: scale(0.96) translateY(-4px);
-  }
-  100% {
-    opacity: 1;
-    transform: scale(1) translateY(0);
-  }
-}
-
-/* 背景渐变流动动画 */
-@keyframes gradientShift {
-  0% {
-    background-position: 0% 50%;
-  }
-  50% {
-    background-position: 100% 50%;
-  }
-  100% {
-    background-position: 0% 50%;
-  }
-}
-
-.animate-gradient-shift {
-  animation: gradientShift 20s ease infinite;
-}
-
-@layer base {
-  * {
-    @apply border-border outline-ring/50;
-  }
-  body {
-    @apply bg-background text-foreground;
   }
 }
