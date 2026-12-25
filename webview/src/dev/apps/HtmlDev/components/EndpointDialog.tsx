@@ -11,6 +11,8 @@ import {
   resolveDevServerExPubAssetUrl,
   type I_DevServerInfo,
 } from '@guohub8080/expub-tool/protocol'
+import { Alert, AlertDescription } from '@shadcn/components/ui/alert.tsx'
+import { Badge } from '@shadcn/components/ui/badge.tsx'
 import { Button } from '@shadcn/components/ui/button.tsx'
 import {
   Dialog,
@@ -18,11 +20,11 @@ import {
   DialogDescription,
   DialogFooter,
   DialogHeader,
+  DialogPanel,
   DialogTitle,
 } from '@shadcn/components/ui/dialog.tsx'
+import { Field, FieldLabel } from '@shadcn/components/ui/field.tsx'
 import { Input } from '@shadcn/components/ui/input.tsx'
-import { Label } from '@shadcn/components/ui/label.tsx'
-import { Badge } from '@shadcn/components/ui/badge.tsx'
 import { fetchDevServerInfo } from '../services/htmlDevClient'
 import type { I_HtmlDevEndpoint } from '../store/useHtmlDevStore'
 
@@ -108,11 +110,9 @@ export default function EndpointDialog({
           </DialogDescription>
         </DialogHeader>
 
-        <div className="space-y-3.5 py-1">
-          <div className="space-y-1.5">
-            <Label htmlFor="html-dev-url" className="text-xs">
-              服务或订阅地址（baseUrl）
-            </Label>
+        <DialogPanel className="space-y-3.5">
+          <Field>
+            <FieldLabel htmlFor="html-dev-url">服务或订阅地址（baseUrl）</FieldLabel>
             <div className="flex items-center gap-2">
               <Input
                 id="html-dev-url"
@@ -123,13 +123,12 @@ export default function EndpointDialog({
                   setTestError(null)
                 }}
                 placeholder="http://127.0.0.1:4321 或 https://user.github.io/repo"
-                className="h-9 flex-1 font-mono text-xs"
+                className="flex-1 font-mono text-xs"
               />
               <Button
                 type="button"
                 variant="outline"
-                size="sm"
-                className="h-9 shrink-0 gap-1.5 px-3 text-xs"
+                className="shrink-0"
                 disabled={!isUrlValid || isTesting}
                 onClick={() => void handleTest()}
               >
@@ -137,24 +136,21 @@ export default function EndpointDialog({
                 <span>测试连接</span>
               </Button>
             </div>
-          </div>
+          </Field>
 
-          <div className="space-y-1.5">
-            <Label htmlFor="html-dev-name" className="text-xs">
-              显示名称（可选）
-            </Label>
+          <Field>
+            <FieldLabel htmlFor="html-dev-name">显示名称（可选）</FieldLabel>
             <Input
               id="html-dev-name"
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="留空则连接后自动使用账号名"
-              className="h-9 text-xs"
             />
-          </div>
+          </Field>
 
           {isNotNil(testInfo) && (
-            <div className="rounded-lg border border-emerald-500/30 bg-emerald-500/8 px-3 py-2.5 text-xs">
-              <div className="flex items-center gap-2 font-medium text-emerald-700 dark:text-emerald-400">
+            <Alert variant="success" className="block space-y-2 py-2.5">
+              <div className="flex items-center gap-2 text-xs font-medium text-success-foreground">
                 {isNotNil(testAvatarUrl) && testAvatarUrl !== '' ? (
                   <img
                     src={testAvatarUrl}
@@ -166,30 +162,30 @@ export default function EndpointDialog({
                 )}
                 <span>已连通：{testInfo.account.name}</span>
               </div>
-              <div className="mt-1.5 flex flex-wrap gap-1.5">
-                <Badge variant="secondary" className="text-[10px]">
+              <div className="flex flex-wrap gap-1.5">
+                <Badge variant="secondary" size="sm">
                   {testInfo.protocol} v{testInfo.version}
                 </Badge>
-                <Badge variant="secondary" className="text-[10px]">
+                <Badge variant="secondary" size="sm">
                   共 {testInfo.wechat.total} 篇
                 </Badge>
-                <Badge variant="outline" className="text-[10px]">
+                <Badge variant="outline" size="sm">
                   {testInfo.wechat.pageSize} 篇/页 · {testInfo.wechat.totalPages} 页
                 </Badge>
                 {isNotNil(testInfo.wechat.searchIndex) && (
-                  <Badge variant="outline" className="text-[10px]">支持全量搜索</Badge>
+                  <Badge variant="outline" size="sm">支持全量搜索</Badge>
                 )}
               </div>
-            </div>
+            </Alert>
           )}
 
           {isNotNil(testError) && (
-            <div className="flex items-start gap-2 rounded-lg border border-destructive/30 bg-destructive/8 px-3 py-2.5 text-xs text-destructive">
-              <ShieldAlert className="mt-0.5 size-4 shrink-0" />
-              <span className="leading-relaxed">{testError}</span>
-            </div>
+            <Alert variant="error" className="py-2.5">
+              <ShieldAlert />
+              <AlertDescription className="text-error-foreground">{testError}</AlertDescription>
+            </Alert>
           )}
-        </div>
+        </DialogPanel>
 
         <DialogFooter className="flex items-center justify-between gap-2 sm:justify-between">
           <div>
@@ -198,7 +194,7 @@ export default function EndpointDialog({
                 type="button"
                 variant="ghost"
                 size="sm"
-                className="gap-1.5 text-xs text-destructive hover:bg-destructive/10 hover:text-destructive"
+                className="text-error-foreground hover:bg-destructive/10 hover:text-error-foreground"
                 onClick={() => {
                   onDelete(editingEndpoint.id)
                   onOpenChange(false)

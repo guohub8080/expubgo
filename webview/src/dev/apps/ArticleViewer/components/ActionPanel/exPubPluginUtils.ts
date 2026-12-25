@@ -5,7 +5,7 @@
  * - scanNonWechatBodyImages / notifyNonWechatBodyImages：发送前扫描非微信图床（含本地开发服图片）并做非阻塞提醒。
  */
 import { useCallback, useEffect, useState } from 'react'
-import toast from 'react-hot-toast'
+import { toast } from '@shadcn/lib/toast'
 import { isFunction, isNil, isNotNil, isString } from 'es-toolkit/predicate'
 import { defaultTo } from 'es-toolkit/compat'
 import { PROTOCOL_VERSION, probeExPubExtension } from '@guohub8080/expub-tool/protocol'
@@ -121,15 +121,13 @@ export function notifyNonWechatBodyImages(input: { source: ParentNode | string }
   const { nonWechatCount, localDevCount } = scanNonWechatBodyImages(input)
   if (nonWechatCount <= 0) return
   if (localDevCount > 0) {
-    toast(
+    toast.warning(
       `正文含 ${nonWechatCount} 张本地开发或非微信图床图片，公众号后台无法外网保存，请留意先上传至微信素材库`,
-      { icon: '⚠️' },
     )
     return
   }
-  toast(
+  toast.warning(
     `正文含 ${nonWechatCount} 张非微信图床外链图片，导入公众号后台可能转存失败，建议先上传至微信素材库`,
-    { icon: '⚠️' },
   )
 }
 

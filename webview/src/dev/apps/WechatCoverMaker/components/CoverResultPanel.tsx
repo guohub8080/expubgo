@@ -11,7 +11,7 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router'
 import { Copy, Loader2, Save, Upload } from 'lucide-react'
-import toast from 'react-hot-toast'
+import { toast } from '@shadcn/lib/toast'
 import { isNil, isNotNil } from 'es-toolkit/predicate'
 import { Badge } from '@shadcn/components/ui/badge.tsx'
 import { Button } from '@shadcn/components/ui/button.tsx'
@@ -184,7 +184,7 @@ export default function CoverResultPanel({ output, left, right, leftHint, rightH
   const isBothPlaced = isNotNil(left) && isNotNil(right)
 
   return (
-    <Card data-cover-result="" className="gap-4">
+    <Card data-cover-result="">
       <CardHeader>
         <CardTitle>成品</CardTitle>
         <CardDescription>3.35 : 1，左段 2.35:1 接右段 1:1</CardDescription>
@@ -226,13 +226,13 @@ export default function CoverResultPanel({ output, left, right, leftHint, rightH
         </div>
       </CardContent>
 
-      <CardFooter className="flex-wrap gap-x-4 gap-y-3 border-t pt-4">
+      <CardFooter className="flex-wrap gap-x-4 gap-y-3">
         {/* 左边一句：先说这次出口的结果，没有结果时说还差什么、接下来怎么用 */}
         <p className="min-w-0 flex-1 text-xs select-none" aria-live="polite">
           {isBusy ? (
             <span className="inline-flex items-center gap-1.5 text-muted-foreground"><Loader2 className="size-3.5 animate-spin" />处理中…</span>
           ) : isNotNil(status) ? (
-            <span className={cn('break-all', status.tone === 'ok' ? 'text-primary' : 'text-destructive')}>{status.text}</span>
+            <span className={cn('break-all', status.tone === 'ok' ? 'text-success-foreground' : 'text-error-foreground')}>{status.text}</span>
           ) : (
             <span className="text-muted-foreground">
               {isBothPlaced && !isExportable ? UNEXPORTABLE_HINT : isDesktop && isNil(account) ? NO_ACCOUNT_HINT : isDesktop ? EXPORT_HINT : BROWSER_HINT}

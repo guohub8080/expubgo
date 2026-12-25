@@ -24,7 +24,7 @@ import {
   Plus,
   Trash2,
 } from 'lucide-react'
-import toast from 'react-hot-toast'
+import { toast } from '@shadcn/lib/toast'
 import { clamp, defaultTo, has, isFinite } from 'es-toolkit/compat'
 import { isNil, isNotNil } from 'es-toolkit/predicate'
 import { Badge } from '@shadcn/components/ui/badge.tsx'
@@ -53,11 +53,11 @@ import {
   InputGroupInput,
 } from '@shadcn/components/ui/input-group.tsx'
 import { Label } from '@shadcn/components/ui/label.tsx'
-import { PageContainer, PageHeader } from '@shadcn/components/ui/page-shell.tsx'
+import { PageContainer } from '@shadcn/components/ui/page-shell.tsx'
 import { Slider } from '@shadcn/components/ui/slider.tsx'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@shadcn/components/ui/tabs.tsx'
 import { Textarea } from '@shadcn/components/ui/textarea.tsx'
-import { ExPubColorPicker } from '@dev/components/colorPicker'
+import { ColorPicker } from '@shadcn/components/ui/color-picker.tsx'
 import { fetchHttpTextDesktop } from '@dev/desktop'
 import { BookCard } from '@apps/Home/PublisherAccountManager'
 import { WechatLocalDraftIcon } from '@apps/WechatLocalDraft/icon'
@@ -587,39 +587,37 @@ const WechatSettings = () => {
   }
 
   return (
-    <PageContainer width="narrow" className="max-w-2xl gap-5 pt-4 pb-8">
-      <PageHeader
-        title="微信配置中心"
-        description="管理公众号官方接口凭据（仅保存在本机）与本地草稿分组"
-      />
-
+    <PageContainer width="narrow" className="max-w-2xl gap-5 pt-3 pb-8">
       <Tabs value={activeSettingsTab} onValueChange={handleSettingsTabChange} className="w-full">
-        <TabsList variant="underline" className="gap-7">
-          <TabsTrigger value="accounts" variant="underline" className="gap-2">
-            <WechatMpIcon className="size-4 shrink-0 opacity-75 transition-opacity group-data-active:opacity-100" />
-            <span>公众号账号</span>
+        <TabsList
+          size="lg"
+          className="grid h-11 w-full grid-cols-2 rounded-xl border border-border/80 bg-muted/75 p-1 shadow-xs/5 [&_[data-slot=tabs-indicator]]:rounded-lg [&_[data-slot=tabs-indicator]]:shadow-xs [&_[data-slot=tabs-indicator]]:ring-1 [&_[data-slot=tabs-indicator]]:ring-border/50"
+        >
+          <TabsTrigger value="accounts" className="gap-1.5 rounded-lg px-1.5 text-xs font-medium sm:gap-2 sm:px-2 sm:text-[13.5px]">
+            <WechatMpIcon className="size-4 shrink-0 opacity-85 transition-opacity group-data-active:opacity-100" />
+            <span className="truncate">公众号账号</span>
             <Badge
               variant="secondary"
               size="sm"
-              className="group-data-active:bg-success/15 group-data-active:text-success-foreground"
+              className="bg-foreground/8 text-muted-foreground group-data-active:bg-success/15 group-data-active:text-success-foreground"
             >
               {accounts.length}
             </Badge>
           </TabsTrigger>
-          <TabsTrigger value="local-groups" variant="underline" className="gap-2">
-            <WechatLocalDraftIcon className="size-4 shrink-0 opacity-75 transition-opacity group-data-active:opacity-100" />
-            <span>本地草稿分组</span>
+          <TabsTrigger value="local-groups" className="gap-1.5 rounded-lg px-1.5 text-xs font-medium sm:gap-2 sm:px-2 sm:text-[13.5px]">
+            <WechatLocalDraftIcon className="size-[18px] shrink-0 opacity-85 transition-opacity group-data-active:opacity-100" />
+            <span className="truncate">本地微信草稿分组</span>
             <Badge
               variant="secondary"
               size="sm"
-              className="group-data-active:bg-info/15 group-data-active:text-info-foreground"
+              className="bg-foreground/8 text-muted-foreground group-data-active:bg-info/15 group-data-active:text-info-foreground"
             >
               {localGroups.length}
             </Badge>
           </TabsTrigger>
         </TabsList>
 
-        <TabsContent value="accounts" className="mt-4 space-y-6">
+        <TabsContent value="accounts" className="mt-2.5 space-y-5">
           {/* 开发者平台入口卡：适配全量亮暗主题 */}
           <a
             href={DEVELOPER_PLATFORM_URL}
@@ -719,7 +717,7 @@ const WechatSettings = () => {
           </div>
         </TabsContent>
 
-        <TabsContent value="local-groups" className="mt-4">
+        <TabsContent value="local-groups" className="mt-2.5">
           <LocalGroupsTab />
         </TabsContent>
       </Tabs>
@@ -910,7 +908,7 @@ const WechatSettings = () => {
                     />
                   </div>
                   <div className="grid grid-cols-2 gap-2">
-                    <ExPubColorPicker
+                    <ColorPicker
                       modal
                       align="center"
                       sideOffset={8}
@@ -921,7 +919,7 @@ const WechatSettings = () => {
                       fallback={fallbackAppearance.spine[0]}
                       onChange={(c) => setSpineTop(c.toUpperCase())}
                     />
-                    <ExPubColorPicker
+                    <ColorPicker
                       modal
                       align="center"
                       sideOffset={8}
@@ -946,7 +944,7 @@ const WechatSettings = () => {
                     />
                   </div>
                   <div className="grid grid-cols-2 gap-2">
-                    <ExPubColorPicker
+                    <ColorPicker
                       modal
                       align="center"
                       sideOffset={8}
@@ -957,7 +955,7 @@ const WechatSettings = () => {
                       fallback={fallbackAppearance.cover[0]}
                       onChange={(c) => setCoverStart(c.toUpperCase())}
                     />
-                    <ExPubColorPicker
+                    <ColorPicker
                       modal
                       align="center"
                       sideOffset={8}

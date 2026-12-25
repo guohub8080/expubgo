@@ -11,6 +11,7 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router'
 import { EyeOff, Loader2, Plus, Trash2 } from 'lucide-react'
+import { Badge } from '@shadcn/components/ui/badge.tsx'
 import { Button } from '@shadcn/components/ui/button.tsx'
 import { Slider } from '@shadcn/components/ui/slider.tsx'
 import { ButtonGroupItem, ButtonTable, ButtonTableRow } from '@shadcn/components/ui/button-group.tsx'
@@ -97,12 +98,9 @@ export default function DraftInfoPanel({ box, mediaId, articleIndex, isInDrawer 
                   </span>
                   <span>ExPubGo 模拟样例</span>
                 </span>
-                <span
-                  className="rounded bg-primary/12 px-1.5 py-0.5 text-[10px] text-primary"
-                  style={{ fontFamily: 'var(--expub-code-font-family)' }}
-                >
+                <Badge variant="info" size="sm" className="font-mono">
                   DEMO
-                </span>
+                </Badge>
               </div>
               <p className="mt-1.5 text-muted-foreground">
                 当前展示本地内置的虚拟公众号与模拟推送，不连接真实微信后台，也不会写入任何数据。
@@ -243,7 +241,7 @@ export default function DraftInfoPanel({ box, mediaId, articleIndex, isInDrawer 
                 <ButtonTable className="rounded-none border-0 border-b lg:border-b-0">
                   <ButtonTableRow>
                     <ButtonGroupItem
-                      className="h-11 text-destructive hover:bg-destructive/10 hover:text-destructive"
+                      className="h-11 text-error-foreground hover:bg-destructive/10 hover:text-error-foreground"
                       onClick={() => setIsShowDeleteConfirm(true)}
                       disabled={box.isWriting}
                     >
@@ -271,7 +269,7 @@ export default function DraftInfoPanel({ box, mediaId, articleIndex, isInDrawer 
             <AlertDialogFooter>
               <AlertDialogCancel>取消</AlertDialogCancel>
               <AlertDialogAction
-                className="bg-destructive text-white hover:bg-destructive/90"
+                variant="destructive"
                 onClick={() => void box.deleteDraft({ targetMediaId: mediaId })}
               >
                 删除

@@ -14,7 +14,7 @@
  */
 import { useState } from 'react'
 import { Copy, FileUp, Loader2, RotateCcw, Undo2 } from 'lucide-react'
-import toast from 'react-hot-toast'
+import { toast } from '@shadcn/lib/toast'
 import { Input } from '@shadcn/components/ui/input.tsx'
 import { Textarea } from '@shadcn/components/ui/textarea.tsx'
 import { ButtonGroupItem, ButtonTable, ButtonTableRow } from '@shadcn/components/ui/button-group.tsx'

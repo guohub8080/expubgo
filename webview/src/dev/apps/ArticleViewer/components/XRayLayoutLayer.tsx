@@ -3,9 +3,10 @@ import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { createPortal } from 'react-dom'
 import { Lock, Unlock, RotateCcw, Copy, ChevronLeft, ChevronRight, ArrowLeftRight } from 'lucide-react'
 import { Button } from '@shadcn/components/ui/button.tsx'
+import { Input } from '@shadcn/components/ui/input.tsx'
 import { NumberField, NumberFieldGroup, NumberFieldDecrement, NumberFieldIncrement, NumberFieldInput } from '@shadcn/components/ui/number-field.tsx'
 import { Combobox, ComboboxInput, ComboboxContent, ComboboxList, ComboboxItem, ComboboxGroup, ComboboxLabel, ComboboxCollection, ComboboxTrigger } from '@shadcn/components/ui/combobox.tsx'
-import toast from 'react-hot-toast'
+import { toast } from '@shadcn/lib/toast'
 import { isNil, isNotNil, isNumber, isPlainObject, isString } from 'es-toolkit/predicate'
 import { defaultTo } from 'es-toolkit/compat'
 import {
@@ -174,12 +175,12 @@ function StringFieldRow({ fieldLabel, value, onValueChange }: { fieldLabel: stri
       >
         {fieldLabel}
       </span>
-      <input
+      <Input
+        unstyled
         aria-label={fieldLabel}
         value={value}
         onChange={(event) => onValueChange(event.target.value)}
-        className="h-full min-w-0 flex-1 rounded-none border-0 bg-transparent pl-2.5 text-sm outline-none"
-        style={{ fontFamily: 'var(--expub-code-font-family)' }}
+        className="h-full min-w-0 flex-1 pl-2.5 font-mono text-sm"
       />
     </div>
   )
@@ -234,8 +235,10 @@ function PivotCard({ fieldLabel, pivotField, elementWidth, elementHeight, onPivo
         <span className="text-xs font-medium select-none" style={{ fontFamily: 'var(--expub-code-font-family)' }}>
           {fieldLabel} Pivot：{isAnchorForm ? PIVOT_ANCHOR_CN[pivotField.preset] : ''}
         </span>
-        <button
+        <Button
           type="button"
+          variant="ghost"
+          size="icon-xs"
           title={isAnchorForm ? '切换为自由 Pivot（当前锚点坐标带入）' : '吸附回最近的九宫格锚点'}
           onClick={() => {
             if (isAnchorForm) {
@@ -252,11 +255,10 @@ function PivotCard({ fieldLabel, pivotField, elementWidth, elementHeight, onPivo
             }, null as { anchor: T_PivotAnchor; point: { x: number; y: number } } | null)
             if (isNotNil(nearest)) onPivotReplace({ preset: nearest.anchor })
           }}
-          style={{ height: 22, width: 24, padding: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', border: 0, borderRadius: 6, background: 'transparent', color: 'var(--color-muted-foreground)', cursor: 'pointer', flexShrink: 0 }}
-          className="transition-colors hover:bg-accent hover:text-foreground"
+          className="shrink-0 text-muted-foreground hover:text-foreground"
         >
           <ArrowLeftRight className="size-3.5" />
-        </button>
+        </Button>
       </div>
       {!isAnchorForm ? (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 7 }}>
@@ -633,10 +635,30 @@ export default function XRayLayoutLayer({
                   </ComboboxList>
                 </ComboboxContent>
               </Combobox>
-              <button type="button" title="上一个" onClick={() => stepSelection(-1)} style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: 32, height: 32, borderRadius: 6, border: '1px solid var(--color-border)', background: 'var(--color-control)', color: 'var(--color-muted-foreground)', cursor: 'pointer', flexShrink: 0 }}><ChevronLeft className="size-4" /></button>
-              <button type="button" title="下一个" onClick={() => stepSelection(1)} style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: 32, height: 32, borderRadius: 6, border: '1px solid var(--color-border)', background: 'var(--color-control)', color: 'var(--color-muted-foreground)', cursor: 'pointer', flexShrink: 0 }}><ChevronRight className="size-4" /></button>
-              <button
+              <Button
                 type="button"
+                variant="outline"
+                size="icon-sm"
+                title="上一个"
+                onClick={() => stepSelection(-1)}
+                className="shrink-0 text-muted-foreground hover:text-foreground"
+              >
+                <ChevronLeft className="size-4" />
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                size="icon-sm"
+                title="下一个"
+                onClick={() => stepSelection(1)}
+                className="shrink-0 text-muted-foreground hover:text-foreground"
+              >
+                <ChevronRight className="size-4" />
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-sm"
                 title={isSelectedLocked ? '解锁（恢复拖拽）' : '锁定（不响应拖拽）'}
                 disabled={isNil(selectedEntry)}
                 onClick={() => {
@@ -648,10 +670,10 @@ export default function XRayLayoutLayer({
                     return next
                   })
                 }}
-                style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: 28, height: 32, borderRadius: 6, border: 0, color: isSelectedLocked ? 'var(--color-destructive)' : 'var(--color-muted-foreground)', cursor: 'pointer', flexShrink: 0, opacity: isNil(selectedEntry) ? 0.4 : 1 }}
+                className={isSelectedLocked ? 'shrink-0 text-error-foreground hover:text-error-foreground' : 'shrink-0 text-muted-foreground hover:text-foreground'}
               >
                 {isSelectedLocked ? <Lock className="size-4" /> : <Unlock className="size-4" />}
-              </button>
+              </Button>
             </div>
 
             {/* 检查器：注册了哪些字段就出现哪些调整项；scale/rot 对象形态走「值行+Pivot 卡」组合 */}

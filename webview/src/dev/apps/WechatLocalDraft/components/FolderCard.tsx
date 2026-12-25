@@ -123,7 +123,7 @@ export function FolderCard({
               style={{ color: mutedInk }}
               title={description}
             >
-              {isNotNil(description) && description.trim() !== '' ? description : '本地草稿分组'}
+              {isNotNil(description) && description.trim() !== '' ? description : '本地微信草稿分组'}
             </span>
             {isNotNil(draftCount) && (
               <span

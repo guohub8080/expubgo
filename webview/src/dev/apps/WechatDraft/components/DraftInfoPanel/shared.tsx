@@ -75,9 +75,9 @@ export function SwitchRow({ id, name, label, hint, isChecked, onCheckedChange }:
 }) {
   return (
     <div className="flex items-center justify-between gap-2">
-      <Label htmlFor={id} className="cursor-pointer text-xs text-muted-foreground">
-        {label}
-        <span className="block text-[11px] text-muted-foreground/70">{hint}</span>
+      <Label htmlFor={id} className="flex-col items-start gap-0.5 cursor-pointer text-xs leading-snug text-muted-foreground">
+        <span>{label}</span>
+        <span className="text-[11px] font-normal text-muted-foreground/75">{hint}</span>
       </Label>
       <Switch id={id} aria-label={name} checked={isChecked} onCheckedChange={onCheckedChange} />
     </div>
@@ -94,11 +94,11 @@ export function DirtyBar(props: {
   isSaving: boolean
 }) {
   return (
-    <div className="space-y-2 rounded-md border border-orange-500/40 bg-orange-500/8 px-3 py-2.5">
-      <p className="text-xs leading-relaxed select-none">{props.message}</p>
+    <div className="space-y-2 rounded-lg border border-warning/35 bg-warning/10 px-3 py-2.5">
+      <p className="text-xs leading-relaxed text-foreground select-none">{props.message}</p>
       <div className="flex items-center justify-end gap-2">
         <Button size="xs" variant="ghost" className="text-muted-foreground" onClick={props.onDiscard} disabled={props.isSaving}>放弃</Button>
-        <Button size="sm" className="h-7 gap-1.5 px-3 text-xs" onClick={props.onSave} disabled={props.isSaveDisabled || props.isSaving}>
+        <Button size="xs" onClick={props.onSave} disabled={props.isSaveDisabled || props.isSaving}>
           {props.isSaving && <Loader2 className="size-3.5 animate-spin" />}
           {props.saveLabel}
         </Button>

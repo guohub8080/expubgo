@@ -123,19 +123,24 @@ export const MONACO_EDITOR_THEMES: readonly I_MonacoEditorThemeMeta[] = [
   },
 ] as const
 
+export const DEFAULT_LOCAL_EDITOR_THEME_ID: T_LocalEditorThemeId = 'xcode-dark'
+
 const VALID_THEME_IDS = new Set<string>(MONACO_EDITOR_THEMES.map((t) => t.id))
 
 export function normalizeLocalEditorTheme(raw: unknown): T_LocalEditorThemeId {
   if (isString(raw) && VALID_THEME_IDS.has(raw)) {
     return raw as T_LocalEditorThemeId
   }
-  return 'auto'
+  return DEFAULT_LOCAL_EDITOR_THEME_ID
 }
 
 export function getMonacoEditorThemeMeta(themeId: T_LocalEditorThemeId): I_MonacoEditorThemeMeta {
   return defaultTo(
     MONACO_EDITOR_THEMES.find((item) => item.id === themeId),
-    MONACO_EDITOR_THEMES[0],
+    defaultTo(
+      MONACO_EDITOR_THEMES.find((item) => item.id === DEFAULT_LOCAL_EDITOR_THEME_ID),
+      MONACO_EDITOR_THEMES[0],
+    ),
   )
 }
 

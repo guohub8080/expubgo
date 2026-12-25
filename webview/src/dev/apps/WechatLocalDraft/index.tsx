@@ -11,7 +11,7 @@ import { useEffect, useRef } from 'react'
 import { useNavigate, useParams } from 'react-router'
 import { useWindowSize } from 'react-use'
 import { getDefaultStore } from 'jotai'
-import toast from 'react-hot-toast'
+import { toast } from '@shadcn/lib/toast'
 import { defaultTo, isFinite } from 'es-toolkit/compat'
 import { isNil, isNotNil } from 'es-toolkit/predicate'
 import { useExPubSettings } from '@guohub8080/expub-suitekit'
@@ -350,11 +350,14 @@ export default function WechatLocalDraft() {
         </SheetContent>
       </Sheet>
 
-      {/* 三栏主容器：与原 ArticleViewer 完全一致的间距与对齐 */}
+      {/* 三栏主容器：与原 ArticleViewer 完全一致的间距与对齐；窄屏草稿编辑态铺满整宽 */}
       <div
         className="relative flex w-full"
         style={{
-          maxWidth: CONTAINER_MAX_WIDTH[visibleColumns as 1 | 2 | 3],
+          maxWidth:
+            isShouldUseRightDrawer && panelTab === 'draft'
+              ? '100%'
+              : CONTAINER_MAX_WIDTH[visibleColumns as 1 | 2 | 3],
           justifyContent: 'center',
           gap: UNI_MARGIN,
         }}
@@ -380,7 +383,10 @@ export default function WechatLocalDraft() {
           ref={mainContainerRef}
           className="flex-1"
           style={{
-            maxWidth: `${MAIN_COLUMN_MAX_WIDTH}px`,
+            maxWidth:
+              isShouldUseRightDrawer && panelTab === 'draft'
+                ? '100%'
+                : `${MAIN_COLUMN_MAX_WIDTH}px`,
             minWidth: 0,
           }}
         >
@@ -419,7 +425,7 @@ export default function WechatLocalDraft() {
             className="flex-shrink-0 sticky flex flex-col"
             style={{
               width: `${WECHAT_LOCAL_DRAFT_LAYOUT.INSPECTOR_WIDTH}px`,
-              maxHeight: `calc(100vh - ${navigationHeight}px)`,
+              height: `calc(100vh - ${navigationHeight}px)`,
               top: `${navigationHeight}px`,
               zIndex: 40,
               paddingTop: UNI_MARGIN,

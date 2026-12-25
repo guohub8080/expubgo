@@ -14,6 +14,7 @@ import { createExPubArticleId } from '@guohub8080/expub-tool/protocol'
 import { ARTICLE_VIEWER_LAYOUT } from '@apps/ArticleViewer/store/useArticleViewerStore'
 import { DEFAULT_LOCAL_GROUP_ID } from './localGroupStore'
 import {
+  DEFAULT_LOCAL_EDITOR_THEME_ID,
   normalizeLocalEditorTheme,
   type T_LocalEditorThemeId,
 } from '../utils/monacoThemes'
@@ -79,7 +80,10 @@ export const localDraftPanelTabAtom = st<T_LocalDraftPanelTab>('panelTab2', 'dra
 export const localDraftSectionCollapsedAtom = st<Record<string, boolean>>('sectionCollapsed', {})
 export const localDraftEditorWordWrapAtom = st<boolean>('editorWordWrap', true)
 export const localDraftEditorFontSizeAtom = st<number>('editorFontSize', 13)
-export const localDraftEditorThemeAtom = st<T_LocalEditorThemeId>('editorTheme', 'auto')
+export const localDraftEditorThemeAtom = st<T_LocalEditorThemeId>(
+  'editorTheme',
+  DEFAULT_LOCAL_EDITOR_THEME_ID,
+)
 
 // 纯内存抽屉开关
 export const isMobileShowLocalDraftListAtom = atom<boolean>(false)

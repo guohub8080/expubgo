@@ -1,22 +1,25 @@
 /** @jsxImportSource react */
 /**
- * 本地草稿箱中栏（草稿态）：内嵌本地离线 Monaco HTML 编辑器（带 VS Code 级智能提示 + shadcn 带透明度取色器）。
+ * 本地草稿箱中栏（草稿态）：内嵌本地离线 Monaco HTML 编辑器（带 VS Code 级智能提示 + 共享 ExPubColorPickerPanel 含透明度取色）。
  *
  * - 无论当前分组是否已有条目，进入「草稿」Tab 即刻展示 Monaco 编辑器，直接输入或粘贴 HTML 即自动建条且不丢光标；
  * - 通过动态 import + Vite ?worker 绑定本地 monaco-editor 包，零 CDN 请求、离线与桌面壳可用、不破坏 SSR；
- * - 极简一体化顶栏随当前编辑器主题配色，只保留标题与「格式化」；代码内点击行内色块弹出全站统一的 shadcn 带透明度取色器。
+ * - 极简一体化顶栏随当前编辑器主题配色，只保留标题与「格式化」；代码内点击行内色块弹出全站统一的取色器（含 Alpha 滑块）。
  */
 import { useEffect, useRef, useState } from 'react'
 import Editor, { type OnMount } from '@monaco-editor/react'
 import type * as Monaco from 'monaco-editor'
-import { HexAlphaColorPicker } from 'react-colorful'
 import { Loader2, SquareCode, Wand2 } from 'lucide-react'
 import { defaultTo } from 'es-toolkit/compat'
 import { isNil, isNotNil } from 'es-toolkit/predicate'
 import { createExPubArticleId } from '@guohub8080/expub-tool/protocol'
+import { ColorPickerPanel } from '@shadcn/components/ui/color-picker.tsx'
+import { Badge } from '@shadcn/components/ui/badge.tsx'
 import { Card } from '@shadcn/components/ui/card.tsx'
 import { Input } from '@shadcn/components/ui/input.tsx'
 import { Popover, PopoverContent, PopoverTrigger } from '@shadcn/components/ui/popover.tsx'
+import { Separator } from '@shadcn/components/ui/separator.tsx'
+import { Slider } from '@shadcn/components/ui/slider.tsx'
 import {
   resolveDraftHtml,
   type I_LocalDraftItem,
@@ -48,24 +51,32 @@ interface I_LocalDraftMonacoEditorProps {
   onAutoCreateWithHtml: (props: { id: string; html: string; title?: string }) => void
 }
 
-const QUICK_COLOR_PRESETS = [
-  '#0F172AFF',
-  '#334155FF',
-  '#64748BFF',
-  '#E2E8F0FF',
-  '#FFFFFFFF',
-  '#07C160FF',
-  '#437ED1FF',
-  '#EF4444FF',
+const QUICK_COLOR_SWATCHES = [
+  '#0F172A',
+  '#334155',
+  '#64748B',
+  '#E2E8F0',
+  '#FFFFFF',
+  '#07C160',
+  '#437ED1',
+  '#EF4444',
 ] as const
 
 const CHECKER_STYLE = {
   backgroundColor: '#ffffff',
   backgroundImage:
     'linear-gradient(45deg, #cbd5e1 25%, transparent 25%), linear-gradient(-45deg, #cbd5e1 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #cbd5e1 75%), linear-gradient(-45deg, transparent 75%, #cbd5e1 75%)',
-  backgroundSize: '10px 10px',
-  backgroundPosition: '0 0, 0 5px, 5px -5px, -5px 0px',
+  backgroundSize: '8px 8px',
+  backgroundPosition: '0 0, 0 4px, 4px -4px, -4px 0px',
 } as const
+
+function alphaPercentToHexByte(percent: number): string {
+  const clamped = Math.max(0, Math.min(100, Math.round(percent)))
+  return Math.round((clamped / 100) * 255)
+    .toString(16)
+    .padStart(2, '0')
+    .toUpperCase()
+}
 
 let monacoInitPromise: Promise<typeof Monaco> | null = null
 
@@ -123,14 +134,13 @@ export default function LocalDraftMonacoEditor({
   const autoCloseDisposableRef = useRef<Monaco.IDisposable | null>(null)
   const colorSwatchDisposableRef = useRef<Monaco.IDisposable | null>(null)
 
-  // 行内点击色块弹出的 shadcn 取色器状态（配合 ref 保证 60fps 拖拽不丢 range）
+  // 行内点击色块弹出的共享取色器状态（配合 ref 保证 60fps 拖拽不丢 range）
   const [inlineColorPick, setInlineColorPick] = useState<I_MonacoColorPickTrigger | null>(null)
   const [inlineColorHex8, setInlineColorHex8] = useState('#0F766EFF')
   const [inlineColorText, setInlineColorText] = useState('#0F766E')
   const activeColorMatchRef = useRef<I_MonacoColorMatch | null>(null)
 
-  // 仅在切换不同草稿 ID 或清空为无条目时才重置待建 ID 与收起取色器——
-  // 绝不能依赖 [item] 对象本身，否则编辑回写代码导致 item 换引用会立刻关掉取色器！
+  // 仅在切换不同草稿 ID 或清空为无条目时才重置待建 ID 与收起取色器
   const currentItemId = item?.id
   useEffect(() => {
     const isHasItem = isNotNil(currentItemId)
@@ -169,10 +179,19 @@ export default function LocalDraftMonacoEditor({
   }, [])
 
   useEffect(() => {
-    const syncTheme = () => setIsDarkTheme(document.documentElement.classList.contains('dark'))
+    const syncTheme = () => {
+      const root = document.documentElement
+      const themeAttr = root.getAttribute('data-theme')
+      setIsDarkTheme(
+        root.classList.contains('dark') || themeAttr === 'dark' || themeAttr === 'midnight',
+      )
+    }
     syncTheme()
     const observer = new MutationObserver(syncTheme)
-    observer.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] })
+    observer.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['class', 'data-theme'],
+    })
     return () => observer.disconnect()
   }, [])
 
@@ -205,7 +224,7 @@ export default function LocalDraftMonacoEditor({
     })
   }
 
-  /** 将 shadcn 取色器的新色值（含透明度）60fps 实时回写进 Monaco 对应 Range */
+  /** 将取色器的新色值（含透明度）60fps 实时回写进 Monaco 对应 Range */
   const applyInlineHex8 = (nextHex8Raw: string, customInputText?: string) => {
     const parsedHex8 = parseColorToHex8(nextHex8Raw)
     if (isNil(parsedHex8)) {
@@ -257,6 +276,7 @@ export default function LocalDraftMonacoEditor({
   }
 
   const inlineInfo = hex8ToCssInfo(inlineColorHex8)
+  const currentAlphaHex = inlineColorHex8.slice(7, 9)
   const headerChrome = getMonacoHeaderChrome({ themeId: editorTheme, isSiteDark: isDarkTheme })
   const headerTitle = isNotNil(item)
     ? item.title.trim() !== ''
@@ -266,16 +286,19 @@ export default function LocalDraftMonacoEditor({
 
   return (
     <div
-      className="w-full py-[15px]"
+      className="w-full pt-0 pb-0 lg:pb-[15px]"
       style={{ height: `calc(100vh - ${navigationHeight}px)` }}
     >
       <Card
-        className="flex h-full flex-col gap-0 overflow-hidden p-0"
-        style={{ backgroundColor: headerChrome.bg }}
+        className="flex h-full flex-col gap-0 overflow-hidden rounded-none border-0 p-0 shadow-none before:hidden lg:rounded-xl lg:border lg:shadow-xs/5 lg:before:block lg:before:rounded-[calc(var(--radius-xl)-1px)]"
+        style={{
+          backgroundColor: headerChrome.bg,
+          borderColor: headerChrome.isDark ? headerChrome.border : void 0,
+        }}
       >
         {/* 极简一体化顶栏：随当前编辑器主题配色，仅保留标题与格式化 */}
         <div
-          className="flex h-10 shrink-0 items-center justify-between gap-3 border-b px-4 transition-colors"
+          className="flex h-11 shrink-0 items-center justify-between gap-3 border-b px-4 transition-colors"
           style={{
             backgroundColor: headerChrome.bg,
             borderBottomColor: headerChrome.border,
@@ -311,7 +334,7 @@ export default function LocalDraftMonacoEditor({
         {/* Monaco HTML 编辑区 */}
         <div className="min-h-0 flex-1 overflow-hidden">
           {isNotNil(initError) ? (
-            <div className="flex h-full flex-col items-center justify-center gap-2 px-6 text-center text-xs text-destructive">
+            <div className="flex h-full flex-col items-center justify-center gap-2 px-6 text-center text-xs text-error-foreground">
               <p>Monaco 编辑器加载失败：{initError}</p>
             </div>
           ) : !isMonacoReady ? (
@@ -345,7 +368,7 @@ export default function LocalDraftMonacoEditor({
                 automaticLayout: true,
                 fixedOverflowWidgets: true,
                 linkedEditing: true,
-                // 关闭 Monaco 原生旧式悬浮取色器，统一由自定义色块 + shadcn Popover 接管
+                // 关闭 Monaco 原生旧式悬浮取色器，统一由自定义色块 + 全站共享取色器接管
                 colorDecorators: false,
                 quickSuggestions: {
                   other: true,
@@ -380,7 +403,7 @@ export default function LocalDraftMonacoEditor({
         </div>
       </Card>
 
-      {/* 行内色块点击弹出的 shadcn 带透明度取色器 Popover（始终保持挂载，靠 open 切换防止拖拽抖动） */}
+      {/* 行内色块点击弹出的全站共享取色器（含 Alpha 透明度滑块与 RGBA 实时编辑） */}
       <Popover
         open={isNotNil(inlineColorPick)}
         onOpenChange={(isOpen) => {
@@ -404,48 +427,58 @@ export default function LocalDraftMonacoEditor({
           />
         </PopoverTrigger>
         <PopoverContent
-          className="w-auto p-4"
+          className="w-auto p-3.5"
           align="start"
           sideOffset={8}
           collisionPadding={16}
           onOpenAutoFocus={(e) => e.preventDefault()}
-          onFocusOutside={(e) => e.preventDefault()}
         >
-          <div className="expub-color-picker flex flex-col items-center space-y-3">
-            <HexAlphaColorPicker
-              color={inlineColorHex8}
-              onChange={(nextHex8) => applyInlineHex8(nextHex8)}
-              style={{ width: '260px', height: '204px' }}
+          <div className="space-y-3">
+            <ColorPickerPanel
+              value={inlineInfo.hex6}
+              fallback="#0F766E"
+              title="行内颜色"
+              swatches={QUICK_COLOR_SWATCHES}
+              onChange={(nextHex6) => applyInlineHex8(`${nextHex6}${currentAlphaHex}`)}
             />
-            <div className="grid w-[260px] grid-cols-8 gap-1.5">
-              {QUICK_COLOR_PRESETS.map((preset) => (
-                <button
-                  key={preset}
-                  type="button"
-                  onClick={() => applyInlineHex8(preset)}
-                  className="aspect-square w-full cursor-pointer rounded border border-border transition-transform hover:scale-110"
-                  style={{ backgroundColor: preset.slice(0, 7) }}
-                  title={preset.slice(0, 7)}
-                />
-              ))}
-            </div>
-            <div className="flex w-[260px] items-center gap-2">
-              <div
-                className="relative size-9 shrink-0 overflow-hidden rounded border border-border"
-                style={CHECKER_STYLE}
-              >
-                <div className="absolute inset-0" style={{ backgroundColor: inlineInfo.cssRgba }} />
+
+            <Separator />
+
+            {/* 透明度与完整 CSS 表达式（支持 #RGBA / rgba(...)） */}
+            <div className="w-[232px] space-y-2">
+              <div className="flex items-center justify-between text-xs">
+                <span className="text-muted-foreground">透明度（Alpha）</span>
+                <Badge variant="secondary" size="sm" className="font-mono text-[10px]">
+                  {inlineInfo.alphaPercent}%
+                </Badge>
               </div>
-              <Input
-                value={inlineColorText}
-                onChange={(e) => applyInlineHex8(e.target.value, e.target.value)}
-                className="h-9 flex-1 px-2.5 font-mono text-xs"
-                placeholder="#0F766E 或 rgba(...)"
+              <Slider
+                min={0}
+                max={100}
+                step={1}
+                value={[inlineInfo.alphaPercent]}
+                onValueChange={([pct]) =>
+                  applyInlineHex8(`${inlineInfo.hex6}${alphaPercentToHexByte(pct)}`)
+                }
               />
-            </div>
-            <div className="flex w-[260px] items-center justify-between text-[11px] text-muted-foreground">
-              <span>透明度（Alpha）</span>
-              <span className="font-mono tabular-nums">{inlineInfo.alphaPercent}%</span>
+              <div className="flex items-center gap-1.5 pt-0.5">
+                <span
+                  className="relative size-7 shrink-0 overflow-hidden rounded-md border border-border"
+                  style={CHECKER_STYLE}
+                >
+                  <span
+                    className="absolute inset-0"
+                    style={{ backgroundColor: inlineInfo.cssRgba }}
+                  />
+                </span>
+                <Input
+                  size="xs"
+                  value={inlineColorText}
+                  onChange={(e) => applyInlineHex8(e.target.value, e.target.value)}
+                  className="flex-1 font-mono"
+                  placeholder="#0F766E 或 rgba(...)"
+                />
+              </div>
             </div>
           </div>
         </PopoverContent>

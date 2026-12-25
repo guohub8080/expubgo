@@ -1,28 +1,37 @@
 /** @jsxImportSource react */
 /**
- * 本地草稿箱左栏：纯粹的本地条目列表 + 档案文件夹（FolderCard）本地分组切换。
- * 100% 沿用原 ArticleViewer SideList 的卡片、灰底顶栏与蓝底选中行视觉。
+ * 本地草稿箱左栏：
+ * - 顶栏：本地分组身份区（FolderCard 同源迷你徽标）+ 切分组按钮；
+ * - 工具行：ToolbarRow(xs) 等高内嵌 SearchInput + 新建/导入 DropdownMenu；
+ * - 列表：沿用 ArticleViewer SideList 的通栏逐行分隔布局（border-b）与主题色实底选中行（bg-primary）。
  */
 import { useRef, useState, type ChangeEvent } from 'react'
 import { useNavigate } from 'react-router'
 import {
   Calendar,
-  ChevronDown,
+  ChevronsUpDown,
   FileCode2,
   FileText,
   FileUp,
   FolderPlus,
   Plus,
-  Search,
   Settings2,
   Sparkles,
   X,
 } from 'lucide-react'
-import toast from 'react-hot-toast'
+import { toast } from '@shadcn/lib/toast'
 import { defaultTo } from 'es-toolkit/compat'
 import { isNil, isNotNil } from 'es-toolkit/predicate'
+import { Badge } from '@shadcn/components/ui/badge.tsx'
+import { Button } from '@shadcn/components/ui/button.tsx'
 import { Card } from '@shadcn/components/ui/card.tsx'
-import { Dialog, DialogContent, DialogTitle } from '@shadcn/components/ui/dialog.tsx'
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogPanel,
+  DialogTitle,
+} from '@shadcn/components/ui/dialog.tsx'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -30,8 +39,16 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@shadcn/components/ui/dropdown-menu.tsx'
-import { Button } from '@shadcn/components/ui/button.tsx'
-import { Input } from '@shadcn/components/ui/input.tsx'
+import {
+  Empty,
+  EmptyActions,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from '@shadcn/components/ui/empty.tsx'
+import { ScrollArea } from '@shadcn/components/ui/scroll-area.tsx'
+import { SearchInput, ToolbarRow } from '@shadcn/components/ui/toolbar-row.tsx'
 import { cn } from '@shadcn/lib/utils'
 import { getDayjs } from '@dev/utils/utDateTime/exDayjs'
 import routerPaths from '@dev/router/paths'
@@ -65,23 +82,23 @@ function formatByteLabel(html: string): string {
   return `${(bytes / 1024).toFixed(1)} KB`
 }
 
-/** 迷你档案文件夹徽标（用于左栏头部，与 FolderCard 同源） */
+/** 迷你档案文件夹徽标（与 FolderCard 同源） */
 function MiniFolderBadge({ group }: { group: I_LocalDraftGroup }) {
   return (
-    <span className="relative flex size-8 shrink-0 items-end overflow-hidden rounded-[6px] border border-black/10 shadow-xs">
+    <span className="relative flex size-9 shrink-0 items-end overflow-hidden rounded-[7px] border border-black/10 shadow-xs dark:border-white/12">
       <span
         className="absolute inset-x-0 top-0 h-2.5"
         style={{ backgroundColor: group.theme.tab }}
       />
       <span className="absolute left-1 right-1 top-1.5 h-2 rounded-t-[2px] bg-white/90" />
       <span
-        className="relative h-[22px] w-full rounded-t-[4px]"
+        className="relative h-[25px] w-full rounded-t-[4px]"
         style={{
           background: `linear-gradient(160deg, ${group.theme.body[0]} 0%, ${group.theme.body[1]} 100%)`,
         }}
       >
         <span
-          className="absolute left-1.5 top-1.5 h-0.5 w-3 rounded-full opacity-80"
+          className="absolute left-1.5 top-1.5 h-0.5 w-3.5 rounded-full opacity-80"
           style={{ backgroundColor: group.theme.accent }}
         />
       </span>
@@ -108,7 +125,6 @@ export default function LocalDraftSideList({
 
   const [isShowGroupDialog, setIsShowGroupDialog] = useState(false)
   const [isShowCreateGroupDialog, setIsShowCreateGroupDialog] = useState(false)
-  const [isShowSearch, setIsShowSearch] = useState(false)
   const [keyword, setKeyword] = useState('')
 
   const htmlInputRef = useRef<HTMLInputElement>(null)
@@ -141,219 +157,229 @@ export default function LocalDraftSideList({
 
   return (
     <>
-      <Card className={cn('h-full overflow-hidden p-0', isInDrawer && 'rounded-none')}>
+      <Card
+        className={cn(
+          'h-full overflow-hidden p-0',
+          isInDrawer && 'rounded-none border-0 shadow-none',
+        )}
+      >
         <div className="flex h-full flex-col">
-          {/* 顶部：本地分组切换 + 新建/导入 + 搜索（沿用 ArticleViewer SideList 顶栏比例与灰底） */}
-          <div className="flex-shrink-0 bg-muted/60 px-3 py-2">
-            <div className="flex items-center justify-between gap-1">
+          {/* 顶行：本地分组身份区 + 切换分组 */}
+          <div className="shrink-0 border-b border-border px-3 py-2.5">
+            <div className="flex items-center justify-between gap-2">
               <button
                 type="button"
                 onClick={() => setIsShowGroupDialog(true)}
-                className="-ml-1.5 flex min-w-0 cursor-pointer items-center gap-2 rounded-xl px-2.5 py-1.5 transition-colors duration-200 hover:bg-foreground/5"
+                className="-m-1 flex min-w-0 flex-1 cursor-pointer items-center gap-2.5 rounded-lg p-1 text-left transition-colors hover:bg-accent/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 title="切换本地分组"
               >
                 <MiniFolderBadge group={currentGroup} />
-                <div className="flex min-w-0 flex-col leading-tight">
+                <div className="min-w-0 flex-1 leading-tight">
                   <div className="flex items-center gap-1.5">
-                    <h2 className="truncate text-base font-semibold">本地草稿</h2>
-                    <span className="inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-primary/10 px-1.5 py-0 text-[10px] font-medium text-primary tabular-nums">
+                    <h2 className="truncate text-[14px] font-semibold tracking-tight text-foreground">
+                      本地微信草稿
+                    </h2>
+                    <Badge variant="secondary" size="sm">
                       {groupItems.length}
-                    </span>
+                    </Badge>
                   </div>
-                  <span className="flex items-center gap-0.5 text-left text-[11px] font-medium text-muted-foreground">
-                    <span className="truncate">{currentGroup.name}</span>
-                    <ChevronDown className="size-3 shrink-0 opacity-70" />
-                  </span>
+                  <p className="mt-0.5 truncate text-[11px] text-muted-foreground">
+                    {currentGroup.name}
+                  </p>
                 </div>
               </button>
 
-              <div className="flex shrink-0 items-center gap-0.5">
-                <input
-                  ref={htmlInputRef}
-                  type="file"
-                  accept=".html,.htm,text/html"
-                  className="hidden"
-                  onChange={(event) => void handleHtmlUpload(event)}
-                />
-
-                {/* 新建 / 导入菜单 */}
-                <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
-                    <button
-                      type="button"
-                      className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-md p-0 transition-all duration-200 hover:bg-foreground/10"
-                      aria-label="新建或导入草稿"
-                      title="新建或导入草稿"
-                    >
-                      <Plus className="h-4 w-4 text-foreground/75 hover:text-foreground" />
-                    </button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end" className="w-44">
-                    <DropdownMenuItem onClick={onCreateBlank} className="cursor-pointer gap-2 text-xs">
-                      <FileText className="size-3.5" />
-                      <span>新建空白草稿</span>
-                    </DropdownMenuItem>
-                    <DropdownMenuItem onClick={onCreateSample} className="cursor-pointer gap-2 text-xs">
-                      <Sparkles className="size-3.5 text-primary" />
-                      <span>新建 HTML 示例</span>
-                    </DropdownMenuItem>
-                    <DropdownMenuSeparator />
-                    <DropdownMenuItem
-                      onClick={() => htmlInputRef.current?.click()}
-                      className="cursor-pointer gap-2 text-xs"
-                    >
-                      <FileUp className="size-3.5" />
-                      <span>导入本地 HTML</span>
-                    </DropdownMenuItem>
-                  </DropdownMenuContent>
-                </DropdownMenu>
-
-                {/* 搜索切换 */}
-                <button
+              <div className="flex shrink-0 items-center gap-1">
+                <Button
                   type="button"
-                  onClick={() => setIsShowSearch((v) => !v)}
-                  className={cn(
-                    'flex h-8 w-8 cursor-pointer items-center justify-center rounded-md p-0 transition-all duration-200 hover:bg-foreground/10',
-                    (isShowSearch || keyword !== '') && 'bg-foreground/10 text-foreground',
-                  )}
-                  aria-label="搜索草稿"
-                  title="搜索草稿"
+                  variant="outline"
+                  size="icon-xs"
+                  onClick={() => setIsShowGroupDialog(true)}
+                  aria-label="切换本地分组"
+                  title="切换本地分组"
+                  className="text-muted-foreground hover:text-foreground"
                 >
-                  <Search className="h-4 w-4 text-foreground/75 hover:text-foreground" />
-                </button>
+                  <ChevronsUpDown className="size-3.5" />
+                </Button>
 
-                {/* 移动端关闭按钮 */}
                 {isNotNil(onCloseDrawer) && (
-                  <button
+                  <Button
                     type="button"
+                    variant="ghost"
+                    size="icon-xs"
                     onClick={onCloseDrawer}
-                    className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-md p-0 transition-all duration-200 hover:bg-foreground/10 lg:hidden"
+                    className="text-muted-foreground lg:hidden"
                     aria-label="关闭"
                   >
-                    <X className="h-4 w-4 text-foreground/75 hover:text-foreground" />
-                  </button>
+                    <X className="size-3.5" />
+                  </Button>
                 )}
               </div>
             </div>
           </div>
 
-          <div className="border-t border-border" />
+          {/* 第二行：等高搜索 + 新建/导入 */}
+          <div className="shrink-0 border-b border-border px-3 py-2">
+            <input
+              ref={htmlInputRef}
+              type="file"
+              accept=".html,.htm,text/html"
+              className="hidden"
+              onChange={(event) => void handleHtmlUpload(event)}
+            />
+            <ToolbarRow size="xs" className="flex-nowrap gap-1.5">
+              <SearchInput
+                value={keyword}
+                onValueChange={setKeyword}
+                placeholder="搜索标题、摘要或备注…"
+                containerClassName="min-w-0 flex-1 sm:w-auto"
+              />
 
-          {(isShowSearch || keyword !== '') && (
-            <div className="shrink-0 border-b border-border px-3 py-2">
-              <div className="relative">
-                <Search className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground/70" />
-                <Input
-                  value={keyword}
-                  onChange={(event) => setKeyword(event.target.value)}
-                  placeholder="搜索标题、摘要或备注…"
-                  className="h-8 pl-8 pr-7 text-xs"
-                />
-                {keyword !== '' && (
-                  <button
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button
                     type="button"
-                    onClick={() => setKeyword('')}
-                    className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
-                    aria-label="清空搜索"
+                    variant="outline"
+                    size="icon-xs"
+                    aria-label="新建或导入草稿"
+                    title="新建或导入草稿"
+                    className="shrink-0"
                   >
-                    <X className="size-3.5" />
-                  </button>
-                )}
-              </div>
-            </div>
-          )}
+                    <Plus className="size-3.5" />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-44">
+                  <DropdownMenuItem onClick={onCreateBlank} className="text-xs">
+                    <FileText className="size-3.5 text-muted-foreground" />
+                    <span>新建空白草稿</span>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onClick={onCreateSample} className="text-xs">
+                    <Sparkles className="size-3.5 text-primary" />
+                    <span>新建 HTML 示例</span>
+                  </DropdownMenuItem>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem
+                    onClick={() => htmlInputRef.current?.click()}
+                    className="text-xs"
+                  >
+                    <FileUp className="size-3.5 text-muted-foreground" />
+                    <span>导入本地 HTML</span>
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </ToolbarRow>
+          </div>
 
           {/* 条目列表 */}
-          <div className="min-h-0 flex-1 overflow-y-auto">
+          <ScrollArea className="min-h-0 flex-1">
             {filteredItems.length === 0 ? (
-              <div className="flex flex-col items-center justify-center px-4 py-12 text-center">
-                <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-muted">
-                  <FileCode2 className="size-5 text-muted-foreground" />
-                </div>
-                <p className="text-sm text-muted-foreground">
-                  {groupItems.length === 0 ? '当前本地分组暂无草稿' : '没有匹配的草稿'}
-                </p>
-                {groupItems.length === 0 && (
-                  <div className="mt-3 flex flex-wrap justify-center gap-2">
-                    <Button type="button" size="sm" variant="outline" className="h-7 gap-1 px-2.5 text-xs" onClick={onCreateSample}>
-                      <Sparkles className="size-3.5 text-primary" />
-                      新建 HTML 示例
-                    </Button>
-                    <Button type="button" size="sm" variant="ghost" className="h-7 gap-1 px-2.5 text-xs" onClick={onCreateBlank}>
-                      <Plus className="size-3.5" />
-                      空白草稿
-                    </Button>
-                  </div>
-                )}
+              <div className="p-3">
+                <Empty className="px-4 py-8">
+                  <EmptyHeader>
+                    <EmptyMedia variant="icon">
+                      <FileCode2 />
+                    </EmptyMedia>
+                    <EmptyTitle>
+                      {groupItems.length === 0 ? '当前分组暂无草稿' : '没有匹配的草稿'}
+                    </EmptyTitle>
+                    <EmptyDescription>
+                      {groupItems.length === 0
+                        ? '可新建一份示例或空白草稿，也可直接在右侧编辑器粘贴静态 HTML。'
+                        : '换个关键词试试，或清空搜索框查看全部条目。'}
+                    </EmptyDescription>
+                  </EmptyHeader>
+                  {groupItems.length === 0 && (
+                    <EmptyActions>
+                      <Button type="button" size="xs" variant="outline" onClick={onCreateSample}>
+                        <Sparkles className="size-3.5 text-primary" />
+                        HTML 示例
+                      </Button>
+                      <Button type="button" size="xs" variant="ghost" onClick={onCreateBlank}>
+                        <Plus className="size-3.5" />
+                        空白草稿
+                      </Button>
+                    </EmptyActions>
+                  )}
+                </Empty>
               </div>
             ) : (
-              filteredItems.map((item) => {
-                const isSelected = isNotNil(activeItem) && activeItem.id === item.id
-                const stampDayjs = getDayjs(item.updatedAt)
-                const html = resolveDraftHtml(item)
+              <div>
+                {filteredItems.map((item) => {
+                  const isSelected = isNotNil(activeItem) && activeItem.id === item.id
+                  const stampDayjs = getDayjs(item.updatedAt)
+                  const html = resolveDraftHtml(item)
 
-                return (
-                  <div
-                    key={item.id}
-                    onClick={() => onSelectDraft(item.id)}
-                    className={cn(
-                      'cursor-pointer border-b border-border p-3 transition-all duration-200',
-                      'hover:bg-accent',
-                      isSelected && 'bg-primary hover:bg-primary/90',
-                    )}
-                  >
-                    <div className="min-w-0 flex-1 space-y-2">
-                      <h3
-                        className={cn(
-                          'text-left text-sm font-medium leading-snug',
-                          isSelected && 'text-white',
-                        )}
-                      >
-                        {item.title.trim() !== '' ? item.title : '未命名本地草稿'}
-                      </h3>
-
-                      {isSideListShowSubtitle && isNotNil(item.subtitle) && item.subtitle.trim() !== '' && (
-                        <p
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      aria-current={isSelected ? 'true' : void 0}
+                      onClick={() => onSelectDraft(item.id)}
+                      className={cn(
+                        'block w-full cursor-pointer border-b border-border p-3 text-left outline-none transition-colors duration-200',
+                        'focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring',
+                        isSelected
+                          ? 'bg-primary text-primary-foreground hover:bg-primary/90'
+                          : 'hover:bg-accent',
+                      )}
+                    >
+                      <div className="min-w-0 flex-1 space-y-2">
+                        <h3
                           className={cn(
-                            'line-clamp-2 text-left text-xs leading-snug',
-                            isSelected ? 'text-white/80' : 'text-muted-foreground',
+                            'text-left text-sm font-medium leading-snug',
+                            isSelected ? 'text-primary-foreground' : 'text-foreground',
                           )}
                         >
-                          {item.subtitle}
-                        </p>
-                      )}
+                          {item.title.trim() !== '' ? item.title : '未命名本地草稿'}
+                        </h3>
 
-                      <div className="flex items-center justify-between gap-2 text-xs">
-                        {isSideListShowStamp ? (
-                          <div
+                        {isSideListShowSubtitle && isNotNil(item.subtitle) && item.subtitle.trim() !== '' && (
+                          <p
                             className={cn(
-                              'flex items-center gap-1',
-                              isSelected ? 'text-white/80' : 'text-muted-foreground',
+                              'line-clamp-2 text-left text-xs leading-snug',
+                              isSelected ? 'text-primary-foreground/80' : 'text-muted-foreground',
                             )}
                           >
-                            <Calendar className="h-3 w-3" />
-                            <span>
-                              {stampDayjs.format(isSideListStampDetail ? 'YYYY-MM-DD HH:mm:ss' : 'YYYY-MM-DD HH:mm')}
-                              <span className="ml-1.5">{WEEKDAYS[stampDayjs.day()]}</span>
-                            </span>
-                          </div>
-                        ) : <span />}
+                            {item.subtitle}
+                          </p>
+                        )}
 
-                        <span
-                          className={cn(
-                            'shrink-0 rounded px-1.5 py-0.5 font-mono text-[10px] tabular-nums',
-                            isSelected ? 'bg-white/20 text-white' : 'bg-primary/10 text-primary',
+                        <div className="flex items-center justify-between gap-2 text-xs">
+                          {isSideListShowStamp ? (
+                            <div
+                              className={cn(
+                                'flex items-center gap-1 tabular-nums',
+                                isSelected ? 'text-primary-foreground/80' : 'text-muted-foreground',
+                              )}
+                            >
+                              <Calendar className="size-3 shrink-0" />
+                              <span>
+                                {stampDayjs.format(isSideListStampDetail ? 'YYYY-MM-DD HH:mm:ss' : 'YYYY-MM-DD HH:mm')}
+                                <span className="ml-1.5">{WEEKDAYS[stampDayjs.day()]}</span>
+                              </span>
+                            </div>
+                          ) : (
+                            <span />
                           )}
-                        >
-                          {formatByteLabel(html)}
-                        </span>
+
+                          <span
+                            className={cn(
+                              'shrink-0 rounded px-1.5 py-0.5 font-mono text-[10px] tabular-nums',
+                              isSelected
+                                ? 'bg-primary-foreground/20 text-primary-foreground'
+                                : 'bg-primary/10 text-primary',
+                            )}
+                          >
+                            {formatByteLabel(html)}
+                          </span>
+                        </div>
                       </div>
-                    </div>
-                  </div>
-                )
-              })
+                    </button>
+                  )
+                })}
+              </div>
             )}
-          </div>
+          </ScrollArea>
         </div>
       </Card>
 
@@ -361,49 +387,44 @@ export default function LocalDraftSideList({
       <Dialog open={isShowGroupDialog} onOpenChange={setIsShowGroupDialog}>
         <DialogContent
           aria-describedby={void 0}
-          className="w-[calc(100%-32px)] max-w-[780px] gap-0 p-0"
+          className="w-[calc(100%-32px)] max-w-[780px]"
           onOpenAutoFocus={(e) => e.preventDefault()}
         >
-          <DialogTitle className="sr-only">切换本地草稿分组</DialogTitle>
-          <div className="flex flex-col">
-            <div className="flex flex-shrink-0 items-center justify-between border-b border-border px-6 py-3.5 pr-12">
-              <div className="flex items-center gap-2">
-                <h3 className="text-base font-semibold">切换本地分组</h3>
-                <span className="rounded-full bg-muted px-2 py-0.5 text-[11px] text-muted-foreground tabular-nums">
-                  {groups.length} 个文件夹
-                </span>
-              </div>
-              <div className="flex items-center gap-1.5">
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  className="h-7 gap-1 px-2.5 text-xs"
-                  onClick={() => setIsShowCreateGroupDialog(true)}
-                >
-                  <FolderPlus className="size-3.5" />
-                  新建分组
-                </Button>
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="ghost"
-                  className="h-7 gap-1 px-2.5 text-xs text-muted-foreground hover:text-foreground"
-                  onClick={() => {
-                    setIsShowGroupDialog(false)
-                    navigate(`/${routerPaths.wechatSettings}?tab=local-groups`)
-                  }}
-                >
-                  <Settings2 className="size-3.5" />
-                  管理分组
-                </Button>
-              </div>
+          <DialogHeader className="flex-row items-center justify-between gap-3 border-b border-border/75 pr-12">
+            <div className="flex items-center gap-2">
+              <DialogTitle className="pe-0">切换本地微信草稿分组</DialogTitle>
+              <Badge variant="secondary" size="sm">
+                {groups.length} 个文件夹
+              </Badge>
             </div>
+            <div className="flex items-center gap-1.5">
+              <Button
+                type="button"
+                size="xs"
+                variant="outline"
+                onClick={() => setIsShowCreateGroupDialog(true)}
+              >
+                <FolderPlus className="size-3.5" />
+                新建分组
+              </Button>
+              <Button
+                type="button"
+                size="xs"
+                variant="ghost"
+                className="text-muted-foreground hover:text-foreground"
+                onClick={() => {
+                  setIsShowGroupDialog(false)
+                  navigate(`/${routerPaths.wechatSettings}?tab=local-groups`)
+                }}
+              >
+                <Settings2 className="size-3.5" />
+                管理分组
+              </Button>
+            </div>
+          </DialogHeader>
 
-            <div
-              className="flex flex-wrap justify-center gap-6 overflow-y-auto px-6 py-7"
-              style={{ maxHeight: 'calc(80vh - 60px)' }}
-            >
+          <DialogPanel className="px-6 py-7">
+            <div className="flex flex-wrap justify-center gap-6">
               {groups.map((group) => {
                 const isCurrent = group.id === currentGroup.id
                 return (
@@ -411,7 +432,7 @@ export default function LocalDraftSideList({
                     key={group.id}
                     className={cn(
                       'flex flex-col items-center rounded-xl p-3 transition-colors',
-                      isCurrent ? 'bg-primary/8' : 'hover:bg-muted/50',
+                      isCurrent ? 'bg-primary/8 ring-1 ring-inset ring-primary/20' : 'hover:bg-muted/50',
                     )}
                   >
                     <FolderCard
@@ -429,7 +450,7 @@ export default function LocalDraftSideList({
                 )
               })}
             </div>
-          </div>
+          </DialogPanel>
         </DialogContent>
       </Dialog>
 

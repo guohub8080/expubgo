@@ -1,7 +1,6 @@
 import type { ReactNode } from 'react';
 import { ChevronDown, ChevronRight } from 'lucide-react';
 import { Badge } from '@shadcn/components/ui/badge.tsx';
-import { Label } from '@shadcn/components/ui/label.tsx';
 import { isNotNil } from 'es-toolkit/predicate';
 import { cn } from '@shadcn/lib/utils.ts';
 
@@ -25,7 +24,7 @@ export default function SectionHead({ title, value, isCollapsed, onToggle, value
       aria-label={isCollapsed ? `展开${title}` : `折叠${title}`}
       className="flex w-full cursor-pointer select-none items-center justify-between"
     >
-      <Label className="text-sm font-medium flex items-center gap-1.5">{icon}{title}</Label>
+      <span className="flex items-center gap-1.5 text-sm font-medium text-foreground">{icon}{title}</span>
       <div className="flex items-center gap-1">
         {isNotNil(value) && (
           <Badge className={cn('text-xs bg-primary text-primary-foreground', valueClassName)} style={{ fontFamily: 'var(--expub-code-font-family)' }}>

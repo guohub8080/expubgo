@@ -1,9 +1,12 @@
 /** @jsxImportSource react */
 import React, { useState, useEffect, useMemo } from 'react';
-import { Search, Calendar, UserRound, X } from 'lucide-react';
+import { BookOpen, Calendar, Search, UserRound, X } from 'lucide-react';
 import { useNavigate, useLocation } from 'react-router';
+import { Badge } from '@shadcn/components/ui/badge.tsx';
+import { Button } from '@shadcn/components/ui/button.tsx';
 import { Card } from '@shadcn/components/ui/card.tsx';
-import { Dialog, DialogContent, DialogTitle } from '@shadcn/components/ui/dialog.tsx';
+import { Dialog, DialogContent, DialogHeader, DialogPanel, DialogTitle } from '@shadcn/components/ui/dialog.tsx';
+import { Empty, EmptyDescription, EmptyHeader, EmptyIcon, EmptyTitle } from '@shadcn/components/ui/empty.tsx';
 import { cn } from '@shadcn/lib/utils.ts';
 import { isString, isNotNil } from 'es-toolkit/predicate';
 import { defaultTo } from 'es-toolkit/compat';
@@ -114,7 +117,7 @@ export default function SideList({ isInDrawer = false }: SideListProps) {
 
   // 从当前路由中提取选中的文章视图键（publisher/id——article id 只保证 publisher 内唯一）
   const selectedKey = React.useMemo(() => {
-    const match = location.pathname.match(/\/view\/([^/]+)\/([^/]+)/);
+    const match = location.pathname.match(/\/wechat\/([^/]+)\/([^/]+)/);
     return match ? `${match[1]}/${match[2]}` : null;
   }, [location.pathname]);
 
@@ -301,9 +304,9 @@ export default function SideList({ isInDrawer = false }: SideListProps) {
                 <div className="flex flex-col leading-tight">
                   <div className="flex items-center gap-2">
                     <h2 className="text-base font-semibold">文章列表</h2>
-                    <span className="inline-flex items-center px-1.5 py-0 rounded-full bg-primary/10 text-primary text-[10px] font-medium min-w-[18px] h-[18px] justify-center">
+                    <Badge variant="secondary" size="sm">
                       {currentArticleCount}
-                    </span>
+                    </Badge>
                   </div>
                   {currentPublisherInfo?.publisherName && (
                     <span className="text-[11px] text-muted-foreground font-medium text-left">
@@ -314,23 +317,29 @@ export default function SideList({ isInDrawer = false }: SideListProps) {
               </button>
               <div className="flex items-center gap-1">
                 {/* 搜索图标 - 点击打开全屏文章菜单 */}
-                <button
+                <Button
                   type="button"
+                  variant="ghost"
+                  size="icon-sm"
                   onClick={() => setFullscreenMenu(true)}
-                  className="h-8 w-8 p-0 rounded-md hover:bg-foreground/10 transition-all duration-200 flex items-center justify-center"
+                  className="text-muted-foreground hover:text-foreground"
                   aria-label="搜索"
                 >
-                  <Search className="h-4 w-4 text-foreground/70 hover:text-foreground" />
-                </button>
-                {/* 移动端关闭按钮 */}
-                <button
-                  type="button"
-                  onClick={() => setMobileSideList(false)}
-                  className="lg:hidden h-8 w-8 p-0 rounded-md hover:bg-foreground/10 transition-all duration-200 flex items-center justify-center"
-                  aria-label="关闭"
-                >
-                  <X className="w-4 h-4 text-foreground/70 hover:text-foreground" />
-                </button>
+                  <Search className="size-4" />
+                </Button>
+                {/* 抽屉关闭按钮（抽屉断点 1340px，按 isInDrawer 控制，避免 1024–1339px 无关闭入口） */}
+                {isInDrawer && (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon-sm"
+                    onClick={() => setMobileSideList(false)}
+                    className="text-muted-foreground hover:text-foreground"
+                    aria-label="关闭"
+                  >
+                    <X className="size-4" />
+                  </Button>
+                )}
               </div>
             </div>
           </div>
@@ -378,20 +387,29 @@ export default function SideList({ isInDrawer = false }: SideListProps) {
 
             {/* 当前 publisher 无文章 */}
             {currentPublisher && displayArticles[currentPublisher]?.length === 0 && (
-              <div className="flex flex-col items-center justify-center py-12 px-4 text-center">
-                <div className="w-12 h-12 rounded-full bg-muted flex items-center justify-center mb-3">
-                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-muted-foreground">
-                    <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/>
-                    <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>
-                  </svg>
-                </div>
-                <p className="text-sm text-muted-foreground">当前发布者暂无文章</p>
+              <div className="p-3">
+                <Empty className="border-0 bg-transparent py-10">
+                  <EmptyIcon>
+                    <BookOpen />
+                  </EmptyIcon>
+                  <EmptyHeader>
+                    <EmptyTitle>暂无文章</EmptyTitle>
+                    <EmptyDescription>当前发布者暂无文章</EmptyDescription>
+                  </EmptyHeader>
+                </Empty>
               </div>
             )}
 
             {articles.length === 0 && (
-              <div className="text-center text-sm text-muted-foreground py-8">
-                暂无文章
+              <div className="p-3">
+                <Empty className="border-0 bg-transparent py-10">
+                  <EmptyIcon>
+                    <BookOpen />
+                  </EmptyIcon>
+                  <EmptyHeader>
+                    <EmptyTitle>暂无文章</EmptyTitle>
+                  </EmptyHeader>
+                </Empty>
               </div>
             )}
           </div>
@@ -403,18 +421,13 @@ export default function SideList({ isInDrawer = false }: SideListProps) {
 
       {/* Publisher 切换面板 */}
       <Dialog open={isShowPublisherDialog} onOpenChange={setIsShowPublisherDialog}>
-        <DialogContent aria-describedby={undefined} className="max-w-[900px] w-[calc(100%-32px)] p-0 gap-0" onOpenAutoFocus={(e) => e.preventDefault()}>
-          <DialogTitle className="sr-only">切换发布者</DialogTitle>
-          <div className="flex flex-col">
-            {/* 头部 */}
-            <div className="flex items-center justify-between px-6 py-3 border-b border-border flex-shrink-0">
-              <h3 className="text-base font-semibold">切换发布者</h3>
-            </div>
+        <DialogContent aria-describedby={undefined} className="w-[calc(100%-32px)] max-w-[900px]" onOpenAutoFocus={(e) => e.preventDefault()}>
+          <DialogHeader className="border-b border-border/75">
+            <DialogTitle>切换发布者</DialogTitle>
+          </DialogHeader>
 
-            {/* 书本卡片 - 滚动区域贴边（区域上下 padding 对称）；
-                wrapper 内按「书 + 篇数徽章」整体垂直居中：整体高 = 155(书) + 32(徽章悬出) = 187，
-                (215 − 187) / 2 = 14 → pt-3.5，整体上下各 14px */}
-            <div className="flex flex-wrap justify-center gap-x-8 gap-y-10 px-6 pt-6 pb-6 overflow-y-auto" style={{ maxHeight: 'calc(80vh - 56px)' }}>
+          <DialogPanel className="px-6 py-6">
+            <div className="flex flex-wrap justify-center gap-x-8 gap-y-10">
               {allPublishers.map((pub, index) => {
                 const defaultThemes: { spine: [string, string]; cover: [string, string] }[] = [
                   { spine: ['#b07a7a', '#c49272'], cover: ['#fff5f5', '#fff7ed'] },
@@ -453,7 +466,7 @@ export default function SideList({ isInDrawer = false }: SideListProps) {
                 )
               })}
             </div>
-          </div>
+          </DialogPanel>
         </DialogContent>
       </Dialog>
       <style>{`
@@ -506,8 +519,9 @@ function ArticleItem({
       data-article-key={article.viewKey}
       className={cn(
         'p-3 cursor-pointer transition-all duration-200 border-b border-border',
-        'hover:bg-accent',
-        selectedKey === article.viewKey && 'bg-primary hover:bg-primary/90'
+        selectedKey === article.viewKey
+          ? 'bg-primary text-primary-foreground hover:bg-primary/90'
+          : 'hover:bg-accent'
       )}
       onClick={onClick}
     >
@@ -541,7 +555,7 @@ function ArticleItem({
         {/* 标题 */}
         <h3 className={cn(
           'text-sm font-medium leading-snug text-left',
-          selectedKey === article.viewKey && 'text-white'
+          selectedKey === article.viewKey ? 'text-primary-foreground' : 'text-foreground'
         )}>
           {article.title}
         </h3>
@@ -550,7 +564,7 @@ function ArticleItem({
         {isSideListShowSubtitle && article.subtitle && (
           <p className={cn(
             'text-xs leading-snug text-left line-clamp-2',
-            selectedKey === article.viewKey ? 'text-white/80' : 'text-muted-foreground'
+            selectedKey === article.viewKey ? 'text-primary-foreground/80' : 'text-muted-foreground'
           )}>
             {article.subtitle}
           </p>
@@ -565,7 +579,7 @@ function ArticleItem({
                 className={cn(
                   'inline-flex items-center px-1.5 py-0.5 rounded text-xs',
                   selectedKey === article.viewKey
-                    ? 'bg-white/20 text-white'
+                    ? 'bg-primary-foreground/20 text-primary-foreground'
                     : 'bg-primary/10 text-primary'
                 )}
               >
@@ -581,7 +595,7 @@ function ArticleItem({
           {isSideListShowStamp && article.stamp && (
             <div className={cn(
               'flex items-center gap-1',
-              selectedKey === article.viewKey ? 'text-white/80' : 'text-muted-foreground'
+              selectedKey === article.viewKey ? 'text-primary-foreground/80' : 'text-muted-foreground'
             )}>
               <Calendar className="h-3 w-3" />
               <span>
@@ -595,7 +609,7 @@ function ArticleItem({
           {isSideListShowAuthor && article.author && (
             <div className={cn(
               'flex items-center gap-1',
-              selectedKey === article.viewKey ? 'text-white/80' : 'text-muted-foreground'
+              selectedKey === article.viewKey ? 'text-primary-foreground/80' : 'text-muted-foreground'
             )}>
               <UserRound className="h-3 w-3" />
               <span>{article.author}</span>

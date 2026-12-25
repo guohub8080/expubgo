@@ -2,7 +2,7 @@
  * 右栏的非组件工具：样式常量、复制、列表挪位。
  */
 import { cn } from '@shadcn/lib/utils.ts'
-import toast from 'react-hot-toast'
+import { toast } from '@shadcn/lib/toast'
 
 /** 右栏输入框的统一尺寸：高度与文章预览页右栏的输入框同一档 */
 export const inputClass = cn('h-9 text-sm')

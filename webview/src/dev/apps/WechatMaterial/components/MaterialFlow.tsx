@@ -83,7 +83,7 @@ export default function MaterialFlow({ items, type, isLoading, onOpen, onCopyUrl
                     onClick={() => onCopyId(item)}
                     aria-label="复制 ID"
                     title="复制 ID"
-                    className="flex size-7 items-center justify-center rounded-md bg-white/90 font-mono text-[10px] font-semibold text-neutral-700 opacity-0 shadow-sm transition-opacity duration-150 hover:bg-white group-hover:opacity-100 focus-visible:opacity-100"
+                    className="flex size-7 cursor-pointer items-center justify-center rounded-md border border-border/60 bg-control/92 font-mono text-[10px] font-semibold text-foreground opacity-0 shadow-xs/5 transition-opacity duration-150 hover:bg-control group-hover:opacity-100 focus-visible:opacity-100"
                   >
                     ID
                   </button>
@@ -93,7 +93,7 @@ export default function MaterialFlow({ items, type, isLoading, onOpen, onCopyUrl
                       onClick={() => onCopyUrl(item)}
                       aria-label="复制地址"
                       title="复制地址"
-                      className="flex size-7 items-center justify-center rounded-md bg-white/90 text-neutral-700 opacity-0 shadow-sm transition-opacity duration-150 hover:bg-white group-hover:opacity-100 focus-visible:opacity-100"
+                      className="flex size-7 cursor-pointer items-center justify-center rounded-md border border-border/60 bg-control/92 text-foreground opacity-0 shadow-xs/5 transition-opacity duration-150 hover:bg-control group-hover:opacity-100 focus-visible:opacity-100"
                     >
                       <Copy className="size-3.5" />
                     </button>
@@ -103,7 +103,7 @@ export default function MaterialFlow({ items, type, isLoading, onOpen, onCopyUrl
                     onClick={() => onDelete(item)}
                     aria-label="删除"
                     title="删除"
-                    className="flex size-7 items-center justify-center rounded-md bg-white/90 text-neutral-700 opacity-0 shadow-sm transition-all duration-150 hover:bg-red-50 hover:text-red-600 group-hover:opacity-100 focus-visible:opacity-100"
+                    className="flex size-7 cursor-pointer items-center justify-center rounded-md border border-border/60 bg-control/92 text-foreground opacity-0 shadow-xs/5 transition-all duration-150 hover:border-destructive/30 hover:bg-destructive/10 hover:text-error-foreground group-hover:opacity-100 focus-visible:opacity-100"
                   >
                     <Trash2 className="size-3.5" />
                   </button>

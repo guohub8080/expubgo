@@ -19,7 +19,8 @@ import { useState } from 'react'
 import { EllipsisVertical, ImagePlus, Plus, SquareArrowOutUpRight, Trash2, Undo2 } from 'lucide-react'
 import { DndContext, KeyboardSensor, PointerSensor, closestCenter, useSensor, useSensors, type DragEndEvent } from '@dnd-kit/core'
 import { SortableContext, sortableKeyboardCoordinates, verticalListSortingStrategy } from '@dnd-kit/sortable'
-import { Dialog, DialogContent, DialogTitle } from '@shadcn/components/ui/dialog.tsx'
+import { Badge } from '@shadcn/components/ui/badge.tsx'
+import { Dialog, DialogContent, DialogHeader, DialogPanel, DialogTitle } from '@shadcn/components/ui/dialog.tsx'
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from '@shadcn/components/ui/alert-dialog.tsx'
@@ -93,8 +94,6 @@ function MoreButton(props: React.ComponentProps<typeof Button>) {
     </Button>
   )
 }
-
-const DANGER_ITEM_CLASS = 'text-destructive focus:bg-destructive/10 focus:text-destructive'
 
 interface I_PushStructureProps {
   box: T_DraftBox
@@ -283,13 +282,15 @@ export default function PushStructure({ box, baseMediaId, articleIndex, articleC
         <>
           <p className="truncate text-[13px] leading-5 font-medium" title={title}>
             {title}
-            <span className="ml-1.5 rounded bg-black/5 px-1 py-px align-middle text-[10px] font-normal text-muted-foreground">本地</span>
+            <Badge variant="secondary" size="sm" className="ml-1.5 align-middle font-normal">
+              本地
+            </Badge>
           </p>
           <button
             type="button"
             onClick={() => setCoverTargetKey(draftSlotKey(slot))}
             disabled={box.isWriting}
-            className={cn('cursor-pointer text-[11px] leading-4 underline-offset-2 hover:underline disabled:pointer-events-none disabled:opacity-40', isNil(slot.cover) ? 'text-orange-600' : 'text-muted-foreground')}
+            className={cn('cursor-pointer text-[11px] leading-4 underline-offset-2 hover:underline disabled:pointer-events-none disabled:opacity-40', isNil(slot.cover) ? 'text-warning-foreground' : 'text-muted-foreground')}
           >
             {isNil(slot.cover) ? '选封面' : '封面已选 · 更换'}
           </button>
@@ -345,7 +346,7 @@ export default function PushStructure({ box, baseMediaId, articleIndex, articleC
           {isCanExtract && isCanDelete && <DropdownMenuSeparator />}
           {isCanDelete && (
             <DropdownMenuGroup>
-              <DropdownMenuItem className={DANGER_ITEM_CLASS} onSelect={() => setPendingAction({ type: 'delete', position })}>
+              <DropdownMenuItem variant="destructive" onSelect={() => setPendingAction({ type: 'delete', position })}>
                 <Trash2 />
                 删除
               </DropdownMenuItem>
@@ -371,7 +372,7 @@ export default function PushStructure({ box, baseMediaId, articleIndex, articleC
         </DropdownMenuGroup>
         <DropdownMenuSeparator />
         <DropdownMenuGroup>
-          <DropdownMenuItem className={DANGER_ITEM_CLASS} onSelect={() => setPendingAction({ type: 'forget', position })}>
+          <DropdownMenuItem variant="destructive" onSelect={() => setPendingAction({ type: 'forget', position })}>
             <Trash2 />
             删除
           </DropdownMenuItem>
@@ -450,7 +451,7 @@ export default function PushStructure({ box, baseMediaId, articleIndex, articleC
             </div>
           </div>
         )}
-        {isEditedTitleEmpty && <p className="text-xs leading-relaxed text-orange-600 select-none">有改过的篇标题是空的，同步前先填上。</p>}
+        {isEditedTitleEmpty && <p className="text-xs leading-relaxed text-warning-foreground select-none">有改过的篇标题是空的，同步前先填上。</p>}
 
         {/* 加篇的两条路：连体横排 */}
         <ButtonGroup>
@@ -466,8 +467,8 @@ export default function PushStructure({ box, baseMediaId, articleIndex, articleC
 
         {isDirty && (
           <>
-            {isBlockedByFieldEdits && <p className="text-xs leading-relaxed text-orange-600 select-none">有篇的信息修改还没同步到微信后台，先同步或放弃它们，再重建草稿。</p>}
-            {isMissingSlotCover && <p className="text-xs leading-relaxed text-orange-600 select-none">有本地文章还没选封面。</p>}
+            {isBlockedByFieldEdits && <p className="text-xs leading-relaxed text-warning-foreground select-none">有篇的信息修改还没同步到微信后台，先同步或放弃它们，再重建草稿。</p>}
+            {isMissingSlotCover && <p className="text-xs leading-relaxed text-warning-foreground select-none">有本地文章还没选封面。</p>}
             <DirtyBar
               message={isNewPush ? '篇目还没写进微信。同步会在草稿箱里新建一条草稿。' : '篇目的调整还没同步到微信后台。同步会重建这条草稿（草稿 id 会变）。'}
               saveLabel={isNewPush ? '创建草稿' : '同步到微信后台（重建）'}
@@ -490,7 +491,7 @@ export default function PushStructure({ box, baseMediaId, articleIndex, articleC
           <AlertDialogFooter>
             <AlertDialogCancel>取消</AlertDialogCancel>
             <AlertDialogAction
-              className={pendingCopy.isDanger ? 'bg-destructive text-white hover:bg-destructive/90' : undefined}
+              variant={pendingCopy.isDanger ? 'destructive' : 'default'}
               onClick={confirmPendingAction}
             >
               {pendingCopy.confirm}
@@ -501,31 +502,35 @@ export default function PushStructure({ box, baseMediaId, articleIndex, articleC
 
       {/* 并入：从其他单篇草稿里挑。保存后被并入的那条整条删除 */}
       <Dialog open={isShowMergeDialog} onOpenChange={setIsShowMergeDialog}>
-        <DialogContent aria-describedby={undefined} className="max-w-sm rounded-lg">
-          <DialogTitle>并入其他草稿</DialogTitle>
-          {mergeable.length === 0 ? (
-            <p className="py-2 text-center text-sm text-muted-foreground">草稿箱里没有别的单篇草稿可并入</p>
-          ) : (
-            <div className="max-h-[50vh] flex-col gap-1 overflow-y-auto">
-              {mergeable.map((item) => {
-                const head = item.articles[0]
-                return (
-                  <button
-                    key={item.mediaId}
-                    type="button"
-                    onClick={() => { setSlots([...slots, { source: 'wechat', mediaId: item.mediaId, index: 0 }]); setIsShowMergeDialog(false) }}
-                    className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left transition-colors hover:bg-accent"
-                  >
-                    <DraftThumb url={defaultTo(head?.thumbUrl, '')} isSelected={false} size={40} />
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate text-sm font-medium">{isNil(head) || head.title === '' ? '未命名草稿' : head.title}</span>
-                      <span className="block text-[11px] text-muted-foreground">{item.updateTime > 0 ? getDayjs(item.updateTime * 1000).format('YYYY-MM-DD HH:mm') : ''}</span>
-                    </span>
-                  </button>
-                )
-              })}
-            </div>
-          )}
+        <DialogContent aria-describedby={undefined} className="max-w-sm">
+          <DialogHeader>
+            <DialogTitle>并入其他草稿</DialogTitle>
+          </DialogHeader>
+          <DialogPanel>
+            {mergeable.length === 0 ? (
+              <p className="py-4 text-center text-sm text-muted-foreground">草稿箱里没有别的单篇草稿可并入</p>
+            ) : (
+              <div className="flex flex-col gap-1">
+                {mergeable.map((item) => {
+                  const head = item.articles[0]
+                  return (
+                    <button
+                      key={item.mediaId}
+                      type="button"
+                      onClick={() => { setSlots([...slots, { source: 'wechat', mediaId: item.mediaId, index: 0 }]); setIsShowMergeDialog(false) }}
+                      className="flex w-full cursor-pointer items-center gap-3 rounded-lg px-3 py-2 text-left transition-colors hover:bg-accent"
+                    >
+                      <DraftThumb url={defaultTo(head?.thumbUrl, '')} isSelected={false} size={40} />
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-sm font-medium">{isNil(head) || head.title === '' ? '未命名草稿' : head.title}</span>
+                        <span className="block text-[11px] text-muted-foreground">{item.updateTime > 0 ? getDayjs(item.updateTime * 1000).format('YYYY-MM-DD HH:mm') : ''}</span>
+                      </span>
+                    </button>
+                  )
+                })}
+              </div>
+            )}
+          </DialogPanel>
         </DialogContent>
       </Dialog>
 

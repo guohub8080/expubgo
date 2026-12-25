@@ -22,7 +22,9 @@ import {
   buildDevServerUrl,
   type I_DevServerArticlePayloadMeta,
 } from '@guohub8080/expub-tool/protocol'
+import { Alert } from '@shadcn/components/ui/alert.tsx'
 import { Button } from '@shadcn/components/ui/button.tsx'
+import { Empty, EmptyActions, EmptyDescription, EmptyHeader, EmptyIcon, EmptyTitle } from '@shadcn/components/ui/empty.tsx'
 import XRayLayoutLayer from '@apps/ArticleViewer/components/XRayLayoutLayer'
 import { useArticleViewerStore } from '@apps/ArticleViewer/store/useArticleViewerStore'
 import { fetchDevServerWechatArticle } from '../services/htmlDevClient'
@@ -91,17 +93,16 @@ class CanvasRuntimeErrorBoundary extends Component<I_ErrorBoundaryProps, I_Error
   override render(): ReactNode {
     if (isNotNil(this.state.runtimeError)) {
       return (
-        <div className="space-y-2.5 rounded-xl border border-rose-500/30 bg-rose-950/90 p-4 text-xs text-rose-100">
+        <Alert variant="error" className="block space-y-2.5 p-4">
           <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-1.5 font-semibold text-rose-300">
+            <div className="flex items-center gap-1.5 text-xs font-semibold text-error-foreground">
               <AlertTriangle className="size-4 shrink-0" />
               <span>文章组件运行时异常</span>
             </div>
             <Button
               type="button"
-              size="sm"
-              variant="secondary"
-              className="h-6 px-2 text-[11px]"
+              size="xs"
+              variant="outline"
               onClick={() => {
                 this.setState({ runtimeError: null })
                 this.props.onRetry()
@@ -110,10 +111,10 @@ class CanvasRuntimeErrorBoundary extends Component<I_ErrorBoundaryProps, I_Error
               重新加载
             </Button>
           </div>
-          <pre className="max-h-56 overflow-auto whitespace-pre-wrap break-all font-mono text-[11px] leading-relaxed text-rose-100/95">
+          <pre className="max-h-56 overflow-auto whitespace-pre-wrap break-all rounded-lg border border-border/70 bg-control p-2.5 font-mono text-[11px] leading-relaxed text-foreground">
             {this.state.runtimeError}
           </pre>
-        </div>
+        </Alert>
       )
     }
     return this.props.children
@@ -128,8 +129,16 @@ function defaultErrorMessage(err: Error): string {
 const HOST_HTML_URL_ATTRS = ['href', 'xlink:href', 'src', 'action', 'formaction', 'poster', 'background'] as const
 const HOST_DANGEROUS_DATA_RE = /^data:\s*(?:text\/html|application\/xhtml\+xml|text\/javascript|application\/javascript)/i
 
+function stripLeadingControlAndSpaces(raw: string): string {
+  let idx = 0
+  while (idx < raw.length && raw.charCodeAt(idx) <= 0x20) {
+    idx += 1
+  }
+  return raw.slice(idx)
+}
+
 function isUnsafeHostUrl(props: { rawValue: string; lowerTag: string; lowerAttr: string }): boolean {
-  const normalized = props.rawValue.replace(/[\t\n\r]/g, '').replace(/^[\u0000-\u0020]+/, '')
+  const normalized = stripLeadingControlAndSpaces(props.rawValue.replace(/[\t\n\r]/g, ''))
   if (/^(?:javascript|vbscript):/i.test(normalized)) return true
   if (/^data:/i.test(normalized)) {
     if (HOST_DANGEROUS_DATA_RE.test(normalized)) return true
@@ -144,7 +153,7 @@ function isUnsafeHostUrl(props: { rawValue: string; lowerTag: string; lowerAttr:
   return false
 }
 
-export function prepareStaticHtmlForHost(props: {
+function prepareStaticHtmlForHost(props: {
   rawHtml: string
   baseUrl: string
 }): string {
@@ -224,7 +233,6 @@ export function prepareStaticHtmlForHost(props: {
     const styleVal = el.getAttribute('style')
     if (isString(styleVal) && styleVal.includes('url(')) {
       const rewrittenStyle = styleVal.replace(
-        // eslint-disable-next-line max-params -- String.prototype.replace 回调签名固定
         /url\(\s*(["']?)(\/(?!\/)[^"')]+)\1\s*\)/gi,
         (_full, quote: string, relPath: string) => {
           const resolved = buildDevServerUrl({ baseUrl: props.baseUrl, path: relPath })
@@ -569,58 +577,72 @@ export default function HtmlDevCanvasPreview({
 
           {/* 载荷错误提示卡 */}
           {isNotNil(payloadError) && (
-            <div className="mb-3 rounded-xl border border-rose-500/35 bg-rose-950/92 p-3.5 text-xs text-rose-100 shadow-lg backdrop-blur-md">
-              <div className="flex items-center gap-1.5 font-semibold text-rose-300">
+            <Alert variant="error" className="mb-3 block space-y-2 p-3.5">
+              <div className="flex items-center gap-1.5 text-xs font-semibold text-error-foreground">
                 <AlertTriangle className="size-4 shrink-0" />
                 <span>加载文章正文失败</span>
               </div>
-              <pre className="mt-2 max-h-56 overflow-auto whitespace-pre-wrap break-all font-mono text-[11px] leading-relaxed text-rose-100/95">
+              <pre className="max-h-56 overflow-auto whitespace-pre-wrap break-all rounded-lg border border-border/70 bg-control p-2.5 font-mono text-[11px] leading-relaxed text-foreground">
                 {payloadError}
               </pre>
-            </div>
+            </Alert>
           )}
 
           {isNil(endpoint) ? (
-            <div className="flex min-h-[420px] flex-col items-center justify-center gap-3 px-6 py-14 text-center">
-              <div className="flex size-12 items-center justify-center rounded-2xl bg-primary/10 text-primary">
-                <Server className="size-6" />
-              </div>
-              <div className="space-y-1">
-                <p className="text-base font-semibold text-foreground">微信高级开发</p>
-                <p className="max-w-sm text-xs leading-relaxed text-muted-foreground">
-                  填入本地开发服或静态 GitHub Pages 订阅地址，即可零 iframe 直挂原生画布、分页浏览、全量搜索、XRay 框选调参与一键发送至插件。
-                </p>
-              </div>
-              <Button type="button" size="sm" className="mt-1 gap-1.5 text-xs" onClick={onOpenConnectDialog}>
-                <Plug className="size-3.5" />
-                <span>添加开发服 / 订阅源</span>
-              </Button>
+            <div className="flex min-h-[420px] items-center justify-center px-6 py-14">
+              <Empty className="max-w-md border-0 bg-transparent">
+                <EmptyIcon className="bg-primary/10 text-primary">
+                  <Server />
+                </EmptyIcon>
+                <EmptyHeader>
+                  <EmptyTitle>微信高级开发</EmptyTitle>
+                  <EmptyDescription>
+                    填入本地开发服或静态 GitHub Pages 订阅地址，即可零 iframe 直挂原生画布、分页浏览、全量搜索、XRay 框选调参与一键发送至插件。
+                  </EmptyDescription>
+                </EmptyHeader>
+                <EmptyActions>
+                  <Button type="button" size="sm" onClick={onOpenConnectDialog}>
+                    <Plug className="size-3.5" />
+                    <span>添加开发服 / 订阅源</span>
+                  </Button>
+                </EmptyActions>
+              </Empty>
             </div>
           ) : connectionStatus === 'error' ? (
-            <div className="flex min-h-[420px] flex-col items-center justify-center gap-3 px-6 py-14 text-center">
-              <AlertTriangle className="size-9 text-destructive/75" />
-              <div className="space-y-1">
-                <p className="text-sm font-medium text-foreground">无法连接到 {endpoint.name}</p>
-                <p className="max-w-sm text-xs leading-relaxed text-muted-foreground">
-                  {isNotNil(connectionError) ? connectionError : `请确认 ${endpoint.baseUrl} 已启动并放行 CORS`}
-                </p>
-              </div>
-              <div className="flex items-center gap-2 pt-1">
-                <Button type="button" size="sm" className="gap-1.5 text-xs" onClick={onRefreshSource}>
-                  <RefreshCw className="size-3.5" />
-                  <span>重新连接</span>
-                </Button>
-                <Button type="button" size="sm" variant="outline" className="text-xs" onClick={onOpenConnectDialog}>
-                  <span>切换或添加来源</span>
-                </Button>
-              </div>
+            <div className="flex min-h-[420px] items-center justify-center px-6 py-14">
+              <Empty className="max-w-md border-0 bg-transparent">
+                <EmptyIcon className="text-error-foreground">
+                  <AlertTriangle />
+                </EmptyIcon>
+                <EmptyHeader>
+                  <EmptyTitle>无法连接到 {endpoint.name}</EmptyTitle>
+                  <EmptyDescription>
+                    {isNotNil(connectionError) ? connectionError : `请确认 ${endpoint.baseUrl} 已启动并放行 CORS`}
+                  </EmptyDescription>
+                </EmptyHeader>
+                <EmptyActions>
+                  <Button type="button" size="sm" onClick={onRefreshSource}>
+                    <RefreshCw className="size-3.5" />
+                    <span>重新连接</span>
+                  </Button>
+                  <Button type="button" size="sm" variant="outline" onClick={onOpenConnectDialog}>
+                    <span>切换或添加来源</span>
+                  </Button>
+                </EmptyActions>
+              </Empty>
             </div>
           ) : isNil(articleId) ? (
-            <div className="flex min-h-[400px] flex-col items-center justify-center gap-2 px-6 py-14 text-center">
-              <Code2 className="size-9 text-muted-foreground/35" />
-              <p className="text-sm font-medium text-foreground/85">
-                {connectionStatus === 'connecting' ? '正在拉取账号信息与文章目录…' : '在左侧选择一篇文章'}
-              </p>
+            <div className="flex min-h-[400px] items-center justify-center px-6 py-14">
+              <Empty className="max-w-sm border-0 bg-transparent">
+                <EmptyIcon>
+                  <Code2 />
+                </EmptyIcon>
+                <EmptyHeader>
+                  <EmptyTitle>
+                    {connectionStatus === 'connecting' ? '正在拉取账号信息与文章目录…' : '在左侧选择一篇文章'}
+                  </EmptyTitle>
+                </EmptyHeader>
+              </Empty>
             </div>
           ) : isNil(activePayload) && isLoadingPayload ? (
             <div className="flex min-h-[400px] flex-col items-center justify-center gap-2.5 px-6 py-14 text-center text-xs text-muted-foreground">

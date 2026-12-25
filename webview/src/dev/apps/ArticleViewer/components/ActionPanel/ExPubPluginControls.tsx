@@ -2,12 +2,13 @@
 /**
  * ExPubPlugin 浏览器扩展发送按钮行与安装引导弹窗（仅导出 React 组件）。
  */
-import { ChevronRight, Loader2, PlugZap, RefreshCw, Send } from 'lucide-react'
-import { IoLogoGithub } from 'react-icons/io5'
+import { AlertTriangle, ChevronRight, Loader2, PlugZap, RefreshCw, Send } from 'lucide-react'
+import { GithubIcon } from '@dev/components/icons/GithubIcon.tsx'
 import { IS_DESKTOP } from '@dev/desktop'
+import { Alert, AlertDescription } from '@shadcn/components/ui/alert.tsx'
 import { Button } from '@shadcn/components/ui/button.tsx'
 import { ButtonGroupItem, ButtonTableRow } from '@shadcn/components/ui/button-group.tsx'
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@shadcn/components/ui/dialog.tsx'
+import { Dialog, DialogContent, DialogHeader, DialogPanel, DialogTitle } from '@shadcn/components/ui/dialog.tsx'
 import type { T_ExPubPluginProbeState } from './exPubPluginUtils'
 
 export interface I_ExPubPluginSendButtonRowProps {
@@ -112,16 +113,22 @@ export function ExPubPluginInstallDialog(props: I_ExPubPluginInstallDialogProps)
                 : '安装 ExPubPlugin插件'}
           </DialogTitle>
         </DialogHeader>
-        <div className="space-y-2.5 py-2">
+        <DialogPanel className="space-y-2.5 py-2">
           {props.probeState === 'stale' && (
-            <p className="rounded-lg border border-amber-500/25 bg-amber-500/8 px-3 py-2 text-xs leading-relaxed text-amber-700 dark:text-amber-400">
-              检测到当前页面的插件脚本是旧实例（扩展更新/重载后未刷新）。请先按 F5 刷新本页面，再点「重新检测插件」。
-            </p>
+            <Alert variant="warning" className="py-2.5">
+              <AlertTriangle />
+              <AlertDescription className="text-warning-foreground">
+                检测到当前页面的插件脚本是旧实例（扩展更新/重载后未刷新）。请先按 F5 刷新本页面，再点「重新检测插件」。
+              </AlertDescription>
+            </Alert>
           )}
           {props.probeState === 'outdated' && (
-            <p className="rounded-lg border border-amber-500/25 bg-amber-500/8 px-3 py-2 text-xs leading-relaxed text-amber-700 dark:text-amber-400">
-              检测到旧版插件协议。请更新到最新版并刷新页面，再点「重新检测插件」。
-            </p>
+            <Alert variant="warning" className="py-2.5">
+              <AlertTriangle />
+              <AlertDescription className="text-warning-foreground">
+                检测到旧版插件协议。请更新到最新版并刷新页面，再点「重新检测插件」。
+              </AlertDescription>
+            </Alert>
           )}
           {[
             {
@@ -150,7 +157,7 @@ export function ExPubPluginInstallDialog(props: I_ExPubPluginInstallDialogProps)
               href: 'https://assets.guohub.top/expubgo/expubgo-wechat-plugin-v0.3.6.zip',
             },
             {
-              icon: <IoLogoGithub className="h-5 w-5 shrink-0" />,
+              icon: <GithubIcon className="h-5 w-5 shrink-0" />,
               name: '通过 GitHub 安装',
               desc: '插件源码仓库与安装说明',
               href: 'https://github.com/guohub8080/expub-plugin',
@@ -179,18 +186,19 @@ export function ExPubPluginInstallDialog(props: I_ExPubPluginInstallDialogProps)
               <li>③ 安装完成后请刷新页面重试。</li>
             </ol>
           </div>
-          <p className="text-xs text-amber-600 dark:text-amber-400">
+          <p className="text-xs text-warning-foreground">
             手机浏览器可能存在兼容性问题，推荐在电脑上使用。
           </p>
           <Button
             variant="outline"
+            size="sm"
             className="w-full"
             onClick={props.onReprobe}
           >
             <RefreshCw className="size-4" />
             重新检测插件
           </Button>
-        </div>
+        </DialogPanel>
       </DialogContent>
     </Dialog>
   )

@@ -7,7 +7,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router'
 import { useAtom, useAtomValue } from 'jotai'
-import toast from 'react-hot-toast'
+import { toast } from '@shadcn/lib/toast'
 import { defaultTo, has, omit } from 'es-toolkit/compat'
 import { isNil, isNotNil } from 'es-toolkit/predicate'
 import {
@@ -437,7 +437,7 @@ export function useDraftBox({ mediaId }: { mediaId: string | undefined }) {
     if (result.undeleted.length === 0) {
       if (result.movedOutMediaIds.length > 0) toast.success(`已重建；移出的 ${result.movedOutMediaIds.length} 篇各自成为了一条草稿`)
       else toast.success(baseKey === NEW_PUSH_KEY ? '已创建草稿' : '已重建，草稿 id 已变')
-    } else toast(`${result.undeleted.length} 条旧草稿没删掉：${result.undeleted[0].hint}`, { icon: '⚠️' })
+    } else toast.warning(`${result.undeleted.length} 条旧草稿没删掉：${result.undeleted[0].hint}`)
   }
 
   /** 删除整条草稿（不可撤销；确认框由界面负责） */

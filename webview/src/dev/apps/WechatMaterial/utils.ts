@@ -1,5 +1,5 @@
 /** 素材库页的小工具：类型标签、页码序列、复制、缩略图地址、上传时文件选择框认的类型 */
-import toast from 'react-hot-toast'
+import { toast } from '@shadcn/lib/toast'
 import { clamp } from 'es-toolkit/compat'
 import { isNil } from 'es-toolkit/predicate'
 import type { I_MaterialCount, T_MaterialType } from '@dev/wechatApi'

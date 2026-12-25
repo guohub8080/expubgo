@@ -5,7 +5,7 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useLocation, useNavigate, useParams } from 'react-router'
-import toast from 'react-hot-toast'
+import { toast } from '@shadcn/lib/toast'
 import { defaultTo } from 'es-toolkit/compat'
 import { isNil, isNotNil, isString } from 'es-toolkit/predicate'
 import {
@@ -29,7 +29,9 @@ import {
   type ExPubBookNavigateTarget,
 } from '@guohub8080/expub-suitekit/book'
 import { ExPubNavbarButton, ExPubNavbarSlot } from '@guohub8080/expub-suitekit/layout'
+import { Alert } from '@shadcn/components/ui/alert.tsx'
 import { Button } from '@shadcn/components/ui/button.tsx'
+import { Empty, EmptyActions, EmptyDescription, EmptyHeader, EmptyIcon, EmptyTitle } from '@shadcn/components/ui/empty.tsx'
 import {
   Dialog,
   DialogContent,
@@ -535,24 +537,24 @@ export default function BookDev() {
     if (isNil(activeItem)) {
       return (
         <section className="w-full px-4 py-20">
-          <div className="mx-auto flex max-w-sm flex-col items-center text-center">
-            <div className="flex size-16 items-center justify-center rounded-2xl border border-border/80 bg-card/85 shadow-xs backdrop-blur-xs">
-              <BookDevIcon className="size-10" />
-            </div>
-            <p className="mt-4 text-base font-semibold text-foreground">
-              未找到书包「{decodedId}」
-            </p>
-            <p className="mt-1.5 text-[13px] leading-relaxed text-muted-foreground">
-              该书包可能已被移除，请返回 ExPubBook开发 书架重新接入。
-            </p>
-            <button
-              type="button"
-              onClick={() => navigate('/book-dev')}
-              className="mt-6 inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full bg-primary px-5 text-xs font-medium text-primary-foreground shadow-xs transition-opacity hover:opacity-90"
-            >
-              <ArrowLeft className="size-3.5" />
-              <span>返回 ExPubBook开发</span>
-            </button>
+          <div className="mx-auto max-w-sm">
+            <Empty className="border-0 bg-transparent">
+              <EmptyIcon className="size-16 rounded-2xl border border-border/80 bg-card/85 shadow-xs backdrop-blur-xs">
+                <BookDevIcon className="size-10" />
+              </EmptyIcon>
+              <EmptyHeader>
+                <EmptyTitle>未找到书包「{decodedId}」</EmptyTitle>
+                <EmptyDescription>
+                  该书包可能已被移除，请返回 ExPubBook开发 书架重新接入。
+                </EmptyDescription>
+              </EmptyHeader>
+              <EmptyActions>
+                <Button type="button" size="sm" onClick={() => navigate('/book-dev')}>
+                  <ArrowLeft className="size-3.5" />
+                  <span>返回 ExPubBook开发</span>
+                </Button>
+              </EmptyActions>
+            </Empty>
           </div>
         </section>
       )
@@ -677,19 +679,21 @@ export default function BookDev() {
               className="code-font-family h-9 min-w-0 flex-1 bg-transparent text-[13.5px] text-foreground outline-none placeholder:text-muted-foreground/55"
             />
             {urlInput.length > 0 ? (
-              <button
+              <Button
                 type="button"
+                variant="ghost"
+                size="icon-xs"
                 onClick={() => setUrlInput('')}
                 aria-label="清空地址"
-                className="inline-flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-lg text-muted-foreground/65 transition-colors hover:bg-muted hover:text-foreground"
+                className="shrink-0 text-muted-foreground hover:text-foreground"
               >
                 <X className="size-3.5" />
-              </button>
+              </Button>
             ) : null}
-            <button
+            <Button
               type="submit"
               disabled={isConnecting}
-              className="inline-flex h-9 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-primary px-4 text-xs font-medium text-primary-foreground shadow-2xs transition-opacity hover:opacity-92 disabled:cursor-not-allowed disabled:opacity-60"
+              className="shrink-0 rounded-xl px-4"
             >
               {isConnecting ? (
                 <RefreshCw className="size-3.5 animate-spin" />
@@ -697,7 +701,7 @@ export default function BookDev() {
                 <Plus className="size-3.5" />
               )}
               <span>{isConnecting ? '连接中' : '连接'}</span>
-            </button>
+            </Button>
           </div>
 
           {/* 轻声指令行：浮在通透底图上，无沉重底栏 */}
@@ -750,21 +754,23 @@ export default function BookDev() {
 
         {/* 连接失败诊断提示 */}
         {isNotNil(connectError) ? (
-          <div
-            role="alert"
-            className="mt-4 flex w-full max-w-xl items-start gap-2.5 rounded-xl border border-destructive/25 bg-destructive/8 px-3.5 py-2.5 text-xs leading-relaxed text-destructive backdrop-blur-xs"
+          <Alert
+            variant="error"
+            className="mt-4 flex w-full max-w-xl items-start gap-2.5 px-3.5 py-2.5 text-xs leading-relaxed text-error-foreground backdrop-blur-xs"
           >
             <AlertCircle className="mt-0.5 size-4 shrink-0" />
             <p className="min-w-0 flex-1 break-all">{connectError}</p>
-            <button
+            <Button
               type="button"
+              variant="ghost"
+              size="icon-xs"
               onClick={() => setConnectError(null)}
               aria-label="关闭错误提示"
-              className="shrink-0 cursor-pointer rounded p-0.5 opacity-75 transition-opacity hover:opacity-100"
+              className="shrink-0 text-error-foreground/75 hover:bg-destructive/10 hover:text-error-foreground"
             >
               <X className="size-3.5" />
-            </button>
-          </div>
+            </Button>
+          </Alert>
         ) : null}
 
         {/* 立体精装书展架区：已接入远端书源 + 内置本地书（local）同台陈列 */}

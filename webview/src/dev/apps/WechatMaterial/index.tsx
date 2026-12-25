@@ -267,15 +267,13 @@ export default function WechatMaterial() {
 
       {/* 类型 + 搜索 + 翻页：统一由 ToolbarRow size="sm" 锁死 32px 外高 */}
       <ToolbarRow size="sm">
-        <SegmentedControl role="tablist" aria-label="素材类型">
+        <SegmentedControl aria-label="素材类型">
           {WECHAT_MATERIAL_TYPES.map((type) => {
             const isActive = type === materialType
             const count = materialCountOf(materialCount, type)
             return (
               <SegmentedControlItem
                 key={type}
-                role="tab"
-                aria-selected={isActive}
                 active={isActive}
                 onClick={() => library.selectType(type)}
               >

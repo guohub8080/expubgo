@@ -9,8 +9,8 @@ import { Label } from '@shadcn/components/ui/label.tsx';
 import { Switch } from '@shadcn/components/ui/switch.tsx';
 import { Popover, PopoverContent, PopoverTrigger } from '@shadcn/components/ui/popover.tsx';
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@shadcn/components/ui/dialog.tsx';
-import { ExPubColorPickerPanel } from '@dev/components/colorPicker';
-import toast from 'react-hot-toast';
+import { ColorPickerPanel } from '@shadcn/components/ui/color-picker.tsx';
+import { toast } from '@shadcn/lib/toast';
 import { isNotNil, isNil } from 'es-toolkit/predicate';
 import { defaultTo } from 'es-toolkit/compat';
 import { cn } from '@shadcn/lib/utils.ts';
@@ -33,15 +33,14 @@ import SectionHead from './SectionHead';
 import { CoverCropEditor } from '@dev/components/wechatCoverCrop/CoverCropEditor';
 import { CoverConfigDialog, CoverConfigDialogFooter, CoverSourceRow } from '@dev/components/wechatCoverCrop/CoverConfigDialog';
 import { coverPreviewStyle, type CoverCropTuple, type CoverRatioKey } from '@dev/components/wechatCoverCrop/cropModel';
+import { Kbd } from '@shadcn/components/ui/kbd.tsx';
+import { Input } from '@shadcn/components/ui/input.tsx';
 import { NumberField, NumberFieldGroup, NumberFieldDecrement, NumberFieldIncrement, NumberFieldInput } from '@shadcn/components/ui/number-field.tsx';
 
 /**
  * 右栏：操作功能组件
  * 专业的 UI/UX 设计，遵循现代设计原则
  */
-
-/** 帮助弹窗里的键盘键帽样式 */
-const KBD = 'rounded border border-border bg-muted px-1 py-px font-mono text-[10px] text-muted-foreground';
 
 // 判断颜色是否为浅色（用于决定使用黑色还是白色圆点）
 const isLightColor = (color: string): boolean => {
@@ -180,7 +179,7 @@ function XRayColorSection({ title, isCollapsed, onToggle, color, onChange, opaci
               </button>
             </PopoverTrigger>
             <PopoverContent className="w-auto p-3.5" align="center" sideOffset={10}>
-              <ExPubColorPickerPanel
+              <ColorPickerPanel
                 value={color}
                 fallback="#1976D2"
                 title="自定义颜色"
@@ -289,15 +288,6 @@ export default function ActionPanel(props: I_ActionPanelProps = {}) {
 
   // 判断是否在移动端抽屉中（< 1024px 且抽屉打开）
   const [isMobileDrawer, setIsMobileDrawer] = useState(false);
-  useEffect(() => {
-    const checkMobile = () => {
-      setIsMobileDrawer(window.innerWidth < 1024);
-    };
-    checkMobile();
-    window.addEventListener('resize', checkMobile);
-    return () => window.removeEventListener('resize', checkMobile);
-  }, []);
-
   useEffect(() => {
     const checkMobile = () => {
       setIsMobileDrawer(window.innerWidth < 1024);
@@ -682,7 +672,7 @@ export default function ActionPanel(props: I_ActionPanelProps = {}) {
                       </button>
                     </PopoverTrigger>
                     <PopoverContent className="w-auto p-3.5" align="center" sideOffset={10}>
-                      <ExPubColorPickerPanel
+                      <ColorPickerPanel
                         value={previewBackgroundColor === 'transparent' ? '#ffffff' : previewBackgroundColor}
                         fallback="#FFFFFF"
                         title="画布背景色"
@@ -775,7 +765,7 @@ export default function ActionPanel(props: I_ActionPanelProps = {}) {
                       </button>
                     </PopoverTrigger>
                     <PopoverContent className="w-auto p-3.5" align="center" sideOffset={10}>
-                      <ExPubColorPickerPanel
+                      <ColorPickerPanel
                         value={previewBorderColor === 'transparent' ? '#ffffff' : previewBorderColor}
                         fallback="#FFFFFF"
                         title="边框颜色"
@@ -902,9 +892,9 @@ export default function ActionPanel(props: I_ActionPanelProps = {}) {
                 {panelSectionCollapsed.svg === false && (<>
                 {/* 鼠标事件桥：微信里交互走 touch 事件，桌面鼠标点不动；桥接后可在桌面预览触发 */}
                 <div className="flex items-center justify-between gap-2">
-                  <Label htmlFor="svg-mouse-bridge" className="text-xs text-muted-foreground cursor-pointer">
-                    {isSvgMouseBridge ? '已开启移动端点击模拟' : '移动端触摸模拟关闭'}
-                    <span className="block text-[11px] text-muted-foreground/70">
+                  <Label htmlFor="svg-mouse-bridge" className="flex-col items-start gap-0.5 cursor-pointer text-xs leading-snug text-muted-foreground">
+                    <span>{isSvgMouseBridge ? '已开启移动端点击模拟' : '移动端触摸模拟关闭'}</span>
+                    <span className="text-[11px] font-normal text-muted-foreground/75">
                       {isSvgMouseBridge ? '点击事件为 touch 触发' : '点击事件作为 click 触发'}
                     </span>
                   </Label>
@@ -916,9 +906,9 @@ export default function ActionPanel(props: I_ActionPanelProps = {}) {
                 </div>
                 {/* 冻结时间开关：开后才显示定格检查控件 */}
                 <div className="flex items-center justify-between gap-2">
-                  <Label htmlFor="svg-time-freeze" className="text-xs text-muted-foreground cursor-pointer">
-                    {isSvgTimeFreeze ? '已开启冻结时间检查' : '未开启冻结时间功能'}
-                    <span className="block text-[11px] text-muted-foreground/70">
+                  <Label htmlFor="svg-time-freeze" className="flex-col items-start gap-0.5 cursor-pointer text-xs leading-snug text-muted-foreground">
+                    <span>{isSvgTimeFreeze ? '已开启冻结时间检查' : '未开启冻结时间功能'}</span>
+                    <span className="text-[11px] font-normal text-muted-foreground/75">
                       {isSvgTimeFreeze ? '可定格在点击后第 X 秒检查画面' : '作品将正常播放'}
                     </span>
                   </Label>
@@ -982,14 +972,16 @@ export default function ActionPanel(props: I_ActionPanelProps = {}) {
                   <div className="flex items-center gap-1.5">
                     <Dialog>
                       <DialogTrigger asChild>
-                        <button
+                        <Button
                           type="button"
+                          variant="ghost"
+                          size="icon-xs"
                           aria-label="XRay 透视模式使用说明"
                           title="这是什么功能？"
-                          className="rounded-full p-0.5 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+                          className="rounded-full text-muted-foreground hover:text-foreground"
                         >
                           <HelpCircle className="size-4" />
-                        </button>
+                        </Button>
                       </DialogTrigger>
                       <DialogContent className="max-h-[80vh] overflow-y-auto">
                         <DialogHeader>
@@ -1023,16 +1015,16 @@ export default function ActionPanel(props: I_ActionPanelProps = {}) {
                                 {
                                   tag: '画布',
                                   lines: [
-                                    <>开启后预览区出现虚线框（右上角名称徽章），点框选中、按住拖动；<kbd className={KBD}>方向键</kbd> ±1、<kbd className={KBD}>Shift</kbd> + <kbd className={KBD}>方向键</kbd> ±10 微调。</>,
+                                    <>开启后预览区出现虚线框（右上角名称徽章），点框选中、按住拖动；<Kbd>方向键</Kbd> ±1、<Kbd>Shift</Kbd> + <Kbd>方向键</Kbd> ±10 微调。</>,
                                   ],
                                 },
                                 {
                                   tag: '面板',
                                   lines: [
-                                    <>下拉或 <kbd className={KBD}>‹</kbd> <kbd className={KBD}>›</kbd> 步进选择元素，自动滚动定位到画面。</>,
+                                    <>下拉或 <Kbd>‹</Kbd> <Kbd>›</Kbd> 步进选择元素，自动滚动定位到画面。</>,
                                     <>X / Y / Scale / Rotation 数值精调；锁定后该项不再响应拖拽。</>,
                                     <>缩放不动点与旋转支点可分别指定：九宫格锚点，或输入元素本地坐标（viewBox 单位）自定义，默认 center。</>,
-                                    <>缓动曲线卡直接调 <kbd className={KBD}>x1/y1/x2/y2</kbd> 四数（曲线编辑器导出的两个中间控制点），面板只做数值输入与曲线预览。</>,
+                                    <>缓动曲线卡直接调 <Kbd>x1/y1/x2/y2</Kbd> 四数（曲线编辑器导出的两个中间控制点），面板只做数值输入与曲线预览。</>,
                                   ],
                                 },
                                 {
@@ -1123,9 +1115,9 @@ export default function ActionPanel(props: I_ActionPanelProps = {}) {
                   （svg 背景图天然不弹），用于本地验证防误弹/强弹出策略 */}
               <div className="space-y-4 border-b px-5 pb-3">
                 <div className="flex items-center justify-between gap-2">
-                  <Label htmlFor="svg-img-pop-sim" className="text-xs text-muted-foreground cursor-pointer">
-                    {isImgPopSim ? '已开启图片弹出模拟' : '未开启图片弹出功能'}
-                    <span className="block text-[11px] text-muted-foreground/70">
+                  <Label htmlFor="svg-img-pop-sim" className="flex-col items-start gap-0.5 cursor-pointer text-xs leading-snug text-muted-foreground">
+                    <span>{isImgPopSim ? '已开启图片弹出模拟' : '未开启图片弹出功能'}</span>
+                    <span className="text-[11px] font-normal text-muted-foreground/75">
                       {isImgPopSim ? '点击图片将模拟微信弹出' : '点击图片将不模拟微信弹出'}
                     </span>
                   </Label>
@@ -1137,9 +1129,9 @@ export default function ActionPanel(props: I_ActionPanelProps = {}) {
                 </div>
                 {/* 记住浏览位置：开启时滚动持续写入持久化存储，刷新后自动跳回（钳到当时最底）；关闭即清位 */}
                 <div className="flex items-center justify-between gap-2">
-                  <Label htmlFor="remember-scroll" className="text-xs text-muted-foreground cursor-pointer">
-                    {isRememberScroll ? '已开启浏览位置记忆' : '未开启浏览位置记忆'}
-                    <span className="block text-[11px] text-muted-foreground/70">
+                  <Label htmlFor="remember-scroll" className="flex-col items-start gap-0.5 cursor-pointer text-xs leading-snug text-muted-foreground">
+                    <span>{isRememberScroll ? '已开启浏览位置记忆' : '未开启浏览位置记忆'}</span>
+                    <span className="text-[11px] font-normal text-muted-foreground/75">
                       {isRememberScroll ? '刷新后自动回到当前阅读处' : '刷新后回到页面顶部'}
                     </span>
                   </Label>
@@ -1196,9 +1188,9 @@ export default function ActionPanel(props: I_ActionPanelProps = {}) {
                 onOpenInstallDialog={() => setIsShowPluginInstallDialog(true)}
                 onSendClick={() => {
                   if (isCoverMissing) {
-                    toast('未配置封面图：本次发送不携带封面，微信端需手动设置', { icon: '⚠️' });
+                    toast.warning('未配置封面图：本次发送不携带封面，微信端需手动设置');
                   } else if (!isCoverMatchesArticle) {
-                    toast('封面为面板内前端调整（与文章声明不一致，刷新即失），已按当前配置携带', { icon: '⚠️' });
+                    toast.warning('封面为面板内前端调整（与文章声明不一致，刷新即失），已按当前配置携带');
                   }
                   if (isNotNil(previewContentRef.current)) {
                     notifyNonWechatBodyImages({ source: previewContentRef.current });
@@ -1328,8 +1320,9 @@ export default function ActionPanel(props: I_ActionPanelProps = {}) {
               <CoverConfigDialog isOpen={isShowCoverSettings} onOpenChange={setIsShowCoverSettings}>
                   {/* 地址行（addonBefore 形态，同 XRay 检查器）：左 muted 标签块 + 无边框输入 + 右侧验证状态 */}
                   <CoverSourceRow label="图片地址" status={coverImgStatus} isInvalid={isDraftUrlInvalid} invalidText="仅支持 mmbiz.qpic.cn">
-                    <input
+                    <Input
                       id="cover-image-url"
+                      unstyled
                       value={draftUrl}
                       onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
                         setDraftUrl(e.target.value);
@@ -1338,19 +1331,21 @@ export default function ActionPanel(props: I_ActionPanelProps = {}) {
                       }}
                       placeholder="https://mmbiz.qpic.cn/mmbiz_png/…"
                       aria-invalid={isDraftUrlInvalid}
-                      className="h-full min-w-0 flex-1 border-0 bg-transparent pl-2.5 pr-2 font-mono text-xs outline-none"
+                      className="h-full min-w-0 flex-1 pl-2.5 pr-2 font-mono text-xs"
                     />
                   </CoverSourceRow>
                   {/* 从本文图片选择：正文里的微信图床图一键填入；非微信图床图置灰展示并说明 */}
                   <div className="space-y-2">
-                    <button
+                    <Button
                       type="button"
+                      variant="ghost"
+                      size="xs"
                       onClick={() => void toggleArticleImages()}
-                      className="inline-flex cursor-pointer items-center gap-1.5 text-xs text-muted-foreground transition-colors hover:text-foreground"
+                      className="px-1.5 text-muted-foreground hover:text-foreground"
                     >
                       <Images className="size-3.5" />
                       {isShowArticleImages ? '收起本文图片' : '从本文图片选择'}
-                    </button>
+                    </Button>
                     {isShowArticleImages && (isNil(articleCoverImages) ? (
                       <p className="text-xs text-muted-foreground">正在扫描本文图片…</p>
                     ) : articleCoverImages.usable.length === 0 && articleCoverImages.blocked.length === 0 ? (

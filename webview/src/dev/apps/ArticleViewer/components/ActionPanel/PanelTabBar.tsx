@@ -112,7 +112,7 @@ function ShapedTab({ isActive, onClick, isJoined, icon, children }: {
       className={`-mb-px ${isJoined ? '-ml-px' : ''} flex min-w-0 cursor-pointer items-center justify-center truncate border-x border-t transition-all duration-200 ${
         isActive
           ? 'h-11 flex-[1.2] rounded-t-lg border-border bg-card px-6 text-sm font-medium text-foreground'
-          : 'h-8 flex-1 rounded-t-md border-border bg-slate-200/70 px-4 text-[13px] font-normal text-slate-600 hover:bg-slate-300/70 hover:text-slate-800'
+          : 'h-8 flex-1 rounded-t-md border-border bg-muted/85 px-4 text-[13px] font-normal text-muted-foreground hover:bg-accent hover:text-foreground'
       }`}
     >
       <TabLeadingIcon isActive={isActive}>{icon}</TabLeadingIcon>
@@ -127,7 +127,7 @@ export default function PanelTabBar<K extends string>({ activeTab, onTabChange, 
   const icons = defaultTo(tabIcons, TAB_ICONS);
   return (
     <div
-      className={`flex-shrink-0 border-b bg-slate-300 lg:border-b-0 lg:bg-transparent ${
+      className={`flex-shrink-0 border-b border-border bg-muted lg:border-b-0 lg:bg-transparent ${
         isMobileDrawer ? 'rounded-t-none' : 'rounded-t-lg'
       }`}
     >
@@ -154,7 +154,7 @@ export default function PanelTabBar<K extends string>({ activeTab, onTabChange, 
           <button
             type="button"
             onClick={onClose}
-            className="flex w-12 flex-shrink-0 items-center justify-center text-foreground/70 transition-colors hover:bg-white/20 hover:text-foreground"
+            className="flex w-12 flex-shrink-0 items-center justify-center text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
             aria-label="关闭"
           >
             <X className="w-5 h-5" />

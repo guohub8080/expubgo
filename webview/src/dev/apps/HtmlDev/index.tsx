@@ -12,7 +12,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router'
 import { getDefaultStore } from 'jotai'
-import toast from 'react-hot-toast'
+import { toast } from '@shadcn/lib/toast'
 import { defaultTo } from 'es-toolkit/compat'
 import { isNil, isNotNil } from 'es-toolkit/predicate'
 import { useExPubSettings } from '@guohub8080/expub-suitekit'

@@ -1,13 +1,21 @@
 /** @jsxImportSource react */
 /**
  * 本地草稿箱中栏（预览态）：编译渲染当前条目的静态 HTML。
- * 100% 沿用原 ArticleViewer PreviewArea 的视觉与能力：
- * 顶齐无圆角纸页、柔和阴影、动态虚线边框、共享宽/边距/画布色、图片弹出模拟与 SVG 触摸/冻结时钟。
+ * 保持顶齐无圆角纸页、柔和阴影、动态虚线边框、共享宽/边距/画布色、图片弹出模拟与 SVG 触摸/冻结时钟，
+ * 空态统一走 coss 原生 Empty 组件。
  */
 import { useMemo } from 'react'
 import { Code2, FileCode2, Plus, Sparkles } from 'lucide-react'
 import { isFunction, isNil, isNotNil } from 'es-toolkit/predicate'
 import { Button } from '@shadcn/components/ui/button.tsx'
+import {
+  Empty,
+  EmptyActions,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from '@shadcn/components/ui/empty.tsx'
 import { useArticleViewerStore } from '@apps/ArticleViewer/store/useArticleViewerStore'
 import { resolveDraftHtml, type I_LocalDraftItem } from '../store/useLocalDraftStore'
 
@@ -59,8 +67,7 @@ export default function LocalDraftPreview({
   const renderedHtml = useMemo(() => sanitizePreviewHtml(rawHtml), [rawHtml])
 
   return (
-    <div className="h-auto pb-0 flex flex-col items-center" style={{ marginBottom: 50 }}>
-      {/* 画布容器：与 ArticleViewer PreviewArea 完全同源 */}
+    <div className="flex h-auto flex-col items-center pb-0" style={{ marginBottom: 50 }}>
       <div
         className="relative flex flex-col"
         style={{
@@ -112,35 +119,50 @@ export default function LocalDraftPreview({
           )}
 
           {isNil(item) ? (
-            <div className="flex min-h-[420px] flex-col items-center justify-center gap-2.5 px-4 py-12 text-center">
-              <FileCode2 className="size-10 text-muted-foreground/35" />
-              <p className="text-sm font-medium text-foreground/85">本地草稿箱（HTML）</p>
-              <p className="max-w-xs text-xs leading-relaxed text-muted-foreground">
-                按单条静态 HTML 管理，在「草稿」Tab 编写代码、切到「预览」Tab 查看渲染效果
-              </p>
-              <div className="mt-2 flex flex-wrap justify-center gap-2">
-                <Button type="button" size="sm" className="gap-1.5" onClick={onCreateSample}>
-                  <Sparkles className="size-3.5" />
-                  新建 HTML 示例
-                </Button>
-                <Button type="button" size="sm" variant="outline" className="gap-1.5" onClick={onCreateBlank}>
-                  <Plus className="size-3.5" />
-                  新建空白草稿
-                </Button>
-              </div>
+            <div className="flex min-h-[420px] items-center justify-center p-6">
+              <Empty className="max-w-md border-border/70 bg-transparent">
+                <EmptyHeader>
+                  <EmptyMedia variant="icon">
+                    <FileCode2 />
+                  </EmptyMedia>
+                  <EmptyTitle>本地微信公众号草稿（HTML）</EmptyTitle>
+                  <EmptyDescription>
+                    按单条静态 HTML 管理，在「草稿」Tab 编写代码、切到「预览」Tab 查看渲染效果。
+                  </EmptyDescription>
+                </EmptyHeader>
+                <EmptyActions>
+                  <Button type="button" size="sm" onClick={onCreateSample}>
+                    <Sparkles className="size-3.5" />
+                    新建 HTML 示例
+                  </Button>
+                  <Button type="button" size="sm" variant="outline" onClick={onCreateBlank}>
+                    <Plus className="size-3.5" />
+                    新建空白草稿
+                  </Button>
+                </EmptyActions>
+              </Empty>
             </div>
           ) : renderedHtml === '' ? (
-            <div className="flex min-h-[420px] flex-col items-center justify-center gap-2 px-4 py-12 text-center">
-              <p className="text-sm font-medium text-foreground/85">
-                {item.title.trim() !== '' ? item.title : '未命名本地草稿'}
-              </p>
-              <p className="max-w-xs text-xs leading-relaxed text-muted-foreground">
-                这条草稿还没有 HTML 内容，切回「草稿」用 Monaco 编辑器编写后即可在此预览
-              </p>
-              <Button type="button" size="sm" variant="outline" className="mt-2 gap-1.5" onClick={onSwitchToDraft}>
-                <Code2 className="size-3.5" />
-                回到草稿编辑器
-              </Button>
+            <div className="flex min-h-[420px] items-center justify-center p-6">
+              <Empty className="max-w-md border-border/70 bg-transparent">
+                <EmptyHeader>
+                  <EmptyMedia variant="icon">
+                    <Code2 />
+                  </EmptyMedia>
+                  <EmptyTitle>
+                    {item.title.trim() !== '' ? item.title : '未命名本地草稿'}
+                  </EmptyTitle>
+                  <EmptyDescription>
+                    这条草稿还没有 HTML 内容，切回「草稿」用 Monaco 编辑器编写后即可在此预览。
+                  </EmptyDescription>
+                </EmptyHeader>
+                <EmptyActions>
+                  <Button type="button" size="sm" variant="outline" onClick={onSwitchToDraft}>
+                    <Code2 className="size-3.5" />
+                    回到草稿编辑器
+                  </Button>
+                </EmptyActions>
+              </Empty>
             </div>
           ) : (
             <article

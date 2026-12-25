@@ -1,6 +1,6 @@
 /** @jsxImportSource react */
 /**
- * 微信公众号配置 →「本地草稿分组」Tab 与可复用的分组新建/编辑弹窗。
+ * 微信公众号配置 →「本地微信草稿分组」Tab 与可复用的分组新建/编辑弹窗。
  *
  * 与远程公众号账号彻底解耦：零密钥、纯本地存储，外观采用档案文件夹（FolderCard）
  * 与首页远程公众号的竖版精装书（BookCard）一眼区分。
@@ -8,14 +8,16 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router'
 import { ArrowUpRight, Pencil, Plus, Trash2 } from 'lucide-react'
-import toast from 'react-hot-toast'
+import { toast } from '@shadcn/lib/toast'
 import { defaultTo } from 'es-toolkit/compat'
 import { isNotNil } from 'es-toolkit/predicate'
+import { Badge } from '@shadcn/components/ui/badge.tsx'
 import { Button } from '@shadcn/components/ui/button.tsx'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@shadcn/components/ui/dialog.tsx'
 import { Input } from '@shadcn/components/ui/input.tsx'
 import { Label } from '@shadcn/components/ui/label.tsx'
-import { ExPubColorPicker, normalizeHexColor } from '@dev/components/colorPicker'
+import { ColorPicker } from '@shadcn/components/ui/color-picker.tsx'
+import { normalizeHexColor } from '@shadcn/lib/color.ts'
 import routerPaths from '@dev/router/paths'
 import { FolderCard } from '@apps/WechatLocalDraft/components/FolderCard'
 import {
@@ -104,7 +106,7 @@ export function LocalGroupEditDialog({
         description: cleanDesc !== '' ? cleanDesc : void 0,
         theme: resolvedTheme,
       })
-      toast.success(`已更新本地分组「${cleanName}」`)
+      toast.success(`已更新本地微信草稿分组「${cleanName}」`)
       onSaved?.({ ...editingGroup, name: cleanName, description: cleanDesc !== '' ? cleanDesc : void 0, theme: resolvedTheme })
     } else {
       const created = createGroup({
@@ -112,7 +114,7 @@ export function LocalGroupEditDialog({
         description: cleanDesc !== '' ? cleanDesc : void 0,
         theme: resolvedTheme,
       })
-      toast.success(`已新建本地分组「${created.name}」`)
+      toast.success(`已新建本地微信草稿分组「${created.name}」`)
       onSaved?.(created)
     }
     onOpenChange(false)
@@ -122,18 +124,18 @@ export function LocalGroupEditDialog({
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-[460px]">
         <DialogHeader>
-          <DialogTitle>{isEditing ? '编辑本地草稿分组' : '新建本地草稿分组'}</DialogTitle>
+          <DialogTitle>{isEditing ? '编辑本地微信草稿分组' : '新建本地微信草稿分组'}</DialogTitle>
           <DialogDescription>
-            纯本地静态 HTML 草稿分组，与云端微信公众号账号相互独立。
+            纯本地微信公众号草稿分组，与云端公众号账号相互独立。
           </DialogDescription>
         </DialogHeader>
 
-        <div className="space-y-5 py-1">
+        <div className="space-y-4 py-1">
           {/* 顶部实时档案文件夹预览舞台 */}
           <div className="flex items-center justify-center rounded-xl border border-border/70 bg-muted/30 py-6">
             <FolderCard
               name={name.trim() !== '' ? name.trim() : '未命名分组'}
-              description={description.trim() !== '' ? description.trim() : '本地草稿分组'}
+              description={description.trim() !== '' ? description.trim() : '本地微信草稿分组'}
               theme={resolvedTheme}
               draftCount={draftCount}
             />
@@ -141,28 +143,22 @@ export function LocalGroupEditDialog({
 
           <div className="grid grid-cols-1 gap-3">
             <div className="space-y-1.5">
-              <Label htmlFor="local-group-name" className="text-xs text-muted-foreground">
-                分组名称
-              </Label>
+              <Label htmlFor="local-group-name">分组名称</Label>
               <Input
                 id="local-group-name"
                 value={name}
                 onChange={(event) => setName(event.target.value)}
                 placeholder="如：日常排版 / 活动专题 / 组件实验"
-                className="h-9 text-sm"
               />
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="local-group-desc" className="text-xs text-muted-foreground">
-                分组说明（可选）
-              </Label>
+              <Label htmlFor="local-group-desc">分组说明（可选）</Label>
               <Input
                 id="local-group-desc"
                 value={description}
                 onChange={(event) => setDescription(event.target.value)}
                 placeholder="简短标注该分组存放的草稿用途"
-                className="h-9 text-xs"
               />
             </div>
           </div>
@@ -208,7 +204,7 @@ export function LocalGroupEditDialog({
 
           {/* 自定义 4 色（复用全站共享 ExPubColorPicker） */}
           <div className="grid grid-cols-2 gap-2">
-            <ExPubColorPicker
+            <ColorPicker
               modal
               align="center"
               sideOffset={8}
@@ -219,7 +215,7 @@ export function LocalGroupEditDialog({
               fallback={fallbackTheme.body[0]}
               onChange={(c) => setBodyTop(c.toUpperCase())}
             />
-            <ExPubColorPicker
+            <ColorPicker
               modal
               align="center"
               sideOffset={8}
@@ -230,7 +226,7 @@ export function LocalGroupEditDialog({
               fallback={fallbackTheme.body[1]}
               onChange={(c) => setBodyBottom(c.toUpperCase())}
             />
-            <ExPubColorPicker
+            <ColorPicker
               modal
               align="center"
               sideOffset={8}
@@ -241,7 +237,7 @@ export function LocalGroupEditDialog({
               fallback={fallbackTheme.tab}
               onChange={(c) => setTabColor(c.toUpperCase())}
             />
-            <ExPubColorPicker
+            <ColorPicker
               modal
               align="center"
               sideOffset={8}
@@ -256,10 +252,10 @@ export function LocalGroupEditDialog({
         </div>
 
         <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)}>
+          <Button size="sm" variant="outline" onClick={() => onOpenChange(false)}>
             取消
           </Button>
-          <Button onClick={handleSubmit} disabled={name.trim() === ''}>
+          <Button size="sm" onClick={handleSubmit} disabled={name.trim() === ''}>
             {isEditing ? '保存修改' : '创建分组'}
           </Button>
         </DialogFooter>
@@ -298,25 +294,20 @@ export function LocalGroupsTab() {
     toast.success(
       movedCount > 0
         ? `已删除「${group.name}」，其中 ${movedCount} 篇草稿已移入默认分组`
-        : `已删除本地分组「${group.name}」`,
+        : `已删除本地微信草稿分组「${group.name}」`,
     )
   }
 
   return (
-    <div className="space-y-4">
-      <div className="flex items-center justify-between gap-3 px-1">
-        <div className="min-w-0">
-          <h3 className="flex items-center gap-2 text-sm font-semibold">
-            <span>本地草稿分组</span>
-            <span className="rounded-full bg-muted px-1.5 py-px text-[11px] font-normal text-muted-foreground tabular-nums">
-              {groups.length}
-            </span>
-          </h3>
-          <p className="mt-0.5 text-xs text-muted-foreground">
-            纯本地分类，采用档案文件夹外观与云端公众号书本区分，无需配置任何微信密钥
-          </p>
-        </div>
-        <Button size="sm" variant="outline" className="h-8 shrink-0 gap-1 px-2.5 text-xs" onClick={openAdd}>
+    <div className="space-y-2.5">
+      <div className="flex items-center justify-between gap-3 px-0.5">
+        <h3 className="flex shrink-0 items-center gap-2 whitespace-nowrap text-sm font-semibold text-foreground">
+          <span>已创建的分组</span>
+          <Badge variant="secondary" size="sm">
+            {groups.length}
+          </Badge>
+        </h3>
+        <Button size="sm" variant="outline" onClick={openAdd}>
           <Plus className="size-3.5" />
           新建分组
         </Button>
@@ -329,7 +320,7 @@ export function LocalGroupsTab() {
           return (
             <div
               key={group.id}
-              className="flex flex-col items-center gap-3 rounded-xl border border-border bg-card p-4 shadow-xs transition-shadow hover:shadow-sm"
+              className="flex flex-col items-center gap-3 rounded-xl border border-border bg-card p-4 shadow-xs/5"
             >
               <FolderCard
                 name={group.name}
@@ -342,28 +333,28 @@ export function LocalGroupsTab() {
               <div className="flex w-full items-center justify-between gap-2 border-t border-border/60 pt-2.5">
                 <div className="flex min-w-0 items-center gap-1.5">
                   {isDefault && (
-                    <span className="rounded bg-primary/10 px-1.5 py-0.5 text-[10px] font-medium text-primary">
+                    <Badge variant="info" size="sm">
                       默认
-                    </span>
+                    </Badge>
                   )}
                   <Button
                     type="button"
-                    size="sm"
+                    size="xs"
                     variant="ghost"
-                    className="h-7 gap-1 px-2 text-xs text-muted-foreground hover:text-foreground"
+                    className="text-muted-foreground hover:text-foreground"
                     onClick={() => navigate(`/${routerPaths.wechatLocalDraft}/${group.id}`)}
                   >
-                    <span>进入草稿箱</span>
+                    <span>进入本地微信草稿</span>
                     <ArrowUpRight className="size-3.5" />
                   </Button>
                 </div>
 
-                <div className="flex shrink-0 items-center gap-1">
+                <div className="flex shrink-0 items-center gap-0.5">
                   <Button
                     type="button"
-                    size="icon"
+                    size="icon-xs"
                     variant="ghost"
-                    className="size-7 text-muted-foreground hover:text-foreground"
+                    className="text-muted-foreground hover:text-foreground"
                     title="编辑分组"
                     aria-label={`编辑分组 ${group.name}`}
                     onClick={() => openEdit(group)}
@@ -373,9 +364,9 @@ export function LocalGroupsTab() {
                   {!isDefault && (
                     <Button
                       type="button"
-                      size="icon"
+                      size="icon-xs"
                       variant="ghost"
-                      className="size-7 text-muted-foreground hover:text-destructive"
+                      className="text-muted-foreground hover:bg-destructive/10 hover:text-error-foreground"
                       title="删除分组（草稿自动归入默认分组）"
                       aria-label={`删除分组 ${group.name}`}
                       onClick={() => handleRemove(group)}
@@ -389,6 +380,10 @@ export function LocalGroupsTab() {
           )
         })}
       </div>
+
+      <p className="px-0.5 text-xs text-muted-foreground">
+        纯本地分类，采用档案文件夹外观与云端公众号书本区分，无需配置任何微信密钥
+      </p>
 
       <LocalGroupEditDialog
         isOpen={isDialogOpen}

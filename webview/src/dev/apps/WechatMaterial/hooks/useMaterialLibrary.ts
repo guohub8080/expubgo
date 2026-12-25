@@ -10,7 +10,7 @@
  */
 import { useEffect, useRef, useState } from 'react'
 import { useAtomValue } from 'jotai'
-import toast from 'react-hot-toast'
+import { toast } from '@shadcn/lib/toast'
 import { clamp, defaultTo } from 'es-toolkit/compat'
 import { isNil, isNotNil } from 'es-toolkit/predicate'
 import {

@@ -22,10 +22,13 @@ import { BookCard } from '@apps/Home/PublisherAccountManager/index.tsx'
 import { coverListItemStyle } from '@apps/ArticleViewer/components/ActionPanel/coverCrop'
 import { useArticleViewerStore } from '@apps/ArticleViewer/store/useArticleViewerStore'
 import { getDayjs } from '@dev/utils/utDateTime/exDayjs'
+import { Alert, AlertDescription, AlertTitle } from '@shadcn/components/ui/alert.tsx'
+import { Badge } from '@shadcn/components/ui/badge.tsx'
 import { Button } from '@shadcn/components/ui/button.tsx'
 import { Card } from '@shadcn/components/ui/card.tsx'
-import { Dialog, DialogContent, DialogTitle } from '@shadcn/components/ui/dialog.tsx'
-import { Input } from '@shadcn/components/ui/input.tsx'
+import { Dialog, DialogContent, DialogHeader, DialogPanel, DialogTitle } from '@shadcn/components/ui/dialog.tsx'
+import { Empty, EmptyActions, EmptyDescription, EmptyHeader, EmptyIcon, EmptyTitle } from '@shadcn/components/ui/empty.tsx'
+import { SearchInput } from '@shadcn/components/ui/toolbar-row.tsx'
 import { cn } from '@shadcn/lib/utils'
 import type { I_HtmlDevEndpoint, T_HtmlDevConnectionStatus } from '../store/useHtmlDevStore'
 
@@ -276,9 +279,9 @@ export default function HtmlDevSideList({
                 <div className="flex min-w-0 flex-col leading-tight">
                   <div className="flex items-center gap-2">
                     <h2 className="truncate text-base font-semibold">文章列表</h2>
-                    <span className="inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-primary/10 px-1.5 py-0 text-[10px] font-medium text-primary">
+                    <Badge variant="secondary" size="sm">
                       {badgeCount}
-                    </span>
+                    </Badge>
                   </div>
                   <span className="flex items-center gap-1.5 truncate text-left text-[11px] font-medium text-muted-foreground">
                     <span className={cn('inline-block size-1.5 shrink-0 rounded-full', statusMeta.dotClass)} />
@@ -289,45 +292,48 @@ export default function HtmlDevSideList({
 
               <div className="flex shrink-0 items-center gap-0.5">
                 {isNotNil(activeEndpoint) && (
-                  <button
+                  <Button
                     type="button"
+                    variant="ghost"
+                    size="icon-sm"
                     onClick={onRefreshSource}
                     title="刷新账号信息与列表"
                     aria-label="刷新列表"
-                    className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-md p-0 transition-all duration-200 hover:bg-foreground/10"
+                    className="text-muted-foreground hover:text-foreground"
                   >
                     <RefreshCw
                       className={cn(
-                        'h-3.5 w-3.5 text-foreground/70 hover:text-foreground',
-                        connectionStatus === 'connecting' ? 'animate-spin' : '',
+                        'size-3.5',
+                        connectionStatus === 'connecting' && 'animate-spin',
                       )}
                     />
-                  </button>
+                  </Button>
                 )}
-                <button
+                <Button
                   type="button"
+                  variant={isSearchOpen ? 'secondary' : 'ghost'}
+                  size="icon-sm"
                   onClick={() => {
                     setIsSearchOpen((prev) => !prev)
                     if (isSearchOpen) setSearchQuery('')
                   }}
                   title="搜索文章"
                   aria-label="搜索"
-                  className={cn(
-                    'flex h-8 w-8 cursor-pointer items-center justify-center rounded-md p-0 transition-all duration-200 hover:bg-foreground/10',
-                    isSearchOpen && 'bg-foreground/10',
-                  )}
+                  className="text-muted-foreground hover:text-foreground"
                 >
-                  <Search className="h-4 w-4 text-foreground/70 hover:text-foreground" />
-                </button>
+                  <Search className="size-4" />
+                </Button>
                 {isInDrawer && isNotNil(onCloseDrawer) && (
-                  <button
+                  <Button
                     type="button"
+                    variant="ghost"
+                    size="icon-sm"
                     onClick={onCloseDrawer}
                     aria-label="关闭"
-                    className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-md p-0 transition-all duration-200 hover:bg-foreground/10 lg:hidden"
+                    className="text-muted-foreground hover:text-foreground"
                   >
-                    <X className="h-4 w-4 text-foreground/70 hover:text-foreground" />
-                  </button>
+                    <X className="size-4" />
+                  </Button>
                 )}
               </div>
             </div>
@@ -338,24 +344,15 @@ export default function HtmlDevSideList({
           {/* 搜索框（仅开启搜索时渲染；自动按需拉取极瘦 search.json 全量秒搜） */}
           {isSearchOpen && (
             <div className="flex-shrink-0 space-y-1.5 border-b border-border bg-muted/25 px-3 py-2">
-              <div className="relative">
-                <Input
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder={isNotNil(searchIndex) ? `在全部 ${searchIndex.length} 篇中搜索…` : '搜索标题、标签、分类或作者…'}
-                  className="h-7.5 pr-7 text-xs"
-                  autoFocus
-                />
-                {searchQuery !== '' && (
-                  <button
-                    type="button"
-                    onClick={() => setSearchQuery('')}
-                    className="absolute top-1/2 right-2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
-                  >
-                    <X className="size-3.5" />
-                  </button>
-                )}
-              </div>
+              <SearchInput
+                size="xs"
+                value={searchQuery}
+                onValueChange={setSearchQuery}
+                onClear={() => setSearchQuery('')}
+                placeholder={isNotNil(searchIndex) ? `在全部 ${searchIndex.length} 篇中搜索…` : '搜索标题、标签、分类或作者…'}
+                containerClassName="w-full sm:w-full"
+                autoFocus
+              />
               {isLoadingSearchIndex && (
                 <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
                   <Loader2 className="size-3 animate-spin" />
@@ -377,41 +374,46 @@ export default function HtmlDevSideList({
             className="min-h-0 flex-1 overflow-y-auto"
           >
             {isNil(activeEndpoint) ? (
-              <div className="flex h-full flex-col items-center justify-center gap-3 px-4 py-12 text-center">
-                <div className="flex h-12 w-12 items-center justify-center rounded-full bg-muted">
-                  <Server className="size-5 text-muted-foreground" />
-                </div>
-                <div className="space-y-1">
-                  <p className="text-sm font-medium text-foreground">尚未添加开发服 / 订阅源</p>
-                  <p className="text-xs leading-relaxed text-muted-foreground">
-                    填入本地开发服或静态 GitHub Pages 地址即可浏览与调试
-                  </p>
-                </div>
-                <Button type="button" size="sm" className="gap-1.5" onClick={onOpenAddEndpoint}>
-                  <Plus className="size-3.5" />
-                  <span>添加开发服 / 订阅源</span>
-                </Button>
+              <div className="p-3">
+                <Empty className="border-0 bg-transparent px-3 py-10">
+                  <EmptyIcon>
+                    <Server />
+                  </EmptyIcon>
+                  <EmptyHeader>
+                    <EmptyTitle>尚未添加开发服 / 订阅源</EmptyTitle>
+                    <EmptyDescription>
+                      填入本地开发服或静态 GitHub Pages 地址即可浏览与调试
+                    </EmptyDescription>
+                  </EmptyHeader>
+                  <EmptyActions>
+                    <Button type="button" size="xs" onClick={onOpenAddEndpoint}>
+                      <Plus className="size-3.5" />
+                      <span>添加开发服 / 订阅源</span>
+                    </Button>
+                  </EmptyActions>
+                </Empty>
               </div>
             ) : connectionStatus === 'error' ? (
-              <div className="m-3 space-y-2.5 rounded-lg border border-destructive/25 bg-destructive/6 p-3 text-xs">
-                <p className="font-medium text-destructive">连接失败</p>
-                <p className="leading-relaxed text-destructive/90">
-                  {isNotNil(connectionError) ? connectionError : '请检查目标地址是否可访问'}
-                </p>
-                <div className="flex gap-1.5 pt-1">
-                  <Button type="button" size="sm" variant="outline" className="h-7 flex-1 text-xs" onClick={onRefreshSource}>
-                    重试连接
-                  </Button>
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="ghost"
-                    className="h-7 text-xs"
-                    onClick={() => onOpenEditEndpoint(activeEndpoint)}
-                  >
-                    改配置
-                  </Button>
-                </div>
+              <div className="p-3">
+                <Alert variant="error" className="block space-y-2 p-3">
+                  <AlertTitle className="text-xs text-error-foreground">连接失败</AlertTitle>
+                  <AlertDescription className="text-error-foreground/90">
+                    {isNotNil(connectionError) ? connectionError : '请检查目标地址是否可访问'}
+                  </AlertDescription>
+                  <div className="flex gap-1.5 pt-1">
+                    <Button type="button" size="xs" variant="outline" className="flex-1" onClick={onRefreshSource}>
+                      重试连接
+                    </Button>
+                    <Button
+                      type="button"
+                      size="xs"
+                      variant="ghost"
+                      onClick={() => onOpenEditEndpoint(activeEndpoint)}
+                    >
+                      改配置
+                    </Button>
+                  </div>
+                </Alert>
               </div>
             ) : connectionStatus === 'connecting' && articles.length === 0 ? (
               <div className="flex items-center justify-center gap-2 py-12 px-4 text-xs text-muted-foreground">
@@ -447,8 +449,8 @@ export default function HtmlDevSideList({
                     <Button
                       type="button"
                       variant="ghost"
-                      size="sm"
-                      className="h-7 w-full text-xs text-muted-foreground hover:text-foreground"
+                      size="xs"
+                      className="w-full text-muted-foreground hover:text-foreground"
                       onClick={onLoadNextPage}
                     >
                       加载下一页（已载 {articles.length} / {totalCount} 篇）
@@ -459,8 +461,8 @@ export default function HtmlDevSideList({
                     <Button
                       type="button"
                       variant="ghost"
-                      size="sm"
-                      className="h-7 w-full text-xs text-muted-foreground hover:text-foreground"
+                      size="xs"
+                      className="w-full text-muted-foreground hover:text-foreground"
                       onClick={() => setVisibleDomCount((prev) => prev + DOM_RENDER_STEP)}
                     >
                       展开更多（已展示 {visibleItems.length} / {displayList.length} 篇）
@@ -477,52 +479,46 @@ export default function HtmlDevSideList({
         </div>
       </Card>
 
-      {/* 切换开发服 / 订阅源面板（100% 沿用 SideList BookCard 书架弹窗） */}
+      {/* 切换开发服 / 订阅源面板（沿用 SideList BookCard 书架弹窗） */}
       <Dialog open={isShowServerDialog} onOpenChange={setIsShowServerDialog}>
         <DialogContent
           aria-describedby={void 0}
-          className="w-[calc(100%-32px)] max-w-[900px] gap-0 p-0"
+          className="w-[calc(100%-32px)] max-w-[900px]"
           onOpenAutoFocus={(e) => e.preventDefault()}
         >
-          <DialogTitle className="sr-only">切换开发服 / 订阅源</DialogTitle>
-          <div className="flex flex-col">
-            <div className="flex flex-shrink-0 items-center justify-between border-b border-border px-6 py-3">
-              <h3 className="text-base font-semibold">切换开发服 / 订阅源</h3>
-              <div className="flex items-center gap-2 pr-6">
-                {isNotNil(activeEndpoint) && (
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="outline"
-                    className="h-7 gap-1.5 text-xs"
-                    onClick={() => {
-                      setIsShowServerDialog(false)
-                      onOpenEditEndpoint(activeEndpoint)
-                    }}
-                  >
-                    <Settings2 className="size-3.5" />
-                    <span>编辑当前连接</span>
-                  </Button>
-                )}
+          <DialogHeader className="flex-row items-center justify-between gap-3 border-b border-border/75 pr-12">
+            <DialogTitle className="pe-0">切换开发服 / 订阅源</DialogTitle>
+            <div className="flex items-center gap-1.5">
+              {isNotNil(activeEndpoint) && (
                 <Button
                   type="button"
-                  size="sm"
-                  className="h-7 gap-1.5 text-xs"
+                  size="xs"
+                  variant="outline"
                   onClick={() => {
                     setIsShowServerDialog(false)
-                    onOpenAddEndpoint()
+                    onOpenEditEndpoint(activeEndpoint)
                   }}
                 >
-                  <Plus className="size-3.5" />
-                  <span>添加来源</span>
+                  <Settings2 className="size-3.5" />
+                  <span>编辑当前连接</span>
                 </Button>
-              </div>
+              )}
+              <Button
+                type="button"
+                size="xs"
+                onClick={() => {
+                  setIsShowServerDialog(false)
+                  onOpenAddEndpoint()
+                }}
+              >
+                <Plus className="size-3.5" />
+                <span>添加来源</span>
+              </Button>
             </div>
+          </DialogHeader>
 
-            <div
-              className="flex flex-wrap justify-center gap-x-8 gap-y-10 overflow-y-auto px-6 pt-6 pb-6"
-              style={{ maxHeight: 'calc(80vh - 56px)' }}
-            >
+          <DialogPanel className="px-6 py-6">
+            <div className="flex flex-wrap justify-center gap-x-8 gap-y-10">
               {endpoints.map((ep, index) => {
                 const theme = BOOK_THEMES[index % BOOK_THEMES.length]
                 const isCurrent = activeEndpoint?.id === ep.id
@@ -535,7 +531,7 @@ export default function HtmlDevSideList({
                     key={ep.id}
                     className={cn(
                       'flex cursor-pointer flex-col items-center rounded-xl pt-3.5 pr-4 pl-2 transition-all duration-300',
-                      isCurrent ? 'selected-glow' : 'hover:bg-muted/40',
+                      isCurrent ? 'bg-primary/10 ring-1 ring-inset ring-primary/30' : 'hover:bg-muted/40',
                     )}
                     style={{ width: 175, height: 215 }}
                     onClick={() => {
@@ -557,7 +553,7 @@ export default function HtmlDevSideList({
                 )
               })}
             </div>
-          </div>
+          </DialogPanel>
         </DialogContent>
       </Dialog>
     </>
@@ -635,7 +631,7 @@ function DevArticleItem({
         <h3
           className={cn(
             'text-left text-sm font-medium leading-snug',
-            isSelected && 'text-white',
+            isSelected ? 'text-primary-foreground' : 'text-foreground',
           )}
         >
           {article.title}
@@ -646,7 +642,7 @@ function DevArticleItem({
           <p
             className={cn(
               'line-clamp-2 text-left text-xs leading-snug',
-              isSelected ? 'text-white/80' : 'text-muted-foreground',
+              isSelected ? 'text-primary-foreground/80' : 'text-muted-foreground',
             )}
           >
             {article.subtitle}
@@ -661,7 +657,7 @@ function DevArticleItem({
                 key={`${tag}-${index}`}
                 className={cn(
                   'inline-flex items-center rounded px-1.5 py-0.5 text-xs',
-                  isSelected ? 'bg-white/20 text-white' : 'bg-primary/10 text-primary',
+                  isSelected ? 'bg-primary-foreground/20 text-primary-foreground' : 'bg-primary/10 text-primary',
                 )}
               >
                 {tag}
@@ -676,7 +672,7 @@ function DevArticleItem({
             <div
               className={cn(
                 'flex items-center gap-1',
-                isSelected ? 'text-white/80' : 'text-muted-foreground',
+                isSelected ? 'text-primary-foreground/80' : 'text-muted-foreground',
               )}
             >
               <Calendar className="h-3 w-3 shrink-0" />
@@ -695,7 +691,7 @@ function DevArticleItem({
             <div
               className={cn(
                 'flex items-center gap-1',
-                isSelected ? 'text-white/80' : 'text-muted-foreground',
+                isSelected ? 'text-primary-foreground/80' : 'text-muted-foreground',
               )}
             >
               <UserRound className="h-3 w-3 shrink-0" />

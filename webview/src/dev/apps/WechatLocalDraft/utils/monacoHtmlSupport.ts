@@ -794,25 +794,6 @@ const SWATCH_BASE_CSS = `
   .monaco-editor.hc-black .expub-mc-swatch {
     border-color: rgba(255, 255, 255, 0.42) !important;
   }
-  .expub-color-picker .react-colorful {
-    gap: 10px;
-  }
-  .expub-color-picker .react-colorful__saturation {
-    border-radius: 8px;
-    border-bottom: none;
-  }
-  .expub-color-picker .react-colorful__hue,
-  .expub-color-picker .react-colorful__alpha {
-    height: 14px;
-    border-radius: 9999px;
-    flex: none;
-  }
-  .expub-color-picker .react-colorful__pointer {
-    width: 18px;
-    height: 18px;
-    border-width: 2px;
-    box-shadow: 0 1px 4px rgba(15, 23, 42, 0.32);
-  }
 `
 
 function ensureSwatchStyleElements(): HTMLStyleElement | null {

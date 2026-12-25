@@ -32,7 +32,6 @@ export const isShowActionPanelAtom = st<boolean>('showActionPanel', true);
 export const previewWidthAtom = st<number>('previewWidth', ARTICLE_VIEWER_LAYOUT.PREVIEW_MAX_WIDTH);
 export const previewMaxWidthAtom = st<number>('previewMaxWidth', ARTICLE_VIEWER_LAYOUT.PREVIEW_MAX_WIDTH);
 export const previewPaddingAtom = st<number>('previewPadding', ARTICLE_VIEWER_LAYOUT.PREVIEW_DEFAULT_PADDING);
-export const isShowPreviewBorderAtom = st<boolean>('showPreviewBorder', false);
 export const previewBorderColorAtom = st<string>('previewBorderColor', 'transparent');
 export const previewBackgroundColorAtom = st<string>('previewBackgroundColor', '#ffffff');
 // SVG 交互文章：鼠标事件桥（桌面 mousedown/up → touchstart/end，默认关——必须显式开启，
@@ -111,7 +110,6 @@ export const setRememberedScrollPosAtom = atom(
 // ────── write atoms（toggle 语义）──────
 export const toggleSideListAtom = atom(null, (get, set) => set(isShowSideListAtom, !get(isShowSideListAtom)));
 export const toggleActionPanelAtom = atom(null, (get, set) => set(isShowActionPanelAtom, !get(isShowActionPanelAtom)));
-export const toggleShowPreviewBorderAtom = atom(null, (get, set) => set(isShowPreviewBorderAtom, !get(isShowPreviewBorderAtom)));
 
 /**
  * 消费侧薄 hook（保持原 useArticleViewerStore API，组件零改动）
@@ -126,7 +124,6 @@ export function useArticleViewerStore() {
   const previewMaxAvailableWidth = useAtomValue(previewMaxAvailableWidthAtom);
   const previewMaxWidth = useAtomValue(previewMaxWidthAtom);
   const previewPadding = useAtomValue(previewPaddingAtom);
-  const isShowPreviewBorder = useAtomValue(isShowPreviewBorderAtom);
   const previewBorderColor = useAtomValue(previewBorderColorAtom);
   const previewBackgroundColor = useAtomValue(previewBackgroundColorAtom);
   const isSvgMouseBridge = useAtomValue(isSvgMouseBridgeAtom);
@@ -149,7 +146,6 @@ export function useArticleViewerStore() {
 
   const toggleSideList = useSetAtom(toggleSideListAtom);
   const toggleActionPanel = useSetAtom(toggleActionPanelAtom);
-  const toggleShowPreviewBorder = useSetAtom(toggleShowPreviewBorderAtom);
 
   const setIsShowSideList = useSetAtom(isShowSideListAtom);
   const setIsShowActionPanel = useSetAtom(isShowActionPanelAtom);
@@ -198,7 +194,6 @@ export function useArticleViewerStore() {
     previewMaxAvailableWidth,
     previewMaxWidth,
     previewPadding,
-    isShowPreviewBorder,
     previewBorderColor,
     previewBackgroundColor,
     isSvgMouseBridge,
@@ -229,7 +224,6 @@ export function useArticleViewerStore() {
 
     toggleSideList,
     toggleActionPanel,
-    toggleShowPreviewBorder,
 
     setSideList: setIsShowSideList,
     setActionPanel: setIsShowActionPanel,

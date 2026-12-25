@@ -83,7 +83,7 @@ export function DraftThumb({
     <div
       className={cn(
         'flex shrink-0 items-center justify-center overflow-hidden rounded-md',
-        isSelected ? 'bg-white/20 text-white/80' : 'bg-black/5 text-muted-foreground/50',
+        isSelected ? 'bg-primary-foreground/20 text-primary-foreground/80' : 'bg-muted text-muted-foreground/50',
       )}
       style={{ width: size, height: size }}
     >
@@ -107,7 +107,7 @@ export function DraftThumb({
 function UnsavedDot() {
   return (
     <span
-      className="absolute top-3 right-3 size-1.5 rounded-full bg-amber-500 ring-2 ring-white"
+      className="absolute top-3 right-3 size-1.5 rounded-full bg-amber-500 ring-2 ring-card"
       title="有还没同步到微信后台的修改"
       aria-label="有还没同步到微信后台的修改"
     />

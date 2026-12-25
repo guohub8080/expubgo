@@ -1,10 +1,12 @@
 /** @jsxImportSource react */
 import { Outlet, useLocation, useMatches } from 'react-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { AlertTriangle } from 'lucide-react';
 import { isNil, isNotNil } from 'es-toolkit/predicate';
 import { defaultTo } from 'es-toolkit/compat';
 import { serializeWechatArticleJsx } from '@guohub8080/expub-tool/protocol';
-import { useArticleViewerStore, ARTICLE_VIEWER_LAYOUT } from '@apps/ArticleViewer/store/useArticleViewerStore';
+import { Empty, EmptyDescription, EmptyHeader, EmptyIcon, EmptyTitle } from '@shadcn/components/ui/empty.tsx';
+import { useArticleViewerStore } from '@apps/ArticleViewer/store/useArticleViewerStore';
 import { articleSourcePathOf } from '@dev/articles/articleSourceMap';
 import { loadArticleSource } from '@dev/articles/liveArticleSource';
 import type { ArticleRouteHandle } from '@dev/articles/articlesLoader';
@@ -254,9 +256,16 @@ export default function PreviewArea() {
               }}
             >
               {isNotNil(loadError) ? (
-                <div className="flex flex-col items-center justify-center py-20 px-4 text-center min-h-[400px]">
-                  <h3 className="text-lg font-medium mb-1.5">文章加载失败</h3>
-                  <p className="text-sm text-muted-foreground">{loadError}</p>
+                <div className="flex min-h-[400px] items-center justify-center px-4 py-16">
+                  <Empty className="max-w-sm border-0 bg-transparent">
+                    <EmptyIcon className="text-error-foreground">
+                      <AlertTriangle />
+                    </EmptyIcon>
+                    <EmptyHeader>
+                      <EmptyTitle>文章加载失败</EmptyTitle>
+                      <EmptyDescription>{loadError}</EmptyDescription>
+                    </EmptyHeader>
+                  </Empty>
                 </div>
               ) : (
                 <Outlet />
