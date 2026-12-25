@@ -55,7 +55,6 @@ export interface PopoverContentProps
     > {
   portalProps?: PopoverPrimitive.Portal.Props;
   onOpenAutoFocus?: (event: Event) => void;
-  onFocusOutside?: (event: Event) => void;
 }
 
 export const PopoverPopup = React.forwardRef<
@@ -75,7 +74,6 @@ export const PopoverPopup = React.forwardRef<
       portalProps,
       initialFocus,
       onOpenAutoFocus,
-      onFocusOutside: _onFocusOutside,
       ...props
     },
     ref,

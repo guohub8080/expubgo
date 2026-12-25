@@ -18,7 +18,7 @@ import {
   Square,
   Wrench,
 } from 'lucide-react'
-import { IoLogoGithub } from 'react-icons/io5'
+import { GithubIcon } from '@dev/components/icons/GithubIcon.tsx'
 import type {
   ExPubNavGroup,
   ExPubNavItem,
@@ -63,8 +63,8 @@ const mainGroup: ExPubNavGroup = {
       title: 'GitHub',
       description: '访问项目仓库',
       href: 'https://github.com/guohub8080',
-      icon: <IoLogoGithub className="w-full h-full" />,
-      color: '#24292e',
+      icon: <GithubIcon className="w-full h-full" />,
+      color: 'var(--color-foreground)',
     },
   ],
 }
@@ -101,7 +101,7 @@ const wechatGroup: ExPubNavGroup = {
     },
     {
       id: 'wechat-local-draft',
-      title: '本地草稿箱',
+      title: '本地微信公众号草稿',
       description: '纯本地 HTML 草稿编辑与预览',
       href: `/${routerPaths.wechatLocalDraft}`,
       icon: <WechatLocalDraftIcon className="w-full h-full" />,

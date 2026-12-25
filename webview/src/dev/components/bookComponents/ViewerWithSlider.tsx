@@ -1,5 +1,6 @@
-import { ReactNode, useRef, useState, useEffect } from "react";
-import { Slider } from "@shadcn/components/ui/slider";
+import { type ReactNode, useEffect, useRef, useState } from 'react'
+import { defaultTo } from 'es-toolkit/compat'
+import { Slider } from '@shadcn/components/ui/slider.tsx'
 
 /**
  * ViewerWithSlider - 带宽度滑块的组件查看器
@@ -7,50 +8,46 @@ import { Slider } from "@shadcn/components/ui/slider";
  * 用于包裹预览组件，底部提供滑块控制最大宽度，方便调整预览效果。
  */
 interface ViewerWithSliderProps {
-  children: ReactNode;
-  initialWidth?: number;
+  children: ReactNode
+  initialWidth?: number
 }
 
 const ViewerWithSlider = (props: ViewerWithSliderProps) => {
-  const containerRef = useRef<HTMLDivElement>(null);
-  const [maxWidth, setMaxWidth] = useState(650);
-  const [currentWidth, setCurrentWidth] = useState(650);
+  const containerRef = useRef<HTMLDivElement>(null)
+  const initial = defaultTo(props.initialWidth, 650)
+  const [maxWidth, setMaxWidth] = useState(initial)
+  const [currentWidth, setCurrentWidth] = useState(initial)
 
-  // 获取容器实际最大宽度，随窗口大小变化重新计算
   useEffect(() => {
     const updateMaxWidth = () => {
       if (containerRef.current) {
-        const width = containerRef.current.offsetWidth;
-        setMaxWidth(width);
-        // 确保当前宽度不超过新的最大宽度
-        setCurrentWidth(prev => Math.min(prev, width));
+        const width = containerRef.current.offsetWidth
+        setMaxWidth(width)
+        setCurrentWidth((prev) => Math.min(prev, width))
       }
-    };
+    }
 
-    updateMaxWidth();
+    updateMaxWidth()
 
-    // 监听窗口大小变化
-    window.addEventListener('resize', updateMaxWidth);
-    return () => window.removeEventListener('resize', updateMaxWidth);
-  }, []);
+    window.addEventListener('resize', updateMaxWidth)
+    return () => window.removeEventListener('resize', updateMaxWidth)
+  }, [])
 
   return (
     <div className="mb-8">
-      <div ref={containerRef} className="flex flex-col items-center gap-4 w-full">
-        {/* 预览区域 */}
+      <div ref={containerRef} className="flex w-full flex-col items-center gap-4">
         <div
-          className="bg-white dark:bg-gray-800 mx-auto"
+          className="mx-auto bg-card text-card-foreground"
           style={{
             width: `${currentWidth}px`,
-            maxWidth: "100%",
+            maxWidth: '100%',
           }}
         >
           {props.children}
         </div>
 
-        {/* 滑块控制 */}
-        <div className="flex items-center gap-4 w-full max-w-2xl px-6 py-3 bg-gray-100 dark:bg-gray-800 rounded-full">
-          <span className="text-sm text-gray-600 dark:text-gray-400 whitespace-nowrap">
+        <div className="flex w-full max-w-2xl items-center gap-4 rounded-full border border-border/70 bg-muted/80 px-5 py-2.5">
+          <span className="whitespace-nowrap font-mono text-xs text-muted-foreground tabular-nums">
             {currentWidth}px
           </span>
           <Slider
@@ -64,7 +61,7 @@ const ViewerWithSlider = (props: ViewerWithSliderProps) => {
         </div>
       </div>
     </div>
-  );
-};
+  )
+}
 
-export default ViewerWithSlider;
+export default ViewerWithSlider

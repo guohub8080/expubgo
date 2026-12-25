@@ -5,7 +5,7 @@
  * <ExPubNavbarSlot> 声明式注入到这些之前渲染。
  */
 import { useLocation, useNavigate } from "react-router";
-import { IoLogoGithub } from "react-icons/io5";
+import { GithubIcon } from "@dev/components/icons/GithubIcon.tsx";
 import { ExPubNavbarButton } from "@guohub8080/expub-suitekit/layout";
 
 export function NavbarActions() {
@@ -35,7 +35,7 @@ export function NavbarActions() {
         target="_blank"
         className="max-lg:hidden"
       >
-        <IoLogoGithub className="size-5" />
+        <GithubIcon className="size-5" />
       </ExPubNavbarButton>
     </>
   )

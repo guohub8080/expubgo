@@ -7,6 +7,7 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { resolveAsChildRender } from "@shadcn/lib/render-as-child";
 import { cn } from "@shadcn/lib/utils";
 
+// eslint-disable-next-line react-refresh/only-export-components
 export const badgeVariants = cva(
   "relative inline-flex w-fit shrink-0 select-none items-center justify-center gap-1 whitespace-nowrap rounded-md border border-transparent font-medium tabular-nums outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background [&_svg:not([class*='size-'])]:size-3 [&_svg]:pointer-events-none [&_svg]:shrink-0",
   {

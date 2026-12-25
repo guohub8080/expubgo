@@ -26,8 +26,8 @@ const ImgEx: React.FC<ImgExProps> = ({ style, important, url, properties, ...res
         ref.current!.style.setProperty(x[0], x[1], "important")
       })
 
-      ref.current.style.setProperty("witdh", "100%", "important")
-      ref.current.style.setProperty("max-witdh", "100%", "important")
+      ref.current.style.setProperty("width", "100%", "important")
+      ref.current.style.setProperty("max-width", "100%", "important")
       ref.current.style.setProperty("height", "auto", "important")
     }
   }, [important])

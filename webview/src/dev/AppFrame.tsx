@@ -1,6 +1,6 @@
 import React, { useState } from 'react'
-import { Toaster } from 'react-hot-toast'
 import { ExPubProvider } from '@guohub8080/expub-suitekit'
+import { ToastProvider } from '@shadcn/components/ui/toast.tsx'
 import { createHostExPubBookSharedPool } from 'virtual:expub-book-host-shared'
 import { webfont } from './siteWebfont.ts'
 
@@ -23,7 +23,7 @@ const EXPUB_DEFAULTS = {
 } as const
 
 /**
- * 应用外框：路由器之外的全局上下文（<ExPubProvider>）与提示容器（Toaster）。
+ * 应用外框：路由器之外的全局上下文（<ExPubProvider>）与 Base UI 提示容器（<ToastProvider>）。
  *
  * 浏览器端 App.tsx 与预渲染入口 scripts/prerender/entry.server.tsx 共用同一外框，
  * 保证 SSR 与客户端首帧渲染树完全一致（零 #418 水合冲突）。
@@ -36,8 +36,9 @@ export const AppFrame = ({ children }: { children: React.ReactNode }) => {
             defaults={EXPUB_DEFAULTS}
             bookSharedPool={bookSharedPool}
         >
-            {children}
-            <Toaster position="top-center" containerStyle={{ top: TOASTER_TOP }} />
+            <ToastProvider position="top-center" viewportStyle={{ top: TOASTER_TOP }}>
+                {children}
+            </ToastProvider>
         </ExPubProvider>
     )
 }

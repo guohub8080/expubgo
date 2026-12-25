@@ -17,6 +17,7 @@ import { useEffect, useRef, useState, type PointerEvent, type ReactNode, type Sy
 import { ArrowDownRight, ArrowUpLeft, Crop, Image as ImageIcon } from 'lucide-react'
 import { isNil, isNotNil } from 'es-toolkit/predicate'
 import { defaultTo } from 'es-toolkit/compat'
+import { Badge } from '@shadcn/components/ui/badge.tsx'
 import { cn } from '@shadcn/lib/utils.ts'
 import {
   COVER_COMBINED_AR,
@@ -225,9 +226,9 @@ export function CoverCropEditor({ label, description, aspect, url, crop, onChang
               {isNotNil(description) && <p className="text-[11px] text-muted-foreground">{description}</p>}
             </div>
           </div>
-          <span className="shrink-0 rounded-md bg-muted px-2 py-0.5 text-[11px] text-muted-foreground" style={{ fontFamily: 'var(--expub-code-font-family)' }}>
+          <Badge variant="secondary" size="sm" className="shrink-0 font-mono">
             {aspect} : 1
-          </span>
+          </Badge>
         </div>
       )}
       {isNotNil(belowHeader) && belowHeader}
@@ -254,7 +255,7 @@ export function CoverCropEditor({ label, description, aspect, url, crop, onChang
           >
             {isImgError ? (
               <div className="absolute inset-0 flex flex-col items-center justify-center gap-1.5 text-muted-foreground">
-                <ImageIcon className="size-6 text-destructive/70" />
+                <ImageIcon className="size-6 text-error-foreground/75" />
                 <span className="text-xs">图片加载失败</span>
                 <span className="text-[11px] opacity-80">请检查地址是否为可访问的微信图直链</span>
               </div>
@@ -312,7 +313,7 @@ export function CoverCropEditor({ label, description, aspect, url, crop, onChang
       <div className="mt-3 flex select-none gap-3">
         {[0, 1].map(gi => (
           <div key={gi} className="min-w-0 flex-1">
-            <div className="flex h-8 items-stretch overflow-hidden rounded-md border border-input bg-background shadow-xs focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/50 dark:bg-input/30">
+            <div className="flex h-8 items-stretch overflow-hidden rounded-lg border border-input bg-control shadow-xs/5 focus-within:border-ring focus-within:ring-2 focus-within:ring-ring/28">
               {(gi === 0 ? (['x1', 'y1'] as const) : (['x2', 'y2'] as const)).map((cellLab, k) => {
                 const i = gi * 2 + k;
                 return (

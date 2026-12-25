@@ -13,6 +13,7 @@ import { resolveAsChildRender } from "@shadcn/lib/render-as-child";
 import { cn } from "@shadcn/lib/utils";
 import { Spinner } from "@shadcn/components/ui/spinner";
 
+// eslint-disable-next-line react-refresh/only-export-components
 export const buttonVariants = cva(
   [
     "relative inline-flex shrink-0 cursor-pointer select-none items-center justify-center whitespace-nowrap rounded-lg border font-medium text-sm outline-none transition-[background-color,border-color,color,box-shadow,transform]",

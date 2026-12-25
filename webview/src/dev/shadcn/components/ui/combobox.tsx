@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Combobox as ComboboxPrimitive } from "@base-ui/react";
+import { Combobox as ComboboxPrimitive } from "@base-ui/react/combobox";
 import { isNotNil } from "es-toolkit/predicate";
 import { CheckIcon, ChevronDownIcon, XIcon } from "lucide-react";
 import { type ControlSize } from "@shadcn/lib/control-size";
@@ -304,6 +304,7 @@ export function ComboboxChipsInput({
   );
 }
 
+// eslint-disable-next-line react-refresh/only-export-components
 export function useComboboxAnchor(): React.RefObject<HTMLDivElement | null> {
   return React.useRef<HTMLDivElement | null>(null);
 }

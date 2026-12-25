@@ -9,6 +9,7 @@ import {
 } from "@shadcn/lib/control-size";
 import { cn } from "@shadcn/lib/utils";
 
+// eslint-disable-next-line react-refresh/only-export-components
 export const toggleVariants = cva(
   "relative inline-flex shrink-0 cursor-pointer select-none items-center justify-center whitespace-nowrap rounded-lg border font-medium text-foreground outline-none transition-[background-color,border-color,color,box-shadow] focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/28 disabled:pointer-events-none disabled:opacity-50 data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg:not([class*='size-'])]:size-4 [&_svg]:pointer-events-none [&_svg]:shrink-0",
   {

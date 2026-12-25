@@ -44,7 +44,7 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
 
     const mergedClassName = cn(
       "w-full min-w-0 outline-none transition-[border-color,box-shadow] selection:bg-primary selection:text-primary-foreground placeholder:text-muted-foreground/72",
-      "[transition:background-color_5000000s_ease-in-out_0s] autofill:[-webkit-text-fill-color:var(--color-foreground,var(--expub-color-foreground))]",
+      "autofill:[transition:background-color_5000000s_ease-in-out_0s] autofill:[-webkit-text-fill-color:var(--color-foreground,var(--expub-color-foreground))]",
       props.type === "search" &&
         "[&::-webkit-search-cancel-button]:appearance-none [&::-webkit-search-decoration]:appearance-none [&::-webkit-search-results-button]:appearance-none [&::-webkit-search-results-decoration]:appearance-none",
       props.type === "file" &&

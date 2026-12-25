@@ -10,7 +10,7 @@ import type { ReactNode } from 'react'
 import { Check, Loader2, X } from 'lucide-react'
 import { isNotNil } from 'es-toolkit/predicate'
 import { Button } from '@shadcn/components/ui/button.tsx'
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@shadcn/components/ui/dialog.tsx'
+import { Dialog, DialogContent, DialogHeader, DialogPanel, DialogTitle } from '@shadcn/components/ui/dialog.tsx'
 import { cn } from '@shadcn/lib/utils.ts'
 
 interface I_CoverConfigDialogProps {
@@ -22,11 +22,11 @@ interface I_CoverConfigDialogProps {
 export function CoverConfigDialog({ isOpen, onOpenChange, children }: I_CoverConfigDialogProps) {
   return (
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
-      <DialogContent aria-describedby={undefined} className="max-h-[92vh] w-[96vw] max-w-6xl overflow-y-auto">
+      <DialogContent aria-describedby={undefined} className="max-h-[92vh] w-[96vw] max-w-6xl">
         <DialogHeader>
           <DialogTitle className="select-none">配置封面图</DialogTitle>
         </DialogHeader>
-        <div className="space-y-5">{children}</div>
+        <DialogPanel className="space-y-5">{children}</DialogPanel>
       </DialogContent>
     </Dialog>
   )
@@ -79,7 +79,7 @@ export function CoverSourceRow({ label, children, status, isInvalid, invalidText
   return (
     <div
       className={cn(
-        'flex h-8 items-stretch overflow-hidden rounded-md border bg-background shadow-xs transition-[color,box-shadow] focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/50 dark:bg-input/30',
+        'flex h-8 items-stretch overflow-hidden rounded-lg border bg-control shadow-xs/5 transition-[color,box-shadow] focus-within:border-ring focus-within:ring-2 focus-within:ring-ring/28',
         isInvalid ? 'border-destructive' : 'border-input',
       )}
     >
@@ -89,15 +89,15 @@ export function CoverSourceRow({ label, children, status, isInvalid, invalidText
       {children}
       <div className="flex shrink-0 select-none items-center gap-1 border-l border-input bg-muted px-2.5 text-xs">
         {isInvalid ? (
-          <><X className="size-3.5 text-destructive" /><span className="text-destructive">{invalidText}</span></>
+          <><X className="size-3.5 text-error-foreground" /><span className="text-error-foreground">{invalidText}</span></>
         ) : status.state === 'loading' ? (
           <><Loader2 className="size-3.5 animate-spin" /><span className="text-muted-foreground">验证中</span></>
         ) : status.state === 'ok' ? (
-          <><Check className="size-3.5 text-primary" /><span className="font-mono text-[11px] text-primary" style={{ fontFamily: 'var(--expub-code-font-family)' }}>{status.w} × {status.h}</span></>
+          <><Check className="size-3.5 text-primary" /><span className="font-mono text-[11px] text-primary">{status.w} × {status.h}</span></>
         ) : status.state === 'error' ? (
-          <><X className="size-3.5 text-destructive" /><span className="text-destructive">加载失败</span></>
+          <><X className="size-3.5 text-error-foreground" /><span className="text-error-foreground">加载失败</span></>
         ) : (
-          <span className="font-mono text-[11px] text-muted-foreground/50" style={{ fontFamily: 'var(--expub-code-font-family)' }}>— × —</span>
+          <span className="font-mono text-[11px] text-muted-foreground/50">— × —</span>
         )}
       </div>
     </div>

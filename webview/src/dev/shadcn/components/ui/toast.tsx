@@ -10,8 +10,9 @@ import {
   TriangleAlertIcon,
   XIcon,
 } from "lucide-react";
-import type * as React from "react";
+import * as React from "react";
 import { cn } from "@shadcn/lib/utils";
+import { toastManager } from "@shadcn/lib/toast";
 import { buttonVariants } from "@shadcn/components/ui/button";
 
 const TOAST_ICONS = {
@@ -30,73 +31,99 @@ export type ToastPosition =
   | "bottom-center"
   | "bottom-right";
 
-export const toastManager: ReturnType<typeof Toast.createToastManager> =
-  Toast.createToastManager();
-
 function ToastList({
-  position = "bottom-right",
+  position = "top-center",
+  viewportStyle,
+  viewportClassName,
   portalProps,
 }: {
   position?: ToastPosition;
+  viewportStyle?: React.CSSProperties;
+  viewportClassName?: string;
   portalProps?: React.ComponentProps<typeof Toast.Portal>;
-}): React.ReactElement {
+}): React.ReactElement | null {
   const { toasts } = Toast.useToastManager();
+  const [isMounted, setIsMounted] = React.useState(false);
+
+  React.useEffect(() => {
+    setIsMounted(true);
+  }, []);
+
+  // SSR 预渲染与水合首帧均不挂载 Portal，避免 createPortal 抛错及 React #418 水合失配
+  if (!isMounted) return null;
+
+  const isTop = position.startsWith("top-");
 
   return (
     <Toast.Portal data-slot="toast-portal" {...portalProps}>
       <Toast.Viewport
+        style={viewportStyle}
         className={cn(
-          "fixed z-100 flex w-full max-w-sm flex-col gap-2 p-4 outline-none",
-          position === "bottom-right" && "right-0 bottom-0",
-          position === "bottom-left" && "bottom-0 left-0",
-          position === "bottom-center" && "bottom-0 left-1/2 -translate-x-1/2",
-          position === "top-right" && "top-0 right-0",
-          position === "top-left" && "top-0 left-0",
-          position === "top-center" && "top-0 left-1/2 -translate-x-1/2",
+          "pointer-events-none fixed z-100 flex w-full max-w-sm flex-col gap-2 px-4 outline-none",
+          position === "bottom-right" && "right-0 bottom-4",
+          position === "bottom-left" && "bottom-4 left-0",
+          position === "bottom-center" && "bottom-4 left-1/2 -translate-x-1/2 items-center",
+          position === "top-right" && "top-4 right-0",
+          position === "top-left" && "top-4 left-0",
+          position === "top-center" && "top-4 left-1/2 -translate-x-1/2 items-center",
+          viewportClassName,
         )}
         data-position={position}
         data-slot="toast-viewport"
       >
-        {toasts.map((toast) => {
-          const Icon = isString(toast.type)
-            ? TOAST_ICONS[toast.type as keyof typeof TOAST_ICONS]
+        {toasts.map((item) => {
+          const Icon = isString(item.type)
+            ? TOAST_ICONS[item.type as keyof typeof TOAST_ICONS]
             : void 0;
+          const isHasDescription = isNotNil(item.description);
 
           return (
             <Toast.Root
               className={cn(
-                "group relative flex w-full items-start justify-between gap-3 rounded-xl border border-border bg-popover p-3.5 text-popover-foreground text-sm shadow-lg/12 outline-none transition-[transform,opacity] duration-200 ease-out",
-                "data-ending-style:translate-y-2 data-ending-style:opacity-0 data-starting-style:translate-y-2 data-starting-style:opacity-0 motion-reduce:transition-none",
+                "pointer-events-auto group relative flex w-fit max-w-full items-center justify-between gap-2.5 rounded-xl border border-border bg-popover px-3.5 py-2.5 text-popover-foreground text-sm shadow-lg/12 outline-none transition-[transform,opacity] duration-200 ease-out",
+                isHasDescription && "w-full items-start py-3",
+                isTop
+                  ? "data-ending-style:-translate-y-2 data-ending-style:opacity-0 data-starting-style:-translate-y-2 data-starting-style:opacity-0"
+                  : "data-ending-style:translate-y-2 data-ending-style:opacity-0 data-starting-style:translate-y-2 data-starting-style:opacity-0",
+                "motion-reduce:transition-none",
               )}
               data-slot="toast"
-              key={toast.id}
-              toast={toast}
+              key={item.id}
+              toast={item}
             >
-              <Toast.Content className="flex min-w-0 flex-1 items-start gap-2.5">
+              <Toast.Content
+                className={cn(
+                  "flex min-w-0 flex-1 gap-2",
+                  isHasDescription ? "items-start" : "items-center",
+                )}
+              >
                 {isNotNil(Icon) && (
                   <Icon
                     className={cn(
-                      "mt-0.5 size-4 shrink-0",
-                      toast.type === "loading" &&
+                      "size-4 shrink-0",
+                      isHasDescription && "mt-0.5",
+                      item.type === "loading" &&
                         "animate-spin text-muted-foreground",
-                      toast.type === "error" && "text-error-foreground",
-                      toast.type === "info" && "text-info-foreground",
-                      toast.type === "success" && "text-success-foreground",
-                      toast.type === "warning" && "text-warning-foreground",
+                      item.type === "error" && "text-error-foreground",
+                      item.type === "info" && "text-info-foreground",
+                      item.type === "success" && "text-success-foreground",
+                      item.type === "warning" && "text-warning-foreground",
                     )}
                   />
                 )}
                 <div className="flex min-w-0 flex-1 flex-col gap-0.5">
                   <Toast.Title
-                    className="font-medium text-foreground text-sm leading-snug"
+                    className="font-medium text-foreground text-[13px] leading-snug"
                     data-slot="toast-title"
                   />
-                  <Toast.Description
-                    className="text-muted-foreground text-xs leading-relaxed"
-                    data-slot="toast-description"
-                  />
+                  {isHasDescription && (
+                    <Toast.Description
+                      className="text-muted-foreground text-xs leading-relaxed"
+                      data-slot="toast-description"
+                    />
+                  )}
                 </div>
-                {isNotNil(toast.actionProps) && (
+                {isNotNil(item.actionProps) && (
                   <Toast.Action
                     className={cn(
                       buttonVariants({ size: "xs", variant: "outline" }),
@@ -104,13 +131,13 @@ function ToastList({
                     )}
                     data-slot="toast-action"
                   >
-                    {toast.actionProps.children}
+                    {item.actionProps.children}
                   </Toast.Action>
                 )}
               </Toast.Content>
               <Toast.Close
                 aria-label="关闭通知"
-                className="inline-flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-md text-muted-foreground opacity-70 transition-opacity hover:bg-accent hover:text-foreground hover:opacity-100"
+                className="inline-flex size-5 shrink-0 cursor-pointer items-center justify-center rounded-md text-muted-foreground opacity-60 transition-opacity hover:bg-accent hover:text-foreground hover:opacity-100"
                 data-slot="toast-close"
               >
                 <XIcon className="size-3.5" />
@@ -125,21 +152,28 @@ function ToastList({
 
 export interface ToastProviderProps extends Toast.Provider.Props {
   position?: ToastPosition;
+  viewportStyle?: React.CSSProperties;
+  viewportClassName?: string;
   portalProps?: React.ComponentProps<typeof Toast.Portal>;
 }
 
 export function ToastProvider({
   children,
-  position = "bottom-right",
+  position = "top-center",
+  viewportStyle,
+  viewportClassName,
   portalProps,
   ...props
 }: ToastProviderProps): React.ReactElement {
   return (
     <Toast.Provider toastManager={toastManager} {...props}>
       {children}
-      <ToastList portalProps={portalProps} position={position} />
+      <ToastList
+        portalProps={portalProps}
+        position={position}
+        viewportStyle={viewportStyle}
+        viewportClassName={viewportClassName}
+      />
     </Toast.Provider>
   );
 }
-
-export { Toast as ToastPrimitive };

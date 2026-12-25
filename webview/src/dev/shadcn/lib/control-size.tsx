@@ -34,6 +34,7 @@ export function ControlSizeProvider({
  * 解析控件高度档位：显式传入的 size 优先，否则继承外层 ToolbarRow / InspectorPanel 的档位，最后回退 fallback。
  * 保证同一行内混合摆放 Button / Input / InputGroup / Select / Tabs / SegmentedControl 时像素级对齐。
  */
+// eslint-disable-next-line react-refresh/only-export-components
 export function useResolvedControlSize(
   explicitSize?: ControlSize,
   fallback: ControlSize = "default",
