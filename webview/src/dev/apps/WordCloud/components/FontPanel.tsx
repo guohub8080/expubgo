@@ -42,8 +42,8 @@ export function FontPanel({
     <ScrollArea className="h-full">
       <div className="p-3.5 space-y-4">
         {/* 上传本地字体 */}
-        <Card className="border-dashed border-2 shadow-none py-4 hover:border-primary/60 transition-colors">
-          <CardContent className="px-4 flex flex-col items-center gap-1.5 text-center">
+        <Card className="border-dashed border-2 shadow-none hover:border-primary/60 transition-colors">
+          <CardContent className="p-4 flex flex-col items-center gap-1.5 text-center">
             <Upload className="size-5 text-primary" />
             <div className="text-xs font-medium text-foreground">导入本地字体文件</div>
             <p className="text-[11px] text-muted-foreground">
@@ -137,8 +137,8 @@ export function FontPanel({
           )
         })}
 
-        <Card className="bg-muted/40 shadow-none py-2.5">
-          <CardContent className="px-3 text-[11px] text-muted-foreground leading-relaxed">
+        <Card className="bg-muted/40 shadow-none">
+          <CardContent className="px-3 py-2.5 text-[11px] text-muted-foreground leading-relaxed">
             提示：在「内容」表格中也可以为任意单个词语单独指定字体；若为含中文的词语选择英文字体，引擎会自动将中文字符无缝回退至当前主中文字体，避免缺字方块。
           </CardContent>
         </Card>

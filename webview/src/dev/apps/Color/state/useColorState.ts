@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import toast from "react-hot-toast";
+import { toast } from "@shadcn/lib/toast";
 import { isFunction, isNil, isNotNil } from "es-toolkit/predicate";
 import { HSLA, RGBA, parseHexColor, rgbaToCss, rgbaToHsla, toHex, rgbaToOklch, formatOklch, detectAndParseColor, DetectedKind } from "../utils/color.ts";
 

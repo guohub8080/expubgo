@@ -1,9 +1,11 @@
-import * as React from 'react';
-import { defaultTo } from 'es-toolkit/compat';
-import { isNumber } from 'es-toolkit/predicate';
-import { parseHexColor, rgbaToLab, labToRgba, toHex } from '../utils/color';
-import { CopyButton } from './CopyButton';
-import '../styles/sliders.css';
+import * as React from 'react'
+import { defaultTo } from 'es-toolkit/compat'
+import { isNumber } from 'es-toolkit/predicate'
+import { ColorChannelSlider } from '@shadcn/components/ui/color-canvas.tsx'
+import { Badge } from '@shadcn/components/ui/badge.tsx'
+import { Card, CardContent, CardHeader, CardTitle } from '@shadcn/components/ui/card.tsx'
+import { parseHexColor, rgbaToLab, labToRgba, toHex } from '../utils/color'
+import { CopyButton } from './CopyButton'
 
 interface LabSlidersProps {
   /**
@@ -162,107 +164,102 @@ export const LabSliders: React.FC<LabSlidersProps> = ({ hex, onColorChange, isEn
     return `linear-gradient(to right, ${colors.join(', ')})`;
   };
 
+  const currentLabRgba = labToRgba({
+    mode: 'lab',
+    l: labValues.l,
+    a: labValues.a,
+    b: labValues.b,
+    alpha: 1,
+  });
+  const currentThumbColor = `rgb(${currentLabRgba.r}, ${currentLabRgba.g}, ${currentLabRgba.b})`;
+
   return (
-    <div className="color-picker-card rounded-xl border bg-card p-4">
-      <h3 className="text-base font-semibold text-foreground mb-3">LAB 滑块</h3>
-
-      <div className="space-y-6">
-        {/* Lightness 滑块 */}
-        <div className="space-y-2">
-          <div className="flex items-center justify-between mb-2">
-            <span className="text-xs font-medium text-amber-600 dark:text-amber-400">Lightness</span>
-            <div className="flex items-center gap-2">
-              <span className="text-sm font-mono text-amber-600 bg-amber-100 dark:bg-amber-900/30 px-2 py-1 rounded" style={{ fontFamily: 'var(--expub-theme-font-family)' }}>
-                {(labValues.l / 100 * 100).toFixed(0)}%
-              </span>
-              <span className="text-sm font-mono text-white bg-amber-600 px-2 py-1 rounded" style={{ fontFamily: 'var(--expub-theme-font-family)' }}>
-                {labValues.l.toFixed(2)}
-              </span>
+    <Card>
+      <CardHeader>
+        <CardTitle>LAB 滑块</CardTitle>
+      </CardHeader>
+      <CardContent className="flex flex-1 flex-col justify-between gap-4">
+        <div className="space-y-5">
+          {/* Lightness 滑块 */}
+          <div className="space-y-2">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-medium text-muted-foreground">Lightness</span>
+              <div className="flex items-center gap-1.5">
+                <Badge variant="outline" size="sm" className="font-mono tabular-nums">
+                  {labValues.l.toFixed(0)}%
+                </Badge>
+                <Badge variant="secondary" size="sm" className="font-mono tabular-nums">
+                  {labValues.l.toFixed(2)}
+                </Badge>
+              </div>
             </div>
-          </div>
-          <div className="relative">
-            <input
-              type="range"
-              min="0"
-              max="100"
-              step="0.1"
+            <ColorChannelSlider
+              min={0}
+              max={100}
+              step={0.1}
               value={labValues.l}
-              onChange={(e) => handleLabChange('l', parseFloat(e.target.value))}
-              className="slider-rounded slider-lightness w-full h-8 appearance-none cursor-pointer"
-              style={{
-                background: generateSliderBackground('l'),
-              }}
+              onChange={(v) => handleLabChange('l', v)}
+              trackBackground={generateSliderBackground('l')}
+              thumbColor={currentThumbColor}
+              ariaLabel="LAB Lightness"
             />
           </div>
-        </div>
 
-        {/* a* 滑块 (绿-红轴) */}
-        <div className="space-y-2">
-          <div className="flex items-center justify-between mb-2">
-            <span className="text-xs font-medium text-emerald-600 dark:text-emerald-400">a* (绿-红)</span>
-            <div className="flex items-center gap-2">
-              <span className="text-sm font-mono text-white bg-emerald-600 px-2 py-1 rounded" style={{ fontFamily: 'var(--expub-theme-font-family)' }}>
+          {/* a* 滑块 (绿-红轴) */}
+          <div className="space-y-2">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-medium text-muted-foreground">a* (绿-红)</span>
+              <Badge variant="secondary" size="sm" className="font-mono tabular-nums">
                 {labValues.a.toFixed(1)}
-              </span>
+              </Badge>
             </div>
-          </div>
-          <div className="relative">
-            <input
-              type="range"
-              min="-128"
-              max="127"
-              step="0.1"
+            <ColorChannelSlider
+              min={-128}
+              max={127}
+              step={0.1}
               value={labValues.a}
-              onChange={(e) => handleLabChange('a', parseFloat(e.target.value))}
-              className="slider-rounded slider-a w-full h-8 appearance-none cursor-pointer"
-              style={{
-                background: generateSliderBackground('a'),
-              }}
+              onChange={(v) => handleLabChange('a', v)}
+              trackBackground={generateSliderBackground('a')}
+              thumbColor={currentThumbColor}
+              ariaLabel="LAB a* 轴"
             />
           </div>
-        </div>
 
-        {/* b* 滑块 (蓝-黄轴) */}
-        <div className="space-y-2">
-          <div className="flex items-center justify-between mb-2">
-            <span className="text-xs font-medium text-blue-600 dark:text-blue-400">b* (蓝-黄)</span>
-            <div className="flex items-center gap-2">
-              <span className="text-sm font-mono text-white bg-blue-600 px-2 py-1 rounded" style={{ fontFamily: 'var(--expub-theme-font-family)' }}>
+          {/* b* 滑块 (蓝-黄轴) */}
+          <div className="space-y-2">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-medium text-muted-foreground">b* (蓝-黄)</span>
+              <Badge variant="secondary" size="sm" className="font-mono tabular-nums">
                 {labValues.b.toFixed(1)}
-              </span>
+              </Badge>
             </div>
-          </div>
-          <div className="relative">
-            <input
-              type="range"
-              min="-128"
-              max="127"
-              step="0.1"
+            <ColorChannelSlider
+              min={-128}
+              max={127}
+              step={0.1}
               value={labValues.b}
-              onChange={(e) => handleLabChange('b', parseFloat(e.target.value))}
-              className="slider-rounded slider-b w-full h-8 appearance-none cursor-pointer"
-              style={{
-                background: generateSliderBackground('b'),
-              }}
+              onChange={(v) => handleLabChange('b', v)}
+              trackBackground={generateSliderBackground('b')}
+              thumbColor={currentThumbColor}
+              ariaLabel="LAB b* 轴"
             />
           </div>
         </div>
-      </div>
 
-      {/* 复制颜色按钮 */}
-      <div className="mt-4">
-        <CopyButton
-          value={
-            isEnableAlpha
-              ? `lab(${labValues.l.toFixed(2)}% ${labValues.a.toFixed(1)} ${labValues.b.toFixed(1)} / ${alpha.toFixed(2)})`
-              : `lab(${labValues.l.toFixed(2)}% ${labValues.a.toFixed(1)} ${labValues.b.toFixed(1)})`
-          }
-        >
-          {isEnableAlpha ? '复制LABA颜色' : '复制LAB颜色'}
-        </CopyButton>
-      </div>
-    </div>
-  );
+        <div className="flex justify-end">
+          <CopyButton
+            value={
+              isEnableAlpha
+                ? `lab(${labValues.l.toFixed(2)}% ${labValues.a.toFixed(1)} ${labValues.b.toFixed(1)} / ${alpha.toFixed(2)})`
+                : `lab(${labValues.l.toFixed(2)}% ${labValues.a.toFixed(1)} ${labValues.b.toFixed(1)})`
+            }
+          >
+            {isEnableAlpha ? '复制 LABA 颜色' : '复制 LAB 颜色'}
+          </CopyButton>
+        </div>
+      </CardContent>
+    </Card>
+  )
 };
 
 export default LabSliders;

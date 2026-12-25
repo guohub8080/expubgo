@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from "@shadcn/components/ui/card.tsx";
 import { Button } from "@shadcn/components/ui/button.tsx";
-import { Copy, Check } from "lucide-react";
+import { Copy, Check, ExternalLink } from "lucide-react";
 import { useClassToInlineStore } from "@apps/ClassToInline/store/useClassToInlineStore";
 
 interface ResultOutputCardProps {
@@ -11,12 +11,7 @@ interface ResultOutputCardProps {
   isCanConvert?: boolean;
 }
 
-const ResultOutputCard: React.FC<ResultOutputCardProps> = ({
-  onOpenFullscreen,
-  onConvert,
-  isConverting = false,
-  isCanConvert = true
-}) => {
+const ResultOutputCard: React.FC<ResultOutputCardProps> = () => {
   const { htmlInput, cssInput } = useClassToInlineStore();
   const [isCopied, setIsCopied] = useState(false);
 
@@ -68,8 +63,8 @@ ${htmlInput}
   ];
 
   return (
-    <Card className="h-full flex flex-col gap-0 pt-2 pb-0 overflow-hidden">
-      <CardHeader className="gap-0 border-b h-11 flex items-center">
+    <Card className="flex h-full flex-col gap-0 overflow-hidden py-0">
+      <CardHeader className="flex h-11 shrink-0 items-center gap-0 border-b px-3.5 py-0">
         <CardTitle className="text-base">站外处理</CardTitle>
       </CardHeader>
       <CardContent className="flex-1 p-4 overflow-auto">
@@ -119,9 +114,7 @@ ${htmlInput}
                   className="flex items-center justify-between px-2 py-1.5 text-sm text-muted-foreground hover:text-foreground hover:bg-muted rounded transition-colors group"
                 >
                   <span className="font-medium">{link.name}</span>
-                  <svg className="w-3.5 h-3.5 text-muted-foreground group-hover:text-foreground transition-colors flex-shrink-0 ml-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
-                  </svg>
+                  <ExternalLink className="ml-2 size-3.5 shrink-0 text-muted-foreground transition-colors group-hover:text-foreground" />
                 </a>
               ))}
             </div>
@@ -142,9 +135,7 @@ ${htmlInput}
                   className="flex items-center justify-between px-2 py-1.5 text-sm text-muted-foreground hover:text-foreground hover:bg-muted rounded transition-colors group"
                 >
                   <span className="font-medium">{link.name}</span>
-                  <svg className="w-3.5 h-3.5 text-muted-foreground group-hover:text-foreground transition-colors flex-shrink-0 ml-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
-                  </svg>
+                  <ExternalLink className="ml-2 size-3.5 shrink-0 text-muted-foreground transition-colors group-hover:text-foreground" />
                 </a>
               ))}
             </div>

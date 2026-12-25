@@ -2,10 +2,10 @@ import React, { useState, useEffect, useRef } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from "@shadcn/components/ui/card.tsx";
 import { Button } from "@shadcn/components/ui/button.tsx";
 import { Popover, PopoverContent, PopoverTrigger } from "@shadcn/components/ui/popover.tsx";
+import { SegmentedControl, SegmentedControlItem } from "@shadcn/components/ui/segmented-control.tsx";
 import { Upload, Trash2, Maximize2, Type, Code } from "lucide-react";
 import { Prism as SyntaxHighlighter } from 'react-syntax-highlighter';
 import { vscDarkPlus } from 'react-syntax-highlighter/dist/esm/styles/prism';
-import { cn } from "@shadcn/lib/utils.ts";
 import { useAtomValue, useSetAtom } from 'jotai';
 import { svgInputAtom, reactOutputAtom } from '../store/useConverterStore';
 import { formatXmlWithAttributeBreaks } from '../utils/formatCode';
@@ -24,6 +24,7 @@ const SvgInputEditor: React.FC<SvgInputEditorProps> = ({ onOpenFullscreen }) => 
   const [formattedCode, setFormattedCode] = useState<string>('');
   const [isDragging, setIsDragging] = useState<boolean>(false);
   const dragCounterRef = useRef<number>(0);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   // 格式化代码
   useEffect(() => {
@@ -107,56 +108,48 @@ const SvgInputEditor: React.FC<SvgInputEditorProps> = ({ onOpenFullscreen }) => 
 
   return (
     <Card
-      className="h-full flex flex-col gap-0 pt-2 pb-0 overflow-hidden relative transition-colors"
+      className="relative flex h-full flex-col gap-0 overflow-hidden py-0 transition-colors"
       onDragEnter={handleDragEnter}
       onDragLeave={handleDragLeave}
       onDragOver={handleDragOver}
       onDrop={handleDrop}
     >
-      <CardHeader className="gap-0 border-b h-14 flex items-center">
+      <CardHeader className="flex h-12 shrink-0 items-center gap-0 border-b px-3.5 py-0">
         <CardTitle className="text-base flex items-center justify-between w-full">
           <span>SVG 输入</span>
 
-          {/* 中间：代码/文本切换tab */}
-          <div className="flex items-center gap-1 bg-muted/30 rounded-lg p-1">
-            <Button
-              variant={!isHighlight ? "default" : "ghost"}
-              size="sm"
+          {/* 中间：代码/文本切换 */}
+          <SegmentedControl size="xs">
+            <SegmentedControlItem
+              active={!isHighlight}
               onClick={() => setIsHighlight(false)}
-              className={cn(
-                "h-6 w-6 p-0",
-                !isHighlight ? "bg-primary text-primary-foreground hover:bg-primary/90" : "hover:bg-muted"
-              )}
               title="文本模式"
+              className="px-1.5"
             >
-              <Type className="w-3.5 h-3.5" />
-            </Button>
-            <Button
-              variant={isHighlight ? "default" : "ghost"}
-              size="sm"
+              <Type className="size-3.5" />
+            </SegmentedControlItem>
+            <SegmentedControlItem
+              active={isHighlight}
               onClick={() => setIsHighlight(true)}
-              className={cn(
-                "h-6 w-6 p-0",
-                isHighlight ? "bg-primary text-primary-foreground hover:bg-primary/90" : "hover:bg-muted"
-              )}
               title="代码模式"
+              className="px-1.5"
             >
-              <Code className="w-3.5 h-3.5" />
-            </Button>
-          </div>
+              <Code className="size-3.5" />
+            </SegmentedControlItem>
+          </SegmentedControl>
 
           <div className="flex items-center gap-1">
             {/* 文件上传 */}
             <Button
               variant="ghost"
-              size="sm"
-              onClick={() => document.getElementById('svg-file-input')?.click()}
-              className="h-6 w-6 p-0"
+              size="icon-xs"
+              onClick={() => fileInputRef.current?.click()}
+              title="上传 SVG 文件"
             >
-              <Upload className="w-3 h-3" />
+              <Upload className="size-3.5" />
             </Button>
             <input
-              id="svg-file-input"
+              ref={fileInputRef}
               type="file"
               accept=".svg,.xml"
               onChange={handleFileUpload}
@@ -169,15 +162,15 @@ const SvgInputEditor: React.FC<SvgInputEditorProps> = ({ onOpenFullscreen }) => 
                 <PopoverTrigger asChild>
                   <Button
                     variant="ghost"
-                    size="sm"
-                    className="h-6 w-6 p-0"
+                    size="icon-xs"
                     onMouseEnter={() => setIsShowClearConfirm(true)}
+                    title="清空内容"
                   >
-                    <Trash2 className="w-3 h-3" />
+                    <Trash2 className="size-3.5" />
                   </Button>
                 </PopoverTrigger>
                 <PopoverContent className="w-auto p-2" align="end">
-                  <Button size="sm" variant="destructive" onClick={handleClearInput}>
+                  <Button size="xs" variant="destructive" onClick={handleClearInput}>
                     清空内容
                   </Button>
                 </PopoverContent>
@@ -188,12 +181,11 @@ const SvgInputEditor: React.FC<SvgInputEditorProps> = ({ onOpenFullscreen }) => 
             {svgInput && (
               <Button
                 variant="ghost"
-                size="sm"
+                size="icon-xs"
                 onClick={() => onOpenFullscreen('SVG 输入', svgInput, 'xml')}
-                className="h-6 w-6 p-0"
                 title="全屏查看"
               >
-                <Maximize2 className="w-3 h-3" />
+                <Maximize2 className="size-3.5" />
               </Button>
             )}
           </div>

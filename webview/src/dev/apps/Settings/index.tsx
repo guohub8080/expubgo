@@ -111,27 +111,14 @@ const Settings: React.FC = () => {
   ]
 
   return (
-    <PageContainer width="wide" className="max-w-6xl px-3.5 py-5 pb-12 sm:px-6 sm:py-6">
-      {/* 极简通用页头：窄屏上下排布，sm+ 左上固定返回胶囊 + 居中主副标题，零额外业务耦合 */}
-      <header className="relative flex flex-col gap-3 sm:min-h-13 sm:flex-row sm:items-center sm:justify-center">
-        <button
-          type="button"
-          onClick={handleBackNavigation}
-          className="group inline-flex h-8 w-fit shrink-0 cursor-pointer items-center gap-1.5 self-start rounded-full bg-primary px-3.5 text-xs font-medium text-primary-foreground shadow-xs transition-[background-color,transform] hover:bg-primary/90 active:scale-[0.98] sm:absolute sm:top-1/2 sm:left-0 sm:-translate-y-1/2"
-        >
-          <ArrowLeft className="size-3.5 transition-transform duration-150 group-hover:-translate-x-0.5" />
+    <PageContainer width="wide" className="max-w-6xl px-3.5 py-4 pb-12 sm:px-6 sm:py-5">
+      {/* 轻量返回行（页面标题已由顶部导航栏胶囊呈现，避免重复大标题） */}
+      <div className="flex items-center justify-between gap-3">
+        <Button size="sm" variant="outline" onClick={handleBackNavigation}>
+          <ArrowLeft className="size-3.5" />
           <span>{isHasBackUrl ? '返回上次浏览' : '返回首页'}</span>
-        </button>
-
-        <div className="text-left sm:px-36 sm:text-center">
-          <h1 className="font-heading text-xl font-semibold tracking-tight text-foreground sm:text-2xl">
-            网页浏览偏好设置
-          </h1>
-          <p className="mt-0.5 text-xs text-muted-foreground sm:text-sm">
-            欢迎来到 ExPubGo，这里是配置中心
-          </p>
-        </div>
-      </header>
+        </Button>
+      </div>
 
       {/* 统一双栏瀑布布局：全页卡片同宽双列排布（窄屏单列、宽屏 lg+ 双列独立堆叠，无三列挤压） */}
       <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-2">

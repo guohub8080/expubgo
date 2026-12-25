@@ -1,8 +1,10 @@
-import * as React from 'react';
-import { defaultTo } from 'es-toolkit/compat';
-import { parseHexColor, toHex, rgbaToHsla, hslaToRgba } from '../utils/color';
-import { CopyButton } from './CopyButton';
-import '../styles/sliders.css';
+import * as React from 'react'
+import { defaultTo } from 'es-toolkit/compat'
+import { ColorChannelSlider } from '@shadcn/components/ui/color-canvas.tsx'
+import { Badge } from '@shadcn/components/ui/badge.tsx'
+import { Card, CardContent, CardHeader, CardTitle } from '@shadcn/components/ui/card.tsx'
+import { parseHexColor, toHex, rgbaToHsla, hslaToRgba } from '../utils/color'
+import { CopyButton } from './CopyButton'
 
 interface HslSlidersProps {
   /**
@@ -79,94 +81,90 @@ export const HslSliders: React.FC<HslSlidersProps> = ({ hex, onColorChange, isEn
   };
 
   return (
-    <div className="color-picker-card rounded-xl border bg-card p-4">
-      <h3 className="text-base font-semibold text-foreground mb-3">HSL 滑块</h3>
-
-      <div className="space-y-6">
-        {/* Hue 滑块 */}
-        <div className="space-y-2">
-          <div className="flex items-center justify-between mb-2">
-            <span className="text-xs font-medium text-purple-600 dark:text-purple-400">Hue</span>
-            <span className="text-sm font-mono text-white bg-purple-600 px-2 py-1 rounded" style={{ fontFamily: 'var(--expub-theme-font-family)' }}>
-              {hslValues.h}°
-            </span>
-          </div>
-          <div className="relative">
-            <input
-              type="range"
-              min="0"
-              max="360"
+    <Card>
+      <CardHeader>
+        <CardTitle>HSL 滑块</CardTitle>
+      </CardHeader>
+      <CardContent className="flex flex-1 flex-col justify-between gap-4">
+        <div className="space-y-5">
+          {/* Hue 滑块 */}
+          <div className="space-y-2">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-medium text-muted-foreground">Hue</span>
+              <Badge variant="secondary" size="sm" className="font-mono tabular-nums">
+                {hslValues.h}°
+              </Badge>
+            </div>
+            <ColorChannelSlider
+              min={0}
+              max={360}
+              step={1}
               value={hslValues.h}
-              onChange={(e) => handleHslChange('h', parseInt(e.target.value))}
-              className="slider-rounded slider-hue w-full h-8 appearance-none cursor-pointer"
-              style={{
-                background: generateSliderBackground('h'),
-              }}
+              onChange={(v) => handleHslChange('h', v)}
+              trackBackground={generateSliderBackground('h')}
+              thumbColor={`hsl(${hslValues.h}, 100%, 50%)`}
+              ariaLabel="HSL Hue"
+              ariaValueText={`${hslValues.h}°`}
             />
           </div>
-        </div>
 
-        {/* Saturation 滑块 */}
-        <div className="space-y-2">
-          <div className="flex items-center justify-between mb-2">
-            <span className="text-xs font-medium text-pink-600 dark:text-pink-400">Saturation</span>
-            <span className="text-sm font-mono text-white bg-pink-600 px-2 py-1 rounded" style={{ fontFamily: 'var(--expub-theme-font-family)' }}>
-              {hslValues.s}%
-            </span>
-          </div>
-          <div className="relative">
-            <input
-              type="range"
-              min="0"
-              max="100"
+          {/* Saturation 滑块 */}
+          <div className="space-y-2">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-medium text-muted-foreground">Saturation</span>
+              <Badge variant="secondary" size="sm" className="font-mono tabular-nums">
+                {hslValues.s}%
+              </Badge>
+            </div>
+            <ColorChannelSlider
+              min={0}
+              max={100}
+              step={1}
               value={hslValues.s}
-              onChange={(e) => handleHslChange('s', parseInt(e.target.value))}
-              className="slider-rounded slider-saturation w-full h-8 appearance-none cursor-pointer"
-              style={{
-                background: generateSliderBackground('s'),
-              }}
+              onChange={(v) => handleHslChange('s', v)}
+              trackBackground={generateSliderBackground('s')}
+              thumbColor={`hsl(${hslValues.h}, ${hslValues.s}%, ${hslValues.l}%)`}
+              ariaLabel="HSL Saturation"
+              ariaValueText={`${hslValues.s}%`}
             />
           </div>
-        </div>
 
-        {/* Lightness 滑块 */}
-        <div className="space-y-2">
-          <div className="flex items-center justify-between mb-2">
-            <span className="text-xs font-medium text-indigo-600 dark:text-indigo-400">Lightness</span>
-            <span className="text-sm font-mono text-white bg-indigo-600 px-2 py-1 rounded" style={{ fontFamily: 'var(--expub-theme-font-family)' }}>
-              {hslValues.l}%
-            </span>
-          </div>
-          <div className="relative">
-            <input
-              type="range"
-              min="0"
-              max="100"
+          {/* Lightness 滑块 */}
+          <div className="space-y-2">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-medium text-muted-foreground">Lightness</span>
+              <Badge variant="secondary" size="sm" className="font-mono tabular-nums">
+                {hslValues.l}%
+              </Badge>
+            </div>
+            <ColorChannelSlider
+              min={0}
+              max={100}
+              step={1}
               value={hslValues.l}
-              onChange={(e) => handleHslChange('l', parseInt(e.target.value))}
-              className="slider-rounded slider-lightness w-full h-8 appearance-none cursor-pointer"
-              style={{
-                background: generateSliderBackground('l'),
-              }}
+              onChange={(v) => handleHslChange('l', v)}
+              trackBackground={generateSliderBackground('l')}
+              thumbColor={`hsl(${hslValues.h}, ${hslValues.s}%, ${hslValues.l}%)`}
+              ariaLabel="HSL Lightness"
+              ariaValueText={`${hslValues.l}%`}
             />
           </div>
         </div>
-      </div>
 
-      {/* 复制颜色按钮 */}
-      <div className="mt-4">
-        <CopyButton
-          value={
-            isEnableAlpha
-              ? `hsla(${hslValues.h}, ${hslValues.s}%, ${hslValues.l}%, ${alpha.toFixed(2)})`
-              : `hsl(${hslValues.h}, ${hslValues.s}%, ${hslValues.l}%)`
-          }
-        >
-          {isEnableAlpha ? '复制HSLA颜色' : '复制HSL颜色'}
-        </CopyButton>
-      </div>
-    </div>
-  );
+        <div className="flex justify-end">
+          <CopyButton
+            value={
+              isEnableAlpha
+                ? `hsla(${hslValues.h}, ${hslValues.s}%, ${hslValues.l}%, ${alpha.toFixed(2)})`
+                : `hsl(${hslValues.h}, ${hslValues.s}%, ${hslValues.l}%)`
+            }
+          >
+            {isEnableAlpha ? '复制 HSLA 颜色' : '复制 HSL 颜色'}
+          </CopyButton>
+        </div>
+      </CardContent>
+    </Card>
+  )
 };
 
 export default HslSliders;

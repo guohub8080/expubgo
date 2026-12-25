@@ -1,7 +1,7 @@
 import React from 'react';
 import { Button } from "@shadcn/components/ui/button.tsx";
 import { Copy, Maximize2 } from "lucide-react";
-import { toast } from 'react-hot-toast';
+import { toast } from '@shadcn/lib/toast';
 import CodeEditorCard from './CodeEditorCard';
 import { useAtomValue, useSetAtom } from 'jotai';
 import { reactOutputAtom } from '../store/useConverterStore';
@@ -31,11 +31,11 @@ const ReactOutputEditor: React.FC<ReactOutputEditorProps> = ({ onOpenFullscreen 
       {reactOutput.trim() && (
         <Button
           variant="ghost"
-          size="sm"
+          size="icon-xs"
           onClick={() => copyToClipboard(reactOutput, 'React代码')}
-          className="h-6 w-6 p-0"
+          title="复制 React 代码"
         >
-          <Copy className="w-3 h-3" />
+          <Copy className="size-3.5" />
         </Button>
       )}
 
@@ -43,12 +43,11 @@ const ReactOutputEditor: React.FC<ReactOutputEditorProps> = ({ onOpenFullscreen 
       {reactOutput.trim() && (
         <Button
           variant="ghost"
-          size="sm"
+          size="icon-xs"
           onClick={() => onOpenFullscreen('React 输出', reactOutput, 'jsx')}
-          className="h-6 w-6 p-0"
           title="全屏查看"
         >
-          <Maximize2 className="w-3 h-3" />
+          <Maximize2 className="size-3.5" />
         </Button>
       )}
 
@@ -56,16 +55,15 @@ const ReactOutputEditor: React.FC<ReactOutputEditorProps> = ({ onOpenFullscreen 
       {reactOutput.includes('转换错误:') && (
         <Button
           variant="ghost"
-          size="sm"
+          size="icon-xs"
           onClick={() => {
             const errorMatch = reactOutput.match(/转换错误: (.+?)(?=\n\n\/\/ 📋|$)/s);
             const errorText = errorMatch ? errorMatch[1] : '未知错误';
             copyToClipboard(`转换错误: ${errorText}`, '错误信息');
           }}
-          className="h-6 w-6 p-0"
           title="复制错误信息"
         >
-          <Copy className="w-3 h-3" />
+          <Copy className="size-3.5" />
         </Button>
       )}
     </>

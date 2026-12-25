@@ -12,11 +12,19 @@ import { defaultTo } from 'es-toolkit/compat'
 import { isNil, isNotNil } from 'es-toolkit/predicate'
 import { Alert, AlertDescription } from '@shadcn/components/ui/alert.tsx'
 import { Button } from '@shadcn/components/ui/button.tsx'
+import {
+  Empty,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from '@shadcn/components/ui/empty.tsx'
 import { Input } from '@shadcn/components/ui/input.tsx'
 import {
   AlertCircle,
   CheckCircle2,
   ChevronRight,
+  Globe,
   Loader2,
   Plus,
   RefreshCw,
@@ -268,18 +276,23 @@ const NetworkSourcesSettings: React.FC = () => {
 
       {/* 源列表 / 空状态 */}
       {sources.length === 0 ? (
-        <div className="space-y-1.5 rounded-xl border border-dashed border-border/80 bg-muted/25 px-5 py-6 text-center">
-          <p className="text-sm font-medium text-foreground">尚未连接任何内容源</p>
-          <p className="text-xs leading-relaxed text-muted-foreground">
-            在源端项目运行{' '}
-            <code className="rounded bg-muted px-1.5 py-0.5 font-mono text-[11px]">pnpm pub:serve</code>
-            ，或输入任意符合协议的源地址进行连接
-          </p>
-          <p className="text-[11px] leading-relaxed text-muted-foreground/75">
-            本机源须用 <code className="rounded bg-muted px-1 font-mono">localhost</code>
-            （局域网 IP 会被浏览器拦截）· 数据留在源端，不经过本站
-          </p>
-        </div>
+        <Empty className="rounded-xl border border-dashed border-border/80 bg-muted/20 px-5 py-6 md:p-6">
+          <EmptyHeader className="max-w-md">
+            <EmptyMedia variant="icon">
+              <Globe className="size-4" />
+            </EmptyMedia>
+            <EmptyTitle className="text-sm">尚未连接任何内容源</EmptyTitle>
+            <EmptyDescription className="text-xs leading-relaxed">
+              在源端项目运行{' '}
+              <code className="rounded bg-muted px-1.5 py-0.5 font-mono text-[11px] text-foreground">
+                pnpm pub:serve
+              </code>
+              ，或输入任意符合协议的源地址进行连接。本机源须用{' '}
+              <code className="rounded bg-muted px-1 font-mono text-foreground">localhost</code>
+              （数据留在源端，不经过本站）。
+            </EmptyDescription>
+          </EmptyHeader>
+        </Empty>
       ) : (
         <div className="space-y-2">
           <p className="px-1 font-mono text-xs text-muted-foreground tabular-nums">

@@ -9,6 +9,7 @@ import React from 'react'
 import { useLocation, useNavigate } from 'react-router'
 import { Home } from 'lucide-react'
 import { defaultTo } from 'es-toolkit/compat'
+import { Button } from '@shadcn/components/ui/button.tsx'
 import logoUrl from '@assets/svgs/logoSvg/favicon.svg'
 import PureText from '@assets/svgs/logoSvg/PureText.tsx'
 import NotFound404Text from './NotFound404Text'
@@ -45,13 +46,14 @@ const NotFoundPage: React.FC = () => {
                 {defaultTo(shownPath, '——')}
             </span>
 
-            <button
+            <Button
+                type="button"
                 onClick={() => navigate('/home/')}
-                className="mt-8 inline-flex items-center gap-2 rounded-lg bg-[#1976D2] px-4 py-2 text-sm font-medium text-white shadow-sm transition-[background-color,transform] hover:bg-[#1976D2]/90 active:scale-[0.99]"
+                className="mt-8 bg-[#1976D2] text-white hover:bg-[#1976D2]/90"
             >
                 <Home className="size-4" />
                 回到首页
-            </button>
+            </Button>
         </div>
     )
 }

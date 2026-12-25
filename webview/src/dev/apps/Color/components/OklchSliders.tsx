@@ -1,10 +1,13 @@
-import * as React from 'react';
-import { defaultTo } from 'es-toolkit/compat';
-import { isNumber } from 'es-toolkit/predicate';
-import { parseHexColor, rgbaToOklch, oklchToRgba, toHex } from '../utils/color';
-import { CopyButton } from './CopyButton';
-import type { OKLCH } from '../utils/color';
-import '../styles/sliders.css';
+import * as React from 'react'
+import { defaultTo } from 'es-toolkit/compat'
+import { isNumber } from 'es-toolkit/predicate'
+import { ColorChannelSlider } from '@shadcn/components/ui/color-canvas.tsx'
+import { Badge } from '@shadcn/components/ui/badge.tsx'
+import { Card, CardAction, CardContent, CardHeader, CardTitle } from '@shadcn/components/ui/card.tsx'
+import { Slider } from '@shadcn/components/ui/slider.tsx'
+import { parseHexColor, rgbaToOklch, oklchToRgba, toHex } from '../utils/color'
+import { CopyButton } from './CopyButton'
+import type { OKLCH } from '../utils/color'
 
 interface OklchSlidersProps {
   /**
@@ -97,131 +100,113 @@ export const OklchSliders: React.FC<OklchSlidersProps> = ({ hex, onColorChange, 
   };
 
   return (
-    <div className="color-picker-card rounded-xl border bg-card p-4">
-      <div className="flex items-center justify-between mb-4">
-        <h3 className="text-base font-semibold text-foreground">OKLCH 滑块</h3>
-
-        {/* 小数位数控制 */}
-        <div className="flex items-center gap-2">
-          <span className="text-xs font-medium text-zinc-600 dark:text-zinc-400">小数位数</span>
-          <span className="text-sm font-mono text-zinc-600 bg-zinc-100 dark:bg-zinc-900/30 px-2 py-1 rounded" style={{ fontFamily: 'var(--expub-theme-font-family)' }}>
+    <Card>
+      <CardHeader>
+        <CardTitle>OKLCH 滑块</CardTitle>
+        <CardAction>
+          <span className="text-xs text-muted-foreground">精度</span>
+          <Badge variant="outline" size="sm" className="font-mono tabular-nums">
             {decimalPlaces} 位
-          </span>
-          <input
-            type="range"
-            min="2"
-            max="7"
-            step="1"
-            value={decimalPlaces}
-            onChange={(e) => setDecimalPlaces(parseInt(e.target.value))}
-            className="slider-rounded slider-zinc w-24 h-6 appearance-none cursor-pointer"
-            style={{
-              background: 'linear-gradient(to right, rgb(228, 228, 231), rgb(113, 113, 122))',
-            }}
+          </Badge>
+          <Slider
+            min={2}
+            max={7}
+            step={1}
+            value={[decimalPlaces]}
+            onValueChange={([v]) => setDecimalPlaces(v)}
+            className="w-16"
           />
-        </div>
-      </div>
+        </CardAction>
+      </CardHeader>
 
-      <div className="space-y-5">
-        {/* Lightness 滑块 */}
-        <div className="space-y-2">
-          <div className="flex items-center justify-between mb-2">
-            <span className="text-xs font-medium text-gray-600 dark:text-gray-400">Lightness</span>
-            <div className="flex items-center gap-2">
-              <span className="text-sm font-mono text-gray-600 bg-gray-100 dark:bg-gray-900/30 px-2 py-1 rounded" style={{ fontFamily: 'var(--expub-theme-font-family)' }}>
-                {(oklchValues.l * 100).toFixed(0)}%
-              </span>
-              <span className="text-sm font-mono text-white bg-gray-600 px-2 py-1 rounded" style={{ fontFamily: 'var(--expub-theme-font-family)' }}>
-                {oklchValues.l.toFixed(decimalPlaces)}
-              </span>
+      <CardContent className="flex flex-1 flex-col justify-between gap-4">
+        <div className="space-y-5">
+          {/* Lightness 滑块 */}
+          <div className="space-y-2">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-medium text-muted-foreground">Lightness</span>
+              <div className="flex items-center gap-1.5">
+                <Badge variant="outline" size="sm" className="font-mono tabular-nums">
+                  {(oklchValues.l * 100).toFixed(0)}%
+                </Badge>
+                <Badge variant="secondary" size="sm" className="font-mono tabular-nums">
+                  {oklchValues.l.toFixed(decimalPlaces)}
+                </Badge>
+              </div>
             </div>
-          </div>
-          <div className="relative">
-            <input
-              type="range"
-              min="0"
-              max="1"
-              step="0.001"
+            <ColorChannelSlider
+              min={0}
+              max={1}
+              step={0.001}
               value={oklchValues.l}
-              onChange={(e) => handleOklchChange('l', parseFloat(e.target.value))}
-              className="slider-rounded slider-lightness w-full h-8 appearance-none cursor-pointer"
-              style={{
-                background: generateSliderBackground('l'),
-              }}
+              onChange={(v) => handleOklchChange('l', v)}
+              trackBackground={generateSliderBackground('l')}
+              thumbColor={`oklch(${oklchValues.l.toFixed(4)} ${oklchValues.c.toFixed(4)} ${oklchValues.h.toFixed(1)}deg)`}
+              ariaLabel="OKLCH Lightness"
             />
           </div>
-        </div>
 
-        {/* Chroma 滑块 */}
-        <div className="space-y-2">
-          <div className="flex items-center justify-between mb-2">
-            <span className="text-xs font-medium text-cyan-600 dark:text-cyan-400">Chroma</span>
-            <div className="flex items-center gap-2">
-              <span className="text-sm font-mono text-white bg-cyan-600 px-2 py-1 rounded" style={{ fontFamily: 'var(--expub-theme-font-family)' }}>
+          {/* Chroma 滑块 */}
+          <div className="space-y-2">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-medium text-muted-foreground">Chroma</span>
+              <Badge variant="secondary" size="sm" className="font-mono tabular-nums">
                 {oklchValues.c.toFixed(decimalPlaces)}
-              </span>
+              </Badge>
             </div>
-          </div>
-          <div className="relative">
-            <input
-              type="range"
-              min="0"
-              max="0.4"
-              step="0.001"
+            <ColorChannelSlider
+              min={0}
+              max={0.4}
+              step={0.001}
               value={oklchValues.c}
-              onChange={(e) => handleOklchChange('c', parseFloat(e.target.value))}
-              className="slider-rounded slider-chroma w-full h-8 appearance-none cursor-pointer"
-              style={{
-                background: generateSliderBackground('c'),
-              }}
+              onChange={(v) => handleOklchChange('c', v)}
+              trackBackground={generateSliderBackground('c')}
+              thumbColor={`oklch(${oklchValues.l.toFixed(4)} ${oklchValues.c.toFixed(4)} ${oklchValues.h.toFixed(1)}deg)`}
+              ariaLabel="OKLCH Chroma"
             />
           </div>
-        </div>
 
-        {/* Hue 滑块 */}
-        <div className="space-y-2">
-          <div className="flex items-center justify-between mb-2">
-            <span className="text-xs font-medium text-teal-600 dark:text-teal-400">Hue</span>
-            <div className="flex items-center gap-2">
-              <span className="text-sm font-mono text-teal-600 bg-teal-100 dark:bg-teal-900/30 px-2 py-1 rounded" style={{ fontFamily: 'var(--expub-theme-font-family)' }}>
-                {(oklchValues.h / 3.6).toFixed(0)}%
-              </span>
-              <span className="text-sm font-mono text-white bg-teal-600 px-2 py-1 rounded" style={{ fontFamily: 'var(--expub-theme-font-family)' }}>
-                {oklchValues.h.toFixed(decimalPlaces)}°
-              </span>
+          {/* Hue 滑块 */}
+          <div className="space-y-2">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-medium text-muted-foreground">Hue</span>
+              <div className="flex items-center gap-1.5">
+                <Badge variant="outline" size="sm" className="font-mono tabular-nums">
+                  {(oklchValues.h / 3.6).toFixed(0)}%
+                </Badge>
+                <Badge variant="secondary" size="sm" className="font-mono tabular-nums">
+                  {oklchValues.h.toFixed(decimalPlaces)}°
+                </Badge>
+              </div>
             </div>
-          </div>
-          <div className="relative">
-            <input
-              type="range"
-              min="0"
-              max="360"
-              step="1"
+            <ColorChannelSlider
+              min={0}
+              max={360}
+              step={1}
               value={oklchValues.h}
-              onChange={(e) => handleOklchChange('h', parseFloat(e.target.value))}
-              className="slider-rounded slider-hue w-full h-8 appearance-none cursor-pointer"
-              style={{
-                background: generateSliderBackground('h'),
-              }}
+              onChange={(v) => handleOklchChange('h', v)}
+              trackBackground={generateSliderBackground('h')}
+              thumbColor={`oklch(${oklchValues.l.toFixed(4)} ${oklchValues.c.toFixed(4)} ${oklchValues.h.toFixed(1)}deg)`}
+              ariaLabel="OKLCH Hue"
+              ariaValueText={`${oklchValues.h.toFixed(decimalPlaces)}°`}
             />
           </div>
         </div>
-      </div>
 
-      {/* 复制颜色按钮 */}
-      <div className="mt-4">
-        <CopyButton
-          value={
-            isEnableAlpha
-              ? `oklch(${oklchValues.l.toFixed(decimalPlaces)} ${oklchValues.c.toFixed(decimalPlaces)} ${oklchValues.h.toFixed(decimalPlaces)}deg / ${defaultTo(alpha, 1).toFixed(decimalPlaces)})`
-              : `oklch(${oklchValues.l.toFixed(decimalPlaces)} ${oklchValues.c.toFixed(decimalPlaces)} ${oklchValues.h.toFixed(decimalPlaces)}deg)`
-          }
-        >
-          复制OKLCH颜色
-        </CopyButton>
-      </div>
-    </div>
-  );
+        <div className="flex justify-end">
+          <CopyButton
+            value={
+              isEnableAlpha
+                ? `oklch(${oklchValues.l.toFixed(decimalPlaces)} ${oklchValues.c.toFixed(decimalPlaces)} ${oklchValues.h.toFixed(decimalPlaces)}deg / ${defaultTo(alpha, 1).toFixed(decimalPlaces)})`
+                : `oklch(${oklchValues.l.toFixed(decimalPlaces)} ${oklchValues.c.toFixed(decimalPlaces)} ${oklchValues.h.toFixed(decimalPlaces)}deg)`
+            }
+          >
+            复制 OKLCH 颜色
+          </CopyButton>
+        </div>
+      </CardContent>
+    </Card>
+  )
 };
 
 export default OklchSliders;

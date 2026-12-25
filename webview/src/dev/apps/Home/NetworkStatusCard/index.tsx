@@ -34,7 +34,7 @@ const NetworkStatusCard: React.FC = () => {
     <button
       type="button"
       onClick={() => navigate(`/${routerPaths.settings}#network-sources`)}
-      className="flex items-center gap-2 px-4 py-1.5 rounded-full bg-amber-500/10 border border-amber-500/25 text-amber-700 dark:text-amber-400 transition-colors hover:bg-amber-500/20 cursor-pointer"
+      className="flex items-center gap-2 rounded-full border border-warning/30 bg-warning/10 px-4 py-1.5 text-warning-foreground transition-colors hover:bg-warning/18 cursor-pointer"
       title={`${hoverDetail}\n\n点击前往设置处理`}
     >
       <WifiOff className="size-3.5" strokeWidth={2} />

@@ -173,7 +173,7 @@ export function ShapePanel({
     <ScrollArea className="h-full">
       <div className="p-3.5 space-y-3">
         <Tabs value={subTab} onValueChange={(v) => setSubTab(v as ShapeSubTab)}>
-          <TabsList className="w-full grid grid-cols-3 h-8">
+          <TabsList size="sm" className="grid w-full grid-cols-3">
             <TabsTrigger value="gallery" className="text-xs py-1">
               内置形状
             </TabsTrigger>
@@ -212,8 +212,8 @@ export function ShapePanel({
           </TabsContent>
 
           <TabsContent value="text" className="mt-3">
-            <Card className="py-3 gap-3 shadow-none">
-              <CardContent className="px-3 space-y-3">
+            <Card className="shadow-none">
+              <CardContent className="p-3 space-y-3">
                 <div className="space-y-1.5">
                   <Label className="text-xs flex items-center gap-1.5">
                     <Type className="size-3.5 text-muted-foreground" />
@@ -278,8 +278,8 @@ export function ShapePanel({
           </TabsContent>
 
           <TabsContent value="upload" className="mt-3 space-y-3">
-            <Card className="border-dashed border-2 shadow-none py-5 hover:border-primary/60 transition-colors">
-              <CardContent className="px-4 flex flex-col items-center gap-2 text-center">
+            <Card className="border-dashed border-2 shadow-none hover:border-primary/60 transition-colors">
+              <CardContent className="px-4 py-5 flex flex-col items-center gap-2 text-center">
                 <ImagePlus className="size-6 text-primary" />
                 <div className="text-xs font-medium text-foreground">上传本地形状图片</div>
                 <p className="text-[11px] text-muted-foreground leading-relaxed">
@@ -309,12 +309,12 @@ export function ShapePanel({
             </Card>
 
             {isNotNil(customShape) && (
-              <Card className="py-2.5 shadow-none">
-                <CardContent className="px-3 flex items-center gap-3">
+              <Card className="shadow-none">
+                <CardContent className="px-3 py-2.5 flex items-center gap-3">
                   <img
                     src={customShape.href}
                     alt={customShape.label}
-                    className="size-11 object-contain rounded border border-border bg-white shrink-0"
+                    className="size-11 shrink-0 rounded border border-border bg-muted/40 object-contain"
                   />
                   <div className="flex-1 min-w-0">
                     <div className="text-xs font-medium truncate">{customShape.label}</div>

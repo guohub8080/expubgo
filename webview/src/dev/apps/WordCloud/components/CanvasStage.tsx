@@ -20,6 +20,7 @@ import {
 } from 'lucide-react'
 import { defaultTo } from 'es-toolkit/compat'
 import { isNil, isNotNil } from 'es-toolkit/predicate'
+import { Alert } from '@shadcn/components/ui/alert'
 import { Badge } from '@shadcn/components/ui/badge'
 import { Button } from '@shadcn/components/ui/button'
 import { Card } from '@shadcn/components/ui/card'
@@ -31,7 +32,7 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from '@shadcn/components/ui/tooltip'
-import { ExPubColorPicker } from '@dev/components/colorPicker'
+import { ColorPicker } from '@shadcn/components/ui/color-picker.tsx'
 import { mul, rotate, scale as matScale, translate, type Mat } from '../engine/matrix'
 import type { PlacedTag, PlacedTagFrame } from '../engine/engine'
 import type { PlacedOverlayImage } from '../types'
@@ -467,9 +468,12 @@ export function CanvasStage({
 
           {/* 错误提示 */}
           {isNotNil(errorMsg) && (
-            <Card className="absolute top-16 left-1/2 -translate-x-1/2 z-10 max-w-md px-4 py-2 border-destructive/40 bg-destructive/10 text-destructive text-xs shadow-sm">
+            <Alert
+              variant="error"
+              className="absolute top-16 left-1/2 z-10 w-auto max-w-md -translate-x-1/2 px-4 py-2 text-xs text-error-foreground shadow-sm"
+            >
               {errorMsg}
-            </Card>
+            </Alert>
           )}
 
           {/* 词云主作品画板 */}
@@ -479,7 +483,7 @@ export function CanvasStage({
               transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})`,
               backgroundColor: isBgTransparent ? 'transparent' : bg,
               backgroundImage: isBgTransparent
-                ? 'linear-gradient(45deg, #cbd5e1 25%, transparent 25%), linear-gradient(-45deg, #cbd5e1 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #cbd5e1 75%), linear-gradient(-45deg, transparent 75%, #cbd5e1 75%)'
+                ? 'linear-gradient(45deg, color-mix(in oklch, var(--border) 75%, transparent) 25%, transparent 25%), linear-gradient(-45deg, color-mix(in oklch, var(--border) 75%, transparent) 25%, transparent 25%), linear-gradient(45deg, transparent 75%, color-mix(in oklch, var(--border) 75%, transparent) 75%), linear-gradient(-45deg, transparent 75%, color-mix(in oklch, var(--border) 75%, transparent) 75%)'
                 : 'none',
               backgroundSize: isBgTransparent ? '16px 16px' : void 0,
               backgroundPosition: isBgTransparent ? '0 0, 0 8px, 8px -8px, -8px 0' : void 0,
@@ -503,14 +507,17 @@ export function CanvasStage({
           {isNotNil(selectedTag) && (
             <Card
               onPointerDown={(e) => e.stopPropagation()}
-              className="absolute bottom-14 z-20 flex-row items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-card/95 backdrop-blur-md shadow-lg text-xs"
+              className="absolute bottom-14 z-20 flex-row items-center gap-1.5 px-2.5 py-1.5 rounded-full before:rounded-full bg-card/95 backdrop-blur-md shadow-lg text-xs"
             >
               <Badge variant="secondary" className="max-w-28 truncate text-[11px] font-medium">
                 {selectedTag.text}
               </Badge>
-              <Separator className="h-4 w-[1px]" />
+              <Separator
+                orientation="vertical"
+                className="h-4 data-[orientation=vertical]:self-center"
+              />
 
-              <ExPubColorPicker
+              <ColorPicker
                 value={selectedTag.fill}
                 title="当前词语颜色"
                 onChange={(color) =>
@@ -540,23 +547,26 @@ export function CanvasStage({
                   )
                 }
               >
-                <TabsList className="h-7 p-0.5">
-                  <TabsTrigger value="none" className="text-[11px] px-2 py-0.5">
+                <TabsList size="xs">
+                  <TabsTrigger value="none" className="px-2 text-[11px]">
                     无框
                   </TabsTrigger>
-                  <TabsTrigger value="solid" className="text-[11px] px-2 py-0.5">
+                  <TabsTrigger value="solid" className="px-2 text-[11px]">
                     纯色
                   </TabsTrigger>
-                  <TabsTrigger value="tian" className="text-[11px] px-2 py-0.5">
+                  <TabsTrigger value="tian" className="px-2 text-[11px]">
                     田
                   </TabsTrigger>
-                  <TabsTrigger value="mi" className="text-[11px] px-2 py-0.5">
+                  <TabsTrigger value="mi" className="px-2 text-[11px]">
                     米
                   </TabsTrigger>
                 </TabsList>
               </Tabs>
 
-              <Separator className="h-4 w-[1px]" />
+              <Separator
+                orientation="vertical"
+                className="h-4 data-[orientation=vertical]:self-center"
+              />
 
               <Tooltip>
                 <TooltipTrigger asChild>
@@ -674,7 +684,7 @@ export function CanvasStage({
                     type="button"
                     variant="ghost"
                     size="icon-xs"
-                    className="text-muted-foreground hover:text-destructive hover:bg-destructive/15"
+                    className="text-muted-foreground hover:text-error-foreground hover:bg-destructive/12"
                     onClick={onDeleteSelected}
                   >
                     <Trash2 className="size-3.5" />
@@ -689,12 +699,15 @@ export function CanvasStage({
           {isNotNil(selectedImg) && (
             <Card
               onPointerDown={(e) => e.stopPropagation()}
-              className="absolute bottom-14 z-20 flex-row items-center gap-1.5 px-3 py-1.5 rounded-full bg-card/95 backdrop-blur-md shadow-lg text-xs"
+              className="absolute bottom-14 z-20 flex-row items-center gap-1.5 px-3 py-1.5 rounded-full before:rounded-full bg-card/95 backdrop-blur-md shadow-lg text-xs"
             >
               <Badge variant="secondary" className="text-[11px]">
                 已选中插图
               </Badge>
-              <Separator className="h-4 w-[1px]" />
+              <Separator
+                orientation="vertical"
+                className="h-4 data-[orientation=vertical]:self-center"
+              />
               <Button
                 type="button"
                 variant="ghost"
@@ -762,11 +775,14 @@ export function CanvasStage({
         {/* 左下角统计与快捷键提示（随面板收起/展开平滑避让，永不被遮挡） */}
         <Card
           onPointerDown={(e) => e.stopPropagation()}
-          className="absolute bottom-3 z-10 flex-row items-center gap-2 px-3 py-1.5 rounded-full bg-card/90 backdrop-blur-md text-[11px] text-muted-foreground shadow-xs transition-[left] duration-200 ease-out"
+          className="absolute bottom-3 z-10 flex-row items-center gap-2 px-3 py-1.5 rounded-full before:rounded-full bg-card/90 backdrop-blur-md text-[11px] text-muted-foreground shadow-xs transition-[left] duration-200 ease-out"
           style={{ left: leftInsetPx > 0 ? leftInsetPx + 24 : 12 }}
         >
           <span className="text-foreground font-medium tabular-nums">{statsText}</span>
-          <Separator className="hidden 2xl:block h-3.5 w-[1px]" />
+          <Separator
+            orientation="vertical"
+            className="hidden 2xl:block h-3.5 data-[orientation=vertical]:self-center"
+          />
           <span className="hidden 2xl:inline">
             [ 显隐面板 · 点词拖拽 · Alt+滚轮缩放 · R 旋转 · Ctrl+Z 撤销
           </span>
@@ -775,7 +791,7 @@ export function CanvasStage({
         {/* 右下角视口缩放控制条 */}
         <Card
           onPointerDown={(e) => e.stopPropagation()}
-          className="absolute bottom-3 right-3 z-10 flex-row items-center gap-1 p-1 rounded-full bg-card/90 backdrop-blur-md shadow-xs"
+          className="absolute bottom-3 right-3 z-10 flex-row items-center gap-1 p-1 rounded-full before:rounded-full bg-card/90 backdrop-blur-md shadow-xs"
         >
           <Tooltip>
             <TooltipTrigger asChild>

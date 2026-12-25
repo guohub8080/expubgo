@@ -1,14 +1,14 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from "@shadcn/components/ui/card.tsx";
 import { Button } from "@shadcn/components/ui/button.tsx";
 import { Popover, PopoverContent, PopoverTrigger } from "@shadcn/components/ui/popover.tsx";
+import { SegmentedControl, SegmentedControlItem } from "@shadcn/components/ui/segmented-control.tsx";
 import { Upload, Trash2, Maximize2, Type, Code, Copy } from "lucide-react";
 import { Prism as SyntaxHighlighter } from 'react-syntax-highlighter';
 import { vscDarkPlus } from 'react-syntax-highlighter/dist/esm/styles/prism';
-import { cn } from "@shadcn/lib/utils.ts";
 import { useClassToInlineStore } from "@apps/ClassToInline/store/useClassToInlineStore";
 import { formatXmlWithAttributeBreaks } from "@apps/SvgReactConverter/utils/formatCode";
-import { toast } from 'react-hot-toast';
+import { toast } from '@shadcn/lib/toast';
 
 interface HtmlInputCardProps {
   onOpenFullscreen: (title: string, content: string, language: 'xml' | 'jsx') => void;
@@ -19,6 +19,7 @@ const HtmlInputCard: React.FC<HtmlInputCardProps> = ({ onOpenFullscreen }) => {
   const [isHighlight, setIsHighlight] = useState<boolean>(false);
   const [isShowClearConfirm, setIsShowClearConfirm] = useState<boolean>(false);
   const [formattedCode, setFormattedCode] = useState<string>('');
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   // 格式化代码
   useEffect(() => {
@@ -62,64 +63,55 @@ const HtmlInputCard: React.FC<HtmlInputCardProps> = ({ onOpenFullscreen }) => {
   };
 
   return (
-    <Card className="h-full flex flex-col gap-0 pt-2 pb-0 overflow-hidden">
-      <CardHeader className="gap-0 border-b h-11 flex items-center">
+    <Card className="flex h-full flex-col gap-0 overflow-hidden py-0">
+      <CardHeader className="flex h-11 shrink-0 items-center gap-0 border-b px-3.5 py-0">
         <CardTitle className="text-base flex items-center justify-between w-full">
           <span>HTML 输入</span>
 
-          {/* 中间：代码/文本切换tab */}
-          <div className="flex items-center gap-1 bg-muted/30 rounded-lg p-1">
-            <Button
-              variant={!isHighlight ? "default" : "ghost"}
-              size="sm"
+          {/* 中间：代码/文本切换 */}
+          <SegmentedControl size="xs">
+            <SegmentedControlItem
+              active={!isHighlight}
               onClick={() => setIsHighlight(false)}
-              className={cn(
-                "h-6 w-6 p-0",
-                !isHighlight ? "bg-primary text-primary-foreground hover:bg-primary/90" : "hover:bg-muted"
-              )}
               title="文本模式"
+              className="px-1.5"
             >
-              <Type className="w-3.5 h-3.5" />
-            </Button>
-            <Button
-              variant={isHighlight ? "default" : "ghost"}
-              size="sm"
+              <Type className="size-3.5" />
+            </SegmentedControlItem>
+            <SegmentedControlItem
+              active={isHighlight}
               onClick={() => setIsHighlight(true)}
-              className={cn(
-                "h-6 w-6 p-0",
-                isHighlight ? "bg-primary text-primary-foreground hover:bg-primary/90" : "hover:bg-muted"
-              )}
               title="代码模式"
+              className="px-1.5"
             >
-              <Code className="w-3.5 h-3.5" />
-            </Button>
-          </div>
+              <Code className="size-3.5" />
+            </SegmentedControlItem>
+          </SegmentedControl>
 
           <div className="flex items-center gap-1">
             {/* 复制按钮 */}
             {htmlInput && (
               <Button
                 variant="ghost"
-                size="sm"
+                size="icon-xs"
                 onClick={handleCopy}
-                className="h-6 w-6 p-0"
-                title="复制HTML"
+                title="复制 HTML"
               >
-                <Copy className="w-3 h-3" />
+                <Copy className="size-3.5" />
               </Button>
             )}
 
             {/* 文件上传 */}
             <Button
               variant="ghost"
-              size="sm"
-              onClick={() => document.getElementById('html-file-input')?.click()}
-              className="h-6 w-6 p-0"
+              size="icon-xs"
+              onClick={() => fileInputRef.current?.click()}
+              title="上传 HTML 文件"
             >
-              <Upload className="w-3 h-3" />
+              <Upload className="size-3.5" />
             </Button>
             <input
-              id="html-file-input"
+              ref={fileInputRef}
               type="file"
               accept=".html,.htm"
               onChange={handleFileUpload}
@@ -132,15 +124,15 @@ const HtmlInputCard: React.FC<HtmlInputCardProps> = ({ onOpenFullscreen }) => {
                 <PopoverTrigger asChild>
                   <Button
                     variant="ghost"
-                    size="sm"
-                    className="h-6 w-6 p-0"
+                    size="icon-xs"
                     onMouseEnter={() => setIsShowClearConfirm(true)}
+                    title="清空内容"
                   >
-                    <Trash2 className="w-3 h-3" />
+                    <Trash2 className="size-3.5" />
                   </Button>
                 </PopoverTrigger>
                 <PopoverContent className="w-auto p-2" align="end">
-                  <Button size="sm" variant="destructive" onClick={handleClearInput}>
+                  <Button size="xs" variant="destructive" onClick={handleClearInput}>
                     清空内容
                   </Button>
                 </PopoverContent>
@@ -151,12 +143,11 @@ const HtmlInputCard: React.FC<HtmlInputCardProps> = ({ onOpenFullscreen }) => {
             {htmlInput && (
               <Button
                 variant="ghost"
-                size="sm"
+                size="icon-xs"
                 onClick={() => onOpenFullscreen('HTML 输入', htmlInput, 'xml')}
-                className="h-6 w-6 p-0"
                 title="全屏查看"
               >
-                <Maximize2 className="w-3 h-3" />
+                <Maximize2 className="size-3.5" />
               </Button>
             )}
           </div>

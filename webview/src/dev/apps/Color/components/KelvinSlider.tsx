@@ -1,7 +1,9 @@
-import * as React from 'react';
-import { defaultTo } from 'es-toolkit/compat';
-import { parseHexColor, toHex } from '../utils/color';
-import '../styles/sliders.css';
+import * as React from 'react'
+import { defaultTo } from 'es-toolkit/compat'
+import { ColorChannelSlider } from '@shadcn/components/ui/color-canvas.tsx'
+import { Badge } from '@shadcn/components/ui/badge.tsx'
+import { Card, CardContent, CardHeader, CardTitle } from '@shadcn/components/ui/card.tsx'
+import { parseHexColor, toHex } from '../utils/color'
 
 interface KelvinSliderProps {
   /**
@@ -161,43 +163,39 @@ export const KelvinSlider: React.FC<KelvinSliderProps> = ({ hex, onColorChange, 
     return `linear-gradient(to right, ${colors.join(', ')})`;
   };
 
-  return (
-    <div className="color-picker-card rounded-xl border bg-card p-4 flex flex-col">
-      <h3 className="text-base font-semibold text-foreground mb-2">色温滑块</h3>
+  const currentKelvinRgb = kelvinToRgb(kelvinValue);
 
-      <div className="flex-1 flex flex-col justify-center">
-        <div className="space-y-3">
-          <div className="space-y-2">
-        <div className="flex items-center justify-between mb-2">
-          <span className="text-xs font-medium text-orange-600 dark:text-orange-400">色温 (Kelvin)</span>
-          <div className="flex items-center gap-2">
-            <span className="text-xs font-mono text-orange-600 bg-orange-100 dark:bg-orange-900/30 px-2 py-1 rounded" style={{ fontFamily: 'var(--expub-theme-font-family)' }}>
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>色温滑块</CardTitle>
+      </CardHeader>
+      <CardContent className="flex flex-1 flex-col justify-center gap-2.5">
+        <div className="flex items-center justify-between">
+          <span className="text-xs font-medium text-muted-foreground">色温 (Kelvin)</span>
+          <div className="flex items-center gap-1.5">
+            <Badge variant="outline" size="sm">
               {kelvinValue < 4000 ? '暖光' : kelvinValue < 6500 ? '中性' : '冷光'}
-            </span>
-            <span className="text-xs font-mono text-white bg-orange-600 px-2 py-1 rounded" style={{ fontFamily: 'var(--expub-theme-font-family)' }}>
+            </Badge>
+            <Badge variant="secondary" size="sm" className="font-mono tabular-nums">
               {kelvinValue}K
-            </span>
+            </Badge>
           </div>
         </div>
-        <div className="relative">
-          <input
-            type="range"
-            min="1000"
-            max="10000"
-            step="100"
-            value={kelvinValue}
-            onChange={(e) => handleKelvinChange(parseInt(e.target.value))}
-            className="slider-rounded slider-orange w-full h-8 appearance-none cursor-pointer"
-            style={{
-              background: generateKelvinBackground(),
-            }}
-          />
-        </div>
-          </div>
-        </div>
-      </div>
-    </div>
-  );
+        <ColorChannelSlider
+          min={1000}
+          max={10000}
+          step={100}
+          value={kelvinValue}
+          onChange={handleKelvinChange}
+          trackBackground={generateKelvinBackground()}
+          thumbColor={`rgb(${currentKelvinRgb.r}, ${currentKelvinRgb.g}, ${currentKelvinRgb.b})`}
+          ariaLabel="色温 Kelvin"
+          ariaValueText={`${kelvinValue}K`}
+        />
+      </CardContent>
+    </Card>
+  )
 };
 
 export default KelvinSlider;

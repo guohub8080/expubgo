@@ -1,6 +1,11 @@
-import * as React from 'react';
-import toast from 'react-hot-toast';
-import { rgbaToOklch, formatOklch } from '../utils/color';
+import * as React from 'react'
+import { SegmentedControl, SegmentedControlItem } from '@shadcn/components/ui/segmented-control.tsx'
+import { toast } from '@shadcn/lib/toast'
+import {
+  formatPaletteColor,
+  PALETTE_FORMAT_OPTIONS,
+  type PaletteColorFormat,
+} from '../utils/formatPaletteColor'
 
 interface GoogleColorProps {
   onColorChange: (hex: string) => void;
@@ -238,143 +243,80 @@ const materialColors = {
   },
 };
 
-type FormatType = 'hex' | 'hashHex' | 'rgb' | 'hsl' | 'oklch';
-
 export const GoogleColor: React.FC<GoogleColorProps> = ({ onColorChange }) => {
-  const [format, setFormat] = React.useState<FormatType>('hashHex');
+  const [format, setFormat] = React.useState<PaletteColorFormat>('hashHex')
 
   const copyToClipboard = async (color: string, hex: string) => {
     // 先同步主颜色选择器，不受剪贴板权限失败阻断
     if (hex.startsWith('#')) {
-      const hexWithoutHash = hex.replace('#', '');
-      onColorChange(hexWithoutHash + 'ff');
+      const hexWithoutHash = hex.replace('#', '')
+      onColorChange(`${hexWithoutHash}ff`)
     }
     try {
-      await navigator.clipboard.writeText(color);
-      toast.success(`已复制 ${color}`);
+      await navigator.clipboard.writeText(color)
+      toast.success(`已复制 ${color}`)
     } catch {
-      toast.error('复制失败（已同步主选色器）');
+      toast.error('复制失败（已同步主选色器）')
     }
-  };
-
-  const formatColor = (hex: string, formatType: FormatType): string => {
-    switch (formatType) {
-      case 'hex':
-        return hex.replace('#', '');
-      case 'hashHex':
-        return hex;
-      case 'rgb': {
-        const r = parseInt(hex.slice(1, 3), 16);
-        const g = parseInt(hex.slice(3, 5), 16);
-        const b = parseInt(hex.slice(5, 7), 16);
-        return `rgb(${r}, ${g}, ${b})`;
-      }
-      case 'hsl': {
-        const r = parseInt(hex.slice(1, 3), 16) / 255;
-        const g = parseInt(hex.slice(3, 5), 16) / 255;
-        const b = parseInt(hex.slice(5, 7), 16) / 255;
-
-        const max = Math.max(r, g, b);
-        const min = Math.min(r, g, b);
-        let h = 0, s = 0; const l = (max + min) / 2;
-
-        if (max !== min) {
-          const d = max - min;
-          s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
-
-          switch (max) {
-            case r: h = ((g - b) / d + (g < b ? 6 : 0)) / 6; break;
-            case g: h = ((b - r) / d + 2) / 6; break;
-            case b: h = ((r - g) / d + 4) / 6; break;
-          }
-        }
-
-        return `hsl(${Math.round(h * 360)}, ${Math.round(s * 100)}%, ${Math.round(l * 100)}%)`;
-      }
-      case 'oklch': {
-        const r = parseInt(hex.slice(1, 3), 16);
-        const g = parseInt(hex.slice(3, 5), 16);
-        const b = parseInt(hex.slice(5, 7), 16);
-        const rgba = { r, g, b, a: 255 };
-        const oklch = rgbaToOklch(rgba);
-        return formatOklch(oklch);
-      }
-      default:
-        return hex;
-    }
-  };
+  }
 
   return (
-    <div className="space-y-8 max-w-5xl mx-auto">
+    <div className="mx-auto w-full max-w-5xl space-y-6">
       {/* 格式选择器 */}
       <div className="flex items-center justify-center gap-3">
-        <span className="text-sm font-medium text-muted-foreground">格式</span>
-        <div className="inline-flex items-center rounded-full border bg-background p-0.5">
-          {(['hex', 'hashHex', 'rgb', 'hsl', 'oklch'] as FormatType[]).map((formatType) => {
-            const labels = {
-              'hex': 'HEX',
-              'hashHex': '#HEX',
-              'rgb': 'RGB',
-              'hsl': 'HSL',
-              'oklch': 'OKLCH'
-            };
-            return (
-              <button
-                key={formatType}
-                onClick={() => setFormat(formatType)}
-                className={`rounded-full px-3.5 py-1.5 text-xs font-medium transition-all duration-200 ${
-                  format === formatType
-                    ? 'bg-primary text-primary-foreground shadow-sm'
-                    : 'text-muted-foreground hover:text-foreground'
-                }`}
-              >
-                {labels[formatType]}
-              </button>
-            );
-          })}
-        </div>
+        <span className="text-xs font-medium text-muted-foreground">格式</span>
+        <SegmentedControl size="sm" aria-label="复制颜色格式">
+          {PALETTE_FORMAT_OPTIONS.map((opt) => (
+            <SegmentedControlItem
+              key={opt.value}
+              active={format === opt.value}
+              onClick={() => setFormat(opt.value)}
+            >
+              {opt.label}
+            </SegmentedControlItem>
+          ))}
+        </SegmentedControl>
       </div>
 
       {/* 颜色色条列表 */}
       <div className="space-y-4">
         {Object.entries(materialColors).map(([colorName, colorShades]) => (
-          <div key={colorName} className="group flex flex-col sm:flex-row sm:items-center gap-1.5 sm:gap-4">
+          <div key={colorName} className="group flex flex-col gap-1.5 sm:flex-row sm:items-center sm:gap-4">
             {/* 颜色名称 */}
-            <div className="sm:w-24 sm:text-right shrink-0">
+            <div className="shrink-0 sm:w-24 sm:text-right">
               <span className="text-sm font-semibold text-foreground">{colorName}</span>
             </div>
             {/* 色条 */}
-            <div className="w-full sm:flex-1 grid grid-cols-5 sm:flex sm:flex-nowrap rounded-xl overflow-visible cursor-pointer">
+            <div className="grid w-full grid-cols-5 overflow-visible rounded-xl sm:flex sm:flex-1 sm:flex-nowrap">
               {Object.entries(colorShades).map(([shade, hex], index, arr) => {
-                const formattedColor = formatColor(hex, format);
-                const isFirst = index === 0;
-                const isLast = index === arr.length - 1;
+                const formattedColor = formatPaletteColor(hex, format)
+                const isFirst = index === 0
+                const isLast = index === arr.length - 1
                 return (
-                  <div
+                  <button
                     key={shade}
-                    className="h-8 sm:h-10 sm:flex-1 relative group/color"
+                    type="button"
+                    className="group/color relative h-8 cursor-pointer border-0 p-0 focus-visible:z-20 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none sm:h-10 sm:flex-1"
                     style={{ backgroundColor: hex }}
-                    onClick={() => copyToClipboard(formattedColor, hex)}
+                    onClick={() => void copyToClipboard(formattedColor, hex)}
                     title={`${colorName} ${shade}: ${formattedColor}`}
+                    aria-label={`复制 ${colorName} ${shade} ${formattedColor}`}
                   >
-                    {/* 第一个色块带左边圆角 */}
-                    {isFirst && <div className="absolute inset-y-0 left-0 w-2 rounded-l-xl pointer-events-none" style={{ backgroundColor: hex }} />}
-                    {/* 最后一个色块带右边圆角 */}
-                    {isLast && <div className="absolute inset-y-0 right-0 w-2 rounded-r-xl pointer-events-none" style={{ backgroundColor: hex }} />}
-                    {/* 悬停放大效果 */}
-                    <div
-                      className="absolute inset-0 transition-transform duration-200 ease-out group-hover/color:scale-125 group-hover/color:z-10 cursor-pointer"
+                    {isFirst && <span className="pointer-events-none absolute inset-y-0 left-0 w-2 rounded-l-xl" style={{ backgroundColor: hex }} />}
+                    {isLast && <span className="pointer-events-none absolute inset-y-0 right-0 w-2 rounded-r-xl" style={{ backgroundColor: hex }} />}
+                    <span
+                      className="absolute inset-0 flex items-center justify-center transition-transform duration-200 ease-out group-hover/color:z-10 group-hover/color:scale-125"
                       style={{ backgroundColor: hex }}
                     >
-                      {/* 悬停显示色阶标签 */}
-                      <span className="absolute inset-0 flex items-center justify-center text-xs sm:text-sm font-bold opacity-0 group-hover/color:opacity-100 transition-opacity duration-200"
-                        style={{ color: parseInt(shade) >= 400 ? 'rgba(255,255,255,0.95)' : 'rgba(0,0,0,0.7)' }}
+                      <span
+                        className="text-xs font-bold opacity-0 transition-opacity duration-200 group-hover/color:opacity-100 sm:text-sm"
+                        style={{ color: Number.parseInt(shade, 10) >= 400 ? 'rgba(255,255,255,0.95)' : 'rgba(0,0,0,0.7)' }}
                       >
                         {shade}
                       </span>
-                    </div>
-                  </div>
-                );
+                    </span>
+                  </button>
+                )
               })}
             </div>
           </div>
@@ -382,9 +324,9 @@ export const GoogleColor: React.FC<GoogleColorProps> = ({ onColorChange }) => {
       </div>
 
       {/* 提示 */}
-      <div className="text-center text-xs text-muted-foreground/60 pt-4">
+      <div className="pt-2 text-center text-xs text-muted-foreground">
         点击色块复制到剪贴板，并同步更新「颜色信息」主选色器
       </div>
     </div>
-  );
-};
+  )
+}

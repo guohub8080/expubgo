@@ -50,8 +50,8 @@ export function ImagePanel({ images, onAddImage, onRemoveImage }: ImagePanelProp
   return (
     <ScrollArea className="h-full">
       <div className="p-3.5 space-y-4">
-        <Card className="border-dashed border-2 shadow-none py-5 hover:border-primary/60 transition-colors">
-          <CardContent className="px-4 flex flex-col items-center gap-2 text-center">
+        <Card className="border-dashed border-2 shadow-none hover:border-primary/60 transition-colors">
+          <CardContent className="px-4 py-5 flex flex-col items-center gap-2 text-center">
             <ImagePlus className="size-6 text-primary" />
             <div className="text-xs font-medium text-foreground">添加画布叠加插图</div>
             <p className="text-[11px] text-muted-foreground leading-relaxed">
@@ -102,13 +102,13 @@ export function ImagePanel({ images, onAddImage, onRemoveImage }: ImagePanelProp
             </div>
             <div className="space-y-2">
               {images.map((item) => (
-                <Card key={item.id} className="py-2 shadow-none">
-                  <CardContent className="px-2.5 flex items-center gap-2.5">
+                <Card key={item.id} className="shadow-none">
+                  <CardContent className="px-2.5 py-2 flex items-center gap-2.5">
                     <div
                       className="size-12 rounded border border-border flex items-center justify-center shrink-0 overflow-hidden"
                       style={{
                         backgroundImage:
-                          'linear-gradient(45deg, #e5e7eb 25%, transparent 25%), linear-gradient(-45deg, #e5e7eb 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #e5e7eb 75%), linear-gradient(-45deg, transparent 75%, #e5e7eb 75%)',
+                          'linear-gradient(45deg, color-mix(in oklch, var(--border) 75%, transparent) 25%, transparent 25%), linear-gradient(-45deg, color-mix(in oklch, var(--border) 75%, transparent) 25%, transparent 25%), linear-gradient(45deg, transparent 75%, color-mix(in oklch, var(--border) 75%, transparent) 75%), linear-gradient(-45deg, transparent 75%, color-mix(in oklch, var(--border) 75%, transparent) 75%)',
                         backgroundSize: '10px 10px',
                         backgroundPosition: '0 0, 0 5px, 5px -5px, -5px 0',
                       }}
@@ -130,7 +130,7 @@ export function ImagePanel({ images, onAddImage, onRemoveImage }: ImagePanelProp
                       variant="ghost"
                       size="icon-sm"
                       onClick={() => onRemoveImage(item.id)}
-                      className="text-muted-foreground hover:text-destructive hover:bg-destructive/10"
+                      className="text-muted-foreground hover:text-error-foreground hover:bg-destructive/10"
                       title="移除此插图"
                     >
                       <Trash2 className="size-4" />

@@ -49,8 +49,8 @@ const CodeEditorCard: React.FC<CodeEditorCardProps> = ({
     }
   }, [isHighlight, value, language]);
   return (
-    <Card className="h-full flex flex-col gap-0 pt-2 pb-0 overflow-hidden">
-      <CardHeader className="gap-0 border-b h-14 flex items-center">
+    <Card className="flex h-full flex-col gap-0 overflow-hidden py-0">
+      <CardHeader className="flex h-12 shrink-0 items-center gap-0 border-b px-3.5 py-0">
         <CardTitle className="text-base flex items-center justify-between w-full">
           <div className="flex items-center gap-2">
             {/* 左侧工具栏按钮 */}
@@ -62,14 +62,12 @@ const CodeEditorCard: React.FC<CodeEditorCardProps> = ({
             {isShowToggle && onToggleHighlight && (
               <Button
                 variant="ghost"
-                size="sm"
+                size="icon-xs"
                 onClick={onToggleHighlight}
-                className={cn(
-                  "h-6 w-6 p-0",
-                  isHighlight ? "bg-muted" : ""
-                )}
+                className={cn(isHighlight ? "bg-muted" : "")}
+                title="切换语法高亮"
               >
-                <Code className="w-3 h-3" />
+                <Code className="size-3.5" />
               </Button>
             )}
 

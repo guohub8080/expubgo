@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from "@shadcn/components/ui/card.tsx";
 import { Button } from "@shadcn/components/ui/button.tsx";
 import { Eye, Maximize2 } from "lucide-react";
@@ -37,44 +37,44 @@ const PreviewCard: React.FC<PreviewCardProps> = ({ onOpenFullscreen }) => {
     }
   }, [iframeRef, htmlInput, cssInput]);
 
-  const combinedContent = htmlInput && cssInput ? (
+  const hasContent = Boolean(htmlInput && cssInput);
+  const combinedContent = hasContent ? (
     <iframe
       ref={setIframeRef}
       title="preview"
-      className="w-full h-full border-0"
+      className="h-full w-full border-0 bg-white"
       sandbox="allow-same-origin"
     />
   ) : (
-    <div className="flex items-center justify-center h-full text-muted-foreground text-sm">
+    <div className="flex h-full items-center justify-center text-sm text-muted-foreground">
       <p>预览将显示在这里...</p>
     </div>
   );
 
   return (
-    <Card className="h-full flex flex-col gap-0 pt-2 pb-0 overflow-hidden">
-      <CardHeader className="gap-0 border-b h-11 flex items-center">
-        <CardTitle className="text-base flex items-center justify-between w-full">
+    <Card className="flex h-full flex-col gap-0 overflow-hidden py-0">
+      <CardHeader className="flex h-11 shrink-0 items-center gap-0 border-b px-3.5 py-0">
+        <CardTitle className="flex w-full items-center justify-between text-base">
           <span className="flex items-center gap-2">
-            <Eye className="w-4 h-4" />
+            <Eye className="size-4" />
             预览
           </span>
 
           {/* 全屏预览按钮 */}
-          {htmlInput && cssInput && (
+          {hasContent && (
             <Button
               variant="ghost"
-              size="sm"
+              size="icon-xs"
               onClick={onOpenFullscreen}
-              className="h-6 w-6 p-0"
               title="全屏预览"
             >
-              <Maximize2 className="w-3 h-3" />
+              <Maximize2 className="size-3.5" />
             </Button>
           )}
         </CardTitle>
       </CardHeader>
-      <CardContent className="flex-1 p-0 overflow-hidden bg-white">
-        <div className="w-full h-full overflow-auto">
+      <CardContent className="flex-1 overflow-hidden p-0">
+        <div className="h-full w-full overflow-auto">
           {combinedContent}
         </div>
       </CardContent>

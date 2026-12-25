@@ -1,8 +1,10 @@
-import * as React from 'react';
-import { defaultTo } from 'es-toolkit/compat';
-import { parseHexColor, toHex } from '../utils/color';
-import { CopyButton } from './CopyButton';
-import '../styles/sliders.css';
+import * as React from 'react'
+import { defaultTo } from 'es-toolkit/compat'
+import { ColorChannelSlider } from '@shadcn/components/ui/color-canvas.tsx'
+import { Badge } from '@shadcn/components/ui/badge.tsx'
+import { Card, CardContent, CardHeader, CardTitle } from '@shadcn/components/ui/card.tsx'
+import { parseHexColor, toHex } from '../utils/color'
+import { CopyButton } from './CopyButton'
 
 interface RgbSlidersProps {
   /**
@@ -27,7 +29,7 @@ interface RgbSlidersProps {
   alpha?: number;
 }
 
-export const RgbSliders: React.FC<RgbSlidersProps> = ({ hex, onColorChange, isEnableAlpha = false, onAlphaChange, alpha = 1 }) => {
+export const RgbSliders: React.FC<RgbSlidersProps> = ({ hex, onColorChange, isEnableAlpha = false, alpha = 1 }) => {
   const [rgbValues, setRgbValues] = React.useState({ r: 255, g: 0, b: 0 });
 
   // 当外部颜色变化时，更新RGB滑块值
@@ -75,109 +77,102 @@ export const RgbSliders: React.FC<RgbSlidersProps> = ({ hex, onColorChange, isEn
   };
 
   return (
-    <div className="color-picker-card rounded-xl border bg-card p-4">
-      <h3 className="text-base font-semibold text-foreground mb-3">RGB 滑块</h3>
-
-      <div className="space-y-6">
-        {/* Red 滑块 */}
-        <div className="space-y-2">
-          <div className="flex items-center justify-between mb-2">
-            <span className="text-xs font-medium text-red-600 dark:text-red-400">Red</span>
-            <div className="flex items-center gap-2">
-              <span className="text-sm font-mono text-red-600 bg-red-100 dark:bg-red-900/30 px-2 py-1 rounded" style={{ fontFamily: 'var(--expub-theme-font-family)' }}>
-                HEX: {rgbValues.r.toString(16).padStart(2, '0').toUpperCase()}
-              </span>
-              <span className="text-sm font-mono text-white bg-red-600 px-2 py-1 rounded" style={{ fontFamily: 'var(--expub-theme-font-family)' }}>
-                {rgbValues.r}
-              </span>
+    <Card>
+      <CardHeader>
+        <CardTitle>RGB 滑块</CardTitle>
+      </CardHeader>
+      <CardContent className="flex flex-1 flex-col justify-between gap-4">
+        <div className="space-y-5">
+          {/* Red 滑块 */}
+          <div className="space-y-2">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-medium text-error-foreground">Red</span>
+              <div className="flex items-center gap-1.5">
+                <Badge variant="outline" size="sm" className="font-mono tabular-nums">
+                  HEX {rgbValues.r.toString(16).padStart(2, '0').toUpperCase()}
+                </Badge>
+                <Badge variant="secondary" size="sm" className="font-mono tabular-nums">
+                  {rgbValues.r}
+                </Badge>
+              </div>
             </div>
-          </div>
-          <div className="relative">
-            <input
-              type="range"
-              min="0"
-              max="255"
+            <ColorChannelSlider
+              min={0}
+              max={255}
+              step={1}
               value={rgbValues.r}
-              onChange={(e) => handleRgbChange('r', parseInt(e.target.value))}
-              className="slider-rounded slider-red w-full h-8 appearance-none cursor-pointer"
-              style={{
-                background: generateSliderBackground('r'),
-              }}
+              onChange={(v) => handleRgbChange('r', v)}
+              trackBackground={generateSliderBackground('r')}
+              thumbColor={`rgb(${rgbValues.r}, ${rgbValues.g}, ${rgbValues.b})`}
+              ariaLabel="Red 通道"
             />
           </div>
-        </div>
 
-        {/* Green 滑块 */}
-        <div className="space-y-2">
-          <div className="flex items-center justify-between mb-2">
-            <span className="text-xs font-medium text-green-600 dark:text-green-400">Green</span>
-            <div className="flex items-center gap-2">
-              <span className="text-sm font-mono text-green-600 bg-green-100 dark:bg-green-900/30 px-2 py-1 rounded" style={{ fontFamily: 'var(--expub-theme-font-family)' }}>
-                HEX: {rgbValues.g.toString(16).padStart(2, '0').toUpperCase()}
-              </span>
-              <span className="text-sm font-mono text-white bg-green-600 px-2 py-1 rounded" style={{ fontFamily: 'var(--expub-theme-font-family)' }}>
-                {rgbValues.g}
-              </span>
+          {/* Green 滑块 */}
+          <div className="space-y-2">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-medium text-success-foreground">Green</span>
+              <div className="flex items-center gap-1.5">
+                <Badge variant="outline" size="sm" className="font-mono tabular-nums">
+                  HEX {rgbValues.g.toString(16).padStart(2, '0').toUpperCase()}
+                </Badge>
+                <Badge variant="secondary" size="sm" className="font-mono tabular-nums">
+                  {rgbValues.g}
+                </Badge>
+              </div>
             </div>
-          </div>
-          <div className="relative">
-            <input
-              type="range"
-              min="0"
-              max="255"
+            <ColorChannelSlider
+              min={0}
+              max={255}
+              step={1}
               value={rgbValues.g}
-              onChange={(e) => handleRgbChange('g', parseInt(e.target.value))}
-              className="slider-rounded slider-green w-full h-8 appearance-none cursor-pointer"
-              style={{
-                background: generateSliderBackground('g'),
-              }}
+              onChange={(v) => handleRgbChange('g', v)}
+              trackBackground={generateSliderBackground('g')}
+              thumbColor={`rgb(${rgbValues.r}, ${rgbValues.g}, ${rgbValues.b})`}
+              ariaLabel="Green 通道"
             />
           </div>
-        </div>
 
-        {/* Blue 滑块 */}
-        <div className="space-y-2">
-          <div className="flex items-center justify-between mb-2">
-            <span className="text-xs font-medium text-blue-600 dark:text-blue-400">Blue</span>
-            <div className="flex items-center gap-2">
-              <span className="text-sm font-mono text-blue-600 bg-blue-100 dark:bg-blue-900/30 px-2 py-1 rounded" style={{ fontFamily: 'var(--expub-theme-font-family)' }}>
-                HEX: {rgbValues.b.toString(16).padStart(2, '0').toUpperCase()}
-              </span>
-              <span className="text-sm font-mono text-white bg-blue-600 px-2 py-1 rounded" style={{ fontFamily: 'var(--expub-theme-font-family)' }}>
-                {rgbValues.b}
-              </span>
+          {/* Blue 滑块 */}
+          <div className="space-y-2">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-medium text-info-foreground">Blue</span>
+              <div className="flex items-center gap-1.5">
+                <Badge variant="outline" size="sm" className="font-mono tabular-nums">
+                  HEX {rgbValues.b.toString(16).padStart(2, '0').toUpperCase()}
+                </Badge>
+                <Badge variant="secondary" size="sm" className="font-mono tabular-nums">
+                  {rgbValues.b}
+                </Badge>
+              </div>
             </div>
-          </div>
-          <div className="relative">
-            <input
-              type="range"
-              min="0"
-              max="255"
+            <ColorChannelSlider
+              min={0}
+              max={255}
+              step={1}
               value={rgbValues.b}
-              onChange={(e) => handleRgbChange('b', parseInt(e.target.value))}
-              className="slider-rounded slider-blue w-full h-8 appearance-none cursor-pointer"
-              style={{
-                background: generateSliderBackground('b'),
-              }}
+              onChange={(v) => handleRgbChange('b', v)}
+              trackBackground={generateSliderBackground('b')}
+              thumbColor={`rgb(${rgbValues.r}, ${rgbValues.g}, ${rgbValues.b})`}
+              ariaLabel="Blue 通道"
             />
           </div>
         </div>
-      </div>
 
-      {/* 复制颜色按钮 */}
-      <div className="mt-4">
-        <CopyButton
-          value={
-            isEnableAlpha
-              ? `rgba(${rgbValues.r}, ${rgbValues.g}, ${rgbValues.b}, ${alpha.toFixed(2)})`
-              : `rgb(${rgbValues.r}, ${rgbValues.g}, ${rgbValues.b})`
-          }
-        >
-          {isEnableAlpha ? '复制RGBA颜色' : '复制RGB颜色'}
-        </CopyButton>
-      </div>
-    </div>
-  );
+        <div className="flex justify-end">
+          <CopyButton
+            value={
+              isEnableAlpha
+                ? `rgba(${rgbValues.r}, ${rgbValues.g}, ${rgbValues.b}, ${alpha.toFixed(2)})`
+                : `rgb(${rgbValues.r}, ${rgbValues.g}, ${rgbValues.b})`
+            }
+          >
+            {isEnableAlpha ? '复制 RGBA 颜色' : '复制 RGB 颜色'}
+          </CopyButton>
+        </div>
+      </CardContent>
+    </Card>
+  )
 };
 
 export default RgbSliders;

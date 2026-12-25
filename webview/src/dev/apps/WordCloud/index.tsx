@@ -7,7 +7,7 @@
  * - 右上悬浮动作胶囊收敛「重新生成 / 撤销 / 草稿 / 导出作品」，所有引擎与业务状态逻辑 100% 保持完整。
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import toast from 'react-hot-toast'
+import { toast } from '@shadcn/lib/toast'
 import {
   Bookmark,
   BookmarkCheck,
@@ -1074,7 +1074,10 @@ export default function WordCloud() {
             <TooltipContent>{isPanelOpen ? '收起参数面板 (快捷键 [)' : '展开参数面板 (快捷键 [)'}</TooltipContent>
           </Tooltip>
 
-          <Separator className="h-4 w-[1px]" />
+          <Separator
+            orientation="vertical"
+            className="h-4 data-[orientation=vertical]:self-center"
+          />
 
           <div className="flex items-center gap-0.5">
             {DOCK_TABS.map(({ key, label, icon: Icon }) => {
@@ -1169,7 +1172,10 @@ export default function WordCloud() {
             </PopoverContent>
           </Popover>
 
-          <Separator className="h-4 w-[1px]" />
+          <Separator
+            orientation="vertical"
+            className="h-4 data-[orientation=vertical]:self-center"
+          />
 
           <Popover>
             <PopoverTrigger asChild>
@@ -1187,7 +1193,7 @@ export default function WordCloud() {
                   value={exportFormat}
                   onValueChange={(v) => setExportFormat(v as ExportFormat)}
                 >
-                  <TabsList className="w-full grid grid-cols-4 h-8">
+                  <TabsList size="sm" className="grid w-full grid-cols-4">
                     <TabsTrigger value="svg" className="text-xs py-1">
                       SVG
                     </TabsTrigger>
@@ -1244,7 +1250,7 @@ export default function WordCloud() {
                       value={String(exportQuality)}
                       onValueChange={(v) => setExportQuality(Number(v))}
                     >
-                      <TabsList className="h-7 p-0.5">
+                      <TabsList size="xs">
                         <TabsTrigger value="1" className="text-[11px] px-2 py-0.5">
                           1x
                         </TabsTrigger>
@@ -1313,7 +1319,7 @@ export default function WordCloud() {
         {/* 左侧可收缩 & 可拖拽调节宽度的浮动毛玻璃参数面板（收起后 0px 占位） */}
         {isPanelOpen && (
           <Card
-            className="absolute top-[3.65rem] bottom-3 left-3 z-20 py-0 gap-0 rounded-2xl bg-card/94 backdrop-blur-md border-border/80 shadow-lg flex flex-col overflow-hidden"
+            className="absolute top-[3.65rem] bottom-3 left-3 z-20 py-0 gap-0 rounded-2xl before:rounded-[calc(var(--radius-2xl)-1px)] bg-card/94 backdrop-blur-md border-border/80 shadow-lg flex flex-col overflow-hidden"
             style={{ width: `min(${panelWidth}px, calc(100vw - 24px))` }}
           >
             <div className="flex-1 min-h-0 overflow-hidden">

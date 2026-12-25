@@ -1,7 +1,8 @@
-import React, { useState } from 'react'
+import React, { useEffect, useState } from 'react'
 import { useAtomValue, useSetAtom } from 'jotai'
 import { isNotNil } from 'es-toolkit/predicate'
-import { RgbaColorPicker } from 'react-colorful'
+import { ColorPickerPanel } from '@shadcn/components/ui/color-picker.tsx'
+import { hexToRgb, rgbToHex } from '@shadcn/lib/color.ts'
 import { Input } from '@shadcn/components/ui/input.tsx'
 import {
   InspectorPanel,
@@ -34,6 +35,15 @@ const ShadowControls: React.FC<ShadowControlsProps> = ({ colorFormat, onColorFor
   const config = useAtomValue(shadowConfigAtom)
   const updateConfig = useSetAtom(updateShadowConfigAtom)
   const [isPopoverOpen, setIsPopoverOpen] = useState(false)
+  const formattedColor = formatColor(config.color, colorFormat)
+  const [colorDraft, setColorDraft] = useState(formattedColor)
+  const [isEditingColor, setIsEditingColor] = useState(false)
+
+  useEffect(() => {
+    if (!isEditingColor) {
+      setColorDraft(formattedColor)
+    }
+  }, [formattedColor, isEditingColor])
 
   const getRgbaObject = (color: string) => {
     const parsed = parseRGBA(color)
@@ -49,6 +59,7 @@ const ShadowControls: React.FC<ShadowControlsProps> = ({ colorFormat, onColorFor
   }
 
   const handleColorInputChange = (value: string) => {
+    setColorDraft(value)
     try {
       const parsed = parseColorString(value)
       if (isNotNil(parsed)) {
@@ -61,6 +72,7 @@ const ShadowControls: React.FC<ShadowControlsProps> = ({ colorFormat, onColorFor
   }
 
   const currentRgba = getRgbaObject(config.color)
+  const currentHex = rgbToHex(currentRgba.r, currentRgba.g, currentRgba.b)
 
   return (
     <InspectorPanel size="xs">
@@ -181,17 +193,26 @@ const ShadowControls: React.FC<ShadowControlsProps> = ({ colorFormat, onColorFor
                 />
               </PopoverTrigger>
               <PopoverContent className="w-auto p-3.5" align="start" side="left">
-                <RgbaColorPicker
-                  color={currentRgba}
-                  onChange={handleColorChange}
-                  style={{ width: '200px' }}
+                <ColorPickerPanel
+                  value={currentHex}
+                  fallback="#000000"
+                  title="阴影颜色"
+                  onChange={(nextHex) => {
+                    const rgb = hexToRgb(nextHex)
+                    handleColorChange({ r: rgb.r, g: rgb.g, b: rgb.b, a: currentRgba.a })
+                  }}
                 />
               </PopoverContent>
             </Popover>
 
             <Input
               type="text"
-              value={formatColor(config.color, colorFormat)}
+              value={colorDraft}
+              onFocus={() => setIsEditingColor(true)}
+              onBlur={() => {
+                setIsEditingColor(false)
+                setColorDraft(formatColor(config.color, colorFormat))
+              }}
               onChange={(e) => handleColorInputChange(e.target.value)}
               className="flex-1 font-mono"
             />

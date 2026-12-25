@@ -1,5 +1,4 @@
 import { useCallback } from 'react';
-import { toast } from 'react-hot-toast';
 import { useAtomValue } from 'jotai';
 import { settingsAtom } from '../store/useConverterStore';
 import {

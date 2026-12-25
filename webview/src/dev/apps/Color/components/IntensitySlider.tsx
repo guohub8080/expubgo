@@ -1,7 +1,9 @@
-import * as React from 'react';
-import { defaultTo } from 'es-toolkit/compat';
-import { parseHexColor, toHex } from '../utils/color';
-import '../styles/sliders.css';
+import * as React from 'react'
+import { defaultTo } from 'es-toolkit/compat'
+import { ColorChannelSlider } from '@shadcn/components/ui/color-canvas.tsx'
+import { Badge } from '@shadcn/components/ui/badge.tsx'
+import { Card, CardContent, CardHeader, CardTitle } from '@shadcn/components/ui/card.tsx'
+import { parseHexColor, toHex } from '../utils/color'
 
 interface IntensitySliderProps {
   /**
@@ -89,43 +91,40 @@ export const IntensitySlider: React.FC<IntensitySliderProps> = ({ hex, onColorCh
     return `linear-gradient(to right, rgb(0, 0, 0), rgb(${baseColor.r}, ${baseColor.g}, ${baseColor.b}))`;
   };
 
-  return (
-    <div className="color-picker-card rounded-xl border bg-card p-4 flex flex-col">
-      <h3 className="text-base font-semibold text-foreground mb-2">强度滑块</h3>
+  const intensityFactor = intensityValue / 100;
+  const currentIntensityColor = `rgb(${Math.round(baseColor.r * intensityFactor)}, ${Math.round(baseColor.g * intensityFactor)}, ${Math.round(baseColor.b * intensityFactor)})`;
 
-      <div className="flex-1 flex flex-col justify-center">
-        <div className="space-y-3">
-          <div className="space-y-2">
-        <div className="flex items-center justify-between mb-2">
-          <span className="text-xs font-medium text-yellow-600 dark:text-yellow-400">强度</span>
-          <div className="flex items-center gap-2">
-            <span className="text-xs font-mono text-yellow-600 bg-yellow-100 dark:bg-yellow-900/30 px-2 py-1 rounded" style={{ fontFamily: 'var(--expub-theme-font-family)' }}>
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>强度滑块</CardTitle>
+      </CardHeader>
+      <CardContent className="flex flex-1 flex-col justify-center gap-2.5">
+        <div className="flex items-center justify-between">
+          <span className="text-xs font-medium text-muted-foreground">强度 (Value)</span>
+          <div className="flex items-center gap-1.5">
+            <Badge variant="outline" size="sm" className="font-mono tabular-nums">
               {intensityValue}%
-            </span>
-            <span className="text-xs font-mono text-white bg-yellow-600 px-2 py-1 rounded" style={{ fontFamily: 'var(--expub-theme-font-family)' }}>
+            </Badge>
+            <Badge variant="secondary" size="sm" className="font-mono tabular-nums">
               {(intensityValue / 100).toFixed(2)}
-            </span>
+            </Badge>
           </div>
         </div>
-        <div className="relative">
-          <input
-            type="range"
-            min="0"
-            max="100"
-            step="1"
-            value={intensityValue}
-            onChange={(e) => handleIntensityChange(parseInt(e.target.value))}
-            className="slider-rounded slider-yellow w-full h-8 appearance-none cursor-pointer"
-            style={{
-              background: generateIntensityBackground(),
-            }}
-          />
-        </div>
-          </div>
-        </div>
-      </div>
-    </div>
-  );
+        <ColorChannelSlider
+          min={0}
+          max={100}
+          step={1}
+          value={intensityValue}
+          onChange={handleIntensityChange}
+          trackBackground={generateIntensityBackground()}
+          thumbColor={currentIntensityColor}
+          ariaLabel="强度 Value"
+          ariaValueText={`${intensityValue}%`}
+        />
+      </CardContent>
+    </Card>
+  )
 };
 
 export default IntensitySlider;

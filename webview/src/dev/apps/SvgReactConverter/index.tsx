@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useExPubSettings } from '@guohub8080/expub-suitekit';
 import ConverterSettings from './components/ConverterSettingsCompact';
 import PreviewAndConvert from './components/PreviewAndConvert';
 import SvgInputEditor from './components/SvgInputEditor';
@@ -11,6 +12,8 @@ import defaultSvgInput from './defaultSvg';
 
 // 主应用组件
 const SvgReactConverter: React.FC = () => {
+  const { values: suite } = useExPubSettings();
+  const navbarHeight = suite.navbar.isHidden ? 0 : suite.navbar.height;
   const svgInput = useAtomValue(svgInputAtom);
   const settings = useAtomValue(settingsAtom);
   const setSvgInput = useSetAtom(svgInputAtom);
@@ -64,7 +67,7 @@ const SvgReactConverter: React.FC = () => {
   };
 
   return (
-    <div className="w-full px-4 pb-4 pt-3" style={{ height: 'calc(100vh - var(--navigation-height, 60px))' }}>
+    <div className="w-full px-4 pb-4 pt-3" style={{ height: `calc(100vh - ${navbarHeight}px)` }}>
       <div className="w-full h-full max-w-[1600px] mx-auto flex flex-col gap-4">
         {/* 三栏主体布局 */}
         <div className="grid grid-cols-1 xl:grid-cols-11 gap-3 h-full overflow-hidden">

@@ -126,7 +126,7 @@ export function ImportWordsDialog({
 
         {/* shadcn Tabs 模式切换 */}
         <Tabs value={tab} onValueChange={handleTabSwitch}>
-          <TabsList className="w-full grid grid-cols-3 h-9">
+          <TabsList size="sm" className="w-full grid grid-cols-3">
             <TabsTrigger value="simple" className="text-xs gap-1.5">
               <FileText className="size-3.5" />
               简单导入
@@ -144,8 +144,8 @@ export function ImportWordsDialog({
 
         {/* 文件选择区 */}
         {tab === 'file' && (
-          <Card className="border-dashed border-2 py-3 shadow-none hover:border-primary/60 transition-colors">
-            <CardContent className="px-4 flex items-center justify-between gap-3">
+          <Card className="border-dashed border-2 shadow-none hover:border-primary/60 transition-colors">
+            <CardContent className="px-4 py-3 flex items-center justify-between gap-3">
               <div className="space-y-0.5 min-w-0">
                 <div className="text-xs font-medium text-foreground truncate">
                   {isNotNil(loadedFileName)
@@ -213,8 +213,8 @@ export function ImportWordsDialog({
         </div>
 
         {/* shadcn Checkbox 清洗与过滤选项 */}
-        <Card className="bg-muted/20 py-3 shadow-none">
-          <CardContent className="px-3.5 space-y-2.5">
+        <Card className="bg-muted/20 shadow-none">
+          <CardContent className="px-3.5 py-3 space-y-2.5">
             <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
               <div className="flex items-center gap-1.5">
                 <Checkbox
@@ -295,6 +295,7 @@ export function ImportWordsDialog({
                 限制字数范围
               </Label>
               <Input
+                size="xs"
                 type="number"
                 min={1}
                 max={20}
@@ -304,10 +305,11 @@ export function ImportWordsDialog({
                   const n = Number.parseInt(e.target.value, 10)
                   if (!Number.isNaN(n)) setMinLength(Math.max(1, Math.min(20, n)))
                 }}
-                className="w-14 h-6 text-xs md:text-xs text-center px-1"
+                className="w-14 text-center"
               />
               <span className="text-xs text-muted-foreground">至</span>
               <Input
+                size="xs"
                 type="number"
                 min={1}
                 max={40}
@@ -317,7 +319,7 @@ export function ImportWordsDialog({
                   const n = Number.parseInt(e.target.value, 10)
                   if (!Number.isNaN(n)) setMaxLength(Math.max(1, Math.min(40, n)))
                 }}
-                className="w-14 h-6 text-xs md:text-xs text-center px-1"
+                className="w-14 text-center"
               />
               <span className="text-xs text-muted-foreground">字</span>
             </div>

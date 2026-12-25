@@ -38,7 +38,7 @@ import { Separator } from '@shadcn/components/ui/separator'
 import { Slider } from '@shadcn/components/ui/slider'
 import { Switch } from '@shadcn/components/ui/switch'
 import { Tabs, TabsList, TabsTrigger } from '@shadcn/components/ui/tabs'
-import { ExPubColorPicker } from '@dev/components/colorPicker'
+import { ColorPicker } from '@shadcn/components/ui/color-picker.tsx'
 import type { WordBgBox, WordBgKind, WordCloudFontOption, WordRow } from '../types'
 
 interface ContentPanelProps {
@@ -121,7 +121,7 @@ function WordBgPopover({
       <PopoverContent className="w-64 p-3 space-y-3" align="start">
         <Label className="text-xs font-medium">单词背景框</Label>
         <Tabs value={bgBox.kind} onValueChange={handleKindChange}>
-          <TabsList className="w-full grid grid-cols-3 h-8">
+          <TabsList size="sm" className="grid w-full grid-cols-3">
             <TabsTrigger value="none" className="text-xs py-1">
               无
             </TabsTrigger>
@@ -139,7 +139,7 @@ function WordBgPopover({
             <div className="flex items-center justify-between">
               <Label className="text-xs text-muted-foreground">底框颜色</Label>
               <div className="flex items-center gap-1.5">
-                <ExPubColorPicker
+                <ColorPicker
                   value={defaultTo(bgBox.bgColor, '#ffd43b')}
                   isAuto={bgBox.bgColor === void 0}
                   swatches={SOLID_BG_SWATCHES}
@@ -205,7 +205,7 @@ function WordBgPopover({
 
             <div className="flex items-center justify-between">
               <Label className="text-xs text-muted-foreground">纸格底色</Label>
-              <ExPubColorPicker
+              <ColorPicker
                 value={defaultTo(bgBox.bgColor, '#eef8f6')}
                 swatches={GRID_BG_SWATCHES}
                 title="纸格底色"
@@ -215,7 +215,7 @@ function WordBgPopover({
 
             <div className="flex items-center justify-between">
               <Label className="text-xs text-muted-foreground">边框与虚线色</Label>
-              <ExPubColorPicker
+              <ColorPicker
                 value={defaultTo(bgBox.borderColor, '#334155')}
                 title="边框与虚线色"
                 onChange={(hex) => onChange({ ...bgBox, borderColor: hex })}
@@ -498,7 +498,7 @@ export function ContentPanel({
             onCheckedChange={(v) => toggleAll(v === true)}
             aria-label="全选单词"
           />
-          <InputGroup className="h-7 flex-1">
+          <InputGroup size="xs" className="flex-1">
             <InputGroupAddon align="inline-start" className="pl-2">
               <Search className="size-3.5" />
             </InputGroupAddon>
@@ -638,9 +638,10 @@ export function ContentPanel({
 
                   <div className="flex-1 min-w-0 flex items-center gap-1">
                     <Input
+                      size="xs"
                       value={w.text}
                       onChange={(e) => onUpdateWord(w.id, { text: e.target.value })}
-                      className="h-7 px-1.5 text-xs md:text-xs font-medium border-transparent bg-transparent shadow-none hover:border-input focus-visible:bg-background min-w-0"
+                      className="h-7 px-1.5 text-xs md:text-xs font-medium border-transparent bg-transparent shadow-none inset-shadow-none hover:border-input focus-visible:bg-background min-w-0"
                     />
                     {w.isVertical && (
                       <Badge
@@ -656,6 +657,7 @@ export function ContentPanel({
                   </div>
 
                   <Input
+                    size="xs"
                     type="number"
                     min={1}
                     max={500}
@@ -670,7 +672,7 @@ export function ContentPanel({
                     className="h-6 w-12 px-1 text-center text-[11px] md:text-[11px] font-mono tabular-nums shadow-none shrink-0"
                   />
 
-                  <ExPubColorPicker
+                  <ColorPicker
                     value={w.color === 'auto' ? '#64748b' : w.color}
                     isAuto={w.color === 'auto'}
                     title={w.color === 'auto' ? '词语颜色' : `词语颜色 ${w.color.toUpperCase()}`}

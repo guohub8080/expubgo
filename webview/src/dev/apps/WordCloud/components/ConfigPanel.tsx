@@ -14,7 +14,7 @@ import { ScrollArea } from '@shadcn/components/ui/scroll-area'
 import { Slider } from '@shadcn/components/ui/slider'
 import { Switch } from '@shadcn/components/ui/switch'
 import { Tabs, TabsList, TabsTrigger } from '@shadcn/components/ui/tabs'
-import { ExPubColorPicker } from '@dev/components/colorPicker'
+import { ColorPicker } from '@shadcn/components/ui/color-picker.tsx'
 import { PALETTE_PRESETS, QUICK_BG_COLORS } from '../presets'
 import type { AngleMode, CalcMode, ColorMode, GapMode, WordsCountMode } from '../types'
 import { CollapsibleSection } from './CollapsibleSection'
@@ -161,7 +161,7 @@ export function ConfigPanel({
                   </Button>
                 )
               })}
-              <ExPubColorPicker
+              <ColorPicker
                 value={bg}
                 disabled={isBgTransparent}
                 title="画布背景色"
@@ -175,7 +175,7 @@ export function ConfigPanel({
           <div className="space-y-2.5 pt-1">
             <Label className="text-xs text-muted-foreground">文字配色</Label>
             <Tabs value={colorMode} onValueChange={(v) => onColorModeChange(v as ColorMode)}>
-              <TabsList className="w-full grid grid-cols-3 h-8">
+              <TabsList size="sm" className="grid w-full grid-cols-3">
                 <TabsTrigger value="colors" className="text-xs py-1">
                   颜色组
                 </TabsTrigger>
@@ -212,7 +212,7 @@ export function ConfigPanel({
                       )}
                     </div>
                   ))}
-                  <ExPubColorPicker
+                  <ColorPicker
                     value={newPaletteColor}
                     title="新增颜色组色值"
                     onChange={setNewPaletteColor}
@@ -253,17 +253,17 @@ export function ConfigPanel({
             )}
 
             {colorMode === 'gradient' && (
-              <Card className="py-2.5 shadow-none bg-muted/20">
-                <CardContent className="px-3 space-y-2.5">
+              <Card className="shadow-none bg-muted/20">
+                <CardContent className="p-3 space-y-2.5">
                   <div className="flex items-center gap-2 text-xs">
                     <Label className="text-xs text-muted-foreground">起止色</Label>
-                    <ExPubColorPicker
+                    <ColorPicker
                       value={gradientFrom}
                       title="渐变起始色"
                       onChange={(hex) => onGradientChange({ from: hex })}
                     />
                     <span className="text-muted-foreground">→</span>
-                    <ExPubColorPicker
+                    <ColorPicker
                       value={gradientTo}
                       title="渐变结束色"
                       onChange={(hex) => onGradientChange({ to: hex })}
@@ -294,7 +294,7 @@ export function ConfigPanel({
           <div className="space-y-2">
             <Label className="text-xs text-muted-foreground">计算模式</Label>
             <Tabs value={calcMode} onValueChange={(v) => onCalcModeChange(v as CalcMode)}>
-              <TabsList className="w-full grid grid-cols-3 h-8">
+              <TabsList size="sm" className="grid w-full grid-cols-3">
                 <TabsTrigger value="default" className="text-xs py-1">
                   默认
                 </TabsTrigger>
@@ -354,7 +354,7 @@ export function ConfigPanel({
           <div className="space-y-1.5">
             <Label className="text-xs text-muted-foreground">占用间隙</Label>
             <Tabs value={gapMode} onValueChange={(v) => onGapModeChange(v as GapMode)}>
-              <TabsList className="w-full grid grid-cols-2 h-8">
+              <TabsList size="sm" className="grid w-full grid-cols-2">
                 <TabsTrigger value="default" className="text-xs py-1">
                   紧凑轮廓
                 </TabsTrigger>
@@ -384,7 +384,7 @@ export function ConfigPanel({
                 }}
                 className="flex-1"
               >
-                <TabsList className="w-full grid grid-cols-3 h-8">
+                <TabsList size="sm" className="grid w-full grid-cols-3">
                   <TabsTrigger value="auto" className="text-xs py-1">
                     自动
                   </TabsTrigger>
@@ -414,7 +414,7 @@ export function ConfigPanel({
           <div className="space-y-2">
             <Label className="text-xs text-muted-foreground">旋转角度</Label>
             <Tabs value={angleMode} onValueChange={(v) => onAngleModeChange(v as AngleMode)}>
-              <TabsList className="w-full grid grid-cols-3 h-8">
+              <TabsList size="sm" className="grid w-full grid-cols-3">
                 <TabsTrigger value="zero" className="text-xs py-1">
                   不旋转
                 </TabsTrigger>

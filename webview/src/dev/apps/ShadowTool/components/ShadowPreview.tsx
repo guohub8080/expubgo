@@ -1,11 +1,13 @@
 import React, { useState } from 'react'
 import { useAtomValue } from 'jotai'
 import { Check, Copy } from 'lucide-react'
-import { RgbaColorPicker } from 'react-colorful'
+import { ColorPickerPanel } from '@shadcn/components/ui/color-picker.tsx'
+import { hexToRgb, rgbToHex } from '@shadcn/lib/color.ts'
 import { Badge } from '@shadcn/components/ui/badge.tsx'
 import { Button } from '@shadcn/components/ui/button.tsx'
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from '@shadcn/components/ui/card.tsx'
 import { Popover, PopoverContent, PopoverTrigger } from '@shadcn/components/ui/popover.tsx'
+import { Separator } from '@shadcn/components/ui/separator.tsx'
 import { Slider } from '@shadcn/components/ui/slider.tsx'
 import { ToolbarRow } from '@shadcn/components/ui/toolbar-row.tsx'
 import { shadowConfigAtom } from '../store/useShadowStore'
@@ -47,6 +49,9 @@ const ShadowPreview: React.FC<ShadowPreviewProps> = ({ colorFormat }) => {
       return { r: 245, g: 245, b: 244, a: 1 }
     }
   }
+
+  const bgRgba = getBgRgbaObject(previewBgColor)
+  const bgHex = rgbToHex(bgRgba.r, bgRgba.g, bgRgba.b)
 
   const previewStyle: React.CSSProperties = {
     width: `${previewSize}px`,
@@ -98,16 +103,20 @@ const ShadowPreview: React.FC<ShadowPreviewProps> = ({ colorFormat }) => {
                 <span className="hidden sm:inline">底色</span>
               </button>
             </PopoverTrigger>
-            <PopoverContent className="w-auto p-3" align="start" side="bottom">
-              <RgbaColorPicker
-                color={getBgRgbaObject(previewBgColor)}
-                onChange={handleBgColorChange}
-                style={{ width: '180px' }}
+            <PopoverContent className="w-auto p-3.5" align="start" side="bottom">
+              <ColorPickerPanel
+                value={bgHex}
+                fallback="#F5F5F4"
+                title="画布底色"
+                onChange={(nextHex) => {
+                  const rgb = hexToRgb(nextHex)
+                  handleBgColorChange({ r: rgb.r, g: rgb.g, b: rgb.b, a: 1 })
+                }}
               />
             </PopoverContent>
           </Popover>
 
-          <div className="h-3.5 w-px bg-border" />
+          <Separator orientation="vertical" className="h-3.5 data-[orientation=vertical]:self-center" />
 
           <div className="flex min-w-0 flex-1 items-center gap-2">
             <span className="shrink-0 text-xs text-muted-foreground">尺寸</span>
@@ -124,7 +133,7 @@ const ShadowPreview: React.FC<ShadowPreviewProps> = ({ colorFormat }) => {
             </span>
           </div>
 
-          <div className="h-3.5 w-px bg-border" />
+          <Separator orientation="vertical" className="h-3.5 data-[orientation=vertical]:self-center" />
 
           <div className="flex min-w-0 flex-1 items-center gap-2">
             <span className="shrink-0 text-xs text-muted-foreground">圆角</span>

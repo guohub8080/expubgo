@@ -1,39 +1,28 @@
 /** @jsxImportSource react */
 /**
- * 首页组件 - 使用 Kanban 风格的横向卡片布局
+ * 首页组件：Hero + 微信公众号专区 + 工具与手册网格 + 固定深色页脚
  */
-import React, { useState } from "react"
-import { useNavigate } from "react-router"
-import Hero from "./Hero"
-import PublisherAccountManager from "./PublisherAccountManager"
-import {
-  KanbanProvider,
-  KanbanBoard,
-  KanbanCards,
-  KanbanCard,
-} from "../../shadcn/components/ui/kanban.tsx"
-import { CardData, columns, initialCards } from "./cardsConfig.tsx"
+import { Wrench } from 'lucide-react'
+import { useNavigate } from 'react-router'
+import Hero from './Hero'
+import PublisherAccountManager from './PublisherAccountManager'
+import { initialCards } from './cardsConfig.tsx'
 
 export default function Home() {
-  const [cards, setCards] = useState<CardData[]>(initialCards);
-  const navigate = useNavigate();
-  
+  const navigate = useNavigate()
+
   const handleCardClick = (href: string) => {
-    // 如果是外部链接，在新窗口打开
     if (href.startsWith('http')) {
-      window.open(href, '_blank', 'noopener,noreferrer');
+      window.open(href, '_blank', 'noopener,noreferrer')
     } else {
-      // 内部链接使用 navigate
-      // 移除开头的 # 和 /
-      const path = href.replace(/^#?\/?/, '/');
-      navigate(path);
+      const path = href.replace(/^#?\/?/, '/')
+      navigate(path)
     }
-  };
-  
+  }
+
   return (
     <>
-      <div className="container mx-auto max-w-6xl relative z-10 pb-20 px-4">
-
+      <div className="container relative z-10 mx-auto max-w-6xl px-4 pb-20">
         <Hero />
 
         {/* 微信公众号专区 */}
@@ -42,51 +31,35 @@ export default function Home() {
         </div>
 
         {/* 工具和手册 */}
-        <div className="mt-12">
-            <div className="flex items-center justify-center gap-2 px-4 py-1.5 rounded-full bg-primary/10 border border-primary/20 text-primary mb-0 mx-auto w-fit">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"></path>
-              </svg>
-              <span className="text-xs font-medium">工具和手册</span>
-            </div>
-            <KanbanProvider columns={columns} data={cards} onDataChange={setCards}>
-              {(column) => (
-                <KanbanBoard id={column.id} key={column.id}>
-                  <KanbanCards id={column.id}>
-                    {(card: CardData) => (
-                      <KanbanCard
-                        column={card.column}
-                        id={card.id}
-                        key={card.id}
-                        name={card.title}
-                      >
-                        <div
-                          onClick={() => handleCardClick(card.href)}
-                          className="block no-underline group cursor-pointer h-full"
-                        >
-                          <div className="flex items-center gap-3 h-full">
-                            <div
-                              className="shrink-0 w-10 h-10 flex items-center justify-center transition-transform duration-300 group-hover:scale-110"
-                              style={{ color: card.color }}
-                            >
-                              {card.icon}
-                            </div>
-                            <div className="flex flex-col gap-1 flex-1 justify-center">
-                              <p className="m-0 font-normal text-base">
-                                {card.title}
-                              </p>
-                              <p className="m-0 text-muted-foreground text-sm">
-                                {card.description}
-                              </p>
-                            </div>
-                          </div>
-                        </div>
-                      </KanbanCard>
-                    )}
-                  </KanbanCards>
-                </KanbanBoard>
-              )}
-            </KanbanProvider>
+        <div className="mt-12 flex flex-col items-center gap-5">
+          <div className="mx-auto flex w-fit items-center justify-center gap-2 rounded-full border border-primary/20 bg-primary/10 px-4 py-1.5 text-primary">
+            <Wrench className="size-3.5" />
+            <span className="text-xs font-medium">工具和手册</span>
+          </div>
+
+          <div className="flex w-full max-w-5xl flex-wrap justify-center gap-3">
+            {initialCards.map((card) => (
+              <button
+                key={card.id}
+                type="button"
+                onClick={() => handleCardClick(card.href)}
+                className="group w-[280px] cursor-pointer rounded-lg border border-border bg-card p-4 text-left shadow-sm backdrop-blur-sm transition-all duration-300 hover:scale-[1.02] hover:border-border/80 hover:shadow-xl"
+              >
+                <div className="flex h-full items-center gap-3">
+                  <div
+                    className="flex h-10 w-10 shrink-0 items-center justify-center transition-transform duration-300 group-hover:scale-110"
+                    style={{ color: card.color }}
+                  >
+                    {card.icon}
+                  </div>
+                  <div className="flex flex-1 flex-col justify-center gap-1">
+                    <p className="m-0 text-base font-normal text-foreground">{card.title}</p>
+                    <p className="m-0 text-sm text-muted-foreground">{card.description}</p>
+                  </div>
+                </div>
+              </button>
+            ))}
+          </div>
         </div>
       </div>
 
@@ -111,7 +84,7 @@ export default function Home() {
                 {
                   icon: <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect><line x1="8" y1="21" x2="16" y2="21"></line><line x1="12" y1="17" x2="12" y2="21"></line></svg>,
                   title: '公众号工作台',
-                  desc: '文章预览、云端与本地草稿箱、素材库及封面制作'
+                  desc: '文章预览、云端草稿箱与本地微信公众号草稿、素材库及封面制作'
                 },
                 {
                   icon: <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 7v14"></path><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"></path></svg>,

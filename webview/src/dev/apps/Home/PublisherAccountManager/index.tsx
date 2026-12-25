@@ -22,7 +22,7 @@ import {
 import { VirtualDemoAvatar } from '@apps/WechatDraft/VirtualDemoAvatar'
 import { VIRTUAL_DEMO_DRAFT_COUNT } from '@apps/WechatDraft/virtualDemo'
 import routerPaths from '@dev/router/paths'
-import googleColors from '@dev/styles/static/googleColors.ts'
+import googleColors from '@assets/colors/googleColors.ts'
 import { wechatManageCards } from '../cardsConfig'
 
 const isWebImageUrl = (value: string): boolean => /^https?:\/\//i.test(value)
@@ -454,7 +454,7 @@ export function BookCard({
         ) : isNotNil(badge) ? (
           badge
         ) : (
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-slate-200 dark:bg-slate-700 text-[11px] text-slate-600 dark:text-slate-300">
+          <span className="inline-flex items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-[11px] text-muted-foreground">
             <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
               <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
               <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" />

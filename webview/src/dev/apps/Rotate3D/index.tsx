@@ -9,7 +9,7 @@ import {
   InspectorRow,
   InspectorSection,
 } from '@shadcn/components/ui/inspector-panel.tsx'
-import { PageContainer, PageHeader } from '@shadcn/components/ui/page-shell.tsx'
+import { PageContainer } from '@shadcn/components/ui/page-shell.tsx'
 import { Slider } from '@shadcn/components/ui/slider.tsx'
 import { cn } from '@shadcn/lib/utils.ts'
 import { defaultTransform, useRotate3DStore } from './store/useRotate3DStore'
@@ -65,18 +65,7 @@ export default function Rotate3D() {
   }
 
   return (
-    <PageContainer width="wide" className="max-w-[1240px] gap-4 pt-4 pb-8">
-      <PageHeader
-        title="CSS 3D 变换工作台"
-        description="实时调节三维旋转、透视距离、空间位移、缩放倾斜与变换原点"
-        actions={
-          <Button variant="outline" size="sm" onClick={reset}>
-            <RotateCcw className="size-3.5" />
-            恢复默认
-          </Button>
-        }
-      />
-
+    <PageContainer width="wide" className="max-w-[1240px] gap-4 pt-3 pb-8">
       <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-12">
         {/* 左侧：空间预览与代码 */}
         <div className="lg:col-span-5">
@@ -87,6 +76,10 @@ export default function Rotate3D() {
                 <Badge variant="outline" className="font-mono">
                   {transform.perspective}px
                 </Badge>
+                <Button variant="outline" size="xs" onClick={reset}>
+                  <RotateCcw className="size-3.5" />
+                  恢复默认
+                </Button>
               </CardAction>
             </CardHeader>
 
