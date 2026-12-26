@@ -2359,7 +2359,7 @@ export function QrGeneratorPane({
                       <Badge variant="secondary" size="sm" className="shrink-0 text-[10px]">
                         {entry.mode === 'decode' ? '识' : '生'} · {entry.kindLabel}
                       </Badge>
-                      <span className="min-w-0 flex-1 truncate font-mono text-[11px] text-foreground/90">
+                      <span className="min-w-0 flex-1 truncate text-xs text-foreground/90">
                         {entry.content}
                       </span>
                     </button>
