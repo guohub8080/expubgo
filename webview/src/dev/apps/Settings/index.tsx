@@ -149,10 +149,15 @@ const Settings: React.FC = () => {
   ]
 
   return (
-    <PageContainer width="wide" className="max-w-6xl px-3.5 py-4 pb-12 sm:px-6 sm:py-5">
+    <PageContainer width="wide" className="max-w-6xl gap-4 px-3.5 pt-0 pb-12 sm:px-6">
       {/* 轻量返回行（页面标题已由顶部导航栏胶囊呈现，避免重复大标题） */}
       <div className="flex items-center justify-between gap-3">
-        <Button size="sm" variant="outline" onClick={handleBackNavigation}>
+        <Button
+          size="sm"
+          variant="default"
+          onClick={handleBackNavigation}
+          className="rounded-full px-3.5 before:rounded-full"
+        >
           <ArrowLeft className="size-3.5" />
           <span>{isHasBackUrl ? '返回上次浏览' : '返回首页'}</span>
         </Button>
