@@ -28,6 +28,7 @@ import {
   type I_MaterialListPage,
   type I_WechatApiFailure,
 } from '@dev/wechatApi'
+import { WechatApiErrorCard } from '@apps/WechatDraft/components/WechatApiErrorCard'
 import type { I_WechatApiAccount } from '@apps/WechatSettings/store/configStore'
 import ImageFlow from '@dev/components/imageFlow/ImageFlow'
 import { flowFigureStyle } from '@dev/components/imageFlow/flowBox'
@@ -334,8 +335,12 @@ export default function MaterialImagePicker({
 
   const renderBody = () => {
     if (isNil(account)) return <Note text="还没有添加公众号" />
-    if (!isSearchMode && state.status === 'error') {
-      return <Note text="素材库没取到" hint={failureText} isError />
+    if (!isSearchMode && state.status === 'error' && isNotNil(state.failure)) {
+      return (
+        <div className="py-2">
+          <WechatApiErrorCard failure={state.failure} onRetry={() => showPage(state.page)} />
+        </div>
+      )
     }
     if (isPageMiss) {
       if (isSearchMode) {

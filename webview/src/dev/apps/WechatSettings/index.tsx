@@ -9,17 +9,12 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { useSearchParams } from 'react-router'
 import { useAtom, useAtomValue, useSetAtom } from 'jotai'
 import {
-  AlertCircle,
-  ArrowUpRight,
   CheckCircle2,
   Copy,
   Eye,
   EyeOff,
-  Fingerprint,
-  KeyRound,
   Loader2,
   Lock,
-  Network,
   Pencil,
   Plus,
   Trash2,
@@ -59,10 +54,13 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@shadcn/components/ui/
 import { Textarea } from '@shadcn/components/ui/textarea.tsx'
 import { ColorPicker } from '@shadcn/components/ui/color-picker.tsx'
 import { fetchHttpTextDesktop } from '@dev/desktop'
+import { parseWechatApiError, type I_WechatApiFailure } from '@dev/wechatApi'
 import { BookCard } from '@apps/Home/PublisherAccountManager'
+import { WechatApiErrorCard } from '@apps/WechatDraft/components/WechatApiErrorCard'
 import { WechatLocalDraftIcon } from '@apps/WechatLocalDraft/icon'
 import { useLocalDraftGroups } from '@apps/WechatLocalDraft/store/localGroupStore'
-import { WechatDevPlatformIcon, WechatMpIcon, WechatSettingsIcon } from './icon'
+import { WechatDevPlatformCard } from './components/WechatDevPlatformCard'
+import { WechatMpIcon, WechatSettingsIcon } from './icon'
 import { LocalGroupsTab } from './LocalGroupsTab'
 import {
   DEFAULT_BOOK_AVATAR_RADIUS,
@@ -75,56 +73,8 @@ import {
   type I_WechatApiAccount,
 } from './store/configStore'
 
-/** 微信开发者平台：AppSecret 查看与重置、IP 白名单都在这里管理 */
-const DEVELOPER_PLATFORM_URL = 'https://developers.weixin.qq.com/platform/'
-
-/** 开发者平台里管理的三样东西（入口卡片上逐项列出） */
-const PLATFORM_ITEMS = [
-  { icon: Fingerprint, label: 'AppID', detail: '开发者 ID' },
-  { icon: KeyRound, label: 'AppSecret', detail: '应用密钥' },
-  { icon: Network, label: 'IP 白名单', detail: '本机出口 IP' },
-]
-
 /** 验证端点：官方「获取稳定版接口调用凭据」，重复调用不互相顶号 */
 const VERIFY_ENDPOINT = 'https://api.weixin.qq.com/cgi-bin/stable_token'
-
-/** 官方错误码 → 一句人话 */
-const VERIFY_ERROR_HINTS: Record<string, string> = {
-  '40013': 'AppID 不合法',
-  '40125': 'AppSecret 不正确（重置过就用新密钥）',
-  '41002': '缺少 AppID',
-  '41004': '缺少 AppSecret',
-  '40164': '本机 IP 不在白名单，复制下方地址去开发者平台添加',
-}
-
-interface I_VerifyFailure {
-  hint: string
-  ips: string[]
-  raw: string
-}
-
-function extractIps(message: string): string[] {
-  const ips: string[] = []
-  const push = (ip: string) => {
-    if (ip !== '' && !ips.includes(ip)) ips.push(ip)
-  }
-  const marked = /invalid ip\s+(\S+)\s+ipv6\s+(\S+)/.exec(message)
-  if (isNotNil(marked)) {
-    push(marked[1])
-    push(marked[2].replace(/,+$/, ''))
-    return ips
-  }
-  for (const match of message.matchAll(/::ffff:\d{1,3}(?:\.\d{1,3}){3}/g)) push(match[0])
-  for (const match of message.matchAll(/\d{1,3}(?:\.\.\d{1,3}|\.\d{1,3}){2}/g)) {
-    if (!ips.some((ip) => ip.includes(match[0]))) push(match[0])
-  }
-  return ips
-}
-
-function parseVerifyError({ code, message }: { code: number; message: string }): I_VerifyFailure {
-  const hint = defaultTo(VERIFY_ERROR_HINTS[String(code)], `微信接口返回错误码 ${code}`)
-  return { hint, ips: extractIps(message), raw: message }
-}
 
 /** 可复制的明文凭据小块（如 AppID）：实心 bg-control 底，标签 + 等宽值 */
 function CredentialTile({ label, value }: { label: string; value: string }) {
@@ -319,62 +269,6 @@ function AccountCard({
   )
 }
 
-/** 验证失败警示卡：适配全量 8 套主题色，不用 mix-blend-multiply 硬写深灰 */
-function VerifyErrorCard({ failure }: { failure: I_VerifyFailure }) {
-  const [copiedIp, setCopiedIp] = useState<string | null>(null)
-  const copyIp = async (ip: string) => {
-    try {
-      await navigator.clipboard.writeText(ip)
-      setCopiedIp(ip)
-      setTimeout(() => setCopiedIp(null), 1500)
-    } catch {
-      toast.error('复制失败')
-    }
-  }
-  return (
-    <div className="space-y-3 rounded-xl border border-destructive/30 bg-destructive/8 p-3.5">
-      <div className="flex items-start gap-2">
-        <AlertCircle className="mt-0.5 size-4 shrink-0 text-error-foreground" />
-        <p className="text-sm leading-relaxed font-medium text-error-foreground">{failure.hint}</p>
-      </div>
-      {failure.ips.length > 0 && (
-        <div className="space-y-1.5">
-          <p className="text-xs font-medium text-muted-foreground select-none">本机出口 IP</p>
-          {failure.ips.map((ip) => (
-            <div key={ip} className="flex items-center gap-2 rounded-lg border border-border/70 bg-control px-2.5 py-1.5">
-              <span className="w-9 shrink-0 text-center font-mono text-[10px] font-medium text-muted-foreground select-none">
-                {ip.includes(':') ? 'IPv6' : 'IPv4'}
-              </span>
-              <code className="min-w-0 flex-1 truncate font-mono text-xs text-foreground">{ip}</code>
-              <button
-                type="button"
-                onClick={() => void copyIp(ip)}
-                aria-label={`复制 ${ip}`}
-                title="复制"
-                className="shrink-0 rounded p-1 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
-              >
-                {copiedIp === ip ? (
-                  <CheckCircle2 className="size-3.5 text-success-foreground" />
-                ) : (
-                  <Copy className="size-3.5" />
-                )}
-              </button>
-            </div>
-          ))}
-        </div>
-      )}
-      {failure.raw !== '' && (
-        <div>
-          <p className="text-xs font-medium text-muted-foreground select-none">原始报错</p>
-          <pre className="mt-1.5 whitespace-pre-wrap break-all rounded-lg border border-border/70 bg-control px-2.5 py-1.5 font-mono text-[11px] leading-relaxed text-muted-foreground">
-            {failure.raw}
-          </pre>
-        </div>
-      )}
-    </div>
-  )
-}
-
 const WechatSettings = () => {
   const accounts = useAtomValue(wechatApiAccountsAtom)
   const setAccounts = useSetAtom(wechatApiAccountsAtom)
@@ -395,7 +289,7 @@ const WechatSettings = () => {
   )
   const [isShowSecret, setIsShowSecret] = useState(false)
   const [isVerifying, setIsVerifying] = useState(false)
-  const [verifyError, setVerifyError] = useState<I_VerifyFailure | null>(null)
+  const [verifyError, setVerifyError] = useState<I_WechatApiFailure | null>(null)
 
   const isEditing = isNotNil(editingId)
   const isFormReady =
@@ -543,7 +437,7 @@ const WechatSettings = () => {
       }
       if (isNotNil(result.errcode)) {
         setVerifyError(
-          parseVerifyError({ code: result.errcode, message: defaultTo(result.errmsg, '') }),
+          parseWechatApiError({ code: result.errcode, message: defaultTo(result.errmsg, '') }),
         )
         return
       }
@@ -618,39 +512,8 @@ const WechatSettings = () => {
         </TabsList>
 
         <TabsContent value="accounts" className="mt-2.5 space-y-5">
-          {/* 开发者平台入口卡：适配全量亮暗主题 */}
-          <a
-            href={DEVELOPER_PLATFORM_URL}
-            target="_blank"
-            rel="noreferrer"
-            className="group block rounded-xl border border-border bg-card p-3.5 shadow-xs/5 transition-colors hover:border-[#07C160]/60 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none min-[480px]:p-4"
-          >
-            <div className="flex items-center gap-3">
-              <WechatDevPlatformIcon className="hidden size-7 shrink-0 min-[400px]:block" />
-              <p className="min-w-0 flex-1 text-sm leading-5 font-semibold text-foreground">
-                打开微信开发者平台绑定微信公众号
-              </p>
-              <span className="inline-flex h-8 shrink-0 items-center gap-1 rounded-lg bg-[#07C160] px-2.5 text-xs font-medium text-white transition-colors group-hover:bg-[#06ad56]">
-                <span className="hidden min-[360px]:inline">打开</span>
-                <ArrowUpRight className="size-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
-              </span>
-            </div>
-            <div className="mt-3 flex flex-wrap gap-2">
-              {PLATFORM_ITEMS.map((item) => {
-                const Icon = item.icon
-                return (
-                  <span
-                    key={item.label}
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-border/80 bg-control px-2.5 py-1 text-xs"
-                  >
-                    <Icon className="size-3.5 shrink-0 text-[#07C160]" />
-                    <span className="font-medium text-foreground">{item.label}</span>
-                    <span className="text-[11px] text-muted-foreground">{item.detail}</span>
-                  </span>
-                )
-              })}
-            </div>
-          </a>
+          {/* 开发者平台入口卡：复用共享组件，适配全量亮暗主题 */}
+          <WechatDevPlatformCard variant="full" />
 
           {/* 已添加的账号 */}
           <div className="space-y-2.5">
@@ -1011,7 +874,7 @@ const WechatSettings = () => {
             </TabsContent>
           </Tabs>
 
-          {isNotNil(verifyError) && <VerifyErrorCard failure={verifyError} />}
+          {isNotNil(verifyError) && <WechatApiErrorCard failure={verifyError} />}
           <DialogFooter>
             <Button size="sm" variant="outline" onClick={() => handleDialogOpenChange(false)}>
               取消
