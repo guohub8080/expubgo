@@ -16,6 +16,16 @@
 				var v = localStorage.getItem('expub-suitekit.theme');
 				if (v === 'system') v = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
 				if (v) document.documentElement.setAttribute('data-theme', v);
+				var sa = localStorage.getItem('expub-suitekit.navbar.safeAreaTop');
+				if (sa === 'auto' || sa === 'system' || sa === 'custom') {
+					document.documentElement.setAttribute('data-expub-safe-area-top', sa);
+				}
+				var sp = localStorage.getItem('expub-suitekit.navbar.safeAreaTopPx');
+				var px = Number(sp);
+				if (sp !== null && sp !== '' && isFinite(px)) {
+					var clamped = Math.min(120, Math.max(0, Math.round(px)));
+					document.documentElement.style.setProperty('--expub-safe-area-top-custom', clamped + 'px');
+				}
 			} catch (e) { /* 私隐模式等读不到存储：保持默认 light */ }
 		})();
 	</script>

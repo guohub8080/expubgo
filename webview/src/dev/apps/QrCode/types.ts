@@ -2,7 +2,7 @@
  * 二维码生成与识别工具的核心类型、草料精选色板/渐变与预设样式。
  */
 
-export type T_QrContentType = 'url' | 'text' | 'wifi' | 'vcard' | 'email' | 'sms' | 'batch'
+export type T_QrContentType = 'text' | 'wifi' | 'vcard' | 'email' | 'sms' | 'batch'
 
 export type T_QrErrorLevel = 'L' | 'M' | 'Q' | 'H'
 
@@ -93,7 +93,6 @@ export interface I_QrSmsPayload {
 
 export interface I_QrContentState {
   type: T_QrContentType
-  url: string
   text: string
   batchLines: string
   wifi: I_QrWifiPayload
@@ -229,9 +228,8 @@ export const QR_GRADIENT_SWATCHES: ReadonlyArray<{
 ]
 
 export const DEFAULT_QR_CONTENT: I_QrContentState = {
-  type: 'url',
-  url: 'https://expubgo.pages.dev/',
-  text: 'ExPubGo 二维码工具：本地离线生成与识别，支持 Command+V 粘贴图片。',
+  type: 'text',
+  text: 'https://expubgo.pages.dev/',
   batchLines: [
     'https://expubgo.pages.dev/',
     'https://expubgo.pages.dev/qr-code',

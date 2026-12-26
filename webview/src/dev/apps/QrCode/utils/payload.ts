@@ -103,10 +103,14 @@ export function parseBatchQrLines(raw: string, maxItems = 60): string[] {
 /** 按当前表单状态拼接最终写入二维码的原始文本 */
 export function buildQrPayloadText(state: I_QrContentState): string {
   switch (state.type) {
-    case 'url':
-      return state.url.trim()
-    case 'text':
+    case 'text': {
+      const trimmed = state.text.trim()
+      // 单行网址自动去除首尾空白，多行文本保留原始换行
+      if (!trimmed.includes('\n') && /^https?:\/\/\S+$/i.test(trimmed)) {
+        return trimmed
+      }
       return state.text
+    }
     case 'batch':
       return defaultTo(parseBatchQrLines(state.batchLines, 1)[0], '')
     case 'wifi':
@@ -312,9 +316,6 @@ export function parseQrContent(raw: string): I_ParsedQrContent {
 /** 将识别出的任意原始内容尽量映射回生成表单状态，用于「一键带入美化重生成」 */
 export function contentStateFromDecodedText(raw: string, base: I_QrContentState): I_QrContentState {
   const trimmed = raw.trim()
-  if (/^https?:\/\/\S+$/i.test(trimmed)) {
-    return { ...base, type: 'url', url: trimmed }
-  }
   if (/^WIFI:/i.test(trimmed)) {
     const map = parseWifiFields(trimmed)
     const encUpper = defaultTo(map.T, 'WPA').toUpperCase()

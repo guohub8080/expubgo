@@ -12,12 +12,12 @@ import {
   Code2,
   CodeXml,
   FileText,
-  Home as HomeIcon,
   Puzzle,
   Settings as SettingsIcon,
   Square,
   Wrench,
 } from 'lucide-react'
+import faviconUrl from '@assets/svgs/logoSvg/favicon.svg'
 import { GithubIcon } from '@dev/components/icons/GithubIcon.tsx'
 import type {
   ExPubNavGroup,
@@ -48,8 +48,8 @@ const mainGroup: ExPubNavGroup = {
       title: '主页',
       description: '返回首页',
       href: `/${routerPaths.home}/`,
-      icon: <HomeIcon className="w-full h-full" />,
-      color: '#3b82f6',
+      icon: <img src={faviconUrl} alt="" className="h-full w-full object-contain" />,
+      color: '#1976D2',
     },
     {
       id: 'settings',

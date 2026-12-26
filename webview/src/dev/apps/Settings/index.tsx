@@ -4,10 +4,13 @@ import { ArrowLeft, Check } from 'lucide-react'
 import { isEmpty } from 'es-toolkit/compat'
 import { isNil, isNotNil } from 'es-toolkit/predicate'
 import {
+  useExPubSafeArea,
   useExPubSettings,
   type ExPubBackgroundPresetType,
   type ExPubBookSettings,
   type ExPubBookSettingsKey,
+  type ExPubDisplayMode,
+  type ExPubSafeAreaTopReason,
 } from '@guohub8080/expub-suitekit'
 import { Badge } from '@shadcn/components/ui/badge.tsx'
 import { Button } from '@shadcn/components/ui/button.tsx'
@@ -57,10 +60,44 @@ const SOLID_BACKGROUNDS: ReadonlyArray<{
  * - 主体采用响应式双栏瀑布排布（窄屏单列紧凑堆叠、宽屏 max-w-6xl 双列平衡分栏 + 底部整宽字体工作区），
  *   消除宽屏大面积留白与等高网格空洞，同时兼容最窄 400px 视口。
  */
+const SAFE_AREA_PX_QUICK_VALUES: ReadonlyArray<number> = [0, 24, 44, 59]
+
+const DISPLAY_MODE_LABELS: Record<ExPubDisplayMode, string> = {
+  browser: '普通网页',
+  standalone: 'PWA 独立窗口',
+  fullscreen: '全屏态',
+  'minimal-ui': '精简浏览器',
+  'window-controls-overlay': '桌面标题栏覆盖',
+}
+
+function describeSafeAreaReason(props: {
+  reason: ExPubSafeAreaTopReason
+  rawTop: number
+  appliedTop: number
+}): string {
+  switch (props.reason) {
+    case 'forced-system':
+      return `已强制跟随系统 env(safe-area-inset-top)，当前上报 ${props.rawTop}px`
+    case 'custom-zero':
+      return '已手动设为 0px，顶部安全区避让关闭'
+    case 'custom-px':
+      return `已手动固定顶部安全区为 ${props.appliedTop}px`
+    case 'standalone':
+      return `检测到独立应用窗口，已自动启用系统顶部安全区（${props.appliedTop}px）`
+    case 'fullscreen':
+      return `检测到全屏显示态，已自动启用系统顶部安全区（${props.appliedTop}px）`
+    case 'browser-managed':
+      return `浏览器上报 ${props.rawTop}px，但普通网页已由系统自带顶栏避让，已自动抑制为 0px`
+    case 'none':
+      return '当前运行环境无系统顶部安全区（0px）'
+  }
+}
+
 const Settings: React.FC = () => {
   const navigate = useNavigate()
   const { lastVisitedUrl } = useGlobalSettings()
   const { values: suite, set, reset, fields } = useExPubSettings()
+  const safeArea = useExPubSafeArea()
   const book = suite.book
   const navbar = suite.navbar
   const theme = suite.theme
@@ -95,6 +132,7 @@ const Settings: React.FC = () => {
 
   const activeBookSkin = fields.bookSkins.find((skin) => skin.id === book.skin)
   const activeCodeTheme = fields.codeThemes.find((item) => item.id === book.codeTheme)
+  const activeSafeAreaMode = fields.safeAreaTopModes.find((item) => item.id === navbar.safeAreaTop)
 
   const bookSliderItems: ReadonlyArray<{
     key: 'sideWidth' | 'contentWidth' | 'padding' | 'margin' | 'fontSize' | 'lineHeight' | 'paragraphGap'
@@ -137,7 +175,7 @@ const Settings: React.FC = () => {
 
           <SettingSection
             title="顶部导航栏"
-            description="配置顶部导航栏高度与临时沉浸收起状态"
+            description="配置顶部导航栏高度与顶部安全区避让策略"
             onReset={() => reset('navbar')}
           >
             <SettingRow
@@ -157,14 +195,100 @@ const Settings: React.FC = () => {
             </SettingRow>
 
             <SettingRow
-              label="收起导航栏"
-              description="高度收至 0（带平滑过渡动画），刷新后保持当前状态"
+              label="顶部安全区"
+              description={activeSafeAreaMode?.description}
+              badge={<Badge variant="secondary">{safeArea.appliedTop}px</Badge>}
+              layout="stack"
             >
-              <Switch
-                aria-label="收起导航栏"
-                checked={navbar.isHidden}
-                onCheckedChange={(isChecked) => set({ section: 'navbar', value: { isHidden: isChecked } })}
-              />
+              <div className="space-y-3">
+                <div className="flex flex-wrap gap-2">
+                  {fields.safeAreaTopModes.map((modeItem) => {
+                    const isSelected = navbar.safeAreaTop === modeItem.id
+                    return (
+                      <Button
+                        key={modeItem.id}
+                        size="sm"
+                        variant={isSelected ? 'default' : 'outline'}
+                        title={modeItem.description}
+                        aria-pressed={isSelected}
+                        onClick={() =>
+                          set({ section: 'navbar', value: { safeAreaTop: modeItem.id } })
+                        }
+                      >
+                        {modeItem.label}
+                      </Button>
+                    )
+                  })}
+                </div>
+
+                {navbar.safeAreaTop === 'custom' && (
+                  <div className="space-y-2.5 rounded-xl border border-border/75 bg-muted/20 p-3">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-medium text-foreground">
+                        自定义顶部安全区高度（0–120px）
+                      </span>
+                      <Badge variant="secondary">{navbar.safeAreaTopPx}px</Badge>
+                    </div>
+                    <Slider
+                      value={[navbar.safeAreaTopPx]}
+                      onValueChange={(value) =>
+                        set({ section: 'navbar', value: { safeAreaTopPx: value[0] } })
+                      }
+                      min={fields.navbar.safeAreaTopPx.min}
+                      max={fields.navbar.safeAreaTopPx.max}
+                      step={fields.navbar.safeAreaTopPx.step}
+                    />
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      {SAFE_AREA_PX_QUICK_VALUES.map((px) => {
+                        const isPicked = navbar.safeAreaTopPx === px
+                        return (
+                          <Button
+                            key={px}
+                            type="button"
+                            size="xs"
+                            variant={isPicked ? 'default' : 'outline'}
+                            onClick={() =>
+                              set({ section: 'navbar', value: { safeAreaTopPx: px } })
+                            }
+                          >
+                            {px}px
+                          </Button>
+                        )
+                      })}
+                    </div>
+                  </div>
+                )}
+
+                <div className="space-y-1 rounded-xl border border-border/70 bg-muted/20 px-3 py-2.5 text-xs">
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-[11px] text-muted-foreground">
+                    <span>
+                      环境：
+                      <strong className="font-semibold text-foreground">
+                        {DISPLAY_MODE_LABELS[safeArea.displayMode]}
+                      </strong>
+                    </span>
+                    <span>
+                      系统上报：
+                      <strong className="font-semibold text-foreground">
+                        {safeArea.rawInsets.top}px
+                      </strong>
+                    </span>
+                    <span>
+                      当前生效：
+                      <strong className="font-semibold text-foreground">
+                        {safeArea.appliedTop}px
+                      </strong>
+                    </span>
+                  </div>
+                  <p className="text-[11.5px] leading-relaxed text-muted-foreground">
+                    {describeSafeAreaReason({
+                      reason: safeArea.reason,
+                      rawTop: safeArea.rawInsets.top,
+                      appliedTop: safeArea.appliedTop,
+                    })}
+                  </p>
+                </div>
+              </div>
             </SettingRow>
           </SettingSection>
 

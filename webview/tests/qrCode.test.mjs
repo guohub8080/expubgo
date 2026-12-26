@@ -68,7 +68,7 @@ describe('二维码内容编码与结构化解析 (QrCode/utils/payload.ts)', ()
   })
 
   it('buildQrPayloadText 与多行批量解析保持一致', () => {
-    const urlText = buildQrPayloadText({ ...DEFAULT_QR_CONTENT, type: 'url', url: 'https://expubgo.pages.dev/' })
+    const urlText = buildQrPayloadText({ ...DEFAULT_QR_CONTENT, type: 'text', text: '  https://expubgo.pages.dev/  ' })
     const parsed = parseQrContent(urlText)
     assert.equal(parsed.kind, 'url')
     assert.equal(parsed.actionUrl, 'https://expubgo.pages.dev/')

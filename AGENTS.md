@@ -351,7 +351,7 @@ PUBLISHERS_MODE=include|exclude
 
 ## 安全区
 
-整个 UI 围绕安全区构建。`index.html` 的 viewport meta **必须**包含 `viewport-fit=cover`（否则 iOS Safari 的 `env(safe-area-inset-*)` 恒为 0，静默失效）。导航栏吸收 `safe-area-inset-top`，`<main>` 吸收 bottom（横屏还有 left/right）；这些容器**永远不要写死顶部/底部 padding**。新增全屏/fixed/sticky 表面时先拿安全区对照检查。
+整个 UI 围绕安全区构建。`index.html` 的 viewport meta 保留 `viewport-fit=cover` 兼容 PWA/全屏，同时顶部安全区统一走套件 `--expub-safe-area-top` 变量（`auto` 策略下普通浏览器网页自动为 `0px`，仅 `standalone`/`fullscreen` 启用系统 `env(safe-area-inset-top)`，设置页亦支持 `system` 与 `custom` 0–120px 手动像素）；`<main>` 吸收 bottom/left/right。新增全屏/fixed/sticky 表面时先拿安全区对照检查。
 
 ## 工作流
 

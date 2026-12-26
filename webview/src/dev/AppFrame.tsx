@@ -10,9 +10,10 @@ const NAVBAR_HEIGHT = 56
 const TOASTER_GAP = 6
 /**
  * 提示容器的上沿：容器里第一条提示的盒子就贴着容器上沿（没有额外留白），
- * 所以取「导航栏高 + 间距」= 62px，提示条整条落在导航栏下方、离栏 6px，不压导航栏
+ * 取「导航栏高 + 间距 + 生效顶部安全区」= calc(62px + var(--expub-safe-area-top, 0px))，
+ * 普通网页自动为 62px，独立全屏/手动顶部安全区时同步下移、绝不压住导航栏。
  */
-const TOASTER_TOP = NAVBAR_HEIGHT + TOASTER_GAP
+const TOASTER_TOP = `calc(${NAVBAR_HEIGHT + TOASTER_GAP}px + var(--expub-safe-area-top, 0px))`
 
 const EXPUB_DEFAULTS = {
     theme: 'light',

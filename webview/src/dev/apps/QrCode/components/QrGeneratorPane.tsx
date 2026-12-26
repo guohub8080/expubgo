@@ -17,7 +17,6 @@ import {
   Copy,
   Download,
   Frame as FrameIcon,
-  Globe,
   History,
   Image as ImageIcon,
   ImagePlus,
@@ -57,12 +56,6 @@ import {
   FrameTitle,
 } from '@shadcn/components/ui/frame.tsx'
 import { Input } from '@shadcn/components/ui/input.tsx'
-import {
-  InputGroup,
-  InputGroupAddon,
-  InputGroupButton,
-  InputGroupInput,
-} from '@shadcn/components/ui/input-group.tsx'
 import { Label } from '@shadcn/components/ui/label.tsx'
 import { Popover, PopoverContent, PopoverTrigger } from '@shadcn/components/ui/popover.tsx'
 import {
@@ -110,9 +103,8 @@ import {
   PresetMiniQr,
 } from './QrStyleThumbnails'
 
-const CONTENT_TABS: Array<{ id: T_QrContentType; label: string; icon: typeof Globe }> = [
-  { id: 'url', label: '网址', icon: Globe },
-  { id: 'text', label: '文本', icon: Type },
+const CONTENT_TABS: Array<{ id: T_QrContentType; label: string; icon: typeof Type }> = [
+  { id: 'text', label: '文本 / 网址', icon: Type },
   { id: 'wifi', label: 'Wi-Fi', icon: Wifi },
   { id: 'vcard', label: '名片', icon: Contact },
   { id: 'email', label: '邮箱', icon: Mail },
@@ -624,44 +616,45 @@ export function QrGeneratorPane({
               })}
             </div>
 
-            {/* 1. 网址 */}
-            {content.type === 'url' && (
-              <div className="space-y-2.5">
-                <InputGroup>
-                  <InputGroupAddon align="inline-start">
-                    <Globe className="size-3.5" />
-                  </InputGroupAddon>
-                  <InputGroupInput
-                    id="qr-url-input"
-                    value={content.url}
-                    onChange={(e) => onContentChange({ ...content, url: e.target.value })}
-                    placeholder="https://expubgo.pages.dev/"
+            {/* 1. 文本 / 网址（统一入口，网址即纯文本） */}
+            {content.type === 'text' && (
+              <div className="space-y-2">
+                <div className="relative">
+                  <Textarea
+                    id="qr-text-input"
+                    rows={3}
+                    value={content.text}
+                    onChange={(e) => onContentChange({ ...content, text: e.target.value })}
+                    placeholder="输入网址（https://...）或任意文本，实时生成二维码…"
                     spellCheck={false}
-                    className="font-mono text-xs"
+                    className="pr-8 font-mono text-xs leading-relaxed"
                   />
-                  {content.url !== '' && (
-                    <InputGroupAddon align="inline-end">
-                      <InputGroupButton
-                        size="icon-xs"
-                        aria-label="清空网址"
-                        onClick={() => onContentChange({ ...content, url: '' })}
-                      >
-                        <X className="size-3.5" />
-                      </InputGroupButton>
-                    </InputGroupAddon>
+                  {content.text !== '' && (
+                    <button
+                      type="button"
+                      aria-label="清空内容"
+                      onClick={() => onContentChange({ ...content, text: '' })}
+                      className="absolute top-2 right-2 flex size-6 cursor-pointer items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                    >
+                      <X className="size-3.5" />
+                    </button>
                   )}
-                </InputGroup>
+                </div>
 
-                {content.url.trim() !== '' &&
-                  !/^[a-z][a-z0-9+.-]*:/i.test(content.url.trim()) && (
+                {content.text.trim() !== '' &&
+                  !content.text.includes('\n') &&
+                  /^(?:www\.|[a-z0-9-]+\.(?:com|cn|net|org|io|dev|top|app|pages\.dev))/i.test(
+                    content.text.trim(),
+                  ) &&
+                  !/^[a-z][a-z0-9+.-]*:/i.test(content.text.trim()) && (
                     <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border/70 bg-muted/35 px-3 py-1.5 text-xs text-muted-foreground">
-                      <span>未含协议头，部分扫码端会按纯文本处理</span>
+                      <span>检测到疑似域名，补全协议头后扫码可直接打开网页</span>
                       <Button
                         type="button"
                         size="xs"
                         variant="outline"
                         onClick={() =>
-                          onContentChange({ ...content, url: `https://${content.url.trim()}` })
+                          onContentChange({ ...content, text: `https://${content.text.trim()}` })
                         }
                       >
                         补全 https://
@@ -669,18 +662,6 @@ export function QrGeneratorPane({
                     </div>
                   )}
               </div>
-            )}
-
-            {/* 2. 文本 */}
-            {content.type === 'text' && (
-              <Textarea
-                id="qr-text-input"
-                rows={3}
-                value={content.text}
-                onChange={(e) => onContentChange({ ...content, text: e.target.value })}
-                placeholder="输入任意多行文本、JSON、邀请码或备注，实时生成二维码…"
-                className="text-sm"
-              />
             )}
 
             {/* 3. Wi-Fi */}

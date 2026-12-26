@@ -21,8 +21,8 @@ importers:
         specifier: ^3.2.2
         version: 3.2.2(react@19.3.1)
       '@guohub8080/expub-suitekit':
-        specifier: 0.3.24
-        version: 0.3.24(@date-fns/tz@1.5.0)(@mdx-js/mdx@3.1.1)(@types/react@19.3.4)(date-fns@4.4.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(rehype-stringify@10.0.1)(remark-frontmatter@5.0.0)(remark-gfm@4.0.1)(remark-parse@11.0.0)(remark-rehype@11.1.2)(shiki@4.8.2)(unified@11.0.5)(vite@8.4.6(@types/node@20.19.43)(jiti@2.7.0)(terser@5.51.4))
+        specifier: 0.3.26
+        version: 0.3.26(@date-fns/tz@1.5.0)(@mdx-js/mdx@3.1.1)(@types/react@19.3.4)(date-fns@4.4.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(rehype-stringify@10.0.1)(remark-frontmatter@5.0.0)(remark-gfm@4.0.1)(remark-parse@11.0.0)(remark-rehype@11.1.2)(shiki@4.8.2)(unified@11.0.5)(vite@8.4.6(@types/node@20.19.43)(jiti@2.7.0)(terser@5.51.4))
       '@guohub8080/expub-tool':
         specifier: 0.10.0
         version: 0.10.0(@mdx-js/mdx@3.1.1)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(remark-frontmatter@5.0.0)(remark-gfm@4.0.1)(shiki@4.8.2)(vite@8.4.6(@types/node@20.19.43)(jiti@2.7.0)(terser@5.51.4))
@@ -362,8 +362,8 @@ packages:
   '@floating-ui/utils@0.2.13':
     resolution: {integrity: sha512-5dSoJ3TQsGLtUbvINWs/cpQv8VIzMF7s3axJYsYdhE7D8CFVwT60c3RTEuXZVCmwlIp36dqaeBQ5mvy4c0A2jg==}
 
-  '@guohub8080/expub-suitekit@0.3.24':
-    resolution: {integrity: sha512-TOFJ6fUBxoO9q3hVBAPyhNZIn0HRft4YVnIfhMlqVwmZldM3WVDxOGmYRrdGvTfpekBlhuz3tHzvymOC2ww27g==}
+  '@guohub8080/expub-suitekit@0.3.26':
+    resolution: {integrity: sha512-1SefAwKjCHb1mr9tA39ubbMHtbxMh4lnZqhsnlazzjptBYRrfsJmKoQi4zyzAAYSnCHHcxXkAj9wKjnji6QWbQ==}
     hasBin: true
     peerDependencies:
       '@mdx-js/mdx': '>=3.0.0'
@@ -2812,7 +2812,7 @@ snapshots:
 
   '@floating-ui/utils@0.2.13': {}
 
-  '@guohub8080/expub-suitekit@0.3.24(@date-fns/tz@1.5.0)(@mdx-js/mdx@3.1.1)(@types/react@19.3.4)(date-fns@4.4.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(rehype-stringify@10.0.1)(remark-frontmatter@5.0.0)(remark-gfm@4.0.1)(remark-parse@11.0.0)(remark-rehype@11.1.2)(shiki@4.8.2)(unified@11.0.5)(vite@8.4.6(@types/node@20.19.43)(jiti@2.7.0)(terser@5.51.4))':
+  '@guohub8080/expub-suitekit@0.3.26(@date-fns/tz@1.5.0)(@mdx-js/mdx@3.1.1)(@types/react@19.3.4)(date-fns@4.4.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(rehype-stringify@10.0.1)(remark-frontmatter@5.0.0)(remark-gfm@4.0.1)(remark-parse@11.0.0)(remark-rehype@11.1.2)(shiki@4.8.2)(unified@11.0.5)(vite@8.4.6(@types/node@20.19.43)(jiti@2.7.0)(terser@5.51.4))':
     dependencies:
       '@base-ui/react': 1.8.0(@date-fns/tz@1.5.0)(@types/react@19.3.4)(date-fns@4.4.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       es-toolkit: 1.52.0
