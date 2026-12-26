@@ -6,7 +6,7 @@
  * - 草稿箱列表/详情、素材库与微信配置验证弹窗全站共用，消除重复实现。
  */
 import { useState } from 'react'
-import { AlertCircle, Check, ChevronRight, Copy, RefreshCw } from 'lucide-react'
+import { AlertCircle, Check, Copy, RefreshCw } from 'lucide-react'
 import { isNotNil } from 'es-toolkit/predicate'
 import { toast } from '@shadcn/lib/toast'
 import {
@@ -138,34 +138,26 @@ export function WechatApiErrorCard({
             </>
           )}
 
-          {(hasRetry && hasIps) || hasRaw ? (
-            <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
-              {hasRetry && hasIps && (
-                <Button
-                  type="button"
-                  size="xs"
-                  variant="outline"
-                  className="bg-card"
-                  onClick={onRetry}
-                >
-                  <RefreshCw className="size-3" />
-                  添加后重试
-                </Button>
-              )}
+          {hasRaw && (
+            <pre className="whitespace-pre-wrap break-all rounded-lg border border-border/70 bg-card/80 px-2.5 py-2 font-mono text-[11px] leading-relaxed text-muted-foreground select-text">
+              {failure.raw}
+            </pre>
+          )}
 
-              {hasRaw && (
-                <details className="group/raw min-w-0 flex-1">
-                  <summary className="inline-flex cursor-pointer list-none items-center gap-1 text-[11px] font-medium text-muted-foreground transition-colors select-none hover:text-foreground">
-                    <ChevronRight className="size-3 transition-transform group-open/raw:rotate-90" />
-                    查看原始报错
-                  </summary>
-                  <pre className="mt-1.5 whitespace-pre-wrap break-all rounded-lg border border-border/70 bg-card/80 px-2.5 py-1.5 font-mono text-[11px] leading-relaxed text-muted-foreground">
-                    {failure.raw}
-                  </pre>
-                </details>
-              )}
+          {hasRetry && hasIps && (
+            <div className="flex items-center pt-0.5">
+              <Button
+                type="button"
+                size="xs"
+                variant="outline"
+                className="bg-card"
+                onClick={onRetry}
+              >
+                <RefreshCw className="size-3" />
+                添加后重试
+              </Button>
             </div>
-          ) : null}
+          )}
         </AlertDescription>
       )}
     </Alert>
