@@ -434,10 +434,11 @@ export function LogoThumb({ kind }: { kind: T_QrBuiltinLogo }) {
   }
   const meta = findBuiltinLogoMeta(kind)
   if (!isNotNil(meta)) return null
+  const isLightBg = meta.bg.toUpperCase() === '#FFFFFF'
   return (
     <svg
       viewBox="0 0 32 32"
-      className="size-7 rounded-lg"
+      className={isLightBg ? 'size-7 rounded-lg ring-1 ring-border/75' : 'size-7 rounded-lg'}
       aria-hidden
       dangerouslySetInnerHTML={{
         __html: `<rect width="32" height="32" rx="7" fill="${meta.bg}"/>${meta.glyphSvg}`,
