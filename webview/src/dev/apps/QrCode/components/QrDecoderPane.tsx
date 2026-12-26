@@ -1,10 +1,9 @@
 /** @jsxImportSource react */
 /**
  * 草料风「二维码识别 / 解码」工作台：
- * - 支持全页 Command+V / Ctrl+V 直接粘贴截图与剪贴板图片（兼容浏览器与 Tauri 桌面端）、
- *   拖拽图片、本地文件选择与一键读取剪贴板；
- * - 原图上自动叠加绿色定位角点框高亮二维码位置；
- * - 结构化拆解网址 / Wi-Fi / 电子名片 / 邮箱 / 电话短信，支持一键复制与「带入美化重生成」。
+ * - 跟随 SuiteKit 8 套主题主色（原图定位角点框保持高对比翠绿）；
+ * - 支持全页 Command+V / Ctrl+V 直接粘贴截图、拖放、选图与原生剪贴板读图；
+ * - 自动解析网址 / Wi-Fi / 电子名片 / 邮箱 / 电话短信，一键带入美化重生成。
  */
 import { useRef, useState } from 'react'
 import {
@@ -88,11 +87,11 @@ export function QrDecoderPane({
 
   return (
     <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-2">
-      {/* 左列：Command+V / 拖放 / 上传 + 原图定位高亮 */}
-      <section className="rounded-xl border border-border bg-card p-4 shadow-xs/5 sm:p-5">
-        <div className="flex items-center justify-between gap-2">
+      {/* 左列：粘贴 / 拖放 / 选图 + 定位框高亮 */}
+      <section className="overflow-hidden rounded-2xl border border-border bg-card shadow-xs/5">
+        <div className="flex items-center justify-between gap-2 border-b border-border/80 px-4 py-3 sm:px-5">
           <div className="flex items-center gap-2">
-            <h2 className="text-sm font-semibold text-foreground">输入二维码图片</h2>
+            <h2 className="text-sm font-semibold text-foreground">二维码图片</h2>
             <Badge variant="secondary" size="sm" className="font-mono text-[10.5px]">
               ⌘V / Ctrl+V
             </Badge>
@@ -123,51 +122,52 @@ export function QrDecoderPane({
           }}
         />
 
-        {/* 拖放与粘贴大区 */}
-        <div
-          onDragOver={(e) => {
-            e.preventDefault()
-            setIsDragging(true)
-          }}
-          onDragLeave={() => setIsDragging(false)}
-          onDrop={handleDrop}
-          className={cn(
-            'mt-3.5 flex flex-col items-center justify-center rounded-xl border-2 border-dashed p-5 text-center transition-colors',
-            isDragging
-              ? 'border-[#07C160] bg-[#07C160]/8'
-              : 'border-border/85 bg-muted/25 hover:border-border',
-          )}
-        >
-          {isDecoding ? (
-            <div className="flex flex-col items-center gap-2.5 py-8">
-              <Loader2 className="size-8 animate-spin text-[#07C160]" />
-              <p className="text-sm font-medium text-foreground">正在多通道识别二维码…</p>
-            </div>
-          ) : isNotNil(decodeOutput) ? (
-            <div className="w-full space-y-3">
-              {/* 原图 + 绿色定位框叠层 */}
-              <div className="relative mx-auto flex max-h-[340px] w-full items-center justify-center overflow-hidden rounded-lg border border-border/80 bg-background/80 p-2">
-                <div className="relative inline-block max-h-[320px] max-w-full">
-                  <img
-                    src={decodeOutput.previewDataUrl}
-                    alt="待识别二维码"
-                    className="block max-h-[320px] max-w-full rounded object-contain"
-                  />
-                  <svg
-                    viewBox={`0 0 ${decodeOutput.imageWidth} ${decodeOutput.imageHeight}`}
-                    className="pointer-events-none absolute inset-0 h-full w-full"
-                    preserveAspectRatio="none"
-                  >
-                    {decodeOutput.items.map((item, idx) => {
-                      if (isNil(item.corners)) return null
-                      const pts = item.corners.map((p) => `${p.x},${p.y}`).join(' ')
-                      const strokeW = Math.max(
-                        3,
-                        Math.round(Math.max(decodeOutput.imageWidth, decodeOutput.imageHeight) * 0.008),
-                      )
-                      return (
-                        <g key={`${item.raw}-${idx}`}>
+        <div className="p-4 sm:p-5">
+          <div
+            onDragOver={(e) => {
+              e.preventDefault()
+              setIsDragging(true)
+            }}
+            onDragLeave={() => setIsDragging(false)}
+            onDrop={handleDrop}
+            className={cn(
+              'flex min-h-[300px] flex-col items-center justify-center rounded-xl border border-dashed p-5 text-center transition-colors',
+              isDragging
+                ? 'border-primary bg-primary/6'
+                : 'border-border bg-muted/25 hover:border-primary/40',
+            )}
+          >
+            {isDecoding ? (
+              <div className="flex flex-col items-center gap-2.5 py-8">
+                <Loader2 className="size-8 animate-spin text-primary" />
+                <p className="text-sm font-medium text-foreground">正在识别二维码…</p>
+              </div>
+            ) : isNotNil(decodeOutput) ? (
+              <div className="w-full space-y-3">
+                <div className="relative mx-auto flex max-h-[340px] w-full items-center justify-center overflow-hidden rounded-lg border border-border/80 bg-background/80 p-2">
+                  <div className="relative inline-block max-h-[320px] max-w-full">
+                    <img
+                      src={decodeOutput.previewDataUrl}
+                      alt="待识别二维码"
+                      className="block max-h-[320px] max-w-full rounded object-contain"
+                    />
+                    <svg
+                      viewBox={`0 0 ${decodeOutput.imageWidth} ${decodeOutput.imageHeight}`}
+                      className="pointer-events-none absolute inset-0 h-full w-full"
+                      preserveAspectRatio="none"
+                    >
+                      {decodeOutput.items.map((item, idx) => {
+                        if (isNil(item.corners)) return null
+                        const pts = item.corners.map((p) => `${p.x},${p.y}`).join(' ')
+                        const strokeW = Math.max(
+                          3,
+                          Math.round(
+                            Math.max(decodeOutput.imageWidth, decodeOutput.imageHeight) * 0.008,
+                          ),
+                        )
+                        return (
                           <polygon
+                            key={`${item.raw}-${idx}`}
                             points={pts}
                             fill="#07C160"
                             fillOpacity="0.16"
@@ -175,94 +175,86 @@ export function QrDecoderPane({
                             strokeWidth={strokeW}
                             strokeLinejoin="round"
                           />
-                        </g>
-                      )
-                    })}
-                  </svg>
+                        )
+                      })}
+                    </svg>
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
+                  <span className="truncate font-mono text-[11px]">
+                    {sourceLabel} · {decodeOutput.imageWidth}×{decodeOutput.imageHeight}
+                  </span>
+                  <div className="flex items-center gap-1.5">
+                    <Button
+                      type="button"
+                      size="xs"
+                      variant="outline"
+                      onClick={onPasteFromClipboardButton}
+                    >
+                      <ClipboardPaste className="size-3" />
+                      粘贴新图
+                    </Button>
+                    <Button
+                      type="button"
+                      size="xs"
+                      variant="outline"
+                      onClick={() => fileInputRef.current?.click()}
+                    >
+                      <ImageUp className="size-3" />
+                      换一张
+                    </Button>
+                  </div>
                 </div>
               </div>
-
-              <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
-                <span className="truncate font-mono text-[11px]">
-                  {sourceLabel} · {decodeOutput.imageWidth}×{decodeOutput.imageHeight}
-                </span>
-                <div className="flex items-center gap-1.5">
-                  <Button
-                    type="button"
-                    size="xs"
-                    variant="outline"
-                    onClick={onPasteFromClipboardButton}
-                  >
-                    <ClipboardPaste className="size-3" />
-                    粘贴新图
+            ) : (
+              <div className="flex flex-col items-center py-4">
+                <div className="flex size-12 items-center justify-center rounded-2xl border border-border bg-card text-primary shadow-xs">
+                  <ScanLine className="size-6" />
+                </div>
+                <p className="mt-3.5 text-sm font-semibold text-foreground">
+                  按{' '}
+                  <kbd className="rounded-md border border-border bg-card px-1.5 py-0.5 font-mono text-xs shadow-2xs">
+                    ⌘V
+                  </kbd>{' '}
+                  粘贴截图，或拖入图片
+                </p>
+                <p className="mt-1.5 max-w-sm text-xs leading-relaxed text-muted-foreground">
+                  全本地离线解码，支持全屏截图、反白码与单图多码定位
+                </p>
+                <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
+                  <Button type="button" size="sm" onClick={onPasteFromClipboardButton}>
+                    <ClipboardPaste className="size-3.5" />
+                    粘贴剪贴板图片
                   </Button>
                   <Button
                     type="button"
-                    size="xs"
+                    size="sm"
                     variant="outline"
                     onClick={() => fileInputRef.current?.click()}
                   >
-                    <ImageUp className="size-3" />
-                    换一张
+                    <ImageUp className="size-3.5" />
+                    选择本地图片
                   </Button>
                 </div>
               </div>
-            </div>
-          ) : (
-            <div className="flex flex-col items-center py-6">
-              <div className="flex size-12 items-center justify-center rounded-2xl border border-[#07C160]/30 bg-[#07C160]/10 text-[#07C160]">
-                <ScanLine className="size-6" />
-              </div>
-              <p className="mt-3 text-sm font-semibold text-foreground">
-                直接按{' '}
-                <kbd className="rounded-md border border-border bg-card px-1.5 py-0.5 font-mono text-xs shadow-2xs">
-                  ⌘V
-                </kbd>{' '}
-                粘贴截图，或拖入二维码图片
-              </p>
-              <p className="mt-1 max-w-xs text-xs leading-relaxed text-muted-foreground">
-                支持全屏截图、深色反白二维码与单图多码识别；全程本地离线解码，图片不上传服务器
-              </p>
-              <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
-                <Button
-                  type="button"
-                  size="sm"
-                  onClick={onPasteFromClipboardButton}
-                >
-                  <ClipboardPaste className="size-3.5" />
-                  粘贴剪贴板图片
-                </Button>
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  onClick={() => fileInputRef.current?.click()}
-                >
-                  <ImageUp className="size-3.5" />
-                  选择本地图片
-                </Button>
-              </div>
-            </div>
-          )}
+            )}
+          </div>
         </div>
       </section>
 
-      {/* 右列：识别结果与智能解析 */}
-      <section className="rounded-xl border border-border bg-card p-4 shadow-xs/5 sm:p-5">
-        <div className="flex items-center justify-between gap-2">
+      {/* 右列：识别结果 */}
+      <section className="overflow-hidden rounded-2xl border border-border bg-card shadow-xs/5">
+        <div className="flex items-center justify-between gap-2 border-b border-border/80 px-4 py-3 sm:px-5">
           <h2 className="text-sm font-semibold text-foreground">识别结果</h2>
           {isNotNil(decodeOutput) && decodeOutput.items.length > 0 && (
-            <Badge
-              variant="secondary"
-              size="sm"
-              className="bg-success/15 text-success-foreground"
-            >
-              识别到 {decodeOutput.items.length} 个二维码
+            <Badge variant="secondary" size="sm" className="bg-success/15 text-success-foreground">
+              {decodeOutput.items.length} 个二维码
             </Badge>
           )}
         </div>
 
-        <div className="mt-3.5 space-y-3">
+        <div className="space-y-3 p-4 sm:p-5">
           {isNotNil(decodeError) ? (
             <Alert variant="warning" className="shadow-xs/5">
               <AlertCircle />
@@ -270,7 +262,7 @@ export function QrDecoderPane({
               <AlertDescription className="col-span-full [svg~&]:col-start-1">
                 <p>{decodeError}</p>
                 <p className="text-[11px] text-muted-foreground">
-                  建议：确保二维码三个定位角完整、画面清晰；若截图过大，可单独框选二维码区域后按 ⌘V 粘贴。
+                  请确认三个定位角完整且画面清晰；若截图范围过大，可框选二维码局部后再按 ⌘V 粘贴。
                 </p>
               </AlertDescription>
             </Alert>
@@ -289,7 +281,7 @@ export function QrDecoderPane({
                         {parsed.kindLabel}
                       </Badge>
                       <span className="font-mono text-[11px] text-muted-foreground">
-                        {item.engine === 'barcode-detector' ? '原生视觉引擎' : 'jsQR 引擎'}
+                        {item.engine === 'barcode-detector' ? '原生视觉引擎' : 'jsQR'}
                       </span>
                     </div>
                     {decodeOutput.items.length > 1 && (
@@ -299,16 +291,12 @@ export function QrDecoderPane({
                     )}
                   </div>
 
-                  {/* 结构化字段（Wi-Fi 密码 / 名片 / 邮箱 / 网址） */}
                   {parsed.fields.length > 0 && (
                     <div className="divide-y divide-border/60 overflow-hidden rounded-lg border border-border/70 bg-card">
                       {parsed.fields.map((field, fIdx) => {
                         const fieldKey = `${idx}-field-${fIdx}`
                         return (
-                          <div
-                            key={fieldKey}
-                            className="flex items-center gap-2 px-3 py-2 text-xs"
-                          >
+                          <div key={fieldKey} className="flex items-center gap-2 px-3 py-2 text-xs">
                             <span className="w-24 shrink-0 text-muted-foreground">
                               {field.label}
                             </span>
@@ -335,17 +323,10 @@ export function QrDecoderPane({
                     </div>
                   )}
 
-                  {/* 完整原始文本 */}
-                  <div className="space-y-1">
-                    <span className="text-[11px] font-medium text-muted-foreground">
-                      原始内容
-                    </span>
-                    <pre className="max-h-40 overflow-auto whitespace-pre-wrap break-all rounded-lg border border-border/70 bg-card px-3 py-2 font-mono text-xs leading-relaxed text-foreground select-all">
-                      {item.raw}
-                    </pre>
-                  </div>
+                  <pre className="max-h-40 overflow-auto whitespace-pre-wrap break-all rounded-lg border border-border/70 bg-card px-3 py-2 font-mono text-xs leading-relaxed text-foreground select-all">
+                    {item.raw}
+                  </pre>
 
-                  {/* 快捷操作条 */}
                   <div className="flex flex-wrap items-center gap-2">
                     <Button
                       type="button"
@@ -364,9 +345,7 @@ export function QrDecoderPane({
                       <Button
                         size="sm"
                         variant="outline"
-                        render={
-                          <a href={parsed.actionUrl} target="_blank" rel="noreferrer" />
-                        }
+                        render={<a href={parsed.actionUrl} target="_blank" rel="noreferrer" />}
                       >
                         <ExternalLink className="size-3.5" />
                         {parsed.actionLabel}
@@ -387,14 +366,14 @@ export function QrDecoderPane({
               )
             })
           ) : (
-            <Empty className="border-solid bg-muted/15 py-10">
+            <Empty className="min-h-[300px] border-solid bg-muted/15 py-10">
               <EmptyIcon>
                 <ScanLine className="size-5" />
               </EmptyIcon>
               <EmptyHeader>
-                <EmptyTitle>等待输入二维码图片</EmptyTitle>
+                <EmptyTitle>等待粘贴或拖入图片</EmptyTitle>
                 <EmptyDescription>
-                  截屏后直接按 ⌘V / Ctrl+V 粘贴，即可立刻解码并智能解析链接、Wi-Fi 或电子名片
+                  截屏后直接按 ⌘V 即可解码，自动拆解网址、Wi-Fi 密码与名片
                 </EmptyDescription>
               </EmptyHeader>
             </Empty>

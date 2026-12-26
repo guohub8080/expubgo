@@ -125,10 +125,10 @@ export const initialCards: CardData[] = [
     id: 'qr-code',
     column: 'tools',
     title: '二维码工具',
-    description: '二维码美化生成与 ⌘V 粘贴识别',
+    description: '二维码生成与识别工具',
     icon: <QrCodeIcon className="w-9 h-9" />,
     href: routerPaths.qrCode,
-    color: '#07C160'
+    color: '#FF7744'
   },
   {
     id: 'word-cloud',

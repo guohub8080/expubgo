@@ -214,30 +214,30 @@ export default function QrCodeTool() {
   )
 
   return (
-    <PageContainer width="default" className="gap-5 pt-3 pb-16">
+    <PageContainer width="wide" className="max-w-[1160px] gap-4 pt-3 pb-16">
       <Tabs value={activeTab} onValueChange={switchTab} className="w-full">
-        <div className="mx-auto w-full max-w-2xl">
+        <div className="mx-auto w-full max-w-md">
           <TabsList
-            size="lg"
-            className="grid h-11 w-full grid-cols-2 rounded-xl border border-border/80 bg-muted/75 p-1 shadow-xs/5 [&_[data-slot=tabs-indicator]]:rounded-lg [&_[data-slot=tabs-indicator]]:shadow-xs [&_[data-slot=tabs-indicator]]:ring-1 [&_[data-slot=tabs-indicator]]:ring-border/50"
+            size="default"
+            className="grid h-10 w-full grid-cols-2 rounded-xl border border-border/80 bg-muted/75 p-1 shadow-xs/5 [&_[data-slot=tabs-indicator]]:rounded-lg [&_[data-slot=tabs-indicator]]:shadow-xs [&_[data-slot=tabs-indicator]]:ring-1 [&_[data-slot=tabs-indicator]]:ring-border/50"
           >
             <TabsTrigger
               value="generate"
-              className="gap-1.5 rounded-lg px-1.5 text-xs font-medium sm:gap-2 sm:px-2 sm:text-[13.5px]"
+              className="gap-1.5 rounded-lg text-[13px] font-medium"
             >
               <QrCode className="size-4 shrink-0 opacity-80 transition-opacity group-data-active:opacity-100" />
-              <span className="truncate">二维码生成</span>
+              <span>二维码生成</span>
             </TabsTrigger>
             <TabsTrigger
               value="decode"
-              className="gap-1.5 rounded-lg px-1.5 text-xs font-medium sm:gap-2 sm:px-2 sm:text-[13.5px]"
+              className="gap-1.5 rounded-lg text-[13px] font-medium"
             >
               <ScanLine className="size-4 shrink-0 opacity-80 transition-opacity group-data-active:opacity-100" />
-              <span className="truncate">二维码识别</span>
+              <span>二维码识别</span>
               <Badge
                 variant="secondary"
                 size="sm"
-                className="bg-foreground/8 font-mono text-[10px] text-muted-foreground group-data-active:bg-success/15 group-data-active:text-success-foreground"
+                className="bg-foreground/8 font-mono text-[10px] text-muted-foreground"
               >
                 ⌘V
               </Badge>
@@ -245,7 +245,7 @@ export default function QrCodeTool() {
           </TabsList>
         </div>
 
-        <TabsContent value="generate" className="mt-5">
+        <TabsContent value="generate" className="mt-4">
           <QrGeneratorPane
             content={content}
             onContentChange={setContent}

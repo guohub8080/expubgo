@@ -185,10 +185,10 @@ const toolsGroup: ExPubNavGroup = {
     {
       id: 'qr-code',
       title: '二维码工具',
-      description: '草料风二维码美化生成与 ⌘V 识别解码',
+      description: '二维码生成与识别工具',
       href: `/${routerPaths.qrCode}`,
       icon: <QrCodeIcon className="w-full h-full" />,
-      color: '#07C160',
+      color: '#FF7744',
     },
     {
       id: 'word-cloud',
