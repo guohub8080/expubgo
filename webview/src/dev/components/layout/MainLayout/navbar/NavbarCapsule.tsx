@@ -36,6 +36,7 @@ export function NavbarCapsule(state: ExPubNavbarCenterState) {
       title={pageTitle}
       icon={currentNavItem?.icon}
       iconColor={currentNavItem?.color}
+      isCompact={state.isCompact}
       isPanelOpen={state.isPanelOpen}
       openPanel={state.openPanel}
     />
