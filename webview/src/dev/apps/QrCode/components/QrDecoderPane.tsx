@@ -1,6 +1,6 @@
 /** @jsxImportSource react */
 /**
- * 草料风「二维码识别 / 解码」工作台：
+ * 草料风「二维码识别 / 解码」工作台（coss Frame 体系，全宽度响应式）：
  * - 跟随 SuiteKit 8 套主题主色（原图定位角点框保持高对比翠绿）；
  * - 支持全页 Command+V / Ctrl+V 直接粘贴截图、拖放、选图与原生剪贴板读图；
  * - 自动解析网址 / Wi-Fi / 电子名片 / 邮箱 / 电话短信，一键带入美化重生成。
@@ -29,6 +29,7 @@ import {
   EmptyIcon,
   EmptyTitle,
 } from '@shadcn/components/ui/empty.tsx'
+import { Frame, FrameHeader, FramePanel, FrameTitle } from '@shadcn/components/ui/frame.tsx'
 import { toast } from '@shadcn/lib/toast'
 import { cn } from '@shadcn/lib/utils'
 import type { I_QrDecodeOutput } from '../utils/qrDecoder'
@@ -86,13 +87,13 @@ export function QrDecoderPane({
   }
 
   return (
-    <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-2">
+    <div className="grid min-w-0 grid-cols-1 items-start gap-4 md:grid-cols-2 lg:gap-5">
       {/* 左列：粘贴 / 拖放 / 选图 + 定位框高亮 */}
-      <section className="overflow-hidden rounded-2xl border border-border bg-card shadow-xs/5">
-        <div className="flex items-center justify-between gap-2 border-b border-border/80 px-4 py-3 sm:px-5">
-          <div className="flex items-center gap-2">
-            <h2 className="text-sm font-semibold text-foreground">二维码图片</h2>
-            <Badge variant="secondary" size="sm" className="font-mono text-[10.5px]">
+      <Frame className="min-w-0">
+        <FrameHeader className="px-3.5 py-2">
+          <div className="flex min-w-0 items-center gap-2">
+            <FrameTitle>二维码图片</FrameTitle>
+            <Badge variant="secondary" size="sm" className="shrink-0 font-mono text-[10.5px]">
               ⌘V / Ctrl+V
             </Badge>
           </div>
@@ -102,13 +103,13 @@ export function QrDecoderPane({
               size="xs"
               variant="ghost"
               onClick={onClearResult}
-              className="text-muted-foreground hover:text-foreground"
+              className="shrink-0 text-muted-foreground hover:text-foreground"
             >
               <Trash2 className="size-3" />
               清空
             </Button>
           )}
-        </div>
+        </FrameHeader>
 
         <input
           ref={fileInputRef}
@@ -122,7 +123,7 @@ export function QrDecoderPane({
           }}
         />
 
-        <div className="p-4 sm:p-5">
+        <FramePanel className="p-3.5 sm:p-4">
           <div
             onDragOver={(e) => {
               e.preventDefault()
@@ -131,7 +132,7 @@ export function QrDecoderPane({
             onDragLeave={() => setIsDragging(false)}
             onDrop={handleDrop}
             className={cn(
-              'flex min-h-[300px] flex-col items-center justify-center rounded-xl border border-dashed p-5 text-center transition-colors',
+              'flex min-h-[260px] flex-col items-center justify-center rounded-xl border border-dashed p-4 text-center transition-colors sm:min-h-[300px] sm:p-5',
               isDragging
                 ? 'border-primary bg-primary/6'
                 : 'border-border bg-muted/25 hover:border-primary/40',
@@ -144,12 +145,12 @@ export function QrDecoderPane({
               </div>
             ) : isNotNil(decodeOutput) ? (
               <div className="w-full space-y-3">
-                <div className="relative mx-auto flex max-h-[340px] w-full items-center justify-center overflow-hidden rounded-lg border border-border/80 bg-background/80 p-2">
-                  <div className="relative inline-block max-h-[320px] max-w-full">
+                <div className="relative mx-auto flex max-h-[320px] w-full items-center justify-center overflow-hidden rounded-lg border border-border/80 bg-background/80 p-2">
+                  <div className="relative inline-block max-h-[300px] max-w-full">
                     <img
                       src={decodeOutput.previewDataUrl}
                       alt="待识别二维码"
-                      className="block max-h-[320px] max-w-full rounded object-contain"
+                      className="block max-h-[300px] max-w-full rounded object-contain"
                     />
                     <svg
                       viewBox={`0 0 ${decodeOutput.imageWidth} ${decodeOutput.imageHeight}`}
@@ -182,10 +183,10 @@ export function QrDecoderPane({
                 </div>
 
                 <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
-                  <span className="truncate font-mono text-[11px]">
+                  <span className="min-w-0 truncate font-mono text-[11px]">
                     {sourceLabel} · {decodeOutput.imageWidth}×{decodeOutput.imageHeight}
                   </span>
-                  <div className="flex items-center gap-1.5">
+                  <div className="flex shrink-0 items-center gap-1.5">
                     <Button
                       type="button"
                       size="xs"
@@ -208,7 +209,7 @@ export function QrDecoderPane({
                 </div>
               </div>
             ) : (
-              <div className="flex flex-col items-center py-4">
+              <div className="flex flex-col items-center py-3">
                 <div className="flex size-12 items-center justify-center rounded-2xl border border-border bg-card text-primary shadow-xs">
                   <ScanLine className="size-6" />
                 </div>
@@ -219,7 +220,7 @@ export function QrDecoderPane({
                   </kbd>{' '}
                   粘贴截图，或拖入图片
                 </p>
-                <p className="mt-1.5 max-w-sm text-xs leading-relaxed text-muted-foreground">
+                <p className="mt-1.5 max-w-xs text-xs leading-relaxed text-balance text-muted-foreground">
                   全本地离线解码，支持全屏截图、反白码与单图多码定位
                 </p>
                 <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
@@ -240,21 +241,21 @@ export function QrDecoderPane({
               </div>
             )}
           </div>
-        </div>
-      </section>
+        </FramePanel>
+      </Frame>
 
       {/* 右列：识别结果 */}
-      <section className="overflow-hidden rounded-2xl border border-border bg-card shadow-xs/5">
-        <div className="flex items-center justify-between gap-2 border-b border-border/80 px-4 py-3 sm:px-5">
-          <h2 className="text-sm font-semibold text-foreground">识别结果</h2>
+      <Frame className="min-w-0">
+        <FrameHeader className="px-3.5 py-2">
+          <FrameTitle>识别结果</FrameTitle>
           {isNotNil(decodeOutput) && decodeOutput.items.length > 0 && (
             <Badge variant="secondary" size="sm" className="bg-success/15 text-success-foreground">
               {decodeOutput.items.length} 个二维码
             </Badge>
           )}
-        </div>
+        </FrameHeader>
 
-        <div className="space-y-3 p-4 sm:p-5">
+        <FramePanel className="space-y-3 p-3.5 sm:p-4">
           {isNotNil(decodeError) ? (
             <Alert variant="warning" className="shadow-xs/5">
               <AlertCircle />
@@ -297,7 +298,7 @@ export function QrDecoderPane({
                         const fieldKey = `${idx}-field-${fIdx}`
                         return (
                           <div key={fieldKey} className="flex items-center gap-2 px-3 py-2 text-xs">
-                            <span className="w-24 shrink-0 text-muted-foreground">
+                            <span className="w-20 shrink-0 text-muted-foreground sm:w-24">
                               {field.label}
                             </span>
                             <code className="min-w-0 flex-1 break-all font-mono text-xs text-foreground select-all">
@@ -366,7 +367,7 @@ export function QrDecoderPane({
               )
             })
           ) : (
-            <Empty className="min-h-[300px] border-solid bg-muted/15 py-10">
+            <Empty className="min-h-[260px] border-solid bg-muted/15 py-10 sm:min-h-[300px]">
               <EmptyIcon>
                 <ScanLine className="size-5" />
               </EmptyIcon>
@@ -378,8 +379,8 @@ export function QrDecoderPane({
               </EmptyHeader>
             </Empty>
           )}
-        </div>
-      </section>
+        </FramePanel>
+      </Frame>
     </div>
   )
 }

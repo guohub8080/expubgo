@@ -65,66 +65,69 @@ function renderDataModule(props: {
   isDarkAt: (row: number, col: number) => boolean
 }): string {
   const { r, c, x, y, unit, style, isDarkAt } = props
-  const u = Number(unit.toFixed(3))
-  const px = Number(x.toFixed(3))
-  const py = Number(y.toFixed(3))
+  const u = unit
+  const px = x
+  const py = y
 
   if (style === 'square') {
-    // 微量重叠 0.04 防止亚像素渲染产生白缝
-    const overlap = Number((u + 0.04).toFixed(3))
-    return `<rect x="${px}" y="${py}" width="${overlap}" height="${overlap}"/>`
+    // 仅向相邻暗格方向外扩 0.8 像素消除 WebKit/Skia 亚像素抗锯齿白缝，绝不侵入白格边缘
+    const bleedR = isDarkAt(r, c + 1) ? 0.8 : 0
+    const bleedB = isDarkAt(r + 1, c) ? 0.8 : 0
+    const w = Number((u + bleedR).toFixed(2))
+    const h = Number((u + bleedB).toFixed(2))
+    return `<rect x="${px}" y="${py}" width="${w}" height="${h}"/>`
   }
 
   if (style === 'dots') {
-    const radius = Number((u * 0.44).toFixed(3))
-    const cx = Number((px + u / 2).toFixed(3))
-    const cy = Number((py + u / 2).toFixed(3))
+    const radius = Number((u * 0.43).toFixed(2))
+    const cx = Number((px + u / 2).toFixed(2))
+    const cy = Number((py + u / 2).toFixed(2))
     return `<circle cx="${cx}" cy="${cy}" r="${radius}"/>`
   }
 
   if (style === 'diamond') {
-    const cx = Number((px + u / 2).toFixed(3))
-    const cy = Number((py + u / 2).toFixed(3))
-    const pad = u * 0.05
-    const x1 = Number((px + pad).toFixed(3))
-    const x2 = Number((px + u - pad).toFixed(3))
-    const y1 = Number((py + pad).toFixed(3))
-    const y2 = Number((py + u - pad).toFixed(3))
+    const cx = Number((px + u / 2).toFixed(2))
+    const cy = Number((py + u / 2).toFixed(2))
+    const pad = u * 0.06
+    const x1 = Number((px + pad).toFixed(2))
+    const x2 = Number((px + u - pad).toFixed(2))
+    const y1 = Number((py + pad).toFixed(2))
+    const y2 = Number((py + u - pad).toFixed(2))
     return `<polygon points="${cx},${y1} ${x2},${cy} ${cx},${y2} ${x1},${cy}"/>`
   }
 
   if (style === 'rounded') {
-    const inset = u * 0.06
-    const w = Number((u - inset * 2).toFixed(3))
-    const rx = Number((w * 0.32).toFixed(3))
-    return `<rect x="${Number((px + inset).toFixed(3))}" y="${Number((py + inset).toFixed(3))}" width="${w}" height="${w}" rx="${rx}"/>`
+    const inset = u * 0.08
+    const w = Number((u - inset * 2).toFixed(2))
+    const rx = Number((w * 0.34).toFixed(2))
+    return `<rect x="${Number((px + inset).toFixed(2))}" y="${Number((py + inset).toFixed(2))}" width="${w}" height="${w}" rx="${rx}"/>`
   }
 
-  // liquid（液态粘连）：根据四邻域动态决定四个角是否圆角，相邻暗格无缝连通
+  // liquid（液态粘连）：根据四邻域动态决定四角圆角，仅向相邻暗格方向做微外扩消除白缝
   const top = isDarkAt(r - 1, c)
   const right = isDarkAt(r, c + 1)
   const bottom = isDarkAt(r + 1, c)
   const left = isDarkAt(r, c - 1)
-  const rad = Number((u * 0.46).toFixed(3))
+  const rad = Number((u * 0.46).toFixed(2))
   const tl = !top && !left ? rad : 0
   const tr = !top && !right ? rad : 0
   const br = !bottom && !right ? rad : 0
   const bl = !bottom && !left ? rad : 0
   const x0 = px
   const y0 = py
-  const x1 = Number((px + u + 0.03).toFixed(3))
-  const y1 = Number((py + u + 0.03).toFixed(3))
+  const x1 = Number((px + u + (right ? 0.8 : 0)).toFixed(2))
+  const y1 = Number((py + u + (bottom ? 0.8 : 0)).toFixed(2))
 
   const d = [
-    `M${(x0 + tl).toFixed(3)},${y0.toFixed(3)}`,
-    `H${(x1 - tr).toFixed(3)}`,
-    tr > 0 ? `Q${x1.toFixed(3)},${y0.toFixed(3)} ${x1.toFixed(3)},${(y0 + tr).toFixed(3)}` : '',
-    `V${(y1 - br).toFixed(3)}`,
-    br > 0 ? `Q${x1.toFixed(3)},${y1.toFixed(3)} ${(x1 - br).toFixed(3)},${y1.toFixed(3)}` : '',
-    `H${(x0 + bl).toFixed(3)}`,
-    bl > 0 ? `Q${x0.toFixed(3)},${y1.toFixed(3)} ${x0.toFixed(3)},${(y1 - bl).toFixed(3)}` : '',
-    `V${(y0 + tl).toFixed(3)}`,
-    tl > 0 ? `Q${x0.toFixed(3)},${y0.toFixed(3)} ${(x0 + tl).toFixed(3)},${y0.toFixed(3)}` : '',
+    `M${(x0 + tl).toFixed(2)},${y0.toFixed(2)}`,
+    `H${(x1 - tr).toFixed(2)}`,
+    tr > 0 ? `Q${x1.toFixed(2)},${y0.toFixed(2)} ${x1.toFixed(2)},${(y0 + tr).toFixed(2)}` : '',
+    `V${(y1 - br).toFixed(2)}`,
+    br > 0 ? `Q${x1.toFixed(2)},${y1.toFixed(2)} ${(x1 - br).toFixed(2)},${y1.toFixed(2)}` : '',
+    `H${(x0 + bl).toFixed(2)}`,
+    bl > 0 ? `Q${x0.toFixed(2)},${y1.toFixed(2)} ${x0.toFixed(2)},${(y1 - bl).toFixed(2)}` : '',
+    `V${(y0 + tl).toFixed(2)}`,
+    tl > 0 ? `Q${x0.toFixed(2)},${y0.toFixed(2)} ${(x0 + tl).toFixed(2)},${y0.toFixed(2)}` : '',
     'Z',
   ]
     .filter((seg) => seg !== '')
@@ -303,27 +306,29 @@ export function renderStyledQrSvg(props: {
   const qr = QRCode.create(text, { errorCorrectionLevel: effectiveLevel })
   const count = qr.modules.size
   const quiet = clamp(Math.round(style.margin), 0, 8)
-  const qrCanvasSide = 400
   const totalModules = count + quiet * 2
-  const unit = qrCanvasSide / totalModules
+  // 整数像素网格（16px/格），彻底杜绝非整数坐标抗锯齿导致的相邻码点细线
+  const unit = 16
+  const qrCanvasSide = totalModules * unit
   const qrInnerSide = count * unit
+  const scaleFactor = qrCanvasSide / 400
 
-  // 按外框模板计算整体画布尺寸与二维码落点
+  // 按外框模板计算整体画布尺寸与二维码落点（按画布比例自适应）
   let padX = 0
   let padTop = 0
   let padBottom = 0
   if (style.frameStyle === 'bottom-label') {
-    padX = 18
-    padTop = 18
-    padBottom = 56
+    padX = Math.round(18 * scaleFactor)
+    padTop = Math.round(18 * scaleFactor)
+    padBottom = Math.round(56 * scaleFactor)
   } else if (style.frameStyle === 'card') {
-    padX = 24
-    padTop = 24
-    padBottom = 64
+    padX = Math.round(24 * scaleFactor)
+    padTop = Math.round(24 * scaleFactor)
+    padBottom = Math.round(64 * scaleFactor)
   } else if (style.frameStyle === 'top-bottom') {
-    padX = 22
-    padTop = 54
-    padBottom = 56
+    padX = Math.round(22 * scaleFactor)
+    padTop = Math.round(54 * scaleFactor)
+    padBottom = Math.round(56 * scaleFactor)
   }
 
   const totalW = qrCanvasSide + padX * 2
@@ -363,13 +368,15 @@ export function renderStyledQrSvg(props: {
       )
     }
   } else {
-    const frameRx = style.frameStyle === 'card' ? 24 : 18
+    const frameRx = Math.round((style.frameStyle === 'card' ? 24 : 18) * scaleFactor)
+    const borderW = Number((1.5 * scaleFactor).toFixed(2))
+    const halfBorder = Number((borderW / 2).toFixed(2))
     bgParts.push(
-      `<rect x="0.75" y="0.75" width="${totalW - 1.5}" height="${totalH - 1.5}" rx="${frameRx}" fill="${escapeXml(style.frameBgColor)}" stroke="#E5E7EB" stroke-opacity="0.75" stroke-width="1.5"/>`,
+      `<rect x="${halfBorder}" y="${halfBorder}" width="${(totalW - borderW).toFixed(2)}" height="${(totalH - borderW).toFixed(2)}" rx="${frameRx}" fill="${escapeXml(style.frameBgColor)}" stroke="#E5E7EB" stroke-opacity="0.75" stroke-width="${borderW}"/>`,
     )
     if (!style.isTransparentBg) {
       bgParts.push(
-        `<rect x="${padX}" y="${padTop}" width="${qrCanvasSide}" height="${qrCanvasSide}" rx="12" fill="${escapeXml(style.bgColor)}"/>`,
+        `<rect x="${padX}" y="${padTop}" width="${qrCanvasSide}" height="${qrCanvasSide}" rx="${Math.round(12 * scaleFactor)}" fill="${escapeXml(style.bgColor)}"/>`,
       )
     }
   }
@@ -424,14 +431,17 @@ export function renderStyledQrSvg(props: {
   const frameTexts: string[] = []
   const fontStack = '-apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", sans-serif'
   if (style.frameStyle === 'top-bottom' && style.frameTitle.trim() !== '') {
+    const titleSize = Math.round(18 * scaleFactor)
+    const titleY = Math.round(35 * scaleFactor)
     frameTexts.push(
-      `<text x="${totalW / 2}" y="35" text-anchor="middle" font-family='${fontStack}' font-size="18" font-weight="700" fill="${escapeXml(style.frameTextColor)}">${escapeXml(style.frameTitle.trim())}</text>`,
+      `<text x="${totalW / 2}" y="${titleY}" text-anchor="middle" font-family='${fontStack}' font-size="${titleSize}" font-weight="700" fill="${escapeXml(style.frameTextColor)}">${escapeXml(style.frameTitle.trim())}</text>`,
     )
   }
   if (style.frameStyle !== 'none' && style.frameSubtitle.trim() !== '') {
-    const labelY = padTop + qrCanvasSide + padBottom / 2 + 6
+    const subSize = Math.round(16 * scaleFactor)
+    const labelY = padTop + qrCanvasSide + padBottom / 2 + Math.round(6 * scaleFactor)
     frameTexts.push(
-      `<text x="${totalW / 2}" y="${labelY.toFixed(1)}" text-anchor="middle" font-family='${fontStack}' font-size="16" font-weight="600" letter-spacing="0.5" fill="${escapeXml(style.frameTextColor)}">${escapeXml(style.frameSubtitle.trim())}</text>`,
+      `<text x="${totalW / 2}" y="${labelY.toFixed(1)}" text-anchor="middle" font-family='${fontStack}' font-size="${subSize}" font-weight="600" letter-spacing="${(0.5 * scaleFactor).toFixed(2)}" fill="${escapeXml(style.frameTextColor)}">${escapeXml(style.frameSubtitle.trim())}</text>`,
     )
   }
 

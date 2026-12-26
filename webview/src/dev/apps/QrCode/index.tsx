@@ -214,8 +214,11 @@ export default function QrCodeTool() {
   )
 
   return (
-    <PageContainer width="wide" className="max-w-[1160px] gap-4 pt-3 pb-16">
-      <Tabs value={activeTab} onValueChange={switchTab} className="w-full">
+    <PageContainer
+      width="wide"
+      className="max-w-[1120px] min-w-0 overflow-x-clip gap-4 px-3.5 pt-3 pb-16 sm:px-6"
+    >
+      <Tabs value={activeTab} onValueChange={switchTab} className="w-full min-w-0">
         <div className="mx-auto w-full max-w-md">
           <TabsList
             size="default"
@@ -223,21 +226,21 @@ export default function QrCodeTool() {
           >
             <TabsTrigger
               value="generate"
-              className="gap-1.5 rounded-lg text-[13px] font-medium"
+              className="min-w-0 gap-1.5 rounded-lg px-2 text-xs font-medium sm:text-[13px]"
             >
               <QrCode className="size-4 shrink-0 opacity-80 transition-opacity group-data-active:opacity-100" />
-              <span>二维码生成</span>
+              <span className="truncate">二维码生成</span>
             </TabsTrigger>
             <TabsTrigger
               value="decode"
-              className="gap-1.5 rounded-lg text-[13px] font-medium"
+              className="min-w-0 gap-1.5 rounded-lg px-2 text-xs font-medium sm:text-[13px]"
             >
               <ScanLine className="size-4 shrink-0 opacity-80 transition-opacity group-data-active:opacity-100" />
-              <span>二维码识别</span>
+              <span className="truncate">二维码识别</span>
               <Badge
                 variant="secondary"
                 size="sm"
-                className="bg-foreground/8 font-mono text-[10px] text-muted-foreground"
+                className="shrink-0 bg-foreground/8 font-mono text-[10px] text-muted-foreground"
               >
                 ⌘V
               </Badge>
@@ -245,7 +248,7 @@ export default function QrCodeTool() {
           </TabsList>
         </div>
 
-        <TabsContent value="generate" className="mt-4">
+        <TabsContent value="generate" className="mt-4 min-w-0">
           <QrGeneratorPane
             content={content}
             onContentChange={setContent}
@@ -259,7 +262,7 @@ export default function QrCodeTool() {
           />
         </TabsContent>
 
-        <TabsContent value="decode" className="mt-5">
+        <TabsContent value="decode" className="mt-4 min-w-0">
           <QrDecoderPane
             isDecoding={isDecoding}
             decodeOutput={decodeOutput}

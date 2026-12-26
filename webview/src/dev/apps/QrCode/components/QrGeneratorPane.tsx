@@ -1,41 +1,62 @@
 /** @jsxImportSource react */
 /**
- * 草料风「二维码生成」工作台（ExPub WebUI / coss 视觉体系）：
- * - 顶层内容切换与美化分组均采用下划线 Tabs（告别套娃灰底药丸框）；
- * - 码点、码眼、外框均配真实 SVG 缩略图瓷砖，配色直接复用 ExPub WebUI ColorPicker；
- * - 右侧吸顶高质感预览台，主次按钮层级清晰（主按钮下载 PNG + 次按钮组复制图片/矢量 SVG）。
+ * 草料风「二维码生成」工作台（ExPub WebUI / coss Frame + Card 体系）：
+ * - 左侧采用 coss Frame 双层容器 + `@container` 自适应网格切换条，400px 窄屏 3×2、宽屏 6×1 零溢出；
+ * - 预设风格卡片内置真实微缩样式二维码图例，码点/码眼/Logo/外框均配可视化图块；
+ * - 右侧为单张统一分割 Card（上半区二维码直出无套框、全宽分隔线、下半区整块下载/复制/自检操作），
+ *   窄屏自动排在内容输入区正下方，所见即所得。
  */
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
+  Ban,
   Check,
   ClipboardPaste,
   Code2,
   Contact,
   Copy,
   Download,
+  Frame as FrameIcon,
   Globe,
   History,
+  Image as ImageIcon,
   ImagePlus,
   Mail,
+  Palette,
   Phone,
   RotateCcw,
   ScanSearch,
+  Shapes,
+  SlidersHorizontal,
+  Sparkles,
   Trash2,
   Type,
   Wifi,
+  X,
 } from 'lucide-react'
 import { defaultTo } from 'es-toolkit/compat'
 import { isNil, isNotNil, isString, isUndefined } from 'es-toolkit/predicate'
 import { Alert, AlertDescription, AlertTitle } from '@shadcn/components/ui/alert.tsx'
 import { Badge } from '@shadcn/components/ui/badge.tsx'
 import { Button } from '@shadcn/components/ui/button.tsx'
+import { Card } from '@shadcn/components/ui/card.tsx'
 import { ColorCheckerboard } from '@shadcn/components/ui/color-canvas.tsx'
 import { ColorPicker } from '@shadcn/components/ui/color-picker.tsx'
+import {
+  Frame,
+  FrameHeader,
+  FramePanel,
+  FrameTitle,
+} from '@shadcn/components/ui/frame.tsx'
 import { Input } from '@shadcn/components/ui/input.tsx'
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupButton,
+  InputGroupInput,
+} from '@shadcn/components/ui/input-group.tsx'
 import { Label } from '@shadcn/components/ui/label.tsx'
 import { Slider } from '@shadcn/components/ui/slider.tsx'
 import { Switch } from '@shadcn/components/ui/switch.tsx'
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@shadcn/components/ui/tabs.tsx'
 import { Textarea } from '@shadcn/components/ui/textarea.tsx'
 import { toast } from '@shadcn/lib/toast'
 import { cn } from '@shadcn/lib/utils'
@@ -46,6 +67,7 @@ import {
   type I_QrContentState,
   type I_QrHistoryEntry,
   type I_QrStyleConfig,
+  type I_QrStylePreset,
   type T_QrBuiltinLogo,
   type T_QrContentType,
   type T_QrDotStyle,
@@ -58,6 +80,8 @@ import { buildQrPayloadText, parseQrContent } from '../utils/payload'
 import { decodeQrFromBlob } from '../utils/qrDecoder'
 import { rasterizeQrSvgToPng, renderStyledQrSvg } from '../utils/qrSvgRenderer'
 
+type T_QrStyleTab = 'presets' | 'shapes' | 'colors' | 'logo' | 'frame' | 'spec'
+
 const CONTENT_TABS: Array<{ id: T_QrContentType; label: string; icon: typeof Globe }> = [
   { id: 'url', label: '网址', icon: Globe },
   { id: 'text', label: '文本', icon: Type },
@@ -65,6 +89,15 @@ const CONTENT_TABS: Array<{ id: T_QrContentType; label: string; icon: typeof Glo
   { id: 'vcard', label: '名片', icon: Contact },
   { id: 'email', label: '邮箱', icon: Mail },
   { id: 'sms', label: '电话/短信', icon: Phone },
+]
+
+const STYLE_TABS: Array<{ id: T_QrStyleTab; label: string; icon: typeof Sparkles }> = [
+  { id: 'presets', label: '预设', icon: Sparkles },
+  { id: 'shapes', label: '码点', icon: Shapes },
+  { id: 'colors', label: '配色', icon: Palette },
+  { id: 'logo', label: 'Logo', icon: ImageIcon },
+  { id: 'frame', label: '外框', icon: FrameIcon },
+  { id: 'spec', label: '规格', icon: SlidersHorizontal },
 ]
 
 const DOT_OPTIONS: Array<{ value: T_QrDotStyle; label: string }> = [
@@ -124,10 +157,95 @@ export interface I_QrGeneratorPaneProps {
   onClearHistory: () => void
 }
 
+/** 预设卡片专用微缩二维码标本（真实反映该预设的底色、渐变、码点造型与码眼配色） */
+function PresetMiniQr({ preset }: { preset: I_QrStylePreset }) {
+  const gradId = `qr-preset-${preset.id}`
+  const bg = defaultTo(preset.patch.bgColor, '#FFFFFF')
+  const fgStart = defaultTo(preset.patch.fgColor, preset.swatch)
+  const fgEnd = defaultTo(preset.patch.fgColorEnd, fgStart)
+  const hasGrad = preset.patch.gradientDirection !== 'none' && isNotNil(preset.patch.fgColorEnd)
+  const fillRef = hasGrad ? `url(#${gradId})` : fgStart
+  const eyeColor = preset.patch.isCustomEyeColor
+    ? defaultTo(preset.patch.eyeOuterColor, fgStart)
+    : fillRef
+  const dotStyle = defaultTo(preset.patch.dotStyle, 'square')
+  const eyeRadius =
+    preset.patch.eyeStyle === 'circle'
+      ? 4.5
+      : preset.patch.eyeStyle === 'rounded' || preset.patch.eyeStyle === 'leaf'
+        ? 2.2
+        : 0
+
+  const renderDot = (cx: number, cy: number, key: string) => {
+    if (dotStyle === 'dots') {
+      return <circle key={key} cx={cx + 1.8} cy={cy + 1.8} r="1.65" fill={fillRef} />
+    }
+    if (dotStyle === 'diamond') {
+      return (
+        <polygon
+          key={key}
+          points={`${cx + 1.8},${cy} ${cx + 3.6},${cy + 1.8} ${cx + 1.8},${cy + 3.6} ${cx},${cy + 1.8}`}
+          fill={fillRef}
+        />
+      )
+    }
+    const rx = dotStyle === 'rounded' || dotStyle === 'liquid' ? 1.1 : 0
+    return <rect key={key} x={cx} y={cy} width="3.6" height="3.6" rx={rx} fill={fillRef} />
+  }
+
+  return (
+    <svg
+      viewBox="0 0 36 36"
+      className="size-10 shrink-0 rounded-lg border border-black/10 shadow-2xs dark:border-white/15"
+      aria-hidden
+    >
+      {hasGrad && (
+        <defs>
+          <linearGradient id={gradId} x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stopColor={fgStart} />
+            <stop offset="100%" stopColor={fgEnd} />
+          </linearGradient>
+        </defs>
+      )}
+      <rect width="36" height="36" fill={bg} />
+      {/* 三个微缩定位眼 */}
+      <rect x="4" y="4" width="10" height="10" rx={eyeRadius} fill="none" stroke={eyeColor} strokeWidth="2.2" />
+      <rect x="7.2" y="7.2" width="3.6" height="3.6" rx={eyeRadius > 0 ? 1 : 0} fill={eyeColor} />
+
+      <rect x="22" y="4" width="10" height="10" rx={eyeRadius} fill="none" stroke={eyeColor} strokeWidth="2.2" />
+      <rect x="25.2" y="7.2" width="3.6" height="3.6" rx={eyeRadius > 0 ? 1 : 0} fill={eyeColor} />
+
+      <rect x="4" y="22" width="10" height="10" rx={eyeRadius} fill="none" stroke={eyeColor} strokeWidth="2.2" />
+      <rect x="7.2" y="25.2" width="3.6" height="3.6" rx={eyeRadius > 0 ? 1 : 0} fill={eyeColor} />
+
+      {/* 数据区微缩码点 */}
+      {dotStyle === 'liquid' ? (
+        <>
+          <rect x="16.2" y="16.2" width="7.6" height="3.6" rx="1.8" fill={fillRef} />
+          <rect x="20.2" y="20.2" width="3.6" height="11.6" rx="1.8" fill={fillRef} />
+          <rect x="26.2" y="22.2" width="5.6" height="3.6" rx="1.8" fill={fillRef} />
+          <circle cx="29" cy="30" r="1.8" fill={fillRef} />
+        </>
+      ) : (
+        <>
+          {renderDot(16.2, 16.2, 'd1')}
+          {renderDot(21.2, 16.2, 'd2')}
+          {renderDot(27.2, 16.2, 'd3')}
+          {renderDot(16.2, 22.2, 'd4')}
+          {renderDot(22.2, 22.2, 'd5')}
+          {renderDot(28.2, 22.2, 'd6')}
+          {renderDot(16.2, 28.2, 'd7')}
+          {renderDot(27.2, 28.2, 'd8')}
+        </>
+      )}
+    </svg>
+  )
+}
+
 function DotThumb({ kind }: { kind: T_QrDotStyle }) {
   if (kind === 'square') {
     return (
-      <svg viewBox="0 0 28 28" className="size-7 text-foreground">
+      <svg viewBox="0 0 28 28" className="size-6 text-foreground">
         <rect x="3" y="3" width="6" height="6" fill="currentColor" />
         <rect x="11" y="3" width="6" height="6" fill="currentColor" />
         <rect x="19" y="11" width="6" height="6" fill="currentColor" />
@@ -139,7 +257,7 @@ function DotThumb({ kind }: { kind: T_QrDotStyle }) {
   }
   if (kind === 'rounded') {
     return (
-      <svg viewBox="0 0 28 28" className="size-7 text-foreground">
+      <svg viewBox="0 0 28 28" className="size-6 text-foreground">
         <rect x="3" y="3" width="6" height="6" rx="2" fill="currentColor" />
         <rect x="11" y="3" width="6" height="6" rx="2" fill="currentColor" />
         <rect x="19" y="11" width="6" height="6" rx="2" fill="currentColor" />
@@ -151,7 +269,7 @@ function DotThumb({ kind }: { kind: T_QrDotStyle }) {
   }
   if (kind === 'dots') {
     return (
-      <svg viewBox="0 0 28 28" className="size-7 text-foreground">
+      <svg viewBox="0 0 28 28" className="size-6 text-foreground">
         <circle cx="6" cy="6" r="3" fill="currentColor" />
         <circle cx="14" cy="6" r="3" fill="currentColor" />
         <circle cx="22" cy="14" r="3" fill="currentColor" />
@@ -163,7 +281,7 @@ function DotThumb({ kind }: { kind: T_QrDotStyle }) {
   }
   if (kind === 'liquid') {
     return (
-      <svg viewBox="0 0 28 28" className="size-7 text-foreground">
+      <svg viewBox="0 0 28 28" className="size-6 text-foreground">
         <path
           d="M3 6a3 3 0 0 1 3-3h8a3 3 0 0 1 0 6H9v5a3 3 0 0 1-6 0V6Z"
           fill="currentColor"
@@ -176,7 +294,7 @@ function DotThumb({ kind }: { kind: T_QrDotStyle }) {
     )
   }
   return (
-    <svg viewBox="0 0 28 28" className="size-7 text-foreground">
+    <svg viewBox="0 0 28 28" className="size-6 text-foreground">
       <polygon points="6,2.8 9.2,6 6,9.2 2.8,6" fill="currentColor" />
       <polygon points="14,2.8 17.2,6 14,9.2 10.8,6" fill="currentColor" />
       <polygon points="22,10.8 25.2,14 22,17.2 18.8,14" fill="currentColor" />
@@ -190,7 +308,7 @@ function DotThumb({ kind }: { kind: T_QrDotStyle }) {
 function EyeThumb({ kind }: { kind: T_QrEyeStyle }) {
   if (kind === 'square') {
     return (
-      <svg viewBox="0 0 28 28" className="size-7 text-foreground">
+      <svg viewBox="0 0 28 28" className="size-6 text-foreground">
         <rect x="3.5" y="3.5" width="21" height="21" fill="none" stroke="currentColor" strokeWidth="3" />
         <rect x="9.5" y="9.5" width="9" height="9" fill="currentColor" />
       </svg>
@@ -198,7 +316,7 @@ function EyeThumb({ kind }: { kind: T_QrEyeStyle }) {
   }
   if (kind === 'rounded') {
     return (
-      <svg viewBox="0 0 28 28" className="size-7 text-foreground">
+      <svg viewBox="0 0 28 28" className="size-6 text-foreground">
         <rect x="3.5" y="3.5" width="21" height="21" rx="5" fill="none" stroke="currentColor" strokeWidth="3" />
         <rect x="9.5" y="9.5" width="9" height="9" rx="2.5" fill="currentColor" />
       </svg>
@@ -206,14 +324,14 @@ function EyeThumb({ kind }: { kind: T_QrEyeStyle }) {
   }
   if (kind === 'circle') {
     return (
-      <svg viewBox="0 0 28 28" className="size-7 text-foreground">
+      <svg viewBox="0 0 28 28" className="size-6 text-foreground">
         <circle cx="14" cy="14" r="10.5" fill="none" stroke="currentColor" strokeWidth="3" />
         <circle cx="14" cy="14" r="4.6" fill="currentColor" />
       </svg>
     )
   }
   return (
-    <svg viewBox="0 0 28 28" className="size-7 text-foreground">
+    <svg viewBox="0 0 28 28" className="size-6 text-foreground">
       <path
         d="M12 3.5h10.5a2 2 0 0 1 2 2V16a8.5 8.5 0 0 1-8.5 8.5H5.5a2 2 0 0 1-2-2V12A8.5 8.5 0 0 1 12 3.5Z"
         fill="none"
@@ -228,11 +346,57 @@ function EyeThumb({ kind }: { kind: T_QrEyeStyle }) {
   )
 }
 
+function LogoThumb({ kind }: { kind: T_QrBuiltinLogo }) {
+  if (kind === 'none') {
+    return (
+      <span className="flex size-7 items-center justify-center rounded-lg border border-border/80 bg-muted/40 text-muted-foreground">
+        <Ban className="size-3.5" />
+      </span>
+    )
+  }
+  if (kind === 'wechat') {
+    return (
+      <svg viewBox="0 0 28 28" className="size-7 rounded-lg" aria-hidden>
+        <rect width="28" height="28" rx="6" fill="#07C160" />
+        <circle cx="11" cy="13" r="4.6" fill="#FFFFFF" />
+        <circle cx="17.8" cy="16.2" r="3.8" fill="#FFFFFF" />
+        <circle cx="9.6" cy="12.2" r="0.8" fill="#07C160" />
+        <circle cx="12.6" cy="12.2" r="0.8" fill="#07C160" />
+        <circle cx="16.6" cy="15.8" r="0.65" fill="#07C160" />
+        <circle cx="19" cy="15.8" r="0.65" fill="#07C160" />
+      </svg>
+    )
+  }
+  if (kind === 'expub') {
+    return (
+      <svg viewBox="0 0 28 28" className="size-7 rounded-lg" aria-hidden>
+        <rect width="28" height="28" rx="6" fill="#1D4ED8" />
+        <path d="M8 9h12v3h-8.5v2.2h7v2.8h-7v2.5H20v3H8V9Z" fill="#FFFFFF" />
+      </svg>
+    )
+  }
+  return (
+    <span className="flex size-7 items-center justify-center rounded-lg border border-dashed border-border bg-muted/40 text-foreground">
+      <ImagePlus className="size-3.5" />
+    </span>
+  )
+}
+
 function FrameThumb({ kind }: { kind: T_QrFrameStyle }) {
   return (
-    <svg viewBox="0 0 32 36" className="h-8 w-7 text-foreground">
+    <svg viewBox="0 0 32 36" className="h-7 w-6 text-foreground">
       {kind === 'none' ? (
-        <rect x="4" y="6" width="24" height="24" rx="2" fill="currentColor" fillOpacity="0.16" stroke="currentColor" strokeWidth="1.5" />
+        <rect
+          x="4"
+          y="6"
+          width="24"
+          height="24"
+          rx="2"
+          fill="currentColor"
+          fillOpacity="0.16"
+          stroke="currentColor"
+          strokeWidth="1.5"
+        />
       ) : kind === 'bottom-label' ? (
         <>
           <rect x="2" y="2" width="28" height="32" rx="4" fill="none" stroke="currentColor" strokeWidth="1.5" />
@@ -241,7 +405,17 @@ function FrameThumb({ kind }: { kind: T_QrFrameStyle }) {
         </>
       ) : kind === 'card' ? (
         <>
-          <rect x="2" y="2" width="28" height="32" rx="6" fill="currentColor" fillOpacity="0.08" stroke="currentColor" strokeWidth="1.5" />
+          <rect
+            x="2"
+            y="2"
+            width="28"
+            height="32"
+            rx="6"
+            fill="currentColor"
+            fillOpacity="0.08"
+            stroke="currentColor"
+            strokeWidth="1.5"
+          />
           <rect x="6" y="6" width="20" height="19" rx="2" fill="currentColor" fillOpacity="0.22" />
           <rect x="10" y="28" width="12" height="2.4" rx="1.2" fill="currentColor" />
         </>
@@ -289,8 +463,8 @@ export function QrGeneratorPane({
   onRemoveHistory,
   onClearHistory,
 }: I_QrGeneratorPaneProps) {
-  const [styleTab, setStyleTab] = useState('presets')
-  const [activePresetId, setActivePresetId] = useState<string | null>(null)
+  const [styleTab, setStyleTab] = useState<T_QrStyleTab>('presets')
+  const [activePresetId, setActivePresetId] = useState<string | null>('classic')
   const [isExporting, setIsExporting] = useState(false)
   const [isCopiedSvg, setIsCopiedSvg] = useState(false)
   const [isCopiedPng, setIsCopiedPng] = useState(false)
@@ -490,457 +664,615 @@ export function QrGeneratorPane({
       : style.errorLevel
 
   return (
-    <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[minmax(0,1fr)_372px]">
-      {/* 左列：内容卡 + 美化卡 */}
-      <div className="min-w-0 space-y-5">
-        {/* 卡片 1：草料风下划线内容栏 */}
-        <section className="overflow-hidden rounded-2xl border border-border bg-card shadow-xs/5">
-          <Tabs
-            value={content.type}
-            onValueChange={(next) =>
-              onContentChange({ ...content, type: next as T_QrContentType })
-            }
-            className="gap-0"
-          >
-            <div className="flex items-center justify-between gap-2 overflow-x-auto overflow-y-hidden border-b border-border/80 px-4 [scrollbar-width:none] sm:px-5 [&::-webkit-scrollbar]:hidden">
-              <TabsList variant="underline" size="sm" className="w-auto gap-4 border-b-0">
-                {CONTENT_TABS.map((tab) => {
-                  const Icon = tab.icon
-                  return (
-                    <TabsTrigger
-                      key={tab.id}
-                      value={tab.id}
-                      className="h-11 gap-1.5 px-0.5 text-[13px]"
-                    >
-                      <Icon className="size-3.5" />
-                      <span>{tab.label}</span>
-                    </TabsTrigger>
-                  )
-                })}
-              </TabsList>
-              <span className="hidden shrink-0 font-mono text-[11px] text-muted-foreground sm:inline">
-                {payloadText.length} 字
-              </span>
-            </div>
+    <div className="grid min-w-0 grid-cols-1 items-start gap-4 md:grid-cols-[minmax(0,1fr)_280px] lg:grid-cols-[minmax(0,1fr)_328px] lg:gap-5 xl:grid-cols-[minmax(0,1fr)_344px]">
+      {/* 区域 1：二维码内容（coss Frame，400px 3×2、宽屏 6×1 零溢出） */}
+      <Frame className="@container min-w-0 md:col-start-1 md:row-start-1">
+        <FrameHeader className="px-3.5 py-2">
+          <FrameTitle>二维码内容</FrameTitle>
+          <span className="shrink-0 font-mono text-[11px] text-muted-foreground tabular-nums">
+            {payloadText.length} 字符
+          </span>
+        </FrameHeader>
 
-            <div className="p-4 sm:p-5">
-              <TabsContent value="url" className="space-y-2.5">
-                <div className="flex gap-2">
-                  <Input
-                    id="qr-url-input"
-                    value={content.url}
-                    onChange={(e) => onContentChange({ ...content, url: e.target.value })}
-                    placeholder="输入网址，例如 https://expubgo.pages.dev/"
-                    spellCheck={false}
-                    className="font-mono text-xs"
-                  />
-                  {content.url !== '' && (
-                    <Button
-                      type="button"
-                      variant="outline"
+        <FramePanel className="space-y-3.5 p-3.5 sm:p-4">
+          {/* 内容类型网格选择器：窄容器 3×2，宽容器 6×1，避免「电话/短信」在中间宽度截断 */}
+          <div
+            role="tablist"
+            aria-label="二维码内容类型"
+            className="grid grid-cols-3 gap-1 rounded-xl border border-border/60 bg-muted/65 p-1 @[560px]:grid-cols-6"
+          >
+            {CONTENT_TABS.map((tab) => {
+              const Icon = tab.icon
+              const isActive = content.type === tab.id
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={isActive}
+                  onClick={() => onContentChange({ ...content, type: tab.id })}
+                  className={cn(
+                    'inline-flex h-8 min-w-0 cursor-pointer items-center justify-center gap-1.5 rounded-lg px-2 text-xs font-medium whitespace-nowrap transition-all outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                    isActive
+                      ? 'bg-control text-foreground shadow-xs/8 ring-1 ring-border/50'
+                      : 'text-muted-foreground hover:bg-background/40 hover:text-foreground',
+                  )}
+                >
+                  <Icon className={cn('size-3.5 shrink-0', isActive && 'text-primary')} />
+                  <span className="truncate">{tab.label}</span>
+                </button>
+              )
+            })}
+          </div>
+
+          {/* 1. 网址 */}
+          {content.type === 'url' && (
+            <div className="space-y-2.5">
+              <InputGroup>
+                <InputGroupAddon align="inline-start">
+                  <Globe className="size-3.5" />
+                </InputGroupAddon>
+                <InputGroupInput
+                  id="qr-url-input"
+                  value={content.url}
+                  onChange={(e) => onContentChange({ ...content, url: e.target.value })}
+                  placeholder="https://expubgo.pages.dev/"
+                  spellCheck={false}
+                  className="font-mono text-xs"
+                />
+                {content.url !== '' && (
+                  <InputGroupAddon align="inline-end">
+                    <InputGroupButton
+                      size="icon-xs"
+                      aria-label="清空网址"
                       onClick={() => onContentChange({ ...content, url: '' })}
                     >
-                      清空
-                    </Button>
-                  )}
-                </div>
-                {content.url.trim() !== '' &&
-                  !/^[a-z][a-z0-9+.-]*:/i.test(content.url.trim()) && (
-                    <div className="flex items-center justify-between gap-2 rounded-lg border border-border/70 bg-muted/40 px-3 py-1.5 text-xs text-muted-foreground">
-                      <span>未包含协议头，部分扫码端会按普通文本处理</span>
-                      <Button
-                        type="button"
-                        size="xs"
-                        variant="outline"
-                        onClick={() =>
-                          onContentChange({ ...content, url: `https://${content.url.trim()}` })
-                        }
-                      >
-                        补全 https://
-                      </Button>
-                    </div>
-                  )}
-              </TabsContent>
+                      <X className="size-3.5" />
+                    </InputGroupButton>
+                  </InputGroupAddon>
+                )}
+              </InputGroup>
 
-              <TabsContent value="text">
-                <Textarea
-                  id="qr-text-input"
-                  rows={4}
-                  value={content.text}
-                  onChange={(e) => onContentChange({ ...content, text: e.target.value })}
-                  placeholder="输入任意多行文本、JSON、邀请码或备注，右侧实时生成…"
-                  className="text-sm"
-                />
-              </TabsContent>
-
-              <TabsContent value="wifi" className="space-y-3">
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                  <div className="space-y-1.5">
-                    <Label htmlFor="qr-wifi-ssid" className="text-xs">
-                      Wi-Fi 名称 (SSID)
-                    </Label>
-                    <Input
-                      id="qr-wifi-ssid"
-                      value={content.wifi.ssid}
-                      onChange={(e) =>
-                        onContentChange({
-                          ...content,
-                          wifi: { ...content.wifi, ssid: e.target.value },
-                        })
+              {content.url.trim() !== '' &&
+                !/^[a-z][a-z0-9+.-]*:/i.test(content.url.trim()) && (
+                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border/70 bg-muted/35 px-3 py-1.5 text-xs text-muted-foreground">
+                    <span>未含协议头，部分扫码端会按纯文本处理</span>
+                    <Button
+                      type="button"
+                      size="xs"
+                      variant="outline"
+                      onClick={() =>
+                        onContentChange({ ...content, url: `https://${content.url.trim()}` })
                       }
-                      placeholder="例如 Studio-5G"
-                    />
+                    >
+                      补全 https://
+                    </Button>
                   </div>
-                  <div className="space-y-1.5">
-                    <Label className="text-xs">加密方式</Label>
-                    <div className="grid grid-cols-3 gap-1.5">
-                      {(
-                        [
-                          { value: 'WPA', label: 'WPA/2' },
-                          { value: 'WEP', label: 'WEP' },
-                          { value: 'nopass', label: '无密码' },
-                        ] as const
-                      ).map((opt) => (
-                        <Button
+                )}
+            </div>
+          )}
+
+          {/* 2. 文本 */}
+          {content.type === 'text' && (
+            <Textarea
+              id="qr-text-input"
+              rows={3}
+              value={content.text}
+              onChange={(e) => onContentChange({ ...content, text: e.target.value })}
+              placeholder="输入任意多行文本、JSON、邀请码或备注，实时生成二维码…"
+              className="text-sm"
+            />
+          )}
+
+          {/* 3. Wi-Fi */}
+          {content.type === 'wifi' && (
+            <div className="space-y-3">
+              <div className="grid grid-cols-1 gap-3 @[420px]:grid-cols-2">
+                <div className="space-y-1.5">
+                  <Label htmlFor="qr-wifi-ssid" className="text-xs">
+                    Wi-Fi 名称 (SSID)
+                  </Label>
+                  <Input
+                    id="qr-wifi-ssid"
+                    value={content.wifi.ssid}
+                    onChange={(e) =>
+                      onContentChange({
+                        ...content,
+                        wifi: { ...content.wifi, ssid: e.target.value },
+                      })
+                    }
+                    placeholder="例如 Studio-5G"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label className="text-xs">加密方式</Label>
+                  <div className="grid grid-cols-3 gap-1 rounded-lg border border-border/60 bg-muted/65 p-0.5">
+                    {(
+                      [
+                        { value: 'WPA', label: 'WPA/2' },
+                        { value: 'WEP', label: 'WEP' },
+                        { value: 'nopass', label: '无密码' },
+                      ] as const
+                    ).map((opt) => {
+                      const isActive = content.wifi.encryption === opt.value
+                      return (
+                        <button
                           key={opt.value}
                           type="button"
-                          size="sm"
-                          variant={content.wifi.encryption === opt.value ? 'default' : 'outline'}
                           onClick={() =>
                             onContentChange({
                               ...content,
                               wifi: { ...content.wifi, encryption: opt.value },
                             })
                           }
-                          className="px-2 text-xs"
+                          className={cn(
+                            'h-8 cursor-pointer rounded-md px-1.5 text-xs font-medium transition-all',
+                            isActive
+                              ? 'bg-control text-foreground shadow-xs/8'
+                              : 'text-muted-foreground hover:text-foreground',
+                          )}
                         >
                           {opt.label}
-                        </Button>
-                      ))}
-                    </div>
+                        </button>
+                      )
+                    })}
                   </div>
                 </div>
-                {content.wifi.encryption !== 'nopass' && (
-                  <div className="space-y-1.5">
-                    <Label htmlFor="qr-wifi-pass" className="text-xs">
-                      连接密码
-                    </Label>
-                    <Input
-                      id="qr-wifi-pass"
-                      value={content.wifi.password}
-                      onChange={(e) =>
-                        onContentChange({
-                          ...content,
-                          wifi: { ...content.wifi, password: e.target.value },
-                        })
-                      }
-                      placeholder="输入 Wi-Fi 密码"
-                      className="font-mono text-xs"
-                    />
-                  </div>
-                )}
-                <div className="flex items-center justify-between rounded-lg border border-border/70 bg-muted/25 px-3 py-2">
-                  <span className="text-xs text-muted-foreground">隐藏网络（不广播 SSID）</span>
-                  <Switch
-                    size="sm"
-                    checked={content.wifi.isHidden}
-                    onCheckedChange={(checked) =>
-                      onContentChange({
-                        ...content,
-                        wifi: { ...content.wifi, isHidden: checked },
-                      })
-                    }
-                  />
-                </div>
-              </TabsContent>
-
-              <TabsContent value="vcard" className="space-y-3">
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                  <div className="space-y-1.5">
-                    <Label htmlFor="qr-vc-name" className="text-xs">姓名</Label>
-                    <Input
-                      id="qr-vc-name"
-                      value={content.vcard.fullName}
-                      onChange={(e) =>
-                        onContentChange({
-                          ...content,
-                          vcard: { ...content.vcard, fullName: e.target.value },
-                        })
-                      }
-                      placeholder="张三"
-                    />
-                  </div>
-                  <div className="space-y-1.5">
-                    <Label htmlFor="qr-vc-phone" className="text-xs">手机号</Label>
-                    <Input
-                      id="qr-vc-phone"
-                      value={content.vcard.phone}
-                      onChange={(e) =>
-                        onContentChange({
-                          ...content,
-                          vcard: { ...content.vcard, phone: e.target.value },
-                        })
-                      }
-                      placeholder="138 0000 0000"
-                    />
-                  </div>
-                  <div className="space-y-1.5">
-                    <Label htmlFor="qr-vc-org" className="text-xs">公司 / 组织</Label>
-                    <Input
-                      id="qr-vc-org"
-                      value={content.vcard.org}
-                      onChange={(e) =>
-                        onContentChange({
-                          ...content,
-                          vcard: { ...content.vcard, org: e.target.value },
-                        })
-                      }
-                      placeholder="ExPub Studio"
-                    />
-                  </div>
-                  <div className="space-y-1.5">
-                    <Label htmlFor="qr-vc-title" className="text-xs">职位</Label>
-                    <Input
-                      id="qr-vc-title"
-                      value={content.vcard.title}
-                      onChange={(e) =>
-                        onContentChange({
-                          ...content,
-                          vcard: { ...content.vcard, title: e.target.value },
-                        })
-                      }
-                      placeholder="产品设计师"
-                    />
-                  </div>
-                  <div className="space-y-1.5">
-                    <Label htmlFor="qr-vc-email" className="text-xs">邮箱</Label>
-                    <Input
-                      id="qr-vc-email"
-                      value={content.vcard.email}
-                      onChange={(e) =>
-                        onContentChange({
-                          ...content,
-                          vcard: { ...content.vcard, email: e.target.value },
-                        })
-                      }
-                      placeholder="hello@example.com"
-                    />
-                  </div>
-                  <div className="space-y-1.5">
-                    <Label htmlFor="qr-vc-url" className="text-xs">主页网址</Label>
-                    <Input
-                      id="qr-vc-url"
-                      value={content.vcard.url}
-                      onChange={(e) =>
-                        onContentChange({
-                          ...content,
-                          vcard: { ...content.vcard, url: e.target.value },
-                        })
-                      }
-                      placeholder="https://example.com"
-                    />
-                  </div>
-                </div>
+              </div>
+              {content.wifi.encryption !== 'nopass' && (
                 <div className="space-y-1.5">
-                  <Label htmlFor="qr-vc-addr" className="text-xs">地址（可选）</Label>
+                  <Label htmlFor="qr-wifi-pass" className="text-xs">
+                    连接密码
+                  </Label>
                   <Input
-                    id="qr-vc-addr"
-                    value={content.vcard.address}
+                    id="qr-wifi-pass"
+                    value={content.wifi.password}
                     onChange={(e) =>
                       onContentChange({
                         ...content,
-                        vcard: { ...content.vcard, address: e.target.value },
+                        wifi: { ...content.wifi, password: e.target.value },
                       })
                     }
-                    placeholder="上海市徐汇区…"
+                    placeholder="输入 Wi-Fi 密码"
+                    className="font-mono text-xs"
                   />
                 </div>
-              </TabsContent>
-
-              <TabsContent value="email" className="space-y-3">
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                  <div className="space-y-1.5">
-                    <Label htmlFor="qr-mail-to" className="text-xs">收件人邮箱</Label>
-                    <Input
-                      id="qr-mail-to"
-                      value={content.email.to}
-                      onChange={(e) =>
-                        onContentChange({
-                          ...content,
-                          email: { ...content.email, to: e.target.value },
-                        })
-                      }
-                      placeholder="contact@example.com"
-                    />
-                  </div>
-                  <div className="space-y-1.5">
-                    <Label htmlFor="qr-mail-sub" className="text-xs">邮件主题</Label>
-                    <Input
-                      id="qr-mail-sub"
-                      value={content.email.subject}
-                      onChange={(e) =>
-                        onContentChange({
-                          ...content,
-                          email: { ...content.email, subject: e.target.value },
-                        })
-                      }
-                      placeholder="合作咨询"
-                    />
-                  </div>
-                </div>
-                <div className="space-y-1.5">
-                  <Label htmlFor="qr-mail-body" className="text-xs">邮件正文（可选）</Label>
-                  <Textarea
-                    id="qr-mail-body"
-                    rows={2}
-                    value={content.email.body}
-                    onChange={(e) =>
-                      onContentChange({
-                        ...content,
-                        email: { ...content.email, body: e.target.value },
-                      })
-                    }
-                    placeholder="预设邮件内容…"
-                  />
-                </div>
-              </TabsContent>
-
-              <TabsContent value="sms" className="space-y-3">
-                <div className="space-y-1.5">
-                  <Label htmlFor="qr-sms-phone" className="text-xs">电话 / 手机号</Label>
-                  <Input
-                    id="qr-sms-phone"
-                    value={content.sms.phone}
-                    onChange={(e) =>
-                      onContentChange({
-                        ...content,
-                        sms: { ...content.sms, phone: e.target.value },
-                      })
-                    }
-                    placeholder="留空下方短信内容时生成「一键拨号」二维码"
-                  />
-                </div>
-                <div className="space-y-1.5">
-                  <Label htmlFor="qr-sms-msg" className="text-xs">短信内容（可选）</Label>
-                  <Textarea
-                    id="qr-sms-msg"
-                    rows={2}
-                    value={content.sms.message}
-                    onChange={(e) =>
-                      onContentChange({
-                        ...content,
-                        sms: { ...content.sms, message: e.target.value },
-                      })
-                    }
-                    placeholder="填写后扫码将打开短信并预填内容"
-                  />
-                </div>
-              </TabsContent>
+              )}
+              <div className="flex items-center justify-between rounded-lg border border-border/70 bg-muted/25 px-3 py-2">
+                <span className="text-xs text-muted-foreground">隐藏网络（不广播 SSID）</span>
+                <Switch
+                  size="sm"
+                  checked={content.wifi.isHidden}
+                  onCheckedChange={(checked) =>
+                    onContentChange({
+                      ...content,
+                      wifi: { ...content.wifi, isHidden: checked },
+                    })
+                  }
+                />
+              </div>
             </div>
-          </Tabs>
-        </section>
+          )}
 
-        {/* 卡片 2：可视化样式美化 */}
-        <section className="overflow-hidden rounded-2xl border border-border bg-card shadow-xs/5">
-          <Tabs value={styleTab} onValueChange={setStyleTab} className="gap-0">
-            <div className="flex items-center justify-between gap-2 overflow-x-auto overflow-y-hidden border-b border-border/80 px-4 [scrollbar-width:none] sm:px-5 [&::-webkit-scrollbar]:hidden">
-              <TabsList variant="underline" size="sm" className="w-auto gap-4 border-b-0">
-                <TabsTrigger value="presets" className="h-11 px-0.5 text-[13px]">
-                  预设风格
-                </TabsTrigger>
-                <TabsTrigger value="shapes" className="h-11 px-0.5 text-[13px]">
-                  码点码眼
-                </TabsTrigger>
-                <TabsTrigger value="colors" className="h-11 px-0.5 text-[13px]">
-                  配色渐变
-                </TabsTrigger>
-                <TabsTrigger value="logo" className="h-11 px-0.5 text-[13px]">
-                  Logo
-                </TabsTrigger>
-                <TabsTrigger value="frame" className="h-11 px-0.5 text-[13px]">
-                  外框标语
-                </TabsTrigger>
-                <TabsTrigger value="spec" className="h-11 px-0.5 text-[13px]">
-                  容错规格
-                </TabsTrigger>
-              </TabsList>
+          {/* 4. 电子名片 */}
+          {content.type === 'vcard' && (
+            <div className="space-y-3">
+              <div className="grid grid-cols-1 gap-3 @[420px]:grid-cols-2">
+                <div className="space-y-1.5">
+                  <Label htmlFor="qr-vc-name" className="text-xs">姓名</Label>
+                  <Input
+                    id="qr-vc-name"
+                    value={content.vcard.fullName}
+                    onChange={(e) =>
+                      onContentChange({
+                        ...content,
+                        vcard: { ...content.vcard, fullName: e.target.value },
+                      })
+                    }
+                    placeholder="张三"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="qr-vc-phone" className="text-xs">手机号</Label>
+                  <Input
+                    id="qr-vc-phone"
+                    value={content.vcard.phone}
+                    onChange={(e) =>
+                      onContentChange({
+                        ...content,
+                        vcard: { ...content.vcard, phone: e.target.value },
+                      })
+                    }
+                    placeholder="138 0000 0000"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="qr-vc-org" className="text-xs">公司 / 组织</Label>
+                  <Input
+                    id="qr-vc-org"
+                    value={content.vcard.org}
+                    onChange={(e) =>
+                      onContentChange({
+                        ...content,
+                        vcard: { ...content.vcard, org: e.target.value },
+                      })
+                    }
+                    placeholder="ExPub Studio"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="qr-vc-title" className="text-xs">职位</Label>
+                  <Input
+                    id="qr-vc-title"
+                    value={content.vcard.title}
+                    onChange={(e) =>
+                      onContentChange({
+                        ...content,
+                        vcard: { ...content.vcard, title: e.target.value },
+                      })
+                    }
+                    placeholder="产品设计师"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="qr-vc-email" className="text-xs">邮箱</Label>
+                  <Input
+                    id="qr-vc-email"
+                    value={content.vcard.email}
+                    onChange={(e) =>
+                      onContentChange({
+                        ...content,
+                        vcard: { ...content.vcard, email: e.target.value },
+                      })
+                    }
+                    placeholder="hello@example.com"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="qr-vc-url" className="text-xs">主页网址</Label>
+                  <Input
+                    id="qr-vc-url"
+                    value={content.vcard.url}
+                    onChange={(e) =>
+                      onContentChange({
+                        ...content,
+                        vcard: { ...content.vcard, url: e.target.value },
+                      })
+                    }
+                    placeholder="https://example.com"
+                  />
+                </div>
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="qr-vc-addr" className="text-xs">地址（可选）</Label>
+                <Input
+                  id="qr-vc-addr"
+                  value={content.vcard.address}
+                  onChange={(e) =>
+                    onContentChange({
+                      ...content,
+                      vcard: { ...content.vcard, address: e.target.value },
+                    })
+                  }
+                  placeholder="上海市徐汇区…"
+                />
+              </div>
+            </div>
+          )}
+
+          {/* 5. 邮箱 */}
+          {content.type === 'email' && (
+            <div className="space-y-3">
+              <div className="grid grid-cols-1 gap-3 @[420px]:grid-cols-2">
+                <div className="space-y-1.5">
+                  <Label htmlFor="qr-mail-to" className="text-xs">收件人邮箱</Label>
+                  <Input
+                    id="qr-mail-to"
+                    value={content.email.to}
+                    onChange={(e) =>
+                      onContentChange({
+                        ...content,
+                        email: { ...content.email, to: e.target.value },
+                      })
+                    }
+                    placeholder="contact@example.com"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="qr-mail-sub" className="text-xs">邮件主题</Label>
+                  <Input
+                    id="qr-mail-sub"
+                    value={content.email.subject}
+                    onChange={(e) =>
+                      onContentChange({
+                        ...content,
+                        email: { ...content.email, subject: e.target.value },
+                      })
+                    }
+                    placeholder="合作咨询"
+                  />
+                </div>
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="qr-mail-body" className="text-xs">邮件正文（可选）</Label>
+                <Textarea
+                  id="qr-mail-body"
+                  rows={2}
+                  value={content.email.body}
+                  onChange={(e) =>
+                    onContentChange({
+                      ...content,
+                      email: { ...content.email, body: e.target.value },
+                    })
+                  }
+                  placeholder="预设邮件内容…"
+                />
+              </div>
+            </div>
+          )}
+
+          {/* 6. 电话 / 短信 */}
+          {content.type === 'sms' && (
+            <div className="space-y-3">
+              <div className="space-y-1.5">
+                <Label htmlFor="qr-sms-phone" className="text-xs">电话 / 手机号</Label>
+                <Input
+                  id="qr-sms-phone"
+                  value={content.sms.phone}
+                  onChange={(e) =>
+                    onContentChange({
+                      ...content,
+                      sms: { ...content.sms, phone: e.target.value },
+                    })
+                  }
+                  placeholder="留空下方短信内容时生成「一键拨号」二维码"
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="qr-sms-msg" className="text-xs">短信内容（可选）</Label>
+                <Textarea
+                  id="qr-sms-msg"
+                  rows={2}
+                  value={content.sms.message}
+                  onChange={(e) =>
+                    onContentChange({
+                      ...content,
+                      sms: { ...content.sms, message: e.target.value },
+                    })
+                  }
+                  placeholder="填写后扫码将打开短信并预填内容"
+                />
+              </div>
+            </div>
+          )}
+        </FramePanel>
+      </Frame>
+
+      {/* 区域 2：单张统一分割 Card（上半区二维码直出无套框，全宽分隔线，下半区整块操作） */}
+      <aside className="min-w-0 md:sticky md:top-20 md:col-start-2 md:row-span-2 md:row-start-1">
+        <Card className="overflow-hidden p-0">
+          {/* 上半区：二维码本体直接呈现，无多余灰底舞台与套娃边框 */}
+          <div className="flex items-center justify-center bg-card p-4 sm:p-5">
+            {isNotNil(rendered.error) ? (
+              <Alert variant="error" className="w-full">
+                <AlertTitle>无法生成二维码</AlertTitle>
+                <AlertDescription>{rendered.error}</AlertDescription>
+              </Alert>
+            ) : isNotNil(rendered.result) ? (
+              <div
+                className={cn(
+                  'relative w-full max-w-[248px] overflow-hidden rounded-xl [&_svg]:relative [&_svg]:z-10 [&_svg]:block [&_svg]:h-auto [&_svg]:w-full',
+                  (style.isTransparentBg || style.frameStyle !== 'none') &&
+                    'ring-1 ring-border/60',
+                )}
+              >
+                {style.isTransparentBg && (
+                  <ColorCheckerboard className="pointer-events-none absolute inset-0 rounded-none opacity-65" />
+                )}
+                <div dangerouslySetInnerHTML={{ __html: rendered.result.svg }} />
+              </div>
+            ) : (
+              <div className="flex aspect-square w-full max-w-[232px] items-center justify-center rounded-xl border border-dashed border-border text-xs text-muted-foreground">
+                输入内容后实时生成
+              </div>
+            )}
+          </div>
+
+          {/* 下半区：一整块全宽分隔的操作面板 */}
+          <div className="space-y-2.5 border-t border-border/80 bg-muted/25 p-3.5 sm:p-4">
+            <Button
+              type="button"
+              size="default"
+              className="w-full"
+              disabled={isNil(rendered.result) || isExporting}
+              onClick={() => void handleDownloadPng()}
+            >
+              <Download className="size-4" />
+              下载高清 PNG（{style.exportSize}px）
+            </Button>
+
+            <div className="grid grid-cols-3 gap-1.5 sm:gap-2">
               <Button
                 type="button"
-                size="xs"
-                variant="ghost"
-                onClick={() => {
-                  onStyleChange(DEFAULT_QR_STYLE)
-                  setActivePresetId(null)
-                  toast.success('已重置默认样式')
-                }}
-                className="shrink-0 text-muted-foreground hover:text-foreground"
+                size="sm"
+                variant="outline"
+                disabled={isNil(rendered.result) || isExporting}
+                onClick={() => void handleCopyPng()}
+                className="gap-1 bg-card px-1.5 text-xs whitespace-nowrap"
               >
-                <RotateCcw className="size-3" />
-                重置
+                {isCopiedPng ? (
+                  <Check className="size-3.5 shrink-0 text-success-foreground" />
+                ) : (
+                  <Copy className="size-3.5 shrink-0" />
+                )}
+                <span>{isCopiedPng ? '已复制' : '复制图'}</span>
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                disabled={isNil(rendered.result)}
+                onClick={() => void handleDownloadSvg()}
+                className="gap-1 bg-card px-1.5 text-xs whitespace-nowrap"
+              >
+                <Download className="size-3.5 shrink-0" />
+                <span>SVG</span>
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                disabled={isNil(rendered.result)}
+                onClick={() => void handleCopySvgCode()}
+                className="gap-1 bg-card px-1.5 text-xs whitespace-nowrap"
+              >
+                {isCopiedSvg ? (
+                  <Check className="size-3.5 shrink-0 text-success-foreground" />
+                ) : (
+                  <Code2 className="size-3.5 shrink-0" />
+                )}
+                <span>{isCopiedSvg ? '已复制' : '代码'}</span>
               </Button>
             </div>
 
-            <div className="p-4 sm:p-5">
-              {/* 1. 预设风格 */}
-              <TabsContent value="presets">
-                <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
-                  {QR_STYLE_PRESETS.map((preset) => {
-                    const isActive = activePresetId === preset.id
-                    const startColor = defaultTo(preset.patch.fgColor, preset.swatch)
-                    const endColor = defaultTo(preset.patch.fgColorEnd, startColor)
-                    const bgPreview = defaultTo(preset.patch.bgColor, '#FFFFFF')
-                    const gradientBg =
-                      preset.patch.gradientDirection !== 'none' && isNotNil(preset.patch.fgColorEnd)
-                        ? `linear-gradient(135deg, ${startColor}, ${endColor})`
-                        : startColor
-                    return (
-                      <button
-                        key={preset.id}
-                        type="button"
-                        onClick={() => patchStyle(preset.patch, preset.id)}
-                        className={cn(
-                          'flex cursor-pointer items-center gap-3 rounded-xl border p-2.5 text-left transition-all',
-                          isActive
-                            ? 'border-primary bg-primary/6 ring-1 ring-primary/30'
-                            : 'border-border/80 bg-muted/20 hover:border-border hover:bg-muted/45',
-                        )}
-                      >
-                        <span
-                          className="flex size-9 shrink-0 items-center justify-center rounded-lg border border-black/10 p-1.5 shadow-2xs"
-                          style={{ backgroundColor: bgPreview }}
-                        >
-                          <span
-                            className="size-full rounded-[4px]"
-                            style={{ background: gradientBg }}
-                          />
-                        </span>
-                        <div className="min-w-0">
-                          <p className="truncate text-xs font-semibold text-foreground">
-                            {preset.name}
-                          </p>
-                          <p className="mt-0.5 truncate text-[11px] text-muted-foreground">
-                            {preset.patch.dotStyle === 'liquid'
-                              ? '液态 · 叶眼'
-                              : preset.patch.dotStyle === 'dots'
-                                ? '圆点 · 圆眼'
-                                : preset.patch.dotStyle === 'diamond'
-                                  ? '菱格 · 双标'
-                                  : preset.patch.dotStyle === 'square'
-                                    ? '方块 · 无框'
-                                    : '圆角 · 精致'}
-                          </p>
-                        </div>
-                      </button>
-                    )
-                  })}
-                </div>
-              </TabsContent>
+            {/* 规格与可扫性自检行 */}
+            <div className="flex items-center justify-between gap-2 pt-0.5 text-[11px] text-muted-foreground">
+              <span className="truncate font-mono tabular-nums">
+                {isNotNil(rendered.result)
+                  ? `V${rendered.result.version} · ${rendered.result.moduleCount}×${rendered.result.moduleCount} · ${effectiveErrorLevel}`
+                  : '等待内容'}
+              </span>
+              <button
+                type="button"
+                disabled={isNil(rendered.result) || scanCheckState === 'checking'}
+                onClick={() => void handleSelfScanCheck()}
+                className={cn(
+                  'inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px] font-medium transition-colors hover:bg-muted hover:text-foreground disabled:pointer-events-none disabled:opacity-50',
+                  scanCheckState === 'pass' && 'text-success-foreground',
+                  scanCheckState === 'fail' && 'text-warning-foreground',
+                )}
+              >
+                <ScanSearch className="size-3" />
+                <span>
+                  {scanCheckState === 'checking'
+                    ? '检测中…'
+                    : scanCheckState === 'pass'
+                      ? '可稳定扫码'
+                      : scanCheckState === 'fail'
+                        ? '建议调高对比度'
+                        : '自检可扫性'}
+                </span>
+              </button>
+            </div>
+          </div>
+        </Card>
+      </aside>
 
-              {/* 2. 码点与码眼（真实矢量缩略图瓷砖） */}
-              <TabsContent value="shapes" className="space-y-5">
-                <div className="space-y-2.5">
+      {/* 区域 3：外观美化（coss Frame，与内容区同宽垂直对齐，窄屏自然跟在二维码卡下方） */}
+      <div className="min-w-0 space-y-4 md:col-start-1 md:row-start-2">
+        <Frame className="@container min-w-0">
+          <FrameHeader className="px-3.5 py-2">
+            <FrameTitle>外观样式</FrameTitle>
+            <Button
+              type="button"
+              size="xs"
+              variant="ghost"
+              onClick={() => {
+                onStyleChange(DEFAULT_QR_STYLE)
+                setActivePresetId('classic')
+                toast.success('已恢复默认样式')
+              }}
+              className="shrink-0 text-muted-foreground hover:text-foreground"
+            >
+              <RotateCcw className="size-3" />
+              恢复默认
+            </Button>
+          </FrameHeader>
+
+          <FramePanel className="space-y-4 p-3.5 sm:p-4">
+            {/* 美化分组网格：窄屏 3×2，宽容器 6×1 */}
+            <div
+              role="tablist"
+              aria-label="二维码外观分组"
+              className="grid grid-cols-3 gap-1 rounded-xl border border-border/60 bg-muted/65 p-1 @[480px]:grid-cols-6"
+            >
+              {STYLE_TABS.map((tab) => {
+                const Icon = tab.icon
+                const isActive = styleTab === tab.id
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={isActive}
+                    onClick={() => setStyleTab(tab.id)}
+                    className={cn(
+                      'inline-flex h-8 min-w-0 cursor-pointer items-center justify-center gap-1.5 rounded-lg px-2 text-xs font-medium whitespace-nowrap transition-all outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                      isActive
+                        ? 'bg-control text-foreground shadow-xs/8 ring-1 ring-border/50'
+                        : 'text-muted-foreground hover:bg-background/40 hover:text-foreground',
+                    )}
+                  >
+                    <Icon className={cn('size-3.5 shrink-0', isActive && 'text-primary')} />
+                    <span className="truncate">{tab.label}</span>
+                  </button>
+                )
+              })}
+            </div>
+
+            {/* 1. 预设风格（真实微缩二维码标本卡片） */}
+            {styleTab === 'presets' && (
+              <div className="grid grid-cols-2 gap-2.5 @[520px]:grid-cols-3">
+                {QR_STYLE_PRESETS.map((preset) => {
+                  const isActive = activePresetId === preset.id
+                  const subtitle =
+                    preset.patch.dotStyle === 'liquid'
+                      ? '液态 · 叶眼'
+                      : preset.patch.dotStyle === 'dots'
+                        ? '圆点 · 圆眼'
+                        : preset.patch.dotStyle === 'diamond'
+                          ? '菱格 · 双标'
+                          : preset.patch.dotStyle === 'square'
+                            ? '方块 · 无框'
+                            : '圆角 · 精致'
+                  return (
+                    <button
+                      key={preset.id}
+                      type="button"
+                      onClick={() => patchStyle(preset.patch, preset.id)}
+                      className={cn(
+                        'relative flex min-w-0 cursor-pointer items-center gap-2.5 rounded-xl border p-2.5 text-left transition-all outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                        isActive
+                          ? 'border-primary bg-primary/5 ring-1 ring-primary/25'
+                          : 'border-border/80 bg-muted/20 hover:border-border hover:bg-muted/45',
+                      )}
+                    >
+                      <PresetMiniQr preset={preset} />
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-xs font-semibold text-foreground">
+                          {preset.name}
+                        </p>
+                        <p className="mt-0.5 truncate text-[11px] text-muted-foreground">
+                          {subtitle}
+                        </p>
+                      </div>
+                      {isActive && (
+                        <span className="flex size-4 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground">
+                          <Check className="size-2.5" strokeWidth={3} />
+                        </span>
+                      )}
+                    </button>
+                  )
+                })}
+              </div>
+            )}
+
+            {/* 2. 码点与码眼 */}
+            {styleTab === 'shapes' && (
+              <div className="space-y-4">
+                <div className="space-y-2">
                   <Label className="text-xs text-muted-foreground">码点造型</Label>
-                  <div className="grid grid-cols-3 gap-2.5 sm:grid-cols-5">
+                  <div className="grid grid-cols-3 gap-2 @[460px]:grid-cols-5">
                     {DOT_OPTIONS.map((opt) => {
                       const isActive = style.dotStyle === opt.value
                       return (
@@ -949,9 +1281,9 @@ export function QrGeneratorPane({
                           type="button"
                           onClick={() => patchStyle({ dotStyle: opt.value }, null)}
                           className={cn(
-                            'flex cursor-pointer flex-col items-center gap-1.5 rounded-xl border px-2 py-2.5 transition-all',
+                            'flex cursor-pointer flex-col items-center gap-1.5 rounded-xl border px-2 py-2.5 transition-all outline-none focus-visible:ring-2 focus-visible:ring-ring',
                             isActive
-                              ? 'border-primary bg-primary/6 text-primary ring-1 ring-primary/30'
+                              ? 'border-primary bg-primary/5 text-primary ring-1 ring-primary/25'
                               : 'border-border/80 bg-muted/20 text-muted-foreground hover:border-border hover:bg-muted/45 hover:text-foreground',
                           )}
                         >
@@ -963,9 +1295,9 @@ export function QrGeneratorPane({
                   </div>
                 </div>
 
-                <div className="space-y-2.5">
+                <div className="space-y-2">
                   <Label className="text-xs text-muted-foreground">定位码眼</Label>
-                  <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+                  <div className="grid grid-cols-2 gap-2 @[400px]:grid-cols-4">
                     {EYE_OPTIONS.map((opt) => {
                       const isActive = style.eyeStyle === opt.value
                       return (
@@ -974,9 +1306,9 @@ export function QrGeneratorPane({
                           type="button"
                           onClick={() => patchStyle({ eyeStyle: opt.value }, null)}
                           className={cn(
-                            'flex cursor-pointer flex-col items-center gap-1.5 rounded-xl border px-2 py-2.5 transition-all',
+                            'flex cursor-pointer flex-col items-center gap-1.5 rounded-xl border px-2 py-2.5 transition-all outline-none focus-visible:ring-2 focus-visible:ring-ring',
                             isActive
-                              ? 'border-primary bg-primary/6 text-primary ring-1 ring-primary/30'
+                              ? 'border-primary bg-primary/5 text-primary ring-1 ring-primary/25'
                               : 'border-border/80 bg-muted/20 text-muted-foreground hover:border-border hover:bg-muted/45 hover:text-foreground',
                           )}
                         >
@@ -987,29 +1319,37 @@ export function QrGeneratorPane({
                     })}
                   </div>
                 </div>
-              </TabsContent>
+              </div>
+            )}
 
-              {/* 3. 配色与渐变 */}
-              <TabsContent value="colors" className="space-y-4">
+            {/* 3. 配色与渐变 */}
+            {styleTab === 'colors' && (
+              <div className="space-y-4">
                 <div className="space-y-2">
                   <Label className="text-xs text-muted-foreground">前景渐变</Label>
-                  <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-                    {GRADIENT_OPTIONS.map((opt) => (
-                      <Button
-                        key={opt.value}
-                        type="button"
-                        size="sm"
-                        variant={style.gradientDirection === opt.value ? 'default' : 'outline'}
-                        onClick={() => patchStyle({ gradientDirection: opt.value }, null)}
-                        className="text-xs"
-                      >
-                        {opt.label}
-                      </Button>
-                    ))}
+                  <div className="grid grid-cols-2 gap-1 rounded-xl border border-border/60 bg-muted/65 p-1 @[400px]:grid-cols-4">
+                    {GRADIENT_OPTIONS.map((opt) => {
+                      const isActive = style.gradientDirection === opt.value
+                      return (
+                        <button
+                          key={opt.value}
+                          type="button"
+                          onClick={() => patchStyle({ gradientDirection: opt.value }, null)}
+                          className={cn(
+                            'h-8 cursor-pointer rounded-lg px-2 text-xs font-medium transition-all',
+                            isActive
+                              ? 'bg-control text-foreground shadow-xs/8 ring-1 ring-border/50'
+                              : 'text-muted-foreground hover:text-foreground',
+                          )}
+                        >
+                          {opt.label}
+                        </button>
+                      )
+                    })}
                   </div>
                 </div>
 
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div className="grid grid-cols-1 gap-3 @[420px]:grid-cols-2">
                   <ColorPicker
                     size="sm"
                     label={style.gradientDirection === 'none' ? '码点前景色' : '渐变起始色'}
@@ -1044,27 +1384,41 @@ export function QrGeneratorPane({
                   />
                 )}
 
-                <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-                  <div className="flex items-center justify-between rounded-lg border border-border/70 bg-muted/25 px-3 py-2">
-                    <span className="text-xs text-foreground">透明背景</span>
+                <div className="divide-y divide-border/70 overflow-hidden rounded-xl border border-border/75 bg-muted/15">
+                  <div className="flex items-center justify-between gap-3 px-3.5 py-2.5">
+                    <div className="min-w-0">
+                      <p className="text-xs font-medium text-foreground">透明背景</p>
+                      <p className="text-[11px] text-muted-foreground">
+                        导出无底色透明 PNG 与矢量 SVG
+                      </p>
+                    </div>
                     <Switch
                       size="sm"
                       checked={style.isTransparentBg}
-                      onCheckedChange={(checked) => patchStyle({ isTransparentBg: checked }, null)}
+                      onCheckedChange={(checked) =>
+                        patchStyle({ isTransparentBg: checked }, null)
+                      }
                     />
                   </div>
-                  <div className="flex items-center justify-between rounded-lg border border-border/70 bg-muted/25 px-3 py-2">
-                    <span className="text-xs text-foreground">码眼独立配色</span>
+                  <div className="flex items-center justify-between gap-3 px-3.5 py-2.5">
+                    <div className="min-w-0">
+                      <p className="text-xs font-medium text-foreground">码眼独立配色</p>
+                      <p className="text-[11px] text-muted-foreground">
+                        为三个定位角外框与中心单独指定颜色
+                      </p>
+                    </div>
                     <Switch
                       size="sm"
                       checked={style.isCustomEyeColor}
-                      onCheckedChange={(checked) => patchStyle({ isCustomEyeColor: checked }, null)}
+                      onCheckedChange={(checked) =>
+                        patchStyle({ isCustomEyeColor: checked }, null)
+                      }
                     />
                   </div>
                 </div>
 
                 {style.isCustomEyeColor && (
-                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <div className="grid grid-cols-1 gap-3 @[420px]:grid-cols-2">
                     <ColorPicker
                       size="sm"
                       label="码眼外框色"
@@ -1079,27 +1433,36 @@ export function QrGeneratorPane({
                     />
                   </div>
                 )}
-              </TabsContent>
+              </div>
+            )}
 
-              {/* 4. Logo 嵌入 */}
-              <TabsContent value="logo" className="space-y-4">
-                <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-                  {LOGO_OPTIONS.map((opt) => (
-                    <Button
-                      key={opt.value}
-                      type="button"
-                      size="sm"
-                      variant={style.logoType === opt.value ? 'default' : 'outline'}
-                      onClick={() => patchStyle({ logoType: opt.value }, null)}
-                      className="text-xs"
-                    >
-                      {opt.label}
-                    </Button>
-                  ))}
+            {/* 4. Logo 嵌入 */}
+            {styleTab === 'logo' && (
+              <div className="space-y-4">
+                <div className="grid grid-cols-2 gap-2 @[400px]:grid-cols-4">
+                  {LOGO_OPTIONS.map((opt) => {
+                    const isActive = style.logoType === opt.value
+                    return (
+                      <button
+                        key={opt.value}
+                        type="button"
+                        onClick={() => patchStyle({ logoType: opt.value }, null)}
+                        className={cn(
+                          'flex cursor-pointer flex-col items-center gap-1.5 rounded-xl border px-2 py-2.5 transition-all outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                          isActive
+                            ? 'border-primary bg-primary/5 ring-1 ring-primary/25'
+                            : 'border-border/80 bg-muted/20 hover:border-border hover:bg-muted/45',
+                        )}
+                      >
+                        <LogoThumb kind={opt.value} />
+                        <span className="text-xs font-medium text-foreground">{opt.label}</span>
+                      </button>
+                    )
+                  })}
                 </div>
 
                 {style.logoType === 'custom' && (
-                  <div className="flex flex-wrap items-center gap-2.5 rounded-xl border border-dashed border-border bg-muted/25 p-3">
+                  <div className="flex flex-wrap items-center gap-2 rounded-xl border border-dashed border-border bg-muted/20 p-3">
                     <input
                       ref={logoInputRef}
                       type="file"
@@ -1115,7 +1478,7 @@ export function QrGeneratorPane({
                       <img
                         src={style.customLogoDataUrl}
                         alt="Logo 预览"
-                        className="size-10 rounded-lg border border-border object-cover"
+                        className="size-9 rounded-lg border border-border object-cover"
                       />
                     )}
                     <Button
@@ -1141,7 +1504,9 @@ export function QrGeneratorPane({
                         type="button"
                         size="sm"
                         variant="ghost"
-                        onClick={() => patchStyle({ logoType: 'none', customLogoDataUrl: '' }, null)}
+                        onClick={() =>
+                          patchStyle({ logoType: 'none', customLogoDataUrl: '' }, null)
+                        }
                       >
                         移除
                       </Button>
@@ -1150,52 +1515,55 @@ export function QrGeneratorPane({
                 )}
 
                 {hasLogoActive && (
-                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                    <div className="space-y-2">
-                      <div className="flex items-center justify-between text-xs">
-                        <span className="text-muted-foreground">Logo 占比</span>
-                        <span className="font-mono text-foreground">
-                          {Math.round(style.logoScale * 100)}%
-                        </span>
+                  <div className="space-y-3 rounded-xl border border-border/75 bg-muted/15 p-3.5">
+                    <div className="grid grid-cols-1 gap-4 @[420px]:grid-cols-2">
+                      <div className="space-y-2">
+                        <div className="flex items-center justify-between text-xs">
+                          <span className="text-muted-foreground">Logo 占比</span>
+                          <Badge variant="secondary" size="sm" className="font-mono">
+                            {Math.round(style.logoScale * 100)}%
+                          </Badge>
+                        </div>
+                        <Slider
+                          min={14}
+                          max={26}
+                          step={1}
+                          value={[Math.round(style.logoScale * 100)]}
+                          onValueChange={(val) =>
+                            patchStyle({ logoScale: defaultTo(val[0], 20) / 100 }, null)
+                          }
+                        />
                       </div>
-                      <Slider
-                        min={14}
-                        max={26}
-                        step={1}
-                        value={[Math.round(style.logoScale * 100)]}
-                        onValueChange={(val) =>
-                          patchStyle({ logoScale: defaultTo(val[0], 20) / 100 }, null)
-                        }
-                      />
-                    </div>
-                    <div className="space-y-2">
-                      <div className="flex items-center justify-between text-xs">
-                        <span className="text-muted-foreground">Logo 圆角</span>
-                        <span className="font-mono text-foreground">{style.logoRadius}%</span>
+                      <div className="space-y-2">
+                        <div className="flex items-center justify-between text-xs">
+                          <span className="text-muted-foreground">Logo 圆角</span>
+                          <Badge variant="secondary" size="sm" className="font-mono">
+                            {style.logoRadius}%
+                          </Badge>
+                        </div>
+                        <Slider
+                          min={0}
+                          max={50}
+                          step={2}
+                          value={[style.logoRadius]}
+                          onValueChange={(val) =>
+                            patchStyle({ logoRadius: defaultTo(val[0], 12) }, null)
+                          }
+                        />
                       </div>
-                      <Slider
-                        min={0}
-                        max={50}
-                        step={2}
-                        value={[style.logoRadius]}
-                        onValueChange={(val) =>
-                          patchStyle({ logoRadius: defaultTo(val[0], 12) }, null)
-                        }
-                      />
                     </div>
+                    <p className="text-[11px] text-muted-foreground">
+                      已自动开启居中安全挖空与 H 级（30%）高容错，确保 Logo 不遮挡有效扫码。
+                    </p>
                   </div>
                 )}
+              </div>
+            )}
 
-                {hasLogoActive && (
-                  <p className="text-xs text-muted-foreground">
-                    已开启居中安全挖空，并自动保证 H 级（30%）高容错以防扫码失败。
-                  </p>
-                )}
-              </TabsContent>
-
-              {/* 5. 外框与标语 */}
-              <TabsContent value="frame" className="space-y-4">
-                <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+            {/* 5. 外框与标语 */}
+            {styleTab === 'frame' && (
+              <div className="space-y-4">
+                <div className="grid grid-cols-2 gap-2 @[400px]:grid-cols-4">
                   {FRAME_OPTIONS.map((opt) => {
                     const isActive = style.frameStyle === opt.value
                     return (
@@ -1204,9 +1572,9 @@ export function QrGeneratorPane({
                         type="button"
                         onClick={() => patchStyle({ frameStyle: opt.value }, null)}
                         className={cn(
-                          'flex cursor-pointer flex-col items-center gap-1.5 rounded-xl border px-2 py-2.5 transition-all',
+                          'flex cursor-pointer flex-col items-center gap-1.5 rounded-xl border px-2 py-2.5 transition-all outline-none focus-visible:ring-2 focus-visible:ring-ring',
                           isActive
-                            ? 'border-primary bg-primary/6 ring-1 ring-primary/30'
+                            ? 'border-primary bg-primary/5 ring-1 ring-primary/25'
                             : 'border-border/80 bg-muted/20 hover:border-border hover:bg-muted/45',
                         )}
                       >
@@ -1219,7 +1587,7 @@ export function QrGeneratorPane({
 
                 {style.frameStyle !== 'none' && (
                   <div className="space-y-3">
-                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    <div className="grid grid-cols-1 gap-3 @[420px]:grid-cols-2">
                       {style.frameStyle === 'top-bottom' && (
                         <div className="space-y-1.5">
                           <Label htmlFor="qr-frame-title" className="text-xs">顶部标题</Label>
@@ -1241,7 +1609,7 @@ export function QrGeneratorPane({
                         />
                       </div>
                     </div>
-                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    <div className="grid grid-cols-1 gap-3 @[420px]:grid-cols-2">
                       <ColorPicker
                         size="sm"
                         label="外框底色"
@@ -1257,33 +1625,43 @@ export function QrGeneratorPane({
                     </div>
                   </div>
                 )}
-              </TabsContent>
+              </div>
+            )}
 
-              {/* 6. 容错与规格 */}
-              <TabsContent value="spec" className="space-y-4">
-                <div className="space-y-2">
+            {/* 6. 容错与规格 */}
+            {styleTab === 'spec' && (
+              <div className="divide-y divide-border/70 overflow-hidden rounded-xl border border-border/75 bg-muted/15">
+                <div className="space-y-2 p-3.5">
                   <Label className="text-xs text-muted-foreground">纠错等级</Label>
-                  <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-                    {ERROR_LEVEL_OPTIONS.map((opt) => (
-                      <Button
-                        key={opt.value}
-                        type="button"
-                        size="sm"
-                        variant={style.errorLevel === opt.value ? 'default' : 'outline'}
-                        onClick={() => patchStyle({ errorLevel: opt.value }, null)}
-                        className="h-auto flex-col gap-0.5 py-1.5 text-xs"
-                      >
-                        <span>{opt.label}</span>
-                        <span className="text-[10px] opacity-75">{opt.desc}</span>
-                      </Button>
-                    ))}
+                  <div className="grid grid-cols-2 gap-1.5 @[420px]:grid-cols-4">
+                    {ERROR_LEVEL_OPTIONS.map((opt) => {
+                      const isActive = style.errorLevel === opt.value
+                      return (
+                        <button
+                          key={opt.value}
+                          type="button"
+                          onClick={() => patchStyle({ errorLevel: opt.value }, null)}
+                          className={cn(
+                            'flex cursor-pointer flex-col items-center gap-0.5 rounded-lg border px-2 py-2 text-xs transition-all',
+                            isActive
+                              ? 'border-primary bg-primary/8 font-semibold text-foreground ring-1 ring-primary/25'
+                              : 'border-border/80 bg-card text-foreground/85 hover:border-border hover:bg-muted/40',
+                          )}
+                        >
+                          <span className="font-mono">{opt.label}</span>
+                          <span className="text-[10px] text-muted-foreground">{opt.desc}</span>
+                        </button>
+                      )
+                    })}
                   </div>
                 </div>
 
-                <div className="space-y-2">
+                <div className="space-y-2 p-3.5">
                   <div className="flex items-center justify-between text-xs">
                     <span className="text-muted-foreground">静区留白（Margin）</span>
-                    <span className="font-mono text-foreground">{style.margin} 格</span>
+                    <Badge variant="secondary" size="sm" className="font-mono">
+                      {style.margin} 格
+                    </Badge>
                   </div>
                   <Slider
                     min={0}
@@ -1294,165 +1672,53 @@ export function QrGeneratorPane({
                   />
                 </div>
 
-                <div className="space-y-2">
+                <div className="space-y-2 p-3.5">
                   <Label className="text-xs text-muted-foreground">PNG 导出分辨率</Label>
-                  <div className="grid grid-cols-4 gap-2">
-                    {EXPORT_SIZE_OPTIONS.map((px) => (
-                      <Button
-                        key={px}
-                        type="button"
-                        size="sm"
-                        variant={style.exportSize === px ? 'default' : 'outline'}
-                        onClick={() => patchStyle({ exportSize: px }, null)}
-                        className="font-mono text-xs"
-                      >
-                        {px}px
-                      </Button>
-                    ))}
+                  <div className="grid grid-cols-2 gap-1 rounded-xl border border-border/60 bg-muted/65 p-1 @[400px]:grid-cols-4">
+                    {EXPORT_SIZE_OPTIONS.map((px) => {
+                      const isActive = style.exportSize === px
+                      return (
+                        <button
+                          key={px}
+                          type="button"
+                          onClick={() => patchStyle({ exportSize: px }, null)}
+                          className={cn(
+                            'h-8 cursor-pointer rounded-lg font-mono text-xs font-medium transition-all',
+                            isActive
+                              ? 'bg-control text-foreground shadow-xs/8 ring-1 ring-border/50'
+                              : 'text-muted-foreground hover:text-foreground',
+                          )}
+                        >
+                          {px}px
+                        </button>
+                      )
+                    })}
                   </div>
                 </div>
-              </TabsContent>
-            </div>
-          </Tabs>
-        </section>
-      </div>
-
-      {/* 右列：吸顶展台预览与清晰主次操作 */}
-      <aside className="space-y-4 lg:sticky lg:top-20">
-        <section className="overflow-hidden rounded-2xl border border-border bg-card shadow-xs/5">
-          {/* 展台区 */}
-          <div className="relative flex min-h-[296px] items-center justify-center bg-muted/35 p-6">
-            {style.isTransparentBg && (
-              <ColorCheckerboard className="pointer-events-none absolute inset-0 rounded-none opacity-65" />
+              </div>
             )}
-            {isNotNil(rendered.error) ? (
-              <Alert variant="error" className="relative z-10 w-full">
-                <AlertTitle>无法生成二维码</AlertTitle>
-                <AlertDescription>{rendered.error}</AlertDescription>
-              </Alert>
-            ) : isNotNil(rendered.result) ? (
-              <div
-                className={cn(
-                  'relative z-10 w-full max-w-[252px] overflow-hidden transition-transform [&>svg]:block [&>svg]:h-auto [&>svg]:w-full',
-                  style.frameStyle === 'none'
-                    ? 'rounded-xl shadow-md ring-1 ring-black/6'
-                    : 'drop-shadow-md',
-                )}
-                dangerouslySetInnerHTML={{ __html: rendered.result.svg }}
-              />
-            ) : (
-              <p className="relative z-10 text-xs text-muted-foreground">
-                在左侧输入内容后实时生成
-              </p>
-            )}
-          </div>
+          </FramePanel>
+        </Frame>
 
-          {/* 操作区 */}
-          <div className="space-y-3 border-t border-border/80 p-4">
-            <Button
-              type="button"
-              size="default"
-              className="w-full"
-              disabled={isNil(rendered.result) || isExporting}
-              onClick={() => void handleDownloadPng()}
-            >
-              <Download className="size-4" />
-              下载高清 PNG（{style.exportSize}px）
-            </Button>
-
-            <div className="grid grid-cols-3 gap-2">
-              <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                disabled={isNil(rendered.result) || isExporting}
-                onClick={() => void handleCopyPng()}
-                className="px-2 text-xs"
-              >
-                {isCopiedPng ? (
-                  <Check className="size-3.5 text-success-foreground" />
-                ) : (
-                  <Copy className="size-3.5" />
-                )}
-                {isCopiedPng ? '已复制' : '复制图'}
-              </Button>
-              <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                disabled={isNil(rendered.result)}
-                onClick={() => void handleDownloadSvg()}
-                className="px-2 text-xs"
-              >
-                <Download className="size-3.5" />
-                SVG
-              </Button>
-              <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                disabled={isNil(rendered.result)}
-                onClick={() => void handleCopySvgCode()}
-                className="px-2 text-xs"
-              >
-                {isCopiedSvg ? (
-                  <Check className="size-3.5 text-success-foreground" />
-                ) : (
-                  <Code2 className="size-3.5" />
-                )}
-                {isCopiedSvg ? '已复制' : '代码'}
-              </Button>
-            </div>
-
-            {/* 底部静默规格与自检行 */}
-            <div className="flex items-center justify-between gap-2 pt-1 text-[11px] text-muted-foreground">
-              <span className="font-mono">
-                {isNotNil(rendered.result)
-                  ? `V${rendered.result.version} · ${rendered.result.moduleCount}×${rendered.result.moduleCount} · ${effectiveErrorLevel}`
-                  : '等待内容'}
-              </span>
-              <button
-                type="button"
-                disabled={isNil(rendered.result) || scanCheckState === 'checking'}
-                onClick={() => void handleSelfScanCheck()}
-                className={cn(
-                  'inline-flex cursor-pointer items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px] font-medium transition-colors hover:bg-muted hover:text-foreground disabled:pointer-events-none disabled:opacity-50',
-                  scanCheckState === 'pass' && 'text-success-foreground',
-                  scanCheckState === 'fail' && 'text-warning-foreground',
-                )}
-              >
-                <ScanSearch className="size-3" />
-                {scanCheckState === 'checking'
-                  ? '检测中…'
-                  : scanCheckState === 'pass'
-                    ? '可稳定扫码'
-                    : scanCheckState === 'fail'
-                      ? '建议调高对比度'
-                      : '自检可扫性'}
-              </button>
-            </div>
-          </div>
-        </section>
-
-        {/* 最近记录 */}
+        {/* 最近记录（不打断右侧单一视觉锚点，窄屏自然落在底部） */}
         {history.length > 0 && (
-          <section className="rounded-2xl border border-border bg-card p-3.5 shadow-xs/5">
-            <div className="flex items-center justify-between gap-2 px-1">
-              <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-foreground">
+          <Frame className="min-w-0">
+            <FrameHeader className="px-3.5 py-2">
+              <FrameTitle className="inline-flex items-center gap-1.5">
                 <History className="size-3.5 text-muted-foreground" />
                 最近记录
-              </span>
+              </FrameTitle>
               <Button
                 type="button"
                 size="xs"
                 variant="ghost"
                 onClick={onClearHistory}
-                className="h-6 px-1.5 text-[11px] text-muted-foreground hover:text-destructive"
+                className="text-muted-foreground hover:text-destructive"
               >
                 清空
               </Button>
-            </div>
-            <div className="mt-2 max-h-48 space-y-1 overflow-y-auto">
+            </FrameHeader>
+            <FramePanel className="max-h-44 space-y-1 overflow-y-auto p-2">
               {history.map((entry) => (
                 <div
                   key={entry.id}
@@ -1477,16 +1743,16 @@ export function QrGeneratorPane({
                     variant="ghost"
                     onClick={() => onRemoveHistory(entry.id)}
                     aria-label="删除记录"
-                    className="size-5 shrink-0 opacity-0 transition-opacity group-hover:opacity-100"
+                    className="size-5 shrink-0 opacity-70 transition-opacity hover:opacity-100 sm:opacity-0 sm:group-hover:opacity-100"
                   >
                     <Trash2 className="size-3 text-muted-foreground" />
                   </Button>
                 </div>
               ))}
-            </div>
-          </section>
+            </FramePanel>
+          </Frame>
         )}
-      </aside>
+      </div>
     </div>
   )
 }
