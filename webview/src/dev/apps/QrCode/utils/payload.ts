@@ -91,6 +91,15 @@ export function buildSmsQrText(sms: I_QrSmsPayload): string {
   return `SMSTO:${phone}:${msg}`
 }
 
+/** 解析多行批量生码文本（自动去除空白行，最多取 60 条防界面卡顿） */
+export function parseBatchQrLines(raw: string, maxItems = 60): string[] {
+  return raw
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter((line) => line !== '')
+    .slice(0, maxItems)
+}
+
 /** 按当前表单状态拼接最终写入二维码的原始文本 */
 export function buildQrPayloadText(state: I_QrContentState): string {
   switch (state.type) {
@@ -98,6 +107,8 @@ export function buildQrPayloadText(state: I_QrContentState): string {
       return state.url.trim()
     case 'text':
       return state.text
+    case 'batch':
+      return defaultTo(parseBatchQrLines(state.batchLines, 1)[0], '')
     case 'wifi':
       return buildWifiQrText(state.wifi)
     case 'vcard':

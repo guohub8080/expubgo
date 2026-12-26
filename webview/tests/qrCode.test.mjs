@@ -7,9 +7,12 @@ import {
   buildVCardQrText,
   buildWifiQrText,
   contentStateFromDecodedText,
+  parseBatchQrLines,
   parseQrContent,
 } from '../src/dev/apps/QrCode/utils/payload.ts'
 import { renderStyledQrSvg } from '../src/dev/apps/QrCode/utils/qrSvgRenderer.ts'
+import { buildA4PrintSheetSvg } from '../src/dev/apps/QrCode/utils/a4PrintLayout.ts'
+import { BUILTIN_LOGO_GALLERY } from '../src/dev/apps/QrCode/utils/logoLibrary.ts'
 import { DEFAULT_QR_CONTENT, DEFAULT_QR_STYLE } from '../src/dev/apps/QrCode/types.ts'
 
 describe('二维码内容编码与结构化解析 (QrCode/utils/payload.ts)', () => {
@@ -64,38 +67,164 @@ describe('二维码内容编码与结构化解析 (QrCode/utils/payload.ts)', ()
     assert.equal(parseQrContent(sms).kind, 'sms')
   })
 
-  it('buildQrPayloadText 与网址识别保持一致', () => {
+  it('buildQrPayloadText 与多行批量解析保持一致', () => {
     const urlText = buildQrPayloadText({ ...DEFAULT_QR_CONTENT, type: 'url', url: 'https://expubgo.pages.dev/' })
     const parsed = parseQrContent(urlText)
     assert.equal(parsed.kind, 'url')
     assert.equal(parsed.actionUrl, 'https://expubgo.pages.dev/')
+
+    const lines = parseBatchQrLines('  a \n\n b \r\n  c  ')
+    assert.deepEqual(lines, ['a', 'b', 'c'])
+    assert.equal(
+      buildQrPayloadText({ ...DEFAULT_QR_CONTENT, type: 'batch', batchLines: '\nfoo\nbar' }),
+      'foo',
+    )
   })
 })
 
-describe('草料风二维码矢量矩阵渲染器 (QrCode/utils/qrSvgRenderer.ts)', () => {
-  it('全部码点与码眼组合均可产出合法矢量 SVG，且支持渐变、外框与 Logo', () => {
-    for (const dotStyle of ['square', 'rounded', 'dots', 'liquid', 'diamond']) {
-      for (const eyeStyle of ['square', 'rounded', 'circle', 'leaf']) {
-        const out = renderStyledQrSvg({
-          text: 'https://expubgo.pages.dev/qr-code',
-          style: {
-            ...DEFAULT_QR_STYLE,
-            dotStyle,
-            eyeStyle,
-            gradientDirection: 'diagonal',
-            frameStyle: 'top-bottom',
-            frameTitle: 'ExPubGo',
-            frameSubtitle: '微信扫一扫',
-            logoType: 'wechat',
-          },
-        })
-        assert.ok(out.svg.startsWith('<svg xmlns="http://www.w3.org/2000/svg"'))
-        assert.ok(out.svg.endsWith('</svg>'))
-        assert.ok(out.svg.includes('<linearGradient id="qr-fg-grad"'))
-        assert.ok(out.svg.includes('微信扫一扫'))
-        assert.ok(out.moduleCount >= 21)
-        assert.ok(out.width > 400 && out.height > 400)
+describe('草料风二维码矢量矩阵渲染器与 A4 拼版 (qrSvgRenderer / a4PrintLayout)', () => {
+  it('全部 12 种码点与 10 种码眼组合均可产出合法矢量 SVG，支持径向渐变与内置 Logo 图库', () => {
+    const dots = [
+      'square',
+      'rounded',
+      'liquid',
+      'dots',
+      'small-dots',
+      'small-square',
+      'h-bars',
+      'v-bars',
+      'tiles',
+      'diamond',
+      'star',
+      'grid',
+    ]
+    const eyes = [
+      'square',
+      'rounded',
+      'circle',
+      'thin-circle',
+      'leaf',
+      'single-corner',
+      'bubble',
+      'diamond',
+      'star',
+      'dot-matrix',
+    ]
+    for (const dotStyle of dots) {
+      const out = renderStyledQrSvg({
+        text: 'https://expubgo.pages.dev/qr-code',
+        style: {
+          ...DEFAULT_QR_STYLE,
+          dotStyle,
+          eyeStyle: eyes[dots.indexOf(dotStyle) % eyes.length],
+          fgMode: 'gradient',
+          gradientDirection: 'radial',
+          logoType: 'wechat',
+        },
+      })
+      assert.ok(out.svg.startsWith('<svg xmlns="http://www.w3.org/2000/svg"'))
+      assert.ok(out.svg.includes('<radialGradient id="qr-fg-grad"'))
+      assert.ok(out.moduleCount >= 21)
+    }
+
+    for (const eyeStyle of eyes) {
+      const out = renderStyledQrSvg({
+        text: 'https://expubgo.pages.dev/',
+        style: { ...DEFAULT_QR_STYLE, eyeStyle },
+      })
+      assert.ok(out.svg.endsWith('</svg>'))
+    }
+
+    for (const logo of BUILTIN_LOGO_GALLERY) {
+      const out = renderStyledQrSvg({
+        text: 'https://expubgo.pages.dev/',
+        style: { ...DEFAULT_QR_STYLE, logoType: logo.value, logoShape: 'circle' },
+      })
+      assert.ok(out.svg.includes(logo.bg))
+    }
+  })
+
+  it('支持前景图蒙版、背景图、手动锁定码版本与超容优雅回落', () => {
+    const fgImgOut = renderStyledQrSvg({
+      text: 'ExPubGo',
+      style: {
+        ...DEFAULT_QR_STYLE,
+        fgMode: 'image',
+        fgImageDataUrl: 'data:image/png;base64,iVBORw0KGgo=',
+        bgImageDataUrl: 'data:image/png;base64,iVBORw0KGgo=',
+        bgImageOpacity: 0.25,
+      },
+    })
+    assert.ok(fgImgOut.svg.includes('<mask id="qr-fg-img-mask"'))
+    assert.ok(fgImgOut.svg.includes('clip-path="url(#qr-bg-img-clip)"'))
+
+    // 手动锁定 V5（37×37）
+    const locked = renderStyledQrSvg({
+      text: 'ExPubGo',
+      style: { ...DEFAULT_QR_STYLE, qrVersion: 5 },
+    })
+    assert.equal(locked.version, 5)
+    assert.equal(locked.moduleCount, 37)
+    assert.equal(locked.isVersionFallback, false)
+
+    // 长文本强制锁 V1 应优雅回落而不是抛错
+    const fallback = renderStyledQrSvg({
+      text: 'https://expubgo.pages.dev/articles/long-slug-exceeding-version-1-capacity-1234567890',
+      style: { ...DEFAULT_QR_STYLE, qrVersion: 1 },
+    })
+    assert.equal(fallback.isVersionFallback, true)
+    assert.ok(fallback.version > 1)
+  })
+
+  it('全部 8 款标签外框模板与 A4 拼版 SVG 均合法无 id 冲突', () => {
+    const frames = [
+      'none',
+      'scan-box',
+      'bottom-label',
+      'card',
+      'top-bottom',
+      'horizontal-info',
+      'wechat-banner',
+      'poster',
+    ]
+    for (const frameStyle of frames) {
+      const out = renderStyledQrSvg({
+        text: 'https://expubgo.pages.dev/',
+        style: {
+          ...DEFAULT_QR_STYLE,
+          frameStyle,
+          frameTitle: '微信扫一扫',
+          frameSubtitle: '长按识别',
+          frameExtraLines: '编号：EP-01\n状态：正常',
+        },
+      })
+      assert.ok(out.svg.startsWith('<svg '))
+      if (frameStyle === 'horizontal-info' || frameStyle === 'wechat-banner') {
+        assert.ok(out.width > out.height, `${frameStyle} 应为横版画布`)
       }
     }
+
+    const a4 = buildA4PrintSheetSvg({
+      entries: [
+        { text: 'https://expubgo.pages.dev/1', caption: '码 1' },
+        { text: 'https://expubgo.pages.dev/2', caption: '码 2' },
+      ],
+      style: {
+        ...DEFAULT_QR_STYLE,
+        fgMode: 'gradient',
+        gradientDirection: 'diagonal',
+      },
+      config: {
+        cols: 2,
+        rows: 3,
+        isShowCutLines: true,
+        isShowCaption: true,
+        pageTitle: '测试 A4 拼版',
+      },
+    })
+    assert.equal(a4.cellCount, 2)
+    assert.ok(a4.svg.includes('a4-c0-qr-fg-grad'))
+    assert.ok(a4.svg.includes('a4-c1-qr-fg-grad'))
+    assert.ok(a4.svg.includes('测试 A4 拼版'))
   })
 })

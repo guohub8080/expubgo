@@ -186,6 +186,10 @@ async function decodeCanvas(canvas: HTMLCanvasElement): Promise<I_QrDecodeOutput
   return { items, imageWidth: width, imageHeight: height, previewDataUrl }
 }
 
+export async function decodeQrFromCanvas(canvas: HTMLCanvasElement): Promise<I_QrDecodeOutput> {
+  return decodeCanvas(canvas)
+}
+
 /** 从浏览器 File / Blob 解码二维码 */
 export async function decodeQrFromBlob(blob: Blob): Promise<I_QrDecodeOutput> {
   const objectUrl = URL.createObjectURL(blob)

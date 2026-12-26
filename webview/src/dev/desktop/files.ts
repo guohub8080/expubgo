@@ -6,13 +6,21 @@
  */
 import { isNil } from 'es-toolkit/predicate'
 
-/** 保存一张 PNG：返回保存到的路径；用户在对话框里取消返回空串 */
+/** 保存文件：按扩展名自动匹配对话框标题与过滤器；返回保存路径，用户取消返回空串 */
 export async function desktopSaveFile(props: { fileName: string; data: Uint8Array }): Promise<string> {
   const { save } = await import('@tauri-apps/plugin-dialog')
+  const lower = props.fileName.toLowerCase()
+  const filter = lower.endsWith('.svg')
+    ? { title: '保存矢量 SVG', filters: [{ name: 'SVG 矢量图', extensions: ['svg'] }] }
+    : lower.endsWith('.txt')
+      ? { title: '保存文本文件', filters: [{ name: '文本文件', extensions: ['txt'] }] }
+      : lower.endsWith('.csv')
+        ? { title: '保存 CSV 文件', filters: [{ name: 'CSV 表格', extensions: ['csv'] }] }
+        : { title: '保存图片', filters: [{ name: 'PNG 图片', extensions: ['png'] }] }
   const path = await save({
-    title: '保存封面',
+    title: filter.title,
     defaultPath: props.fileName,
-    filters: [{ name: 'PNG 图片', extensions: ['png'] }],
+    filters: filter.filters,
   })
   if (isNil(path)) return ''
   const { writeFile } = await import('@tauri-apps/plugin-fs')
