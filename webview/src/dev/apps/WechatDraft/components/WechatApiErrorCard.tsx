@@ -66,7 +66,7 @@ export function WechatApiErrorCard({
       )}
 
       {(hasIps || hasRaw) && (
-        <AlertDescription className="col-span-full gap-2.5">
+        <AlertDescription className="col-span-full gap-2.5 [svg~&]:col-start-1">
           {hasIps && (
             <>
               <div className="overflow-hidden rounded-xl border border-border/80 bg-card shadow-xs/5">
