@@ -1,10 +1,10 @@
 /** @jsxImportSource react */
 /**
- * 草料风「二维码生成」工作台（ExPub WebUI / coss Frame + Card 体系）：
- * - 左侧采用 coss Frame 双层容器 + `@container` 自适应网格切换条，400px 窄屏 3×2、宽屏 6×1 零溢出；
- * - 预设风格卡片内置真实微缩样式二维码图例，码点/码眼/Logo/外框均配可视化图块；
- * - 右侧为单张统一分割 Card（上半区二维码直出无套框、全宽分隔线、下半区整块下载/复制/自检操作），
- *   窄屏自动排在内容输入区正下方，所见即所得。
+ * 草料风「二维码生成」工作台（ExPub WebUI / coss 体系）：
+ * - 二维码内容：无底槽轻量胶囊自由换行 + InputGroup，400px 至宽屏零截断、零滚动条；
+ * - 外观样式：基于 coss 原生 Accordion 按需展开，折叠行右侧实时展示当前参数摘要；
+ * - 右侧单张统一分割 Card（上半区二维码直出无套框、全宽分隔线、下半区整块导出与自检操作），
+ *   窄屏自动排在内容输入区正下方。
  */
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
@@ -35,6 +35,12 @@ import {
 } from 'lucide-react'
 import { defaultTo } from 'es-toolkit/compat'
 import { isNil, isNotNil, isString, isUndefined } from 'es-toolkit/predicate'
+import {
+  Accordion,
+  AccordionItem,
+  AccordionPanel,
+  AccordionTrigger,
+} from '@shadcn/components/ui/accordion.tsx'
 import { Alert, AlertDescription, AlertTitle } from '@shadcn/components/ui/alert.tsx'
 import { Badge } from '@shadcn/components/ui/badge.tsx'
 import { Button } from '@shadcn/components/ui/button.tsx'
@@ -80,8 +86,6 @@ import { buildQrPayloadText, parseQrContent } from '../utils/payload'
 import { decodeQrFromBlob } from '../utils/qrDecoder'
 import { rasterizeQrSvgToPng, renderStyledQrSvg } from '../utils/qrSvgRenderer'
 
-type T_QrStyleTab = 'presets' | 'shapes' | 'colors' | 'logo' | 'frame' | 'spec'
-
 const CONTENT_TABS: Array<{ id: T_QrContentType; label: string; icon: typeof Globe }> = [
   { id: 'url', label: '网址', icon: Globe },
   { id: 'text', label: '文本', icon: Type },
@@ -89,15 +93,6 @@ const CONTENT_TABS: Array<{ id: T_QrContentType; label: string; icon: typeof Glo
   { id: 'vcard', label: '名片', icon: Contact },
   { id: 'email', label: '邮箱', icon: Mail },
   { id: 'sms', label: '电话/短信', icon: Phone },
-]
-
-const STYLE_TABS: Array<{ id: T_QrStyleTab; label: string; icon: typeof Sparkles }> = [
-  { id: 'presets', label: '预设', icon: Sparkles },
-  { id: 'shapes', label: '码点', icon: Shapes },
-  { id: 'colors', label: '配色', icon: Palette },
-  { id: 'logo', label: 'Logo', icon: ImageIcon },
-  { id: 'frame', label: '外框', icon: FrameIcon },
-  { id: 'spec', label: '规格', icon: SlidersHorizontal },
 ]
 
 const DOT_OPTIONS: Array<{ value: T_QrDotStyle; label: string }> = [
@@ -208,7 +203,6 @@ function PresetMiniQr({ preset }: { preset: I_QrStylePreset }) {
         </defs>
       )}
       <rect width="36" height="36" fill={bg} />
-      {/* 三个微缩定位眼 */}
       <rect x="4" y="4" width="10" height="10" rx={eyeRadius} fill="none" stroke={eyeColor} strokeWidth="2.2" />
       <rect x="7.2" y="7.2" width="3.6" height="3.6" rx={eyeRadius > 0 ? 1 : 0} fill={eyeColor} />
 
@@ -218,7 +212,6 @@ function PresetMiniQr({ preset }: { preset: I_QrStylePreset }) {
       <rect x="4" y="22" width="10" height="10" rx={eyeRadius} fill="none" stroke={eyeColor} strokeWidth="2.2" />
       <rect x="7.2" y="25.2" width="3.6" height="3.6" rx={eyeRadius > 0 ? 1 : 0} fill={eyeColor} />
 
-      {/* 数据区微缩码点 */}
       {dotStyle === 'liquid' ? (
         <>
           <rect x="16.2" y="16.2" width="7.6" height="3.6" rx="1.8" fill={fillRef} />
@@ -463,7 +456,6 @@ export function QrGeneratorPane({
   onRemoveHistory,
   onClearHistory,
 }: I_QrGeneratorPaneProps) {
-  const [styleTab, setStyleTab] = useState<T_QrStyleTab>('presets')
   const [activePresetId, setActivePresetId] = useState<string | null>('classic')
   const [isExporting, setIsExporting] = useState(false)
   const [isCopiedSvg, setIsCopiedSvg] = useState(false)
@@ -663,9 +655,35 @@ export function QrGeneratorPane({
       ? 'H'
       : style.errorLevel
 
+  // Accordion 折叠态摘要文本
+  const activePresetName = defaultTo(
+    QR_STYLE_PRESETS.find((item) => item.id === activePresetId)?.name,
+    '自定义',
+  )
+  const activeDotLabel = defaultTo(
+    DOT_OPTIONS.find((item) => item.value === style.dotStyle)?.label,
+    '方块',
+  )
+  const activeEyeLabel = defaultTo(
+    EYE_OPTIONS.find((item) => item.value === style.eyeStyle)?.label,
+    '方眼',
+  )
+  const activeGradientLabel = defaultTo(
+    GRADIENT_OPTIONS.find((item) => item.value === style.gradientDirection)?.label,
+    '纯色',
+  )
+  const activeLogoLabel = defaultTo(
+    LOGO_OPTIONS.find((item) => item.value === style.logoType)?.label,
+    '无 Logo',
+  )
+  const activeFrameLabel = defaultTo(
+    FRAME_OPTIONS.find((item) => item.value === style.frameStyle)?.label,
+    '无外框',
+  )
+
   return (
     <div className="grid min-w-0 grid-cols-1 items-start gap-4 md:grid-cols-[minmax(0,1fr)_280px] lg:grid-cols-[minmax(0,1fr)_328px] lg:gap-5 xl:grid-cols-[minmax(0,1fr)_344px]">
-      {/* 区域 1：二维码内容（coss Frame，400px 3×2、宽屏 6×1 零溢出） */}
+      {/* 区域 1：二维码内容（无底槽轻量胶囊自由换行 + InputGroup） */}
       <Frame className="@container min-w-0 md:col-start-1 md:row-start-1">
         <FrameHeader className="px-3.5 py-2">
           <FrameTitle>二维码内容</FrameTitle>
@@ -675,11 +693,11 @@ export function QrGeneratorPane({
         </FrameHeader>
 
         <FramePanel className="space-y-3.5 p-3.5 sm:p-4">
-          {/* 内容类型网格选择器：窄容器 3×2，宽容器 6×1，避免「电话/短信」在中间宽度截断 */}
+          {/* 无外框灰槽的轻量胶囊切换，自动换行，全宽度零截断 */}
           <div
             role="tablist"
             aria-label="二维码内容类型"
-            className="grid grid-cols-3 gap-1 rounded-xl border border-border/60 bg-muted/65 p-1 @[560px]:grid-cols-6"
+            className="flex flex-wrap items-center gap-1.5"
           >
             {CONTENT_TABS.map((tab) => {
               const Icon = tab.icon
@@ -692,14 +710,14 @@ export function QrGeneratorPane({
                   aria-selected={isActive}
                   onClick={() => onContentChange({ ...content, type: tab.id })}
                   className={cn(
-                    'inline-flex h-8 min-w-0 cursor-pointer items-center justify-center gap-1.5 rounded-lg px-2 text-xs font-medium whitespace-nowrap transition-all outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                    'inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full border px-3 text-xs font-medium whitespace-nowrap transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring',
                     isActive
-                      ? 'bg-control text-foreground shadow-xs/8 ring-1 ring-border/50'
-                      : 'text-muted-foreground hover:bg-background/40 hover:text-foreground',
+                      ? 'border-primary/35 bg-primary/10 text-primary'
+                      : 'border-border/75 bg-transparent text-muted-foreground hover:border-border hover:bg-muted/50 hover:text-foreground',
                   )}
                 >
-                  <Icon className={cn('size-3.5 shrink-0', isActive && 'text-primary')} />
-                  <span className="truncate">{tab.label}</span>
+                  <Icon className="size-3.5 shrink-0" />
+                  <span>{tab.label}</span>
                 </button>
               )
             })}
@@ -786,7 +804,7 @@ export function QrGeneratorPane({
                 </div>
                 <div className="space-y-1.5">
                   <Label className="text-xs">加密方式</Label>
-                  <div className="grid grid-cols-3 gap-1 rounded-lg border border-border/60 bg-muted/65 p-0.5">
+                  <div className="flex flex-wrap gap-1.5">
                     {(
                       [
                         { value: 'WPA', label: 'WPA/2' },
@@ -806,10 +824,10 @@ export function QrGeneratorPane({
                             })
                           }
                           className={cn(
-                            'h-8 cursor-pointer rounded-md px-1.5 text-xs font-medium transition-all',
+                            'h-8 flex-1 cursor-pointer rounded-lg border px-2.5 text-xs font-medium transition-colors',
                             isActive
-                              ? 'bg-control text-foreground shadow-xs/8'
-                              : 'text-muted-foreground hover:text-foreground',
+                              ? 'border-primary/35 bg-primary/10 text-primary'
+                              : 'border-border/75 bg-transparent text-muted-foreground hover:bg-muted/50 hover:text-foreground',
                           )}
                         >
                           {opt.label}
@@ -1168,7 +1186,7 @@ export function QrGeneratorPane({
         </Card>
       </aside>
 
-      {/* 区域 3：外观美化（coss Frame，与内容区同宽垂直对齐，窄屏自然跟在二维码卡下方） */}
+      {/* 区域 3：外观样式（coss 原生 Accordion 按需展开，折叠态右侧带实时参数摘要） */}
       <div className="min-w-0 space-y-4 md:col-start-1 md:row-start-2">
         <Frame className="@container min-w-0">
           <FrameHeader className="px-3.5 py-2">
@@ -1189,181 +1207,205 @@ export function QrGeneratorPane({
             </Button>
           </FrameHeader>
 
-          <FramePanel className="space-y-4 p-3.5 sm:p-4">
-            {/* 美化分组网格：窄屏 3×2，宽容器 6×1 */}
-            <div
-              role="tablist"
-              aria-label="二维码外观分组"
-              className="grid grid-cols-3 gap-1 rounded-xl border border-border/60 bg-muted/65 p-1 @[480px]:grid-cols-6"
+          <FramePanel className="overflow-hidden p-0">
+            <Accordion
+              defaultValue={['presets']}
+              multiple
+              className="divide-y divide-border/75"
             >
-              {STYLE_TABS.map((tab) => {
-                const Icon = tab.icon
-                const isActive = styleTab === tab.id
-                return (
-                  <button
-                    key={tab.id}
-                    type="button"
-                    role="tab"
-                    aria-selected={isActive}
-                    onClick={() => setStyleTab(tab.id)}
-                    className={cn(
-                      'inline-flex h-8 min-w-0 cursor-pointer items-center justify-center gap-1.5 rounded-lg px-2 text-xs font-medium whitespace-nowrap transition-all outline-none focus-visible:ring-2 focus-visible:ring-ring',
-                      isActive
-                        ? 'bg-control text-foreground shadow-xs/8 ring-1 ring-border/50'
-                        : 'text-muted-foreground hover:bg-background/40 hover:text-foreground',
-                    )}
-                  >
-                    <Icon className={cn('size-3.5 shrink-0', isActive && 'text-primary')} />
-                    <span className="truncate">{tab.label}</span>
-                  </button>
-                )
-              })}
-            </div>
-
-            {/* 1. 预设风格（真实微缩二维码标本卡片） */}
-            {styleTab === 'presets' && (
-              <div className="grid grid-cols-2 gap-2.5 @[520px]:grid-cols-3">
-                {QR_STYLE_PRESETS.map((preset) => {
-                  const isActive = activePresetId === preset.id
-                  const subtitle =
-                    preset.patch.dotStyle === 'liquid'
-                      ? '液态 · 叶眼'
-                      : preset.patch.dotStyle === 'dots'
-                        ? '圆点 · 圆眼'
-                        : preset.patch.dotStyle === 'diamond'
-                          ? '菱格 · 双标'
-                          : preset.patch.dotStyle === 'square'
-                            ? '方块 · 无框'
-                            : '圆角 · 精致'
-                  return (
-                    <button
-                      key={preset.id}
-                      type="button"
-                      onClick={() => patchStyle(preset.patch, preset.id)}
-                      className={cn(
-                        'relative flex min-w-0 cursor-pointer items-center gap-2.5 rounded-xl border p-2.5 text-left transition-all outline-none focus-visible:ring-2 focus-visible:ring-ring',
-                        isActive
-                          ? 'border-primary bg-primary/5 ring-1 ring-primary/25'
-                          : 'border-border/80 bg-muted/20 hover:border-border hover:bg-muted/45',
-                      )}
-                    >
-                      <PresetMiniQr preset={preset} />
-                      <div className="min-w-0 flex-1">
-                        <p className="truncate text-xs font-semibold text-foreground">
-                          {preset.name}
-                        </p>
-                        <p className="mt-0.5 truncate text-[11px] text-muted-foreground">
-                          {subtitle}
-                        </p>
-                      </div>
-                      {isActive && (
-                        <span className="flex size-4 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground">
-                          <Check className="size-2.5" strokeWidth={3} />
-                        </span>
-                      )}
-                    </button>
-                  )
-                })}
-              </div>
-            )}
-
-            {/* 2. 码点与码眼 */}
-            {styleTab === 'shapes' && (
-              <div className="space-y-4">
-                <div className="space-y-2">
-                  <Label className="text-xs text-muted-foreground">码点造型</Label>
-                  <div className="grid grid-cols-3 gap-2 @[460px]:grid-cols-5">
-                    {DOT_OPTIONS.map((opt) => {
-                      const isActive = style.dotStyle === opt.value
+              {/* 1. 预设风格（默认展开） */}
+              <AccordionItem value="presets">
+                <AccordionTrigger className="px-4 py-3 text-[13px] font-semibold hover:bg-muted/35">
+                  <span className="inline-flex min-w-0 items-center gap-2">
+                    <Sparkles className="size-3.5 shrink-0 text-primary" />
+                    <span className="truncate">预设风格</span>
+                  </span>
+                  <span className="ml-auto mr-1 truncate text-xs font-normal text-muted-foreground">
+                    {activePresetName}
+                  </span>
+                </AccordionTrigger>
+                <AccordionPanel className="px-4 pt-1 pb-4 text-foreground">
+                  <div className="grid grid-cols-2 gap-2.5 @[520px]:grid-cols-3">
+                    {QR_STYLE_PRESETS.map((preset) => {
+                      const isActive = activePresetId === preset.id
+                      const subtitle =
+                        preset.patch.dotStyle === 'liquid'
+                          ? '液态 · 叶眼'
+                          : preset.patch.dotStyle === 'dots'
+                            ? '圆点 · 圆眼'
+                            : preset.patch.dotStyle === 'diamond'
+                              ? '菱格 · 双标'
+                              : preset.patch.dotStyle === 'square'
+                                ? '方块 · 无框'
+                                : '圆角 · 精致'
                       return (
                         <button
-                          key={opt.value}
+                          key={preset.id}
                           type="button"
-                          onClick={() => patchStyle({ dotStyle: opt.value }, null)}
+                          onClick={() => patchStyle(preset.patch, preset.id)}
                           className={cn(
-                            'flex cursor-pointer flex-col items-center gap-1.5 rounded-xl border px-2 py-2.5 transition-all outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                            'relative flex min-w-0 cursor-pointer items-center gap-2.5 rounded-xl border p-2.5 text-left transition-all outline-none focus-visible:ring-2 focus-visible:ring-ring',
                             isActive
-                              ? 'border-primary bg-primary/5 text-primary ring-1 ring-primary/25'
-                              : 'border-border/80 bg-muted/20 text-muted-foreground hover:border-border hover:bg-muted/45 hover:text-foreground',
+                              ? 'border-primary bg-primary/5 ring-1 ring-primary/25'
+                              : 'border-border/80 bg-muted/20 hover:border-border hover:bg-muted/45',
                           )}
                         >
-                          <DotThumb kind={opt.value} />
-                          <span className="text-xs font-medium text-foreground">{opt.label}</span>
+                          <PresetMiniQr preset={preset} />
+                          <div className="min-w-0 flex-1">
+                            <p className="truncate text-xs font-semibold text-foreground">
+                              {preset.name}
+                            </p>
+                            <p className="mt-0.5 truncate text-[11px] text-muted-foreground">
+                              {subtitle}
+                            </p>
+                          </div>
+                          {isActive && (
+                            <span className="flex size-4 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground">
+                              <Check className="size-2.5" strokeWidth={3} />
+                            </span>
+                          )}
                         </button>
                       )
                     })}
                   </div>
-                </div>
+                </AccordionPanel>
+              </AccordionItem>
 
-                <div className="space-y-2">
-                  <Label className="text-xs text-muted-foreground">定位码眼</Label>
-                  <div className="grid grid-cols-2 gap-2 @[400px]:grid-cols-4">
-                    {EYE_OPTIONS.map((opt) => {
-                      const isActive = style.eyeStyle === opt.value
-                      return (
-                        <button
-                          key={opt.value}
-                          type="button"
-                          onClick={() => patchStyle({ eyeStyle: opt.value }, null)}
-                          className={cn(
-                            'flex cursor-pointer flex-col items-center gap-1.5 rounded-xl border px-2 py-2.5 transition-all outline-none focus-visible:ring-2 focus-visible:ring-ring',
-                            isActive
-                              ? 'border-primary bg-primary/5 text-primary ring-1 ring-primary/25'
-                              : 'border-border/80 bg-muted/20 text-muted-foreground hover:border-border hover:bg-muted/45 hover:text-foreground',
-                          )}
-                        >
-                          <EyeThumb kind={opt.value} />
-                          <span className="text-xs font-medium text-foreground">{opt.label}</span>
-                        </button>
-                      )
-                    })}
+              {/* 2. 码点与码眼 */}
+              <AccordionItem value="shapes">
+                <AccordionTrigger className="px-4 py-3 text-[13px] font-semibold hover:bg-muted/35">
+                  <span className="inline-flex min-w-0 items-center gap-2">
+                    <Shapes className="size-3.5 shrink-0 text-muted-foreground" />
+                    <span className="truncate">码点与码眼</span>
+                  </span>
+                  <span className="ml-auto mr-1 truncate text-xs font-normal text-muted-foreground">
+                    {activeDotLabel} · {activeEyeLabel}
+                  </span>
+                </AccordionTrigger>
+                <AccordionPanel className="space-y-4 px-4 pt-1 pb-4 text-foreground">
+                  <div className="space-y-2">
+                    <Label className="text-xs text-muted-foreground">码点造型</Label>
+                    <div className="grid grid-cols-3 gap-2 @[460px]:grid-cols-5">
+                      {DOT_OPTIONS.map((opt) => {
+                        const isActive = style.dotStyle === opt.value
+                        return (
+                          <button
+                            key={opt.value}
+                            type="button"
+                            onClick={() => patchStyle({ dotStyle: opt.value }, null)}
+                            className={cn(
+                              'flex cursor-pointer flex-col items-center gap-1.5 rounded-xl border px-2 py-2.5 transition-all outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                              isActive
+                                ? 'border-primary bg-primary/5 text-primary ring-1 ring-primary/25'
+                                : 'border-border/80 bg-muted/20 text-muted-foreground hover:border-border hover:bg-muted/45 hover:text-foreground',
+                            )}
+                          >
+                            <DotThumb kind={opt.value} />
+                            <span className="text-xs font-medium text-foreground">{opt.label}</span>
+                          </button>
+                        )
+                      })}
+                    </div>
                   </div>
-                </div>
-              </div>
-            )}
 
-            {/* 3. 配色与渐变 */}
-            {styleTab === 'colors' && (
-              <div className="space-y-4">
-                <div className="space-y-2">
-                  <Label className="text-xs text-muted-foreground">前景渐变</Label>
-                  <div className="grid grid-cols-2 gap-1 rounded-xl border border-border/60 bg-muted/65 p-1 @[400px]:grid-cols-4">
-                    {GRADIENT_OPTIONS.map((opt) => {
-                      const isActive = style.gradientDirection === opt.value
-                      return (
-                        <button
-                          key={opt.value}
-                          type="button"
-                          onClick={() => patchStyle({ gradientDirection: opt.value }, null)}
-                          className={cn(
-                            'h-8 cursor-pointer rounded-lg px-2 text-xs font-medium transition-all',
-                            isActive
-                              ? 'bg-control text-foreground shadow-xs/8 ring-1 ring-border/50'
-                              : 'text-muted-foreground hover:text-foreground',
-                          )}
-                        >
-                          {opt.label}
-                        </button>
-                      )
-                    })}
+                  <div className="space-y-2">
+                    <Label className="text-xs text-muted-foreground">定位码眼</Label>
+                    <div className="grid grid-cols-2 gap-2 @[400px]:grid-cols-4">
+                      {EYE_OPTIONS.map((opt) => {
+                        const isActive = style.eyeStyle === opt.value
+                        return (
+                          <button
+                            key={opt.value}
+                            type="button"
+                            onClick={() => patchStyle({ eyeStyle: opt.value }, null)}
+                            className={cn(
+                              'flex cursor-pointer flex-col items-center gap-1.5 rounded-xl border px-2 py-2.5 transition-all outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                              isActive
+                                ? 'border-primary bg-primary/5 text-primary ring-1 ring-primary/25'
+                                : 'border-border/80 bg-muted/20 text-muted-foreground hover:border-border hover:bg-muted/45 hover:text-foreground',
+                            )}
+                          >
+                            <EyeThumb kind={opt.value} />
+                            <span className="text-xs font-medium text-foreground">{opt.label}</span>
+                          </button>
+                        )
+                      })}
+                    </div>
                   </div>
-                </div>
+                </AccordionPanel>
+              </AccordionItem>
 
-                <div className="grid grid-cols-1 gap-3 @[420px]:grid-cols-2">
-                  <ColorPicker
-                    size="sm"
-                    label={style.gradientDirection === 'none' ? '码点前景色' : '渐变起始色'}
-                    value={style.fgColor}
-                    onChange={(hex) => patchStyle({ fgColor: hex }, null)}
-                  />
-                  {style.gradientDirection !== 'none' ? (
+              {/* 3. 配色与渐变 */}
+              <AccordionItem value="colors">
+                <AccordionTrigger className="px-4 py-3 text-[13px] font-semibold hover:bg-muted/35">
+                  <span className="inline-flex min-w-0 items-center gap-2">
+                    <Palette className="size-3.5 shrink-0 text-muted-foreground" />
+                    <span className="truncate">配色与渐变</span>
+                  </span>
+                  <span className="ml-auto mr-1 inline-flex shrink-0 items-center gap-1.5 text-xs font-normal text-muted-foreground">
+                    <span
+                      className="size-3 rounded-full border border-black/15"
+                      style={{
+                        background:
+                          style.gradientDirection !== 'none'
+                            ? `linear-gradient(135deg, ${style.fgColor}, ${style.fgColorEnd})`
+                            : style.fgColor,
+                      }}
+                    />
+                    <span>{style.isTransparentBg ? `${activeGradientLabel} · 透明` : activeGradientLabel}</span>
+                  </span>
+                </AccordionTrigger>
+                <AccordionPanel className="space-y-4 px-4 pt-1 pb-4 text-foreground">
+                  <div className="space-y-2">
+                    <Label className="text-xs text-muted-foreground">前景渐变</Label>
+                    <div className="flex flex-wrap gap-1.5">
+                      {GRADIENT_OPTIONS.map((opt) => {
+                        const isActive = style.gradientDirection === opt.value
+                        return (
+                          <button
+                            key={opt.value}
+                            type="button"
+                            onClick={() => patchStyle({ gradientDirection: opt.value }, null)}
+                            className={cn(
+                              'h-8 cursor-pointer rounded-full border px-3 text-xs font-medium transition-colors',
+                              isActive
+                                ? 'border-primary/35 bg-primary/10 text-primary'
+                                : 'border-border/75 bg-transparent text-muted-foreground hover:bg-muted/50 hover:text-foreground',
+                            )}
+                          >
+                            {opt.label}
+                          </button>
+                        )
+                      })}
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 gap-3 @[420px]:grid-cols-2">
                     <ColorPicker
                       size="sm"
-                      label="渐变终点色"
-                      value={style.fgColorEnd}
-                      onChange={(hex) => patchStyle({ fgColorEnd: hex }, null)}
+                      label={style.gradientDirection === 'none' ? '码点前景色' : '渐变起始色'}
+                      value={style.fgColor}
+                      onChange={(hex) => patchStyle({ fgColor: hex }, null)}
                     />
-                  ) : (
+                    {style.gradientDirection !== 'none' ? (
+                      <ColorPicker
+                        size="sm"
+                        label="渐变终点色"
+                        value={style.fgColorEnd}
+                        onChange={(hex) => patchStyle({ fgColorEnd: hex }, null)}
+                      />
+                    ) : (
+                      <ColorPicker
+                        size="sm"
+                        label="背景底色"
+                        value={style.bgColor}
+                        disabled={style.isTransparentBg}
+                        onChange={(hex) => patchStyle({ bgColor: hex }, null)}
+                      />
+                    )}
+                  </div>
+
+                  {style.gradientDirection !== 'none' && (
                     <ColorPicker
                       size="sm"
                       label="背景底色"
@@ -1372,335 +1414,354 @@ export function QrGeneratorPane({
                       onChange={(hex) => patchStyle({ bgColor: hex }, null)}
                     />
                   )}
-                </div>
 
-                {style.gradientDirection !== 'none' && (
-                  <ColorPicker
-                    size="sm"
-                    label="背景底色"
-                    value={style.bgColor}
-                    disabled={style.isTransparentBg}
-                    onChange={(hex) => patchStyle({ bgColor: hex }, null)}
-                  />
-                )}
-
-                <div className="divide-y divide-border/70 overflow-hidden rounded-xl border border-border/75 bg-muted/15">
-                  <div className="flex items-center justify-between gap-3 px-3.5 py-2.5">
-                    <div className="min-w-0">
-                      <p className="text-xs font-medium text-foreground">透明背景</p>
-                      <p className="text-[11px] text-muted-foreground">
-                        导出无底色透明 PNG 与矢量 SVG
-                      </p>
-                    </div>
-                    <Switch
-                      size="sm"
-                      checked={style.isTransparentBg}
-                      onCheckedChange={(checked) =>
-                        patchStyle({ isTransparentBg: checked }, null)
-                      }
-                    />
-                  </div>
-                  <div className="flex items-center justify-between gap-3 px-3.5 py-2.5">
-                    <div className="min-w-0">
-                      <p className="text-xs font-medium text-foreground">码眼独立配色</p>
-                      <p className="text-[11px] text-muted-foreground">
-                        为三个定位角外框与中心单独指定颜色
-                      </p>
-                    </div>
-                    <Switch
-                      size="sm"
-                      checked={style.isCustomEyeColor}
-                      onCheckedChange={(checked) =>
-                        patchStyle({ isCustomEyeColor: checked }, null)
-                      }
-                    />
-                  </div>
-                </div>
-
-                {style.isCustomEyeColor && (
-                  <div className="grid grid-cols-1 gap-3 @[420px]:grid-cols-2">
-                    <ColorPicker
-                      size="sm"
-                      label="码眼外框色"
-                      value={style.eyeOuterColor}
-                      onChange={(hex) => patchStyle({ eyeOuterColor: hex }, null)}
-                    />
-                    <ColorPicker
-                      size="sm"
-                      label="码眼中心色"
-                      value={style.eyeInnerColor}
-                      onChange={(hex) => patchStyle({ eyeInnerColor: hex }, null)}
-                    />
-                  </div>
-                )}
-              </div>
-            )}
-
-            {/* 4. Logo 嵌入 */}
-            {styleTab === 'logo' && (
-              <div className="space-y-4">
-                <div className="grid grid-cols-2 gap-2 @[400px]:grid-cols-4">
-                  {LOGO_OPTIONS.map((opt) => {
-                    const isActive = style.logoType === opt.value
-                    return (
-                      <button
-                        key={opt.value}
-                        type="button"
-                        onClick={() => patchStyle({ logoType: opt.value }, null)}
-                        className={cn(
-                          'flex cursor-pointer flex-col items-center gap-1.5 rounded-xl border px-2 py-2.5 transition-all outline-none focus-visible:ring-2 focus-visible:ring-ring',
-                          isActive
-                            ? 'border-primary bg-primary/5 ring-1 ring-primary/25'
-                            : 'border-border/80 bg-muted/20 hover:border-border hover:bg-muted/45',
-                        )}
-                      >
-                        <LogoThumb kind={opt.value} />
-                        <span className="text-xs font-medium text-foreground">{opt.label}</span>
-                      </button>
-                    )
-                  })}
-                </div>
-
-                {style.logoType === 'custom' && (
-                  <div className="flex flex-wrap items-center gap-2 rounded-xl border border-dashed border-border bg-muted/20 p-3">
-                    <input
-                      ref={logoInputRef}
-                      type="file"
-                      accept="image/*"
-                      className="hidden"
-                      onChange={(e) => {
-                        const file = e.target.files?.[0]
-                        if (isNotNil(file)) handleLogoFile(file)
-                        e.target.value = ''
-                      }}
-                    />
-                    {style.customLogoDataUrl !== '' && (
-                      <img
-                        src={style.customLogoDataUrl}
-                        alt="Logo 预览"
-                        className="size-9 rounded-lg border border-border object-cover"
-                      />
-                    )}
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="outline"
-                      onClick={() => logoInputRef.current?.click()}
-                    >
-                      <ImagePlus className="size-3.5" />
-                      上传图片
-                    </Button>
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="outline"
-                      onClick={() => void handlePasteLogo()}
-                    >
-                      <ClipboardPaste className="size-3.5" />
-                      粘贴剪贴板
-                    </Button>
-                    {style.customLogoDataUrl !== '' && (
-                      <Button
-                        type="button"
+                  <div className="divide-y divide-border/70 overflow-hidden rounded-xl border border-border/75 bg-muted/15">
+                    <div className="flex items-center justify-between gap-3 px-3.5 py-2.5">
+                      <div className="min-w-0">
+                        <p className="text-xs font-medium text-foreground">透明背景</p>
+                        <p className="text-[11px] text-muted-foreground">
+                          导出无底色透明 PNG 与矢量 SVG
+                        </p>
+                      </div>
+                      <Switch
                         size="sm"
-                        variant="ghost"
-                        onClick={() =>
-                          patchStyle({ logoType: 'none', customLogoDataUrl: '' }, null)
+                        checked={style.isTransparentBg}
+                        onCheckedChange={(checked) =>
+                          patchStyle({ isTransparentBg: checked }, null)
                         }
-                      >
-                        移除
-                      </Button>
-                    )}
-                  </div>
-                )}
-
-                {hasLogoActive && (
-                  <div className="space-y-3 rounded-xl border border-border/75 bg-muted/15 p-3.5">
-                    <div className="grid grid-cols-1 gap-4 @[420px]:grid-cols-2">
-                      <div className="space-y-2">
-                        <div className="flex items-center justify-between text-xs">
-                          <span className="text-muted-foreground">Logo 占比</span>
-                          <Badge variant="secondary" size="sm" className="font-mono">
-                            {Math.round(style.logoScale * 100)}%
-                          </Badge>
-                        </div>
-                        <Slider
-                          min={14}
-                          max={26}
-                          step={1}
-                          value={[Math.round(style.logoScale * 100)]}
-                          onValueChange={(val) =>
-                            patchStyle({ logoScale: defaultTo(val[0], 20) / 100 }, null)
-                          }
-                        />
-                      </div>
-                      <div className="space-y-2">
-                        <div className="flex items-center justify-between text-xs">
-                          <span className="text-muted-foreground">Logo 圆角</span>
-                          <Badge variant="secondary" size="sm" className="font-mono">
-                            {style.logoRadius}%
-                          </Badge>
-                        </div>
-                        <Slider
-                          min={0}
-                          max={50}
-                          step={2}
-                          value={[style.logoRadius]}
-                          onValueChange={(val) =>
-                            patchStyle({ logoRadius: defaultTo(val[0], 12) }, null)
-                          }
-                        />
-                      </div>
-                    </div>
-                    <p className="text-[11px] text-muted-foreground">
-                      已自动开启居中安全挖空与 H 级（30%）高容错，确保 Logo 不遮挡有效扫码。
-                    </p>
-                  </div>
-                )}
-              </div>
-            )}
-
-            {/* 5. 外框与标语 */}
-            {styleTab === 'frame' && (
-              <div className="space-y-4">
-                <div className="grid grid-cols-2 gap-2 @[400px]:grid-cols-4">
-                  {FRAME_OPTIONS.map((opt) => {
-                    const isActive = style.frameStyle === opt.value
-                    return (
-                      <button
-                        key={opt.value}
-                        type="button"
-                        onClick={() => patchStyle({ frameStyle: opt.value }, null)}
-                        className={cn(
-                          'flex cursor-pointer flex-col items-center gap-1.5 rounded-xl border px-2 py-2.5 transition-all outline-none focus-visible:ring-2 focus-visible:ring-ring',
-                          isActive
-                            ? 'border-primary bg-primary/5 ring-1 ring-primary/25'
-                            : 'border-border/80 bg-muted/20 hover:border-border hover:bg-muted/45',
-                        )}
-                      >
-                        <FrameThumb kind={opt.value} />
-                        <span className="text-xs font-medium text-foreground">{opt.label}</span>
-                      </button>
-                    )
-                  })}
-                </div>
-
-                {style.frameStyle !== 'none' && (
-                  <div className="space-y-3">
-                    <div className="grid grid-cols-1 gap-3 @[420px]:grid-cols-2">
-                      {style.frameStyle === 'top-bottom' && (
-                        <div className="space-y-1.5">
-                          <Label htmlFor="qr-frame-title" className="text-xs">顶部标题</Label>
-                          <Input
-                            id="qr-frame-title"
-                            value={style.frameTitle}
-                            onChange={(e) => patchStyle({ frameTitle: e.target.value }, null)}
-                            placeholder="例如 ExPubGo"
-                          />
-                        </div>
-                      )}
-                      <div className="space-y-1.5">
-                        <Label htmlFor="qr-frame-sub" className="text-xs">底部引导标语</Label>
-                        <Input
-                          id="qr-frame-sub"
-                          value={style.frameSubtitle}
-                          onChange={(e) => patchStyle({ frameSubtitle: e.target.value }, null)}
-                          placeholder="微信扫一扫"
-                        />
-                      </div>
-                    </div>
-                    <div className="grid grid-cols-1 gap-3 @[420px]:grid-cols-2">
-                      <ColorPicker
-                        size="sm"
-                        label="外框底色"
-                        value={style.frameBgColor}
-                        onChange={(hex) => patchStyle({ frameBgColor: hex }, null)}
                       />
-                      <ColorPicker
+                    </div>
+                    <div className="flex items-center justify-between gap-3 px-3.5 py-2.5">
+                      <div className="min-w-0">
+                        <p className="text-xs font-medium text-foreground">码眼独立配色</p>
+                        <p className="text-[11px] text-muted-foreground">
+                          为三个定位角外框与中心单独指定颜色
+                        </p>
+                      </div>
+                      <Switch
                         size="sm"
-                        label="标语文字色"
-                        value={style.frameTextColor}
-                        onChange={(hex) => patchStyle({ frameTextColor: hex }, null)}
+                        checked={style.isCustomEyeColor}
+                        onCheckedChange={(checked) =>
+                          patchStyle({ isCustomEyeColor: checked }, null)
+                        }
                       />
                     </div>
                   </div>
-                )}
-              </div>
-            )}
 
-            {/* 6. 容错与规格 */}
-            {styleTab === 'spec' && (
-              <div className="divide-y divide-border/70 overflow-hidden rounded-xl border border-border/75 bg-muted/15">
-                <div className="space-y-2 p-3.5">
-                  <Label className="text-xs text-muted-foreground">纠错等级</Label>
-                  <div className="grid grid-cols-2 gap-1.5 @[420px]:grid-cols-4">
-                    {ERROR_LEVEL_OPTIONS.map((opt) => {
-                      const isActive = style.errorLevel === opt.value
+                  {style.isCustomEyeColor && (
+                    <div className="grid grid-cols-1 gap-3 @[420px]:grid-cols-2">
+                      <ColorPicker
+                        size="sm"
+                        label="码眼外框色"
+                        value={style.eyeOuterColor}
+                        onChange={(hex) => patchStyle({ eyeOuterColor: hex }, null)}
+                      />
+                      <ColorPicker
+                        size="sm"
+                        label="码眼中心色"
+                        value={style.eyeInnerColor}
+                        onChange={(hex) => patchStyle({ eyeInnerColor: hex }, null)}
+                      />
+                    </div>
+                  )}
+                </AccordionPanel>
+              </AccordionItem>
+
+              {/* 4. Logo 嵌入 */}
+              <AccordionItem value="logo">
+                <AccordionTrigger className="px-4 py-3 text-[13px] font-semibold hover:bg-muted/35">
+                  <span className="inline-flex min-w-0 items-center gap-2">
+                    <ImageIcon className="size-3.5 shrink-0 text-muted-foreground" />
+                    <span className="truncate">Logo 嵌入</span>
+                  </span>
+                  <span className="ml-auto mr-1 truncate text-xs font-normal text-muted-foreground">
+                    {hasLogoActive
+                      ? `${activeLogoLabel} · ${Math.round(style.logoScale * 100)}%`
+                      : activeLogoLabel}
+                  </span>
+                </AccordionTrigger>
+                <AccordionPanel className="space-y-4 px-4 pt-1 pb-4 text-foreground">
+                  <div className="grid grid-cols-2 gap-2 @[400px]:grid-cols-4">
+                    {LOGO_OPTIONS.map((opt) => {
+                      const isActive = style.logoType === opt.value
                       return (
                         <button
                           key={opt.value}
                           type="button"
-                          onClick={() => patchStyle({ errorLevel: opt.value }, null)}
+                          onClick={() => patchStyle({ logoType: opt.value }, null)}
                           className={cn(
-                            'flex cursor-pointer flex-col items-center gap-0.5 rounded-lg border px-2 py-2 text-xs transition-all',
+                            'flex cursor-pointer flex-col items-center gap-1.5 rounded-xl border px-2 py-2.5 transition-all outline-none focus-visible:ring-2 focus-visible:ring-ring',
                             isActive
-                              ? 'border-primary bg-primary/8 font-semibold text-foreground ring-1 ring-primary/25'
-                              : 'border-border/80 bg-card text-foreground/85 hover:border-border hover:bg-muted/40',
+                              ? 'border-primary bg-primary/5 ring-1 ring-primary/25'
+                              : 'border-border/80 bg-muted/20 hover:border-border hover:bg-muted/45',
                           )}
                         >
-                          <span className="font-mono">{opt.label}</span>
-                          <span className="text-[10px] text-muted-foreground">{opt.desc}</span>
+                          <LogoThumb kind={opt.value} />
+                          <span className="text-xs font-medium text-foreground">{opt.label}</span>
                         </button>
                       )
                     })}
                   </div>
-                </div>
 
-                <div className="space-y-2 p-3.5">
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="text-muted-foreground">静区留白（Margin）</span>
-                    <Badge variant="secondary" size="sm" className="font-mono">
-                      {style.margin} 格
-                    </Badge>
-                  </div>
-                  <Slider
-                    min={0}
-                    max={8}
-                    step={1}
-                    value={[style.margin]}
-                    onValueChange={(val) => patchStyle({ margin: defaultTo(val[0], 3) }, null)}
-                  />
-                </div>
+                  {style.logoType === 'custom' && (
+                    <div className="flex flex-wrap items-center gap-2 rounded-xl border border-dashed border-border bg-muted/20 p-3">
+                      <input
+                        ref={logoInputRef}
+                        type="file"
+                        accept="image/*"
+                        className="hidden"
+                        onChange={(e) => {
+                          const file = e.target.files?.[0]
+                          if (isNotNil(file)) handleLogoFile(file)
+                          e.target.value = ''
+                        }}
+                      />
+                      {style.customLogoDataUrl !== '' && (
+                        <img
+                          src={style.customLogoDataUrl}
+                          alt="Logo 预览"
+                          className="size-9 rounded-lg border border-border object-cover"
+                        />
+                      )}
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        onClick={() => logoInputRef.current?.click()}
+                      >
+                        <ImagePlus className="size-3.5" />
+                        上传图片
+                      </Button>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        onClick={() => void handlePasteLogo()}
+                      >
+                        <ClipboardPaste className="size-3.5" />
+                        粘贴剪贴板
+                      </Button>
+                      {style.customLogoDataUrl !== '' && (
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="ghost"
+                          onClick={() =>
+                            patchStyle({ logoType: 'none', customLogoDataUrl: '' }, null)
+                          }
+                        >
+                          移除
+                        </Button>
+                      )}
+                    </div>
+                  )}
 
-                <div className="space-y-2 p-3.5">
-                  <Label className="text-xs text-muted-foreground">PNG 导出分辨率</Label>
-                  <div className="grid grid-cols-2 gap-1 rounded-xl border border-border/60 bg-muted/65 p-1 @[400px]:grid-cols-4">
-                    {EXPORT_SIZE_OPTIONS.map((px) => {
-                      const isActive = style.exportSize === px
+                  {hasLogoActive && (
+                    <div className="space-y-3 rounded-xl border border-border/75 bg-muted/15 p-3.5">
+                      <div className="grid grid-cols-1 gap-4 @[420px]:grid-cols-2">
+                        <div className="space-y-2">
+                          <div className="flex items-center justify-between text-xs">
+                            <span className="text-muted-foreground">Logo 占比</span>
+                            <Badge variant="secondary" size="sm" className="font-mono">
+                              {Math.round(style.logoScale * 100)}%
+                            </Badge>
+                          </div>
+                          <Slider
+                            min={14}
+                            max={26}
+                            step={1}
+                            value={[Math.round(style.logoScale * 100)]}
+                            onValueChange={(val) =>
+                              patchStyle({ logoScale: defaultTo(val[0], 20) / 100 }, null)
+                            }
+                          />
+                        </div>
+                        <div className="space-y-2">
+                          <div className="flex items-center justify-between text-xs">
+                            <span className="text-muted-foreground">Logo 圆角</span>
+                            <Badge variant="secondary" size="sm" className="font-mono">
+                              {style.logoRadius}%
+                            </Badge>
+                          </div>
+                          <Slider
+                            min={0}
+                            max={50}
+                            step={2}
+                            value={[style.logoRadius]}
+                            onValueChange={(val) =>
+                              patchStyle({ logoRadius: defaultTo(val[0], 12) }, null)
+                            }
+                          />
+                        </div>
+                      </div>
+                      <p className="text-[11px] text-muted-foreground">
+                        已自动开启居中安全挖空与 H 级（30%）高容错，确保 Logo 不遮挡有效扫码。
+                      </p>
+                    </div>
+                  )}
+                </AccordionPanel>
+              </AccordionItem>
+
+              {/* 5. 外框与标语 */}
+              <AccordionItem value="frame">
+                <AccordionTrigger className="px-4 py-3 text-[13px] font-semibold hover:bg-muted/35">
+                  <span className="inline-flex min-w-0 items-center gap-2">
+                    <FrameIcon className="size-3.5 shrink-0 text-muted-foreground" />
+                    <span className="truncate">外框与标语</span>
+                  </span>
+                  <span className="ml-auto mr-1 truncate text-xs font-normal text-muted-foreground">
+                    {activeFrameLabel}
+                  </span>
+                </AccordionTrigger>
+                <AccordionPanel className="space-y-4 px-4 pt-1 pb-4 text-foreground">
+                  <div className="grid grid-cols-2 gap-2 @[400px]:grid-cols-4">
+                    {FRAME_OPTIONS.map((opt) => {
+                      const isActive = style.frameStyle === opt.value
                       return (
                         <button
-                          key={px}
+                          key={opt.value}
                           type="button"
-                          onClick={() => patchStyle({ exportSize: px }, null)}
+                          onClick={() => patchStyle({ frameStyle: opt.value }, null)}
                           className={cn(
-                            'h-8 cursor-pointer rounded-lg font-mono text-xs font-medium transition-all',
+                            'flex cursor-pointer flex-col items-center gap-1.5 rounded-xl border px-2 py-2.5 transition-all outline-none focus-visible:ring-2 focus-visible:ring-ring',
                             isActive
-                              ? 'bg-control text-foreground shadow-xs/8 ring-1 ring-border/50'
-                              : 'text-muted-foreground hover:text-foreground',
+                              ? 'border-primary bg-primary/5 ring-1 ring-primary/25'
+                              : 'border-border/80 bg-muted/20 hover:border-border hover:bg-muted/45',
                           )}
                         >
-                          {px}px
+                          <FrameThumb kind={opt.value} />
+                          <span className="text-xs font-medium text-foreground">{opt.label}</span>
                         </button>
                       )
                     })}
                   </div>
-                </div>
-              </div>
-            )}
+
+                  {style.frameStyle !== 'none' && (
+                    <div className="space-y-3">
+                      <div className="grid grid-cols-1 gap-3 @[420px]:grid-cols-2">
+                        {style.frameStyle === 'top-bottom' && (
+                          <div className="space-y-1.5">
+                            <Label htmlFor="qr-frame-title" className="text-xs">顶部标题</Label>
+                            <Input
+                              id="qr-frame-title"
+                              value={style.frameTitle}
+                              onChange={(e) => patchStyle({ frameTitle: e.target.value }, null)}
+                              placeholder="例如 ExPubGo"
+                            />
+                          </div>
+                        )}
+                        <div className="space-y-1.5">
+                          <Label htmlFor="qr-frame-sub" className="text-xs">底部引导标语</Label>
+                          <Input
+                            id="qr-frame-sub"
+                            value={style.frameSubtitle}
+                            onChange={(e) => patchStyle({ frameSubtitle: e.target.value }, null)}
+                            placeholder="微信扫一扫"
+                          />
+                        </div>
+                      </div>
+                      <div className="grid grid-cols-1 gap-3 @[420px]:grid-cols-2">
+                        <ColorPicker
+                          size="sm"
+                          label="外框底色"
+                          value={style.frameBgColor}
+                          onChange={(hex) => patchStyle({ frameBgColor: hex }, null)}
+                        />
+                        <ColorPicker
+                          size="sm"
+                          label="标语文字色"
+                          value={style.frameTextColor}
+                          onChange={(hex) => patchStyle({ frameTextColor: hex }, null)}
+                        />
+                      </div>
+                    </div>
+                  )}
+                </AccordionPanel>
+              </AccordionItem>
+
+              {/* 6. 容错与导出规格 */}
+              <AccordionItem value="spec">
+                <AccordionTrigger className="px-4 py-3 text-[13px] font-semibold hover:bg-muted/35">
+                  <span className="inline-flex min-w-0 items-center gap-2">
+                    <SlidersHorizontal className="size-3.5 shrink-0 text-muted-foreground" />
+                    <span className="truncate">容错与导出规格</span>
+                  </span>
+                  <span className="ml-auto mr-1 truncate font-mono text-[11px] font-normal text-muted-foreground tabular-nums">
+                    {effectiveErrorLevel} 级 · 留白 {style.margin} · {style.exportSize}px
+                  </span>
+                </AccordionTrigger>
+                <AccordionPanel className="space-y-4 px-4 pt-1 pb-4 text-foreground">
+                  <div className="space-y-2">
+                    <Label className="text-xs text-muted-foreground">纠错等级</Label>
+                    <div className="grid grid-cols-2 gap-1.5 @[420px]:grid-cols-4">
+                      {ERROR_LEVEL_OPTIONS.map((opt) => {
+                        const isActive = style.errorLevel === opt.value
+                        return (
+                          <button
+                            key={opt.value}
+                            type="button"
+                            onClick={() => patchStyle({ errorLevel: opt.value }, null)}
+                            className={cn(
+                              'flex cursor-pointer flex-col items-center gap-0.5 rounded-lg border px-2 py-2 text-xs transition-all',
+                              isActive
+                                ? 'border-primary bg-primary/8 font-semibold text-foreground ring-1 ring-primary/25'
+                                : 'border-border/80 bg-muted/15 text-foreground/85 hover:border-border hover:bg-muted/40',
+                            )}
+                          >
+                            <span className="font-mono">{opt.label}</span>
+                            <span className="text-[10px] text-muted-foreground">{opt.desc}</span>
+                          </button>
+                        )
+                      })}
+                    </div>
+                  </div>
+
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between text-xs">
+                      <span className="text-muted-foreground">静区留白（Margin）</span>
+                      <Badge variant="secondary" size="sm" className="font-mono">
+                        {style.margin} 格
+                      </Badge>
+                    </div>
+                    <Slider
+                      min={0}
+                      max={8}
+                      step={1}
+                      value={[style.margin]}
+                      onValueChange={(val) => patchStyle({ margin: defaultTo(val[0], 3) }, null)}
+                    />
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label className="text-xs text-muted-foreground">PNG 导出分辨率</Label>
+                    <div className="flex flex-wrap gap-1.5">
+                      {EXPORT_SIZE_OPTIONS.map((px) => {
+                        const isActive = style.exportSize === px
+                        return (
+                          <button
+                            key={px}
+                            type="button"
+                            onClick={() => patchStyle({ exportSize: px }, null)}
+                            className={cn(
+                              'h-8 cursor-pointer rounded-full border px-3 font-mono text-xs font-medium transition-colors',
+                              isActive
+                                ? 'border-primary/35 bg-primary/10 text-primary'
+                                : 'border-border/75 bg-transparent text-muted-foreground hover:bg-muted/50 hover:text-foreground',
+                            )}
+                          >
+                            {px}px
+                          </button>
+                        )
+                      })}
+                    </div>
+                  </div>
+                </AccordionPanel>
+              </AccordionItem>
+            </Accordion>
           </FramePanel>
         </Frame>
 
-        {/* 最近记录（不打断右侧单一视觉锚点，窄屏自然落在底部） */}
+        {/* 最近记录 */}
         {history.length > 0 && (
           <Frame className="min-w-0">
             <FrameHeader className="px-3.5 py-2">
