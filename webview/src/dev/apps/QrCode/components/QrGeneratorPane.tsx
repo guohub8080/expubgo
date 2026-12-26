@@ -9,6 +9,7 @@
  */
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
+  AlertTriangle,
   BookmarkPlus,
   Check,
   ClipboardPaste,
@@ -21,12 +22,13 @@ import {
   Image as ImageIcon,
   ImagePlus,
   Layers,
+  Loader2,
   Mail,
   Palette,
   Phone,
   Printer,
   RotateCcw,
-  ScanSearch,
+  ShieldCheck,
   Shapes,
   SlidersHorizontal,
   Sparkles,
@@ -92,7 +94,7 @@ import {
 } from '../types'
 import { BUILTIN_LOGO_GALLERY } from '../utils/logoLibrary'
 import { buildQrPayloadText, parseBatchQrLines, parseQrContent } from '../utils/payload'
-import { decodeQrFromBlob } from '../utils/qrDecoder'
+import { decodeQrFromCanvas } from '../utils/qrDecoder'
 import { rasterizeQrSvgToPng, renderStyledQrSvg } from '../utils/qrSvgRenderer'
 import { QrA4PrintDialog } from './QrA4PrintDialog'
 import {
@@ -262,6 +264,42 @@ function readFileAsDataUrl(file: File, onDone: (dataUrl: string) => void): void 
   reader.readAsDataURL(file)
 }
 
+/** 将当前矢量 SVG 轻量光栅化到离屏画布并用本地解码引擎校验是否可稳定扫码 */
+async function verifyQrSvgScannable(props: {
+  svg: string
+  width: number
+  height: number
+  expectedText: string
+  isTransparentBg: boolean
+}): Promise<boolean> {
+  const targetW = 520
+  const targetH = Math.max(1, Math.round((targetW * props.height) / props.width))
+  const svgBlob = new Blob([props.svg], { type: 'image/svg+xml;charset=utf-8' })
+  const url = URL.createObjectURL(svgBlob)
+  try {
+    const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+      const el = new Image()
+      el.onload = () => resolve(el)
+      el.onerror = () => reject(new Error('SVG 光栅化失败'))
+      el.src = url
+    })
+    const canvas = document.createElement('canvas')
+    canvas.width = targetW
+    canvas.height = targetH
+    const ctx = canvas.getContext('2d')
+    if (isNil(ctx)) return false
+    if (props.isTransparentBg) {
+      ctx.fillStyle = '#FFFFFF'
+      ctx.fillRect(0, 0, targetW, targetH)
+    }
+    ctx.drawImage(img, 0, 0, targetW, targetH)
+    const decoded = await decodeQrFromCanvas(canvas)
+    return decoded.items.some((item) => item.raw === props.expectedText)
+  } finally {
+    URL.revokeObjectURL(url)
+  }
+}
+
 export function QrGeneratorPane({
   content,
   onContentChange,
@@ -338,9 +376,39 @@ export function QrGeneratorPane({
     })
   }, [content.type, batchItems, style])
 
+  // 内容或样式每次变更时持续自动触发可扫性自检（240ms 防抖 + 竞态丢弃，不弹干扰提示）
+  const renderedResult = rendered.result
   useEffect(() => {
-    setScanCheckState('idle')
-  }, [payloadText, style])
+    if (isNil(renderedResult) || payloadText === '') {
+      setScanCheckState('idle')
+      return
+    }
+    let isCancelled = false
+    setScanCheckState('checking')
+    const timer = window.setTimeout(() => {
+      void verifyQrSvgScannable({
+        svg: renderedResult.svg,
+        width: renderedResult.width,
+        height: renderedResult.height,
+        expectedText: payloadText,
+        isTransparentBg: style.isTransparentBg,
+      })
+        .then((isMatched) => {
+          if (!isCancelled) {
+            setScanCheckState(isMatched ? 'pass' : 'fail')
+          }
+        })
+        .catch(() => {
+          if (!isCancelled) {
+            setScanCheckState('fail')
+          }
+        })
+    }, 240)
+    return () => {
+      isCancelled = true
+      window.clearTimeout(timer)
+    }
+  }, [renderedResult, payloadText, style.isTransparentBg])
 
   const patchStyle = (patch: Partial<I_QrStyleConfig>, presetId?: string | null) => {
     onStyleChange({ ...style, ...patch })
@@ -455,14 +523,13 @@ export function QrGeneratorPane({
     if (isNil(rendered.result)) return
     setScanCheckState('checking')
     try {
-      const { blob } = await rasterizeQrSvgToPng({
+      const isMatched = await verifyQrSvgScannable({
         svg: rendered.result.svg,
         width: rendered.result.width,
         height: rendered.result.height,
-        exportWidthPx: 680,
+        expectedText: payloadText,
+        isTransparentBg: style.isTransparentBg,
       })
-      const decoded = await decodeQrFromBlob(blob)
-      const isMatched = decoded.items.some((item) => item.raw === payloadText)
       if (isMatched) {
         setScanCheckState('pass')
         toast.success('自检通过：该样式可稳定扫码识别')
@@ -1065,21 +1132,21 @@ export function QrGeneratorPane({
                 下载高清 PNG（{style.exportSize}px）
               </Button>
 
-              <div className="grid grid-cols-3 gap-1.5 sm:gap-2">
+              <div className="grid grid-cols-2 gap-1.5 sm:gap-2">
                 <Button
                   type="button"
                   size="sm"
                   variant="outline"
                   disabled={isNil(rendered.result) || isExporting}
                   onClick={() => void handleCopyPng()}
-                  className="gap-1 bg-card px-1.5 text-xs whitespace-nowrap"
+                  className="gap-1.5 bg-card px-2 text-xs whitespace-nowrap"
                 >
                   {isCopiedPng ? (
                     <Check className="size-3.5 shrink-0 text-success-foreground" />
                   ) : (
                     <Copy className="size-3.5 shrink-0" />
                   )}
-                  <span>{isCopiedPng ? '已复制' : '复制图'}</span>
+                  <span>{isCopiedPng ? '已复制图片' : '复制图片'}</span>
                 </Button>
                 <Button
                   type="button"
@@ -1087,10 +1154,10 @@ export function QrGeneratorPane({
                   variant="outline"
                   disabled={isNil(rendered.result)}
                   onClick={() => void handleDownloadSvg()}
-                  className="gap-1 bg-card px-1.5 text-xs whitespace-nowrap"
+                  className="gap-1.5 bg-card px-2 text-xs whitespace-nowrap"
                 >
                   <Download className="size-3.5 shrink-0" />
-                  <span>SVG</span>
+                  <span>导出 SVG</span>
                 </Button>
                 <Button
                   type="button"
@@ -1098,56 +1165,96 @@ export function QrGeneratorPane({
                   variant="outline"
                   disabled={isNil(rendered.result)}
                   onClick={() => void handleCopySvgCode()}
-                  className="gap-1 bg-card px-1.5 text-xs whitespace-nowrap"
+                  className="gap-1.5 bg-card px-2 text-xs whitespace-nowrap"
                 >
                   {isCopiedSvg ? (
                     <Check className="size-3.5 shrink-0 text-success-foreground" />
                   ) : (
                     <Code2 className="size-3.5 shrink-0" />
                   )}
-                  <span>{isCopiedSvg ? '已复制' : '代码'}</span>
+                  <span>{isCopiedSvg ? '已复制代码' : '复制代码'}</span>
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  disabled={a4Entries.length === 0}
+                  onClick={() => setIsA4Open(true)}
+                  className="gap-1.5 bg-card px-2 text-xs whitespace-nowrap"
+                >
+                  <Printer className="size-3.5 shrink-0" />
+                  <span>排版 A4</span>
                 </Button>
               </div>
 
-              {/* 规格、排版到 A4 与可扫性自检行 */}
-              <div className="flex flex-wrap items-center justify-between gap-1.5 pt-0.5 text-[11px] text-muted-foreground">
-                <span className="truncate font-mono tabular-nums">
-                  {isNotNil(rendered.result)
-                    ? `V${rendered.result.version} · ${rendered.result.moduleCount}×${rendered.result.moduleCount} · ${effectiveErrorLevel}`
-                    : '等待内容'}
-                </span>
-                <div className="flex shrink-0 items-center gap-1">
-                  <button
-                    type="button"
-                    disabled={a4Entries.length === 0}
-                    onClick={() => setIsA4Open(true)}
-                    className="inline-flex cursor-pointer items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px] font-medium transition-colors hover:bg-muted hover:text-foreground disabled:pointer-events-none disabled:opacity-50"
-                  >
-                    <Printer className="size-3" />
-                    <span>排版 A4</span>
-                  </button>
-                  <button
-                    type="button"
-                    disabled={isNil(rendered.result) || scanCheckState === 'checking'}
-                    onClick={() => void handleSelfScanCheck()}
-                    className={cn(
-                      'inline-flex cursor-pointer items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px] font-medium transition-colors hover:bg-muted hover:text-foreground disabled:pointer-events-none disabled:opacity-50',
-                      scanCheckState === 'pass' && 'text-success-foreground',
-                      scanCheckState === 'fail' && 'text-warning-foreground',
-                    )}
-                  >
-                    <ScanSearch className="size-3" />
-                    <span>
-                      {scanCheckState === 'checking'
-                        ? '检测中…'
-                        : scanCheckState === 'pass'
-                          ? '可稳定扫码'
-                          : scanCheckState === 'fail'
-                            ? '对比度偏低'
-                            : '自检'}
-                    </span>
-                  </button>
+              {/* 精致规格条 + 实时持续自动可扫性状态徽章 */}
+              <div className="space-y-2 border-t border-border/65 pt-2.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  {isNotNil(rendered.result) ? (
+                    <div
+                      className="inline-flex h-6.5 items-stretch divide-x divide-border/75 overflow-hidden rounded-lg border border-border/75 bg-card font-mono text-[11px] leading-none tabular-nums shadow-2xs"
+                      title={`二维码版本 V${rendered.result.version}，矩阵 ${rendered.result.moduleCount}×${rendered.result.moduleCount}，容错等级 ${effectiveErrorLevel}`}
+                    >
+                      <span className="inline-flex items-center px-2 font-semibold text-foreground">
+                        V{rendered.result.version}
+                      </span>
+                      <span className="inline-flex items-center px-2 text-muted-foreground">
+                        {rendered.result.moduleCount}×{rendered.result.moduleCount}
+                      </span>
+                      <span className="inline-flex items-center gap-1 px-2 text-muted-foreground">
+                        <span>容错</span>
+                        <strong className="font-semibold text-foreground">
+                          {effectiveErrorLevel}
+                        </strong>
+                      </span>
+                    </div>
+                  ) : (
+                    <span className="font-mono text-[11px] text-muted-foreground">等待输入内容</span>
+                  )}
+
+                  {isNotNil(rendered.result) && (
+                    <button
+                      type="button"
+                      disabled={scanCheckState === 'checking'}
+                      onClick={() => void handleSelfScanCheck()}
+                      title="每次修改内容或样式均自动执行本地解码校验，点击可立即复检"
+                      className={cn(
+                        'inline-flex h-6.5 shrink-0 cursor-pointer items-center gap-1.5 rounded-full border px-2.5 text-[11px] leading-none font-medium transition-colors disabled:cursor-wait',
+                        scanCheckState === 'pass' &&
+                          'border-emerald-500/30 bg-emerald-500/10 text-emerald-700 hover:bg-emerald-500/15 dark:text-emerald-400',
+                        scanCheckState === 'fail' &&
+                          'border-amber-500/40 bg-amber-500/12 text-amber-700 hover:bg-amber-500/18 dark:text-amber-400',
+                        (scanCheckState === 'checking' || scanCheckState === 'idle') &&
+                          'border-border/75 bg-card text-muted-foreground',
+                      )}
+                    >
+                      {scanCheckState === 'checking' ? (
+                        <>
+                          <Loader2 className="size-3 animate-spin" />
+                          <span>自动检测中</span>
+                        </>
+                      ) : scanCheckState === 'pass' ? (
+                        <>
+                          <ShieldCheck className="size-3.5 shrink-0" />
+                          <span>可稳定扫码</span>
+                        </>
+                      ) : scanCheckState === 'fail' ? (
+                        <>
+                          <AlertTriangle className="size-3.5 shrink-0" />
+                          <span>识别风险</span>
+                        </>
+                      ) : (
+                        <span>待检测</span>
+                      )}
+                    </button>
+                  )}
                 </div>
+
+                {scanCheckState === 'fail' && (
+                  <p className="rounded-lg border border-amber-500/30 bg-amber-500/8 px-2.5 py-1.5 text-[11px] leading-relaxed text-amber-800 dark:text-amber-300">
+                    自动解码校验未通过：建议加深前景色、提高背景对比度或缩小中心 Logo 占比。
+                  </p>
+                )}
               </div>
             </div>
           </Card>
