@@ -519,30 +519,6 @@ export function QrGeneratorPane({
     }
   }
 
-  const handleSelfScanCheck = async () => {
-    if (isNil(rendered.result)) return
-    setScanCheckState('checking')
-    try {
-      const isMatched = await verifyQrSvgScannable({
-        svg: rendered.result.svg,
-        width: rendered.result.width,
-        height: rendered.result.height,
-        expectedText: payloadText,
-        isTransparentBg: style.isTransparentBg,
-      })
-      if (isMatched) {
-        setScanCheckState('pass')
-        toast.success('自检通过：该样式可稳定扫码识别')
-      } else {
-        setScanCheckState('fail')
-        toast.warning('当前配色、前景图或 Logo 可能影响扫码，建议提高对比度')
-      }
-    } catch {
-      setScanCheckState('fail')
-      toast.warning('可读性自检未通过，请调高前/背景对比度')
-    }
-  }
-
   const handlePasteAssetImage = async (target: 'logo' | 'fg' | 'bg') => {
     try {
       const dataUrl = await readClipboardImageAsDataUrl()
@@ -1187,71 +1163,66 @@ export function QrGeneratorPane({
                 </Button>
               </div>
 
-              {/* 精致规格条 + 实时持续自动可扫性状态徽章 */}
-              <div className="space-y-2 border-t border-border/65 pt-2.5">
-                <div className="flex flex-wrap items-center justify-between gap-2">
+              {/* 规格标签 + 持续自动可扫性状态标签（纯信息展示，统一使用 coss Badge Tag） */}
+              <div className="space-y-2 pt-0.5">
+                <div className="flex flex-wrap items-center justify-between gap-1.5">
                   {isNotNil(rendered.result) ? (
                     <div
-                      className="inline-flex h-6.5 items-stretch divide-x divide-border/75 overflow-hidden rounded-lg border border-border/75 bg-card font-mono text-[11px] leading-none tabular-nums shadow-2xs"
-                      title={`二维码版本 V${rendered.result.version}，矩阵 ${rendered.result.moduleCount}×${rendered.result.moduleCount}，容错等级 ${effectiveErrorLevel}`}
+                      className="flex flex-wrap items-center gap-1.5"
+                      title={`二维码标准版本 V${rendered.result.version}（矩阵 ${rendered.result.moduleCount}×${rendered.result.moduleCount} 色块），纠错等级 ${effectiveErrorLevel}`}
                     >
-                      <span className="inline-flex items-center px-2 font-semibold text-foreground">
-                        V{rendered.result.version}
-                      </span>
-                      <span className="inline-flex items-center px-2 text-muted-foreground">
+                      <Badge variant="secondary" className="text-[11px]">
+                        版本 V{rendered.result.version}
+                      </Badge>
+                      <Badge variant="secondary" className="text-[11px]">
                         {rendered.result.moduleCount}×{rendered.result.moduleCount}
-                      </span>
-                      <span className="inline-flex items-center gap-1 px-2 text-muted-foreground">
-                        <span>容错</span>
-                        <strong className="font-semibold text-foreground">
-                          {effectiveErrorLevel}
-                        </strong>
-                      </span>
+                      </Badge>
+                      <Badge variant="secondary" className="text-[11px]">
+                        容错 {effectiveErrorLevel}
+                      </Badge>
                     </div>
                   ) : (
-                    <span className="font-mono text-[11px] text-muted-foreground">等待输入内容</span>
+                    <Badge variant="secondary" className="text-[11px]">
+                      等待输入内容
+                    </Badge>
                   )}
 
                   {isNotNil(rendered.result) && (
-                    <button
-                      type="button"
-                      disabled={scanCheckState === 'checking'}
-                      onClick={() => void handleSelfScanCheck()}
-                      title="每次修改内容或样式均自动执行本地解码校验，点击可立即复检"
-                      className={cn(
-                        'inline-flex h-6.5 shrink-0 cursor-pointer items-center gap-1.5 rounded-full border px-2.5 text-[11px] leading-none font-medium transition-colors disabled:cursor-wait',
-                        scanCheckState === 'pass' &&
-                          'border-emerald-500/30 bg-emerald-500/10 text-emerald-700 hover:bg-emerald-500/15 dark:text-emerald-400',
-                        scanCheckState === 'fail' &&
-                          'border-amber-500/40 bg-amber-500/12 text-amber-700 hover:bg-amber-500/18 dark:text-amber-400',
-                        (scanCheckState === 'checking' || scanCheckState === 'idle') &&
-                          'border-border/75 bg-card text-muted-foreground',
-                      )}
+                    <Badge
+                      variant={
+                        scanCheckState === 'pass'
+                          ? 'success'
+                          : scanCheckState === 'fail'
+                            ? 'warning'
+                            : 'secondary'
+                      }
+                      className="shrink-0 text-[11px]"
+                      title="每次修改内容或样式均自动执行本地解码校验"
                     >
                       {scanCheckState === 'checking' ? (
                         <>
                           <Loader2 className="size-3 animate-spin" />
-                          <span>自动检测中</span>
+                          <span>检测中</span>
                         </>
                       ) : scanCheckState === 'pass' ? (
                         <>
-                          <ShieldCheck className="size-3.5 shrink-0" />
+                          <ShieldCheck className="size-3" />
                           <span>可稳定扫码</span>
                         </>
                       ) : scanCheckState === 'fail' ? (
                         <>
-                          <AlertTriangle className="size-3.5 shrink-0" />
+                          <AlertTriangle className="size-3" />
                           <span>识别风险</span>
                         </>
                       ) : (
                         <span>待检测</span>
                       )}
-                    </button>
+                    </Badge>
                   )}
                 </div>
 
                 {scanCheckState === 'fail' && (
-                  <p className="rounded-lg border border-amber-500/30 bg-amber-500/8 px-2.5 py-1.5 text-[11px] leading-relaxed text-amber-800 dark:text-amber-300">
+                  <p className="rounded-lg border border-warning/30 bg-warning/10 px-2.5 py-1.5 text-[11px] leading-relaxed text-warning-foreground">
                     自动解码校验未通过：建议加深前景色、提高背景对比度或缩小中心 Logo 占比。
                   </p>
                 )}
