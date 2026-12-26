@@ -357,6 +357,19 @@ export function QrGeneratorPane({
     }
   }
 
+  /** 套用内置预设时干净重置视觉字段，保留用户的容错/版本/边距/导出像素设定，避免前一套 Logo 或自定义色残留 */
+  const applyPreset = (patch: Partial<I_QrStyleConfig>, presetId: string) => {
+    onStyleChange({
+      ...DEFAULT_QR_STYLE,
+      errorLevel: style.errorLevel,
+      qrVersion: style.qrVersion,
+      margin: style.margin,
+      exportSize: style.exportSize,
+      ...patch,
+    })
+    setActivePresetId(presetId)
+  }
+
   const recordCurrent = () => {
     if (payloadText === '') return
     const parsed = parseQrContent(payloadText)
@@ -1036,9 +1049,8 @@ export function QrGeneratorPane({
                   <div
                     className={cn(
                       'relative w-full overflow-hidden rounded-xl [&_svg]:relative [&_svg]:z-10 [&_svg]:block [&_svg]:h-auto [&_svg]:w-full',
-                      isLandscapeFrame ? 'max-w-[300px]' : 'max-w-[248px]',
-                      (style.isTransparentBg || style.frameStyle !== 'none') &&
-                        'ring-1 ring-border/60',
+                      isLandscapeFrame ? 'max-w-[336px]' : 'max-w-[264px]',
+                      style.isTransparentBg && 'ring-1 ring-border/60',
                     )}
                   >
                     {style.isTransparentBg && (
@@ -1309,7 +1321,7 @@ export function QrGeneratorPane({
                           <button
                             key={preset.id}
                             type="button"
-                            onClick={() => patchStyle(preset.patch, preset.id)}
+                            onClick={() => applyPreset(preset.patch, preset.id)}
                             className={cn(
                               'relative flex min-w-0 cursor-pointer items-center gap-2.5 rounded-xl border p-2.5 text-left transition-all outline-none focus-visible:ring-2 focus-visible:ring-ring',
                               isActive

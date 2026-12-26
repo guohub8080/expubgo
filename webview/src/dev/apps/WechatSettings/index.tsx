@@ -537,7 +537,7 @@ const WechatSettings = () => {
                 </EmptyIcon>
                 <EmptyHeader>
                   <EmptyTitle>还没有添加公众号账号</EmptyTitle>
-                  <EmptyDescription>调用官方稳定凭据接口验证后保存，密钥仅落盘本机</EmptyDescription>
+                  <EmptyDescription>添加时经官方接口验证，凭据仅保存在本机</EmptyDescription>
                 </EmptyHeader>
                 <EmptyActions>
                   <Button size="sm" onClick={openAdd}>
@@ -547,36 +547,38 @@ const WechatSettings = () => {
                 </EmptyActions>
               </Empty>
             ) : (
-              <div className="space-y-2.5">
-                {accounts.map((account, index) => (
-                  <AccountCard
-                    key={account.id}
-                    account={account}
-                    index={index}
-                    onEdit={() => openEdit(account, index, 'basic')}
-                    onEditAppearance={() => openEdit(account, index, 'appearance')}
-                    onRemove={() => remove(account)}
-                  />
-                ))}
-              </div>
-            )}
+              <>
+                <div className="space-y-2.5">
+                  {accounts.map((account, index) => (
+                    <AccountCard
+                      key={account.id}
+                      account={account}
+                      index={index}
+                      onEdit={() => openEdit(account, index, 'basic')}
+                      onEditAppearance={() => openEdit(account, index, 'appearance')}
+                      onRemove={() => remove(account)}
+                    />
+                  ))}
+                </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-2 px-0.5 text-xs text-muted-foreground">
-              <p>添加时经官方接口验证，凭据仅保存在本机</p>
-              {accounts.length > 0 && isVirtualDemoHidden && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setIsVirtualDemoHidden(false)
-                    toast.success('已恢复首页模拟样例显示')
-                  }}
-                  className="inline-flex cursor-pointer items-center gap-1 text-primary transition-colors hover:underline"
-                >
-                  <Eye className="size-3.5" />
-                  <span>恢复首页模拟样例</span>
-                </button>
-              )}
-            </div>
+                <div className="flex flex-wrap items-center justify-between gap-2 px-0.5 text-xs text-muted-foreground">
+                  <p>添加时经官方接口验证，凭据仅保存在本机</p>
+                  {isVirtualDemoHidden && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setIsVirtualDemoHidden(false)
+                        toast.success('已恢复首页模拟样例显示')
+                      }}
+                      className="inline-flex cursor-pointer items-center gap-1 text-primary transition-colors hover:underline"
+                    >
+                      <Eye className="size-3.5" />
+                      <span>恢复首页模拟样例</span>
+                    </button>
+                  )}
+                </div>
+              </>
+            )}
           </div>
         </TabsContent>
 

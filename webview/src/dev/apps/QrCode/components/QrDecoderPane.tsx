@@ -704,9 +704,9 @@ export function QrDecoderPane({
                 <ScanLine className="size-5" />
               </EmptyIcon>
               <EmptyHeader>
-                <EmptyTitle>等待粘贴、拖入图片或摄像头扫码</EmptyTitle>
+                <EmptyTitle>暂无识别结果</EmptyTitle>
                 <EmptyDescription>
-                  截屏后直接按 ⌘V 即可解码，支持一次拖入多张图批量解析或粘贴图片网址
+                  解码后的网址、文本、Wi-Fi 或名片信息将在此展示
                 </EmptyDescription>
               </EmptyHeader>
             </Empty>

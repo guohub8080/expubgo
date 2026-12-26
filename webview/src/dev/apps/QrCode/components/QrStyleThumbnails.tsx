@@ -135,9 +135,15 @@ export function PresetMiniQr(props: {
       <rect width="36" height="36" fill={bg} />
       {frameStyle === 'scan-box' && (
         <>
-          <rect x="2" y="2" width="32" height="32" rx="4" fill="none" stroke="#111827" strokeWidth="1.6" />
-          <line x1="2" y1="8.5" x2="34" y2="8.5" stroke="#111827" strokeWidth="1.2" />
-          <rect x="11" y="4.3" width="14" height="2" rx="1" fill="#111827" />
+          <rect x="2" y="2" width="32" height="32" rx="4.5" fill="none" stroke="#CBD5E1" strokeWidth="1" />
+          <rect x="11" y="4.2" width="14" height="2" rx="1" fill="#111827" />
+          <path
+            d="M5.5 11.5 V9.2 Q5.5 8 6.7 8 H9 M27 8 H29.3 Q30.5 8 30.5 9.2 V11.5 M5.5 27.5 V29.8 Q5.5 31 6.7 31 H9 M27 31 H29.3 Q30.5 31 30.5 29.8 V27.5"
+            fill="none"
+            stroke="#64748B"
+            strokeWidth="1.2"
+            strokeLinecap="round"
+          />
         </>
       )}
       <g transform={frameStyle === 'scan-box' ? 'translate(3 7.5) scale(0.83)' : undefined}>
@@ -444,10 +450,16 @@ export function FrameThumb({ kind }: { kind: T_QrFrameStyle }) {
   if (kind === 'scan-box') {
     return (
       <svg viewBox="0 0 32 36" className="h-7 w-6 text-foreground">
-        <rect x="2" y="2" width="28" height="32" rx="4" fill="none" stroke="currentColor" strokeWidth="1.8" />
-        <line x1="2" y1="9.5" x2="30" y2="9.5" stroke="currentColor" strokeWidth="1.4" />
+        <rect x="2" y="2" width="28" height="32" rx="4.5" fill="none" stroke="currentColor" strokeOpacity="0.45" strokeWidth="1.4" />
         <rect x="9" y="5" width="14" height="2.2" rx="1.1" fill="currentColor" />
-        <rect x="6" y="13" width="20" height="17.5" rx="1.5" fill="currentColor" fillOpacity="0.2" />
+        <path
+          d="M5.5 13.5 V11.5 Q5.5 10.5 6.5 10.5 H8.8 M23.2 10.5 H25.5 Q26.5 10.5 26.5 11.5 V13.5 M5.5 26.5 V28.5 Q5.5 29.5 6.5 29.5 H8.8 M23.2 29.5 H25.5 Q26.5 29.5 26.5 28.5 V26.5"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.5"
+          strokeLinecap="round"
+        />
+        <rect x="8.5" y="13.5" width="15" height="13" rx="1.5" fill="currentColor" fillOpacity="0.2" />
       </svg>
     )
   }

@@ -33,6 +33,37 @@ function escapeXml(raw: string): string {
     .replace(/'/g, '&#39;')
 }
 
+/** 为单次渲染生成确定性短后缀，避免同页多枚 SVG（批量预览/A4 拼版）发生 defs id 冲突 */
+function computeSvgUid(seed: string): string {
+  let hash = 2166136261
+  for (let i = 0; i < seed.length; i += 1) {
+    hash ^= seed.charCodeAt(i)
+    hash = Math.imul(hash, 16777619)
+  }
+  return (hash >>> 0).toString(36)
+}
+
+/** 判定十六进制色值是否为深色，用于自动切换卡片描边与弱化文字透明度 */
+function isDarkHexColor(hex: string): boolean {
+  const clean = hex.trim().replace(/^#/, '')
+  let r = 255
+  let g = 255
+  let b = 255
+  if (/^[0-9a-fA-F]{3}$/.test(clean)) {
+    r = Number.parseInt(clean[0] + clean[0], 16)
+    g = Number.parseInt(clean[1] + clean[1], 16)
+    b = Number.parseInt(clean[2] + clean[2], 16)
+  } else if (/^[0-9a-fA-F]{6}$/.test(clean)) {
+    r = Number.parseInt(clean.slice(0, 2), 16)
+    g = Number.parseInt(clean.slice(2, 4), 16)
+    b = Number.parseInt(clean.slice(4, 6), 16)
+  } else {
+    return false
+  }
+  const lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255
+  return lum < 0.45
+}
+
 /** 判定坐标 (r, c) 是否属于 3 个 7×7 定位码眼之一 */
 function isInFinderPattern(r: number, c: number, size: number): boolean {
   const inTopLeft = r < 7 && c < 7
@@ -126,16 +157,16 @@ function renderDataModule(props: {
   }
 
   if (style === 'tiles') {
-    const inset = u * 0.08
+    const inset = u * 0.06
     const w = Number((u - inset * 2).toFixed(2))
-    const rx = Number((w * 0.16).toFixed(2))
+    const rx = Number((w * 0.2).toFixed(2))
     return `<rect x="${(x + inset).toFixed(2)}" y="${(y + inset).toFixed(2)}" width="${w}" height="${w}" rx="${rx}"/>`
   }
 
   if (style === 'rounded') {
-    const inset = u * 0.08
+    const inset = u * 0.05
     const w = Number((u - inset * 2).toFixed(2))
-    const rx = Number((w * 0.34).toFixed(2))
+    const rx = Number((w * 0.3).toFixed(2))
     return `<rect x="${(x + inset).toFixed(2)}" y="${(y + inset).toFixed(2)}" width="${w}" height="${w}" rx="${rx}"/>`
   }
 
@@ -159,7 +190,7 @@ function renderDataModule(props: {
   if (style === 'star') {
     const cx = x + u / 2
     const cy = y + u / 2
-    const d = buildFourPointStarPath(cx, cy, u * 0.48, u * 0.24)
+    const d = buildFourPointStarPath(cx, cy, u * 0.5, u * 0.3)
     return `<path d="${d}"/>`
   }
 
@@ -383,8 +414,9 @@ function renderLogoOverlay(props: {
   qrOriginY: number
   qrSide: number
   style: I_QrStyleConfig
+  uid: string
 }): string {
-  const { qrOriginX, qrOriginY, qrSide, style } = props
+  const { qrOriginX, qrOriginY, qrSide, style, uid } = props
   if (style.logoType === 'none') return ''
   if (style.logoType === 'custom' && style.customLogoDataUrl.trim() === '') return ''
 
@@ -422,7 +454,7 @@ function renderLogoOverlay(props: {
     ].join('')
   }
 
-  const clipId = 'qr-logo-clip'
+  const clipId = `qr-logo-clip-${uid}`
   const preserveAspect = style.logoShape === 'original' ? 'xMidYMid meet' : 'xMidYMid slice'
   const clipAttr = imgRx > 0 ? ` clip-path="url(#${clipId})"` : ''
   const clipDef =
@@ -478,6 +510,21 @@ export function renderStyledQrSvg(props: {
   const qrCanvasSide = totalModules * unit
   const qrInnerSide = count * unit
   const sf = qrCanvasSide / 400
+  const uid = computeSvgUid(
+    [
+      text,
+      style.dotStyle,
+      style.eyeStyle,
+      style.fgMode,
+      style.fgColor,
+      style.fgColorEnd,
+      style.gradientDirection,
+      style.bgColor,
+      style.frameStyle,
+      style.frameBgColor,
+      style.logoType,
+    ].join('|'),
+  )
 
   // 按 8 种外框/标签模板计算整体画布与二维码落点
   let totalW = qrCanvasSide
@@ -486,55 +533,57 @@ export function renderStyledQrSvg(props: {
   let qrBoxY = 0
 
   if (style.frameStyle === 'scan-box') {
-    const padX = Math.round(24 * sf)
-    const padTop = Math.round(68 * sf)
-    const padBottom = Math.round(24 * sf)
+    const padX = Math.round(30 * sf)
+    const padTop = Math.round(70 * sf)
+    const hasSub = style.frameSubtitle.trim() !== ''
+    const padBottom = Math.round((hasSub ? 52 : 30) * sf)
     totalW = qrCanvasSide + padX * 2
     totalH = qrCanvasSide + padTop + padBottom
     qrBoxX = padX
     qrBoxY = padTop
   } else if (style.frameStyle === 'bottom-label') {
-    const padX = Math.round(18 * sf)
-    const padTop = Math.round(18 * sf)
-    const padBottom = Math.round(56 * sf)
-    totalW = qrCanvasSide + padX * 2
-    totalH = qrCanvasSide + padTop + padBottom
-    qrBoxX = padX
-    qrBoxY = padTop
-  } else if (style.frameStyle === 'card') {
-    const padX = Math.round(24 * sf)
-    const padTop = Math.round(24 * sf)
+    const padX = Math.round(22 * sf)
+    const padTop = Math.round(22 * sf)
     const padBottom = Math.round(64 * sf)
     totalW = qrCanvasSide + padX * 2
     totalH = qrCanvasSide + padTop + padBottom
     qrBoxX = padX
     qrBoxY = padTop
+  } else if (style.frameStyle === 'card') {
+    const padX = Math.round(28 * sf)
+    const padTop = Math.round(28 * sf)
+    const padBottom = Math.round(72 * sf)
+    totalW = qrCanvasSide + padX * 2
+    totalH = qrCanvasSide + padTop + padBottom
+    qrBoxX = padX
+    qrBoxY = padTop
   } else if (style.frameStyle === 'top-bottom') {
-    const padX = Math.round(22 * sf)
-    const padTop = Math.round(54 * sf)
-    const padBottom = Math.round(56 * sf)
+    const padX = Math.round(26 * sf)
+    const padTop = Math.round(62 * sf)
+    const padBottom = Math.round(60 * sf)
     totalW = qrCanvasSide + padX * 2
     totalH = qrCanvasSide + padTop + padBottom
     qrBoxX = padX
     qrBoxY = padTop
   } else if (style.frameStyle === 'horizontal-info' || style.frameStyle === 'wechat-banner') {
-    // 草料经典横版「左文右码」卡片（1.72:1 宽幅比例）
-    const pad = Math.round(26 * sf)
-    const textColW = Math.round(310 * sf)
-    const gap = Math.round(22 * sf)
+    // 紧凑平衡的横版「左文右码」卡片（文字区充实饱满，预览缩放后依然清晰易读）
+    const pad = Math.round(28 * sf)
+    const textColW = Math.round(286 * sf)
+    const gap = Math.round(26 * sf)
     totalW = pad + textColW + gap + qrCanvasSide + pad
     totalH = qrCanvasSide + pad * 2
     qrBoxX = pad + textColW + gap
     qrBoxY = pad
   } else if (style.frameStyle === 'poster') {
-    // 竖版宣传海报展板（彩色顶部横幅 + 白色二维码主体 + 底部引导注脚）
-    const padX = Math.round(36 * sf)
-    const headerH = Math.round(118 * sf)
-    const bottomH = Math.round(68 * sf)
+    // 竖版展板（整幅深色/品牌色顶栏 + 洁净白底二维码主体 + 精致注脚）
+    const padX = Math.round(32 * sf)
+    const headerH = Math.round(126 * sf)
+    const qrTopGap = Math.round(24 * sf)
+    const bottomH = Math.round(58 * sf)
     totalW = qrCanvasSide + padX * 2
-    totalH = headerH + qrCanvasSide + bottomH
+    totalH = headerH + qrTopGap + qrCanvasSide + bottomH
     qrBoxX = padX
-    qrBoxY = headerH
+    qrBoxY = headerH + qrTopGap
   }
 
   const qrOriginX = qrBoxX + quiet * unit
@@ -555,26 +604,34 @@ export function renderStyledQrSvg(props: {
   const useBgImage = !style.isTransparentBg && style.bgImageDataUrl.trim() !== ''
 
   const defsParts: string[] = []
-  const gradId = 'qr-fg-grad'
+  const gradId = `qr-fg-grad-${uid}`
   if (useGradient) {
+    // 使用 userSpaceOnUse 锚定整个码阵区域，使渐变平滑贯通全码（而非在每个码点内重复）
+    const gx0 = qrOriginX
+    const gy0 = qrOriginY
+    const gx1 = qrOriginX + qrInnerSide
+    const gy1 = qrOriginY + qrInnerSide
     if (style.gradientDirection === 'radial') {
+      const cx = (gx0 + gx1) / 2
+      const cy = (gy0 + gy1) / 2
+      const rad = qrInnerSide * 0.68
       defsParts.push(
-        `<radialGradient id="${gradId}" cx="50%" cy="50%" r="65%"><stop offset="0%" stop-color="${escapeXml(style.fgColor)}"/><stop offset="100%" stop-color="${escapeXml(style.fgColorEnd)}"/></radialGradient>`,
+        `<radialGradient id="${gradId}" gradientUnits="userSpaceOnUse" cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${rad.toFixed(1)}"><stop offset="0%" stop-color="${escapeXml(style.fgColor)}"/><stop offset="100%" stop-color="${escapeXml(style.fgColorEnd)}"/></radialGradient>`,
       )
     } else {
       const coords =
         style.gradientDirection === 'horizontal'
-          ? 'x1="0%" y1="0%" x2="100%" y2="0%"'
+          ? `x1="${gx0}" y1="${gy0}" x2="${gx1}" y2="${gy0}"`
           : style.gradientDirection === 'vertical'
-            ? 'x1="0%" y1="0%" x2="0%" y2="100%"'
-            : 'x1="0%" y1="0%" x2="100%" y2="100%"'
+            ? `x1="${gx0}" y1="${gy0}" x2="${gx0}" y2="${gy1}"`
+            : `x1="${gx0}" y1="${gy0}" x2="${gx1}" y2="${gy1}"`
       defsParts.push(
-        `<linearGradient id="${gradId}" ${coords}><stop offset="0%" stop-color="${escapeXml(style.fgColor)}"/><stop offset="100%" stop-color="${escapeXml(style.fgColorEnd)}"/></linearGradient>`,
+        `<linearGradient id="${gradId}" gradientUnits="userSpaceOnUse" ${coords}><stop offset="0%" stop-color="${escapeXml(style.fgColor)}"/><stop offset="100%" stop-color="${escapeXml(style.fgColorEnd)}"/></linearGradient>`,
       )
     }
   }
 
-  const bgClipId = 'qr-bg-img-clip'
+  const bgClipId = `qr-bg-img-clip-${uid}`
   if (useBgImage) {
     const bgRx = style.frameStyle === 'none' ? 0 : Math.round(12 * sf)
     defsParts.push(
@@ -602,6 +659,9 @@ export function renderStyledQrSvg(props: {
   const bgParts: string[] = []
   const frameTexts: string[] = []
   const fontStack = '-apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", sans-serif'
+  const isDarkFrame = isDarkHexColor(style.frameBgColor)
+  const subtleBorderStroke = isDarkFrame ? '#FFFFFF' : '#0F172A'
+  const subtleBorderOpacity = isDarkFrame ? '0.14' : '0.1'
 
   if (style.frameStyle === 'none') {
     if (!style.isTransparentBg) {
@@ -610,130 +670,190 @@ export function renderStyledQrSvg(props: {
       )
     }
   } else if (style.frameStyle === 'scan-box') {
-    // 草料经典黑线框「微信扫一扫」
-    const rx = Math.round(22 * sf)
-    const sw = Number((3 * sf).toFixed(2))
-    const half = Number((sw / 2).toFixed(2))
-    const dividerY = Math.round(56 * sf)
+    // 简约取景框标牌：细边圆角卡 + 四角轻质取景 L 标 + 清晰顶标题与可选底注
+    const rx = Math.round(26 * sf)
+    const borderW = Number((1.5 * sf).toFixed(2))
+    const half = Number((borderW / 2).toFixed(2))
     bgParts.push(
-      `<rect x="${half}" y="${half}" width="${(totalW - sw).toFixed(2)}" height="${(totalH - sw).toFixed(2)}" rx="${rx}" fill="${escapeXml(style.frameBgColor)}" stroke="${escapeXml(style.frameTextColor)}" stroke-width="${sw}"/>`,
-    )
-    bgParts.push(
-      `<line x1="${half}" y1="${dividerY}" x2="${(totalW - half).toFixed(2)}" y2="${dividerY}" stroke="${escapeXml(style.frameTextColor)}" stroke-width="${Number((2 * sf).toFixed(2))}"/>`,
+      `<rect x="${half}" y="${half}" width="${(totalW - borderW).toFixed(2)}" height="${(totalH - borderW).toFixed(2)}" rx="${rx}" fill="${escapeXml(style.frameBgColor)}" stroke="${subtleBorderStroke}" stroke-opacity="${subtleBorderOpacity}" stroke-width="${borderW}"/>`,
     )
     if (!style.isTransparentBg) {
       bgParts.push(
-        `<rect x="${qrBoxX}" y="${qrBoxY}" width="${qrCanvasSide}" height="${qrCanvasSide}" rx="${Math.round(8 * sf)}" fill="${escapeXml(style.bgColor)}"/>`,
+        `<rect x="${qrBoxX}" y="${qrBoxY}" width="${qrCanvasSide}" height="${qrCanvasSide}" rx="${Math.round(10 * sf)}" fill="${escapeXml(style.bgColor)}"/>`,
       )
     }
+    // 四角极简取景角标（贴合真实码阵外缘，避免紧贴卡片边缘）
+    const arm = Math.round(24 * sf)
+    const cr = Math.round(9 * sf)
+    const bracketPad = Math.round(18 * sf)
+    const bx0 = qrOriginX - bracketPad
+    const by0 = qrOriginY - bracketPad
+    const bx1 = qrOriginX + qrInnerSide + bracketPad
+    const by1 = qrOriginY + qrInnerSide + bracketPad
+    const bracketW = Number((3 * sf).toFixed(2))
+    const bracketColor = escapeXml(style.frameTextColor)
+    const brackets = [
+      `M${bx0} ${by0 + arm} V${by0 + cr} Q${bx0} ${by0} ${bx0 + cr} ${by0} H${bx0 + arm}`,
+      `M${bx1 - arm} ${by0} H${bx1 - cr} Q${bx1} ${by0} ${bx1} ${by0 + cr} V${by0 + arm}`,
+      `M${bx0} ${by1 - arm} V${by1 - cr} Q${bx0} ${by1} ${bx0 + cr} ${by1} H${bx0 + arm}`,
+      `M${bx1 - arm} ${by1} H${bx1 - cr} Q${bx1} ${by1} ${bx1} ${by1 - cr} V${by1 - arm}`,
+    ].join(' ')
+    bgParts.push(
+      `<path d="${brackets}" fill="none" stroke="${bracketColor}" stroke-opacity="0.34" stroke-width="${bracketW}" stroke-linecap="round"/>`,
+    )
     const headerTitle = style.frameTitle.trim() !== '' ? style.frameTitle.trim() : '微信扫一扫'
     frameTexts.push(
-      `<text x="${totalW / 2}" y="${Math.round(37 * sf)}" text-anchor="middle" font-family='${fontStack}' font-size="${Math.round(22 * sf)}" font-weight="700" letter-spacing="${(1.2 * sf).toFixed(2)}" fill="${escapeXml(style.frameTextColor)}">${escapeXml(headerTitle)}</text>`,
+      `<text x="${totalW / 2}" y="${Math.round(46 * sf)}" text-anchor="middle" font-family='${fontStack}' font-size="${Math.round(24 * sf)}" font-weight="700" letter-spacing="${(0.8 * sf).toFixed(2)}" fill="${escapeXml(style.frameTextColor)}">${escapeXml(headerTitle)}</text>`,
     )
+    if (style.frameSubtitle.trim() !== '') {
+      frameTexts.push(
+        `<text x="${totalW / 2}" y="${totalH - Math.round(18 * sf)}" text-anchor="middle" font-family='${fontStack}' font-size="${Math.round(15.5 * sf)}" font-weight="500" fill="${escapeXml(style.frameTextColor)}" fill-opacity="0.58">${escapeXml(style.frameSubtitle.trim().slice(0, 24))}</text>`,
+      )
+    }
   } else if (style.frameStyle === 'horizontal-info') {
-    const rx = Math.round(22 * sf)
-    const borderW = Number((1.8 * sf).toFixed(2))
+    // 杂志级左文右码资产/信息卡：清晰层级、宽敞字号、底部锚定扫码提示
+    const rx = Math.round(26 * sf)
+    const borderW = Number((1.5 * sf).toFixed(2))
     const half = Number((borderW / 2).toFixed(2))
-    const pad = Math.round(26 * sf)
-    const textColW = Math.round(310 * sf)
+    const pad = Math.round(28 * sf)
+    const textColW = Math.round(286 * sf)
+    const accentColor = style.isCustomEyeColor ? style.eyeOuterColor : '#1D4ED8'
     bgParts.push(
-      `<rect x="${half}" y="${half}" width="${(totalW - borderW).toFixed(2)}" height="${(totalH - borderW).toFixed(2)}" rx="${rx}" fill="${escapeXml(style.frameBgColor)}" stroke="#D1D5DB" stroke-width="${borderW}"/>`,
-    )
-    // 左侧品牌竖色条
-    bgParts.push(
-      `<rect x="${pad}" y="${Math.round(34 * sf)}" width="${Math.round(6 * sf)}" height="${Math.round(34 * sf)}" rx="${Math.round(3 * sf)}" fill="${escapeXml(style.fgColor)}"/>`,
+      `<rect x="${half}" y="${half}" width="${(totalW - borderW).toFixed(2)}" height="${(totalH - borderW).toFixed(2)}" rx="${rx}" fill="${escapeXml(style.frameBgColor)}" stroke="${subtleBorderStroke}" stroke-opacity="${subtleBorderOpacity}" stroke-width="${borderW}"/>`,
     )
     if (!style.isTransparentBg) {
       bgParts.push(
-        `<rect x="${qrBoxX}" y="${qrBoxY}" width="${qrCanvasSide}" height="${qrCanvasSide}" rx="${Math.round(12 * sf)}" fill="${escapeXml(style.bgColor)}"/>`,
+        `<rect x="${qrBoxX}" y="${qrBoxY}" width="${qrCanvasSide}" height="${qrCanvasSide}" rx="${Math.round(14 * sf)}" fill="${escapeXml(style.bgColor)}"/>`,
       )
     }
+    // 左侧短竖色标 + 标题
+    bgParts.push(
+      `<rect x="${pad}" y="${Math.round(44 * sf)}" width="${Math.round(6 * sf)}" height="${Math.round(34 * sf)}" rx="${Math.round(3 * sf)}" fill="${escapeXml(accentColor)}"/>`,
+    )
     const titleX = pad + Math.round(18 * sf)
-    const titleText = style.frameTitle.trim() !== '' ? style.frameTitle.trim() : 'ExPubGo 标签'
+    const titleText = style.frameTitle.trim() !== '' ? style.frameTitle.trim() : 'ExPubGo 档案'
     frameTexts.push(
-      `<text x="${titleX}" y="${Math.round(59 * sf)}" font-family='${fontStack}' font-size="${Math.round(23 * sf)}" font-weight="700" fill="${escapeXml(style.frameTextColor)}">${escapeXml(titleText.slice(0, 14))}</text>`,
+      `<text x="${titleX}" y="${Math.round(71 * sf)}" font-family='${fontStack}' font-size="${Math.round(30 * sf)}" font-weight="700" fill="${escapeXml(style.frameTextColor)}">${escapeXml(titleText.slice(0, 10))}</text>`,
     )
-    // 分割线
+    // 极细分割线
+    const divY = Math.round(108 * sf)
     frameTexts.push(
-      `<line x1="${pad}" y1="${Math.round(86 * sf)}" x2="${pad + textColW}" y2="${Math.round(86 * sf)}" stroke="#E5E7EB" stroke-width="${Number((1.5 * sf).toFixed(2))}"/>`,
+      `<line x1="${pad}" y1="${divY}" x2="${pad + textColW}" y2="${divY}" stroke="${subtleBorderStroke}" stroke-opacity="${subtleBorderOpacity}" stroke-width="${Number((1.5 * sf).toFixed(2))}"/>`,
     )
-    // 多行字段说明（最多 5 行）
+    // 多行字段说明（大字号、舒展行距，最多 4 行）
     const extraLines = style.frameExtraLines
       .split(/\r?\n/)
       .map((l) => l.trim())
       .filter((l) => l !== '')
-      .slice(0, 5)
+      .slice(0, 4)
     extraLines.forEach((line, idx) => {
-      const ly = Math.round((124 + idx * 38) * sf)
+      const ly = Math.round((158 + idx * 52) * sf)
       frameTexts.push(
-        `<text x="${pad}" y="${ly}" font-family='${fontStack}' font-size="${Math.round(16 * sf)}" font-weight="500" fill="${escapeXml(style.frameTextColor)}" fill-opacity="0.82">${escapeXml(line.slice(0, 20))}</text>`,
+        `<text x="${pad}" y="${ly}" font-family='${fontStack}' font-size="${Math.round(22 * sf)}" font-weight="500" fill="${escapeXml(style.frameTextColor)}" fill-opacity="0.78">${escapeXml(line.slice(0, 14))}</text>`,
       )
     })
+    // 底部扫码引导行（紧凑自适应胶囊，贴合文案宽度）
     if (style.frameSubtitle.trim() !== '') {
+      const subClean = style.frameSubtitle.trim().slice(0, 14)
+      const footY = totalH - Math.round(38 * sf)
+      const pillH = Math.round(40 * sf)
+      const pillY = footY - Math.round(27 * sf)
+      const pillW = Math.min(textColW, Math.max(Math.round(136 * sf), Math.round((subClean.length * 19 + 36) * sf)))
+      bgParts.push(
+        `<rect x="${pad}" y="${pillY}" width="${pillW}" height="${pillH}" rx="${Math.round(10 * sf)}" fill="${escapeXml(accentColor)}" fill-opacity="0.1"/>`,
+      )
       frameTexts.push(
-        `<text x="${pad}" y="${totalH - Math.round(32 * sf)}" font-family='${fontStack}' font-size="${Math.round(14 * sf)}" font-weight="600" fill="${escapeXml(style.fgColor)}">${escapeXml(style.frameSubtitle.trim().slice(0, 22))}</text>`,
+        `<text x="${pad + pillW / 2}" y="${footY}" text-anchor="middle" font-family='${fontStack}' font-size="${Math.round(18.5 * sf)}" font-weight="600" fill="${escapeXml(accentColor)}">${escapeXml(subClean)}</text>`,
       )
     }
   } else if (style.frameStyle === 'wechat-banner') {
-    // 公众号绿底（或自定义底色）横卡
-    const rx = Math.round(24 * sf)
-    const pad = Math.round(26 * sf)
-    const textColW = Math.round(310 * sf)
-    bgParts.push(
-      `<rect x="0" y="0" width="${totalW}" height="${totalH}" rx="${rx}" fill="${escapeXml(style.frameBgColor)}"/>`,
+    // 质感渐变横卡（丝滑层次底色 + 醒目大字排布 + 纯白圆角二维码块）
+    const rx = Math.round(28 * sf)
+    const pad = Math.round(28 * sf)
+    const textColW = Math.round(286 * sf)
+    const bannerClipId = `qr-banner-clip-${uid}`
+    const bannerShadeId = `qr-banner-shade-${uid}`
+    defsParts.push(
+      `<clipPath id="${bannerClipId}"><rect x="0" y="0" width="${totalW}" height="${totalH}" rx="${rx}"/></clipPath>`,
+      `<linearGradient id="${bannerShadeId}" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="${totalW}" y2="${totalH}"><stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.1"/><stop offset="50%" stop-color="#000000" stop-opacity="0"/><stop offset="100%" stop-color="#000000" stop-opacity="0.22"/></linearGradient>`,
     )
-    // 装饰微透光圆
     bgParts.push(
-      `<circle cx="${Math.round(48 * sf)}" cy="${Math.round(42 * sf)}" r="${Math.round(96 * sf)}" fill="#FFFFFF" fill-opacity="0.08"/>`,
+      `<g clip-path="url(#${bannerClipId})">`,
+      `<rect x="0" y="0" width="${totalW}" height="${totalH}" fill="${escapeXml(style.frameBgColor)}"/>`,
+      `<rect x="0" y="0" width="${totalW}" height="${totalH}" fill="url(#${bannerShadeId})"/>`,
+      `<circle cx="${Math.round(270 * sf)}" cy="${totalH + Math.round(30 * sf)}" r="${Math.round(150 * sf)}" fill="#FFFFFF" fill-opacity="0.07"/>`,
+      '</g>',
     )
-    // 右侧白底二维码圆角容器
+    // 右侧纯白圆角二维码承托卡
     if (!style.isTransparentBg) {
       bgParts.push(
-        `<rect x="${qrBoxX}" y="${qrBoxY}" width="${qrCanvasSide}" height="${qrCanvasSide}" rx="${Math.round(16 * sf)}" fill="${escapeXml(style.bgColor)}"/>`,
+        `<rect x="${qrBoxX}" y="${qrBoxY}" width="${qrCanvasSide}" height="${qrCanvasSide}" rx="${Math.round(18 * sf)}" fill="${escapeXml(style.bgColor)}"/>`,
       )
     }
-    const titleText = style.frameTitle.trim() !== '' ? style.frameTitle.trim() : '微信扫一扫关注'
+    // 顶部轻徽章
+    const leftX = pad + Math.round(6 * sf)
+    const badgeY = Math.round(52 * sf)
+    const badgeH = Math.round(36 * sf)
     frameTexts.push(
-      `<text x="${pad + Math.round(6 * sf)}" y="${Math.round(totalH * 0.42)}" font-family='${fontStack}' font-size="${Math.round(28 * sf)}" font-weight="700" fill="${escapeXml(style.frameTextColor)}">${escapeXml(titleText.slice(0, 12))}</text>`,
+      `<rect x="${leftX}" y="${badgeY}" width="${Math.round(128 * sf)}" height="${badgeH}" rx="${Math.round(18 * sf)}" fill="#FFFFFF" fill-opacity="0.18"/>`,
+      `<text x="${leftX + Math.round(64 * sf)}" y="${badgeY + Math.round(24 * sf)}" text-anchor="middle" font-family='${fontStack}' font-size="${Math.round(16.5 * sf)}" font-weight="600" letter-spacing="${(0.8 * sf).toFixed(2)}" fill="${escapeXml(style.frameTextColor)}">微信扫一扫</text>`,
     )
-    const subText =
+    // 主标题（清晰醒目）
+    const titleText = style.frameTitle.trim() !== '' ? style.frameTitle.trim() : '扫码关注'
+    frameTexts.push(
+      `<text x="${leftX}" y="${Math.round(166 * sf)}" font-family='${fontStack}' font-size="${Math.round(38 * sf)}" font-weight="700" fill="${escapeXml(style.frameTextColor)}">${escapeXml(titleText.slice(0, 8))}</text>`,
+    )
+    // 副标题（自动按长度拆成最多 2 行，绝不溢出）
+    const subRaw =
       style.frameSubtitle.trim() !== '' ? style.frameSubtitle.trim() : '长按识别二维码查看详情'
+    const subLine1 = subRaw.slice(0, 11)
+    const subLine2 = subRaw.slice(11, 22)
     frameTexts.push(
-      `<text x="${pad + Math.round(6 * sf)}" y="${Math.round(totalH * 0.56)}" font-family='${fontStack}' font-size="${Math.round(16 * sf)}" font-weight="500" fill="${escapeXml(style.frameTextColor)}" fill-opacity="0.9">${escapeXml(subText.slice(0, 20))}</text>`,
+      `<text x="${leftX}" y="${Math.round(218 * sf)}" font-family='${fontStack}' font-size="${Math.round(22 * sf)}" font-weight="500" fill="${escapeXml(style.frameTextColor)}" fill-opacity="0.9">${escapeXml(subLine1)}</text>`,
     )
-    // 底部轻质提示胶囊
-    const pillY = Math.round(totalH * 0.68)
+    if (subLine2 !== '') {
+      frameTexts.push(
+        `<text x="${leftX}" y="${Math.round(252 * sf)}" font-family='${fontStack}' font-size="${Math.round(22 * sf)}" font-weight="500" fill="${escapeXml(style.frameTextColor)}" fill-opacity="0.9">${escapeXml(subLine2)}</text>`,
+      )
+    }
+    // 底部极细引导线与注脚
+    const footDivY = totalH - Math.round(80 * sf)
     frameTexts.push(
-      `<rect x="${pad + Math.round(6 * sf)}" y="${pillY}" width="${Math.min(textColW - Math.round(12 * sf), Math.round(170 * sf))}" height="${Math.round(34 * sf)}" rx="${Math.round(17 * sf)}" fill="#FFFFFF" fill-opacity="0.18"/>`,
-    )
-    frameTexts.push(
-      `<text x="${pad + Math.round(24 * sf)}" y="${pillY + Math.round(22 * sf)}" font-family='${fontStack}' font-size="${Math.round(13.5 * sf)}" font-weight="600" fill="${escapeXml(style.frameTextColor)}">长按或扫码立即访问</text>`,
+      `<line x1="${leftX}" y1="${footDivY}" x2="${leftX + Math.round(textColW - 18 * sf)}" y2="${footDivY}" stroke="#FFFFFF" stroke-opacity="0.24" stroke-width="${Number((1.2 * sf).toFixed(2))}"/>`,
+      `<text x="${leftX}" y="${totalH - Math.round(42 * sf)}" font-family='${fontStack}' font-size="${Math.round(18 * sf)}" font-weight="500" fill="${escapeXml(style.frameTextColor)}" fill-opacity="0.84">长按识别或扫描右侧二维码</text>`,
     )
   } else if (style.frameStyle === 'poster') {
-    // 竖版宣传海报卡（顶部主题色横幅 + 白色卡片体 + 二维码 + 底部注脚）
-    const rx = Math.round(24 * sf)
-    const headerH = Math.round(118 * sf)
-    const posterClipId = 'qr-poster-clip'
+    // 极简杂志风竖版展板：单层圆角外框 + 深色/品牌顶栏 + 洁净白底主码区（零双重边框）
+    const rx = Math.round(28 * sf)
+    const headerH = Math.round(126 * sf)
+    const borderW = Number((1.5 * sf).toFixed(2))
+    const half = Number((borderW / 2).toFixed(2))
+    const bodyBg = style.isTransparentBg ? '#FFFFFF' : style.bgColor
+    const isDarkBody = isDarkHexColor(bodyBg)
+    const posterBorderStroke = isDarkBody ? '#FFFFFF' : '#0F172A'
+    const posterBorderOpacity = isDarkBody ? '0.16' : '0.12'
+    const posterClipId = `qr-poster-clip-${uid}`
+    const posterShadeId = `qr-poster-shade-${uid}`
     defsParts.push(
       `<clipPath id="${posterClipId}"><rect x="0" y="0" width="${totalW}" height="${totalH}" rx="${rx}"/></clipPath>`,
+      `<linearGradient id="${posterShadeId}" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="${totalW}" y2="${headerH}"><stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.08"/><stop offset="100%" stop-color="#000000" stop-opacity="0.16"/></linearGradient>`,
     )
     bgParts.push(
       `<g clip-path="url(#${posterClipId})">`,
-      `<rect x="0" y="0" width="${totalW}" height="${totalH}" fill="#FFFFFF"/>`,
-      `<rect x="0" y="0" width="${totalW}" height="${headerH + Math.round(28 * sf)}" fill="${escapeXml(style.frameBgColor)}"/>`,
-      `<rect x="${Math.round(18 * sf)}" y="${headerH - Math.round(14 * sf)}" width="${totalW - Math.round(36 * sf)}" height="${qrCanvasSide + Math.round(28 * sf)}" rx="${Math.round(18 * sf)}" fill="${escapeXml(style.isTransparentBg ? '#FFFFFF' : style.bgColor)}" stroke="#E5E7EB" stroke-width="${Number((1.2 * sf).toFixed(2))}"/>`,
+      `<rect x="0" y="0" width="${totalW}" height="${totalH}" fill="${escapeXml(bodyBg)}"/>`,
+      `<rect x="0" y="0" width="${totalW}" height="${headerH}" fill="${escapeXml(style.frameBgColor)}"/>`,
+      `<rect x="0" y="0" width="${totalW}" height="${headerH}" fill="url(#${posterShadeId})"/>`,
       '</g>',
-    )
-    bgParts.push(
-      `<rect x="1" y="1" width="${totalW - 2}" height="${totalH - 2}" rx="${rx}" fill="none" stroke="#E5E7EB" stroke-width="${Number((1.5 * sf).toFixed(2))}"/>`,
+      `<rect x="${half}" y="${half}" width="${(totalW - borderW).toFixed(2)}" height="${(totalH - borderW).toFixed(2)}" rx="${rx}" fill="none" stroke="${posterBorderStroke}" stroke-opacity="${posterBorderOpacity}" stroke-width="${borderW}"/>`,
     )
     const titleText = style.frameTitle.trim() !== '' ? style.frameTitle.trim() : '扫码查看详情'
+    const hasSub = style.frameSubtitle.trim() !== ''
     frameTexts.push(
-      `<text x="${totalW / 2}" y="${Math.round(52 * sf)}" text-anchor="middle" font-family='${fontStack}' font-size="${Math.round(24 * sf)}" font-weight="700" fill="${escapeXml(style.frameTextColor)}">${escapeXml(titleText.slice(0, 16))}</text>`,
+      `<text x="${totalW / 2}" y="${Math.round((hasSub ? 58 : 74) * sf)}" text-anchor="middle" font-family='${fontStack}' font-size="${Math.round(28 * sf)}" font-weight="700" letter-spacing="${(0.6 * sf).toFixed(2)}" fill="${escapeXml(style.frameTextColor)}">${escapeXml(titleText.slice(0, 14))}</text>`,
     )
-    if (style.frameSubtitle.trim() !== '') {
+    if (hasSub) {
       frameTexts.push(
-        `<text x="${totalW / 2}" y="${Math.round(82 * sf)}" text-anchor="middle" font-family='${fontStack}' font-size="${Math.round(14.5 * sf)}" font-weight="500" fill="${escapeXml(style.frameTextColor)}" fill-opacity="0.88">${escapeXml(style.frameSubtitle.trim().slice(0, 24))}</text>`,
+        `<text x="${totalW / 2}" y="${Math.round(94 * sf)}" text-anchor="middle" font-family='${fontStack}' font-size="${Math.round(17 * sf)}" font-weight="500" fill="${escapeXml(style.frameTextColor)}" fill-opacity="0.82">${escapeXml(style.frameSubtitle.trim().slice(0, 22))}</text>`,
       )
     }
     const footerLine = style.frameExtraLines
@@ -741,34 +861,50 @@ export function renderStyledQrSvg(props: {
       .map((l) => l.trim())
       .find((l) => l !== '')
     if (isNotNil(footerLine)) {
+      const footColor = isDarkHexColor(style.bgColor) ? '#94A3B8' : '#64748B'
       frameTexts.push(
-        `<text x="${totalW / 2}" y="${totalH - Math.round(22 * sf)}" text-anchor="middle" font-family='${fontStack}' font-size="${Math.round(13.5 * sf)}" font-weight="500" fill="#64748B">${escapeXml(footerLine.slice(0, 26))}</text>`,
+        `<text x="${totalW / 2}" y="${totalH - Math.round(24 * sf)}" text-anchor="middle" font-family='${fontStack}' font-size="${Math.round(15.5 * sf)}" font-weight="500" fill="${footColor}">${escapeXml(footerLine.slice(0, 26))}</text>`,
       )
     }
   } else {
     // bottom-label / card / top-bottom
-    const frameRx = Math.round((style.frameStyle === 'card' ? 24 : 18) * sf)
+    const frameRx = Math.round((style.frameStyle === 'card' ? 28 : 22) * sf)
     const borderW = Number((1.5 * sf).toFixed(2))
     const halfBorder = Number((borderW / 2).toFixed(2))
     bgParts.push(
-      `<rect x="${halfBorder}" y="${halfBorder}" width="${(totalW - borderW).toFixed(2)}" height="${(totalH - borderW).toFixed(2)}" rx="${frameRx}" fill="${escapeXml(style.frameBgColor)}" stroke="#E5E7EB" stroke-opacity="0.75" stroke-width="${borderW}"/>`,
+      `<rect x="${halfBorder}" y="${halfBorder}" width="${(totalW - borderW).toFixed(2)}" height="${(totalH - borderW).toFixed(2)}" rx="${frameRx}" fill="${escapeXml(style.frameBgColor)}" stroke="${subtleBorderStroke}" stroke-opacity="${subtleBorderOpacity}" stroke-width="${borderW}"/>`,
     )
-    if (!style.isTransparentBg) {
+    if (!style.isTransparentBg && style.bgColor.toLowerCase() !== style.frameBgColor.toLowerCase()) {
       bgParts.push(
-        `<rect x="${qrBoxX}" y="${qrBoxY}" width="${qrCanvasSide}" height="${qrCanvasSide}" rx="${Math.round(12 * sf)}" fill="${escapeXml(style.bgColor)}"/>`,
+        `<rect x="${qrBoxX}" y="${qrBoxY}" width="${qrCanvasSide}" height="${qrCanvasSide}" rx="${Math.round(14 * sf)}" fill="${escapeXml(style.bgColor)}"/>`,
       )
     }
     if (style.frameStyle === 'top-bottom' && style.frameTitle.trim() !== '') {
       frameTexts.push(
-        `<text x="${totalW / 2}" y="${Math.round(35 * sf)}" text-anchor="middle" font-family='${fontStack}' font-size="${Math.round(18 * sf)}" font-weight="700" fill="${escapeXml(style.frameTextColor)}">${escapeXml(style.frameTitle.trim())}</text>`,
+        `<text x="${totalW / 2}" y="${Math.round(41 * sf)}" text-anchor="middle" font-family='${fontStack}' font-size="${Math.round(21 * sf)}" font-weight="700" letter-spacing="${(0.6 * sf).toFixed(2)}" fill="${escapeXml(style.frameTextColor)}">${escapeXml(style.frameTitle.trim())}</text>`,
       )
     }
     if (style.frameSubtitle.trim() !== '') {
-      const bottomSpace = totalH - (qrBoxY + qrCanvasSide)
-      const labelY = qrBoxY + qrCanvasSide + bottomSpace / 2 + Math.round(6 * sf)
-      frameTexts.push(
-        `<text x="${totalW / 2}" y="${labelY.toFixed(1)}" text-anchor="middle" font-family='${fontStack}' font-size="${Math.round(16 * sf)}" font-weight="600" letter-spacing="${(0.5 * sf).toFixed(2)}" fill="${escapeXml(style.frameTextColor)}">${escapeXml(style.frameSubtitle.trim())}</text>`,
-      )
+      const bottomTop = qrBoxY + qrCanvasSide
+      const bottomSpace = totalH - bottomTop
+      if (style.frameStyle === 'card') {
+        // 展卡样式：二维码下方加一条极细居中装饰短线 + 舒展标题
+        const ruleW = Math.round(36 * sf)
+        const ruleY = bottomTop + Math.round(12 * sf)
+        frameTexts.push(
+          `<rect x="${(totalW - ruleW) / 2}" y="${ruleY}" width="${ruleW}" height="${Math.round(2.5 * sf)}" rx="${Math.round(1.25 * sf)}" fill="${escapeXml(style.frameTextColor)}" fill-opacity="0.24"/>`,
+        )
+        const labelY = bottomTop + bottomSpace * 0.66
+        const isAsciiUpper = /^[A-Z0-9\s\-·]+$/.test(style.frameSubtitle.trim())
+        frameTexts.push(
+          `<text x="${totalW / 2}" y="${labelY.toFixed(1)}" text-anchor="middle" font-family='${fontStack}' font-size="${Math.round((isAsciiUpper ? 16.5 : 19) * sf)}" font-weight="600" letter-spacing="${((isAsciiUpper ? 2.6 : 0.8) * sf).toFixed(2)}" fill="${escapeXml(style.frameTextColor)}">${escapeXml(style.frameSubtitle.trim())}</text>`,
+        )
+      } else {
+        const labelY = bottomTop + bottomSpace / 2 + Math.round(7 * sf)
+        frameTexts.push(
+          `<text x="${totalW / 2}" y="${labelY.toFixed(1)}" text-anchor="middle" font-family='${fontStack}' font-size="${Math.round((style.frameStyle === 'bottom-label' ? 20 : 16.5) * sf)}" font-weight="${style.frameStyle === 'bottom-label' ? '600' : '500'}" letter-spacing="${(0.6 * sf).toFixed(2)}" fill="${escapeXml(style.frameTextColor)}" fill-opacity="${style.frameStyle === 'top-bottom' ? '0.72' : '1'}">${escapeXml(style.frameSubtitle.trim())}</text>`,
+        )
+      }
     }
   }
 
@@ -822,7 +958,7 @@ export function renderStyledQrSvg(props: {
   // 前景图层：使用 SVG <mask> 让上传的前景图精准填满全部码点与码眼
   let qrBodySvg = ''
   if (useFgImage) {
-    const maskId = 'qr-fg-img-mask'
+    const maskId = `qr-fg-img-mask-${uid}`
     defsParts.push(
       `<mask id="${maskId}"><rect x="0" y="0" width="${totalW}" height="${totalH}" fill="#000000"/><g fill="#FFFFFF">${dotShapes.join('')}</g>${eyesSvg}</mask>`,
     )
@@ -836,6 +972,7 @@ export function renderStyledQrSvg(props: {
     qrOriginY,
     qrSide: qrInnerSide,
     style,
+    uid,
   })
 
   const defsSvg = defsParts.length > 0 ? `<defs>${defsParts.join('')}</defs>` : ''

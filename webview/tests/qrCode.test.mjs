@@ -123,7 +123,8 @@ describe('草料风二维码矢量矩阵渲染器与 A4 拼版 (qrSvgRenderer / 
         },
       })
       assert.ok(out.svg.startsWith('<svg xmlns="http://www.w3.org/2000/svg"'))
-      assert.ok(out.svg.includes('<radialGradient id="qr-fg-grad"'))
+      assert.ok(out.svg.includes('<radialGradient id="qr-fg-grad-'))
+      assert.ok(out.svg.includes('gradientUnits="userSpaceOnUse"'))
       assert.ok(out.moduleCount >= 21)
     }
 
@@ -155,8 +156,8 @@ describe('草料风二维码矢量矩阵渲染器与 A4 拼版 (qrSvgRenderer / 
         bgImageOpacity: 0.25,
       },
     })
-    assert.ok(fgImgOut.svg.includes('<mask id="qr-fg-img-mask"'))
-    assert.ok(fgImgOut.svg.includes('clip-path="url(#qr-bg-img-clip)"'))
+    assert.ok(fgImgOut.svg.includes('<mask id="qr-fg-img-mask-'))
+    assert.ok(fgImgOut.svg.includes('clip-path="url(#qr-bg-img-clip-'))
 
     // 手动锁定 V5（37×37）
     const locked = renderStyledQrSvg({
