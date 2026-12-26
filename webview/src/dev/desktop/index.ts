@@ -82,6 +82,18 @@ export async function copyImageDesktop(props: { data: Uint8Array }): Promise<boo
   return true
 }
 
+/** 桌面侧从系统剪贴板读取 RGBA 图片（Command+V 贴图识别兜底，解决 WKWebView 剪贴板事件漏图问题）。非桌面运行时返回 null */
+export async function readClipboardImageDesktop(): Promise<{
+  rgba: Uint8Array
+  width: number
+  height: number
+} | null> {
+  if (!__DESKTOP__) return null
+  if (!isDesktopRuntime()) return null
+  const { desktopReadClipboardImage } = await import('./clipboard')
+  return desktopReadClipboardImage()
+}
+
 /** 桌面侧最小化主窗口（纯 Web 构建或普通浏览器访问时安全空操作） */
 export function minimizeWindowDesktop(): void {
   if (!__DESKTOP__) return

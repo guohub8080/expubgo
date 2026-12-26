@@ -19,6 +19,7 @@ const routerPaths = {
   bookDev: "book-dev",
 
   // 工具
+  qrCode: "qr-code",
   shadowTool: "shadow-tool",
   rotate3d: "rotate3d",
   wordCloud: "word-cloud",

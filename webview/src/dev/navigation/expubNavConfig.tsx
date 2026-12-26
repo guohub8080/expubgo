@@ -28,6 +28,7 @@ import { isString } from 'es-toolkit/predicate'
 import { userDocumentConfig } from '@books/UserDocument/data/info.tsx'
 import { svgComponentsDocConfig } from '@books/SvgComponentsDoc/data/info.tsx'
 import { ColorIcon } from '@apps/Color/icon'
+import { QrCodeIcon } from '@apps/QrCode/icon'
 import { WordCloudIcon } from '@apps/WordCloud/icon'
 import { WechatCoverIcon } from '@apps/WechatCoverMaker/icon'
 import { WechatMpIcon, WechatSettingsIcon } from '@apps/WechatSettings/icon'
@@ -180,6 +181,14 @@ const toolsGroup: ExPubNavGroup = {
       href: `/${routerPaths.color}`,
       icon: <ColorIcon className="w-full h-full" />,
       color: '#FF6600',
+    },
+    {
+      id: 'qr-code',
+      title: '二维码工具',
+      description: '草料风二维码美化生成与 ⌘V 识别解码',
+      href: `/${routerPaths.qrCode}`,
+      icon: <QrCodeIcon className="w-full h-full" />,
+      color: '#07C160',
     },
     {
       id: 'word-cloud',

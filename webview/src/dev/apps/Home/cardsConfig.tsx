@@ -13,6 +13,7 @@ import { WechatCoverIcon } from "@apps/WechatCoverMaker/icon"
 import { WechatSettingsIcon } from "@apps/WechatSettings/icon"
 import { WechatMaterialIcon } from "@apps/WechatMaterial/icon"
 import { ColorIcon } from "@apps/Color/icon"
+import { QrCodeIcon } from "@apps/QrCode/icon"
 import { WordCloudIcon } from "@apps/WordCloud/icon"
 import { pluginCards } from "@dev/plugins/pluginsLoader.tsx"
 import routerPaths from "@dev/router/paths.ts"
@@ -119,6 +120,15 @@ export const initialCards: CardData[] = [
     icon: <ColorIcon className="w-9 h-9" />,
     href: routerPaths.color,
     color: '#FF6600'
+  },
+  {
+    id: 'qr-code',
+    column: 'tools',
+    title: '二维码工具',
+    description: '二维码美化生成与 ⌘V 粘贴识别',
+    icon: <QrCodeIcon className="w-9 h-9" />,
+    href: routerPaths.qrCode,
+    color: '#07C160'
   },
   {
     id: 'word-cloud',

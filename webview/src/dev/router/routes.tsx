@@ -18,6 +18,7 @@ import { EXPUBGO_ROUTE_META_KEY } from './routeMeta'
 // 直接加载：Home、Settings、MainLayout（含 Navigation）首屏必须就位
 // 其他页面懒加载
 const Color = resilientLazy(() => import('../apps/Color'))
+const QrCode = resilientLazy(() => import('../apps/QrCode'))
 const ShadowTool = resilientLazy(() => import('../apps/ShadowTool'))
 const Rotate3D = resilientLazy(() => import('../apps/Rotate3D'))
 const WechatCoverMaker = resilientLazy(() => import('../apps/WechatCoverMaker'))
@@ -56,6 +57,10 @@ export const mainRoutes: RouteObject[] = [
             {
                 path: "color",
                 element: <Lazy><Color /></Lazy>
+            },
+            {
+                path: "qr-code",
+                element: <Lazy><QrCode /></Lazy>
             },
             {
                 path: "shadow-tool",
